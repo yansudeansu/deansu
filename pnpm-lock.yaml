@@ -252,6 +252,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
       '@deansu/core':
         specifier: workspace:^
         version: link:../core

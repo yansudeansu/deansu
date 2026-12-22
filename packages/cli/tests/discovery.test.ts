@@ -1,0 +1,280 @@
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative } from 'node:path'
+import process from 'node:process'
+import { pathToFileURL } from 'node:url'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { discoverProject } from '../src/discovery.js'
+import { defaultMaxFileBytes } from '../src/source-loader.js'
+
+const directories: string[] = []
+
+async function createProject(files: Readonly<Record<string, string>> = {}): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), 'deansu-discovery-'))
+
+  directories.push(directory)
+
+  await Promise.all(
+    Object.entries(files).map(async ([name, content]) => {
+      const filePath = join(directory, name)
+
+      await mkdir(dirname(filePath), { recursive: true })
+      await writeFile(filePath, content, 'utf8')
+    }),
+  )
+
+  return directory
+}
+
+function fileUri(directory: string, name: string): string {
+  return pathToFileURL(join(directory, name)).href
+}
+
+afterEach(async () => {
+  await Promise.all(
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
+  )
+})
+
+describe('discoverProject', () => {
+  it('discovers supported source documents recursively in deterministic order', async () => {
+    const directory = await createProject({
+      'z.css': '.last {}',
+      'index.html': '<main></main>',
+      'src/theme.CSS': '.theme {}',
+      'src/page.HTML': '<article></article>',
+      'src/button.css': '.button {}',
+      'src/component.vue': '<template></template>',
+      'src/styles.scss': '$color: red;',
+      'src/styles.css.map': '{}',
+      'README.md': '# Example',
+    })
+
+    expect(await discoverProject(directory)).toEqual({
+      rootUri: pathToFileURL(directory).href,
+      diagnostics: [],
+      documents: [
+        {
+          uri: fileUri(directory, 'index.html'),
+          languageId: 'html',
+          content: '<main></main>',
+        },
+        {
+          uri: fileUri(directory, 'src/button.css'),
+          languageId: 'css',
+          content: '.button {}',
+        },
+        {
+          uri: fileUri(directory, 'src/page.HTML'),
+          languageId: 'html',
+          content: '<article></article>',
+        },
+        {
+          uri: fileUri(directory, 'src/theme.CSS'),
+          languageId: 'css',
+          content: '.theme {}',
+        },
+        {
+          uri: fileUri(directory, 'z.css'),
+          languageId: 'css',
+          content: '.last {}',
+        },
+      ],
+    })
+  })
+
+  it('excludes dependencies and generated output at any depth', async () => {
+    const directory = await createProject({
+      'src/styles.css': '.button {}',
+      'node_modules/example/styles.css': '.dependency {}',
+      'packages/app/node_modules/example/index.html': '<main></main>',
+      'packages/app/dist/styles.css': '.generated {}',
+      'build/index.html': '<main></main>',
+      'coverage/index.html': '<main></main>',
+      '.git/styles.css': '.git {}',
+      '.hidden/.cache/styles.css': '.cache {}',
+    })
+
+    const result = await discoverProject(directory)
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'src/styles.css')])
+
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('respects additional file and directory exclusion patterns', async () => {
+    const directory = await createProject({
+      'src/styles.css': '.button {}',
+      'src/styles.test.css': '.test {}',
+      'examples/index.html': '<main></main>',
+      'src/generated/styles.css': '.generated {}',
+      'node_modules/example/styles.css': '.dependency {}',
+    })
+
+    const result = await discoverProject(directory, {
+      exclusions: ['**/*.test.css', 'examples/**', '**/generated/**'],
+    })
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'src/styles.css')])
+
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('discovers authored files within non-excluded hidden directories', async () => {
+    const directory = await createProject({
+      '.config/styles.css': '.example {}',
+    })
+
+    const result = await discoverProject(directory)
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([
+      fileUri(directory, '.config/styles.css'),
+    ])
+  })
+
+  it('supports relative project paths', async () => {
+    const directory = await createProject({
+      'index.html': '<main></main>',
+    })
+
+    const result = await discoverProject(relative(process.cwd(), directory))
+
+    expect(result.rootUri).toBe(pathToFileURL(directory).href)
+    expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'index.html')])
+  })
+
+  it('handles empty projects', async () => {
+    const directory = await createProject()
+
+    expect(await discoverProject(directory)).toEqual({
+      rootUri: pathToFileURL(directory).href,
+      documents: [],
+      diagnostics: [],
+    })
+  })
+
+  it('reports oversized files and continues discovering other documents', async () => {
+    const directory = await createProject({
+      'large.css': '123456789',
+      'small.css': '.a {}',
+    })
+
+    const result = await discoverProject(directory, {
+      maxFileBytes: 8,
+    })
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'small.css')])
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        uri: fileUri(directory, 'large.css'),
+        code: 'cli-file-too-large',
+        severity: 'warning',
+      },
+    ])
+  })
+
+  it('enforces the default file size limit', async () => {
+    const directory = await createProject({
+      'large.css': ' '.repeat(defaultMaxFileBytes + 1),
+    })
+
+    const result = await discoverProject(directory)
+
+    expect(result.documents).toEqual([])
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'cli-file-too-large',
+        severity: 'warning',
+      },
+    ])
+  })
+
+  it('reports missing project directories', async () => {
+    const directory = await createProject()
+    const missing = join(directory, 'missing')
+
+    expect(await discoverProject(missing)).toEqual({
+      rootUri: pathToFileURL(missing).href,
+      documents: [],
+      diagnostics: [
+        {
+          uri: pathToFileURL(missing).href,
+          code: 'cli-unreadable-directory',
+          message: 'Unable to read project directory',
+          severity: 'error',
+          source: 'cli',
+        },
+      ],
+    })
+  })
+
+  it('rejects a regular file as the project root', async () => {
+    const directory = await createProject({
+      'styles.css': '.example {}',
+    })
+
+    const result = await discoverProject(join(directory, 'styles.css'))
+
+    expect(result.documents).toEqual([])
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        uri: fileUri(directory, 'styles.css'),
+        code: 'cli-not-directory',
+        severity: 'error',
+      },
+    ])
+  })
+
+  it('does not follow symbolic links to files or directories', async () => {
+    const directory = await createProject({
+      'styles.css': '.local {}',
+    })
+
+    const external = await createProject({
+      'external.css': '.external {}',
+    })
+
+    await symlink(join(external, 'external.css'), join(directory, 'linked.css'), 'file')
+
+    await symlink(external, join(directory, 'linked-directory'), 'dir')
+    await symlink(directory, join(directory, 'cycle'), 'dir')
+
+    const result = await discoverProject(directory)
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'styles.css')])
+
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('rejects symbolic links as project roots', async () => {
+    const directory = await createProject()
+    const target = await createProject({
+      'styles.css': '.example {}',
+    })
+
+    const linked = join(directory, 'linked-project')
+
+    await symlink(target, linked, 'dir')
+
+    const result = await discoverProject(linked)
+
+    expect(result.documents).toEqual([])
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'cli-not-directory',
+        severity: 'error',
+      },
+    ])
+  })
+
+  it('validates the file size limit even for empty projects', async () => {
+    const directory = await createProject()
+
+    await expect(discoverProject(directory, { maxFileBytes: 0 })).rejects.toThrow(RangeError)
+  })
+})
