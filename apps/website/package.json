@@ -1,0 +1,27 @@
+{
+  "name": "@deansu/website",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Public website and developer tools for Deansu.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.test.json && tsc -p tsconfig.node.json",
+    "lint": "eslint src tests vite.config.ts",
+    "test": "vitest run --root ../.. apps/website/tests",
+    "test:watch": "vitest --root ../.. apps/website/tests"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "vue": "3.5.48",
+    "vue-router": "5.7.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}
