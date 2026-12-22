@@ -10,7 +10,7 @@ export interface ClassDocumentFindings {
   readonly classReferences: readonly ClassReference[]
 }
 
-function snapshotDefinition(definition: ClassDefinition): ClassDefinition {
+export function snapshotClassDefinition(definition: ClassDefinition): ClassDefinition {
   return Object.freeze({
     ...definition,
     location: snapshotLocation(definition.location),
@@ -20,7 +20,7 @@ function snapshotDefinition(definition: ClassDefinition): ClassDefinition {
   })
 }
 
-function snapshotReference(reference: ClassReference): ClassReference {
+export function snapshotClassReference(reference: ClassReference): ClassReference {
   return Object.freeze({
     ...reference,
     location: snapshotLocation(reference.location),
@@ -33,7 +33,7 @@ export function createClassFindingsSnapshot(
 ): ClassDocumentFindings {
   return Object.freeze({
     documentUri: findings.documentUri,
-    classDefinitions: Object.freeze(findings.classDefinitions.map(snapshotDefinition)),
-    classReferences: Object.freeze(findings.classReferences.map(snapshotReference)),
+    classDefinitions: Object.freeze(findings.classDefinitions.map(snapshotClassDefinition)),
+    classReferences: Object.freeze(findings.classReferences.map(snapshotClassReference)),
   })
 }

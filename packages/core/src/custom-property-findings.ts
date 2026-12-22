@@ -1,89 +1,14 @@
 import type {
-  CustomPropertyContext,
   CustomPropertyDefinition,
   CustomPropertyFindings,
   CustomPropertyReference,
-  StyleDeclaration,
-  StyleSelector,
 } from '@deansu/contracts'
 
-import { snapshotLocation, snapshotProvenance, snapshotScope } from './snapshot.js'
+import { snapshotLocation } from './snapshot.js'
+import { snapshotDeclaration, snapshotStyleContext } from './style-snapshot.js'
 
 export interface CustomPropertyDocumentFindings extends CustomPropertyFindings {
   readonly documentUri: string
-}
-
-function snapshotDeclaration(declaration: StyleDeclaration): StyleDeclaration {
-  return Object.freeze({
-    ...declaration,
-    location: snapshotLocation(declaration.location),
-    ...(declaration.propertyLocation
-      ? { propertyLocation: snapshotLocation(declaration.propertyLocation) }
-      : {}),
-    ...(declaration.valueLocation
-      ? { valueLocation: snapshotLocation(declaration.valueLocation) }
-      : {}),
-    provenance: snapshotProvenance(declaration.provenance),
-  })
-}
-
-function snapshotSelector(selector: StyleSelector): StyleSelector {
-  return Object.freeze({
-    ...selector,
-    location: snapshotLocation(selector.location),
-    provenance: snapshotProvenance(selector.provenance),
-    ...(selector.specificity
-      ? {
-          specificity: Object.freeze([
-            selector.specificity[0],
-            selector.specificity[1],
-            selector.specificity[2],
-          ] as const),
-        }
-      : {}),
-    ...(selector.subject ? { subject: Object.freeze({ ...selector.subject }) } : {}),
-  })
-}
-
-function snapshotContext(context: CustomPropertyContext): CustomPropertyContext {
-  return Object.freeze({
-    ...context,
-    selectors: Object.freeze(context.selectors.map(snapshotSelector)),
-    conditions: Object.freeze(
-      context.conditions.map((condition) =>
-        Object.freeze({
-          ...condition,
-          location: snapshotLocation(condition.location),
-        }),
-      ),
-    ),
-    scopes: Object.freeze(context.scopes.map(snapshotScope)),
-    location: snapshotLocation(context.location),
-    ...(context.layers
-      ? {
-          layers: Object.freeze(
-            context.layers.map((layer) =>
-              Object.freeze({
-                ...layer,
-                location: snapshotLocation(layer.location),
-              }),
-            ),
-          ),
-        }
-      : {}),
-    ...(context.nesting
-      ? {
-          nesting: Object.freeze(
-            context.nesting.map((nesting) =>
-              Object.freeze({
-                selectors: Object.freeze(nesting.selectors.map(snapshotSelector)),
-                location: snapshotLocation(nesting.location),
-              }),
-            ),
-          ),
-        }
-      : {}),
-  })
 }
 
 function snapshotDefinition(definition: CustomPropertyDefinition): CustomPropertyDefinition {
@@ -91,7 +16,7 @@ function snapshotDefinition(definition: CustomPropertyDefinition): CustomPropert
     ...definition,
     location: snapshotLocation(definition.location),
     declaration: snapshotDeclaration(definition.declaration),
-    context: snapshotContext(definition.context),
+    context: snapshotStyleContext(definition.context),
   })
 }
 
@@ -109,7 +34,16 @@ function snapshotReference(reference: CustomPropertyReference): CustomPropertyRe
         }
       : {}),
     declaration: snapshotDeclaration(reference.declaration),
-    context: snapshotContext(reference.context),
+    context: snapshotStyleContext(reference.context),
+  })
+}
+
+export function snapshotCustomPropertyFindings(
+  findings: CustomPropertyFindings,
+): CustomPropertyFindings {
+  return Object.freeze({
+    definitions: Object.freeze(findings.definitions.map(snapshotDefinition)),
+    references: Object.freeze(findings.references.map(snapshotReference)),
   })
 }
 
@@ -118,7 +52,6 @@ export function createCustomPropertyFindingsSnapshot(
 ): CustomPropertyDocumentFindings {
   return Object.freeze({
     documentUri: findings.documentUri,
-    definitions: Object.freeze(findings.definitions.map(snapshotDefinition)),
-    references: Object.freeze(findings.references.map(snapshotReference)),
+    ...snapshotCustomPropertyFindings(findings),
   })
 }

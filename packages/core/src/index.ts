@@ -1,3 +1,4 @@
+export type { ClassIndexView, CustomPropertyIndexView } from './analysis-index-views.js'
 export type { ClassDocumentFindings, NamedClassReference } from './class-findings.js'
 export { createClassIndex, type ClassIndex } from './class-index.js'
 export type { CustomPropertyDocumentFindings } from './custom-property-findings.js'
@@ -9,6 +10,12 @@ export {
   type CustomPropertyDependencyTrace,
   type PotentialCustomPropertyCycle,
 } from './custom-property-trace.js'
+export type { DocumentAnalysis, DocumentAnalysisAdapter } from './document-analysis.js'
+export {
+  createDocumentAnalysisIndex,
+  type DocumentAnalysisIndex,
+  type DocumentAnalysisUpdate,
+} from './document-analysis-index.js'
 export { createSourceDocumentIndex, type SourceDocumentIndex } from './source-document-index.js'
 export {
   createSourceLocationResolver,
