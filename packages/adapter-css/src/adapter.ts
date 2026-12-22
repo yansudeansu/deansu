@@ -1,0 +1,72 @@
+import type {
+  AnalysisDiagnostic,
+  SourceDocument,
+  StylingAdapter,
+  StylingAnalysisResult,
+} from '@deansu/contracts'
+
+import { parseCssDocument } from './parser.js'
+import { createCssSourceReader } from './source.js'
+import { normalizeStylesheet } from './stylesheet.js'
+
+function failedResult(
+  document: SourceDocument,
+  diagnostics: readonly AnalysisDiagnostic[],
+): StylingAnalysisResult {
+  return {
+    documentUri: document.uri,
+    status: 'failed',
+    diagnostics,
+    rules: [],
+    classDefinitions: [],
+  }
+}
+
+export const cssAdapter: StylingAdapter = {
+  id: 'css',
+  kind: 'styling',
+  supportedLanguageIds: ['css'],
+
+  analyze(document): StylingAnalysisResult {
+    if (document.languageId !== 'css') {
+      return failedResult(document, [
+        {
+          code: 'css-unsupported-language',
+          severity: 'error',
+          message: `Unsupported language: ${document.languageId}`,
+          source: 'css',
+        },
+      ])
+    }
+
+    const parsed = parseCssDocument(document)
+
+    if (!parsed.stylesheet) {
+      return failedResult(document, parsed.diagnostics)
+    }
+
+    try {
+      const normalized = normalizeStylesheet(parsed.stylesheet, createCssSourceReader(document))
+
+      const diagnostics = [...parsed.diagnostics, ...normalized.diagnostics]
+
+      return {
+        documentUri: document.uri,
+        status: diagnostics.length === 0 ? 'complete' : 'partial',
+        diagnostics,
+        rules: normalized.rules,
+        classDefinitions: [],
+      }
+    } catch (error) {
+      return failedResult(document, [
+        ...parsed.diagnostics,
+        {
+          code: 'css-normalization-failed',
+          severity: 'error',
+          message: error instanceof Error ? error.message : String(error),
+          source: 'css',
+        },
+      ])
+    }
+  },
+}

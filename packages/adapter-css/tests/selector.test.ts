@@ -1,0 +1,112 @@
+import type { SourceDocument } from '@deansu/contracts'
+import { describe, expect, it } from 'vitest'
+
+import { parseCssDocument } from '../src/parser.js'
+import { normalizeSelectors } from '../src/selector.js'
+import { createCssSourceReader } from '../src/source.js'
+
+function createDocument(content: string): SourceDocument {
+  return {
+    uri: 'file:///styles.css',
+    languageId: 'css',
+    content,
+  }
+}
+
+function getFirstRule(document: SourceDocument) {
+  const rule = parseCssDocument(document).stylesheet?.children.toArray()[0]
+
+  if (rule?.type !== 'Rule') {
+    throw new Error('Expected a CSS rule')
+  }
+
+  return rule
+}
+
+describe('normalizeSelectors', () => {
+  it('normalizes top-level selectors with accurate source locations', () => {
+    const document = createDocument('/* 🎨 */\r\n.button, :is(.link, .card) { color: red; }')
+
+    const rule = getFirstRule(document)
+    const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document))
+
+    expect(selectors).toEqual([
+      {
+        text: '.button',
+        location: {
+          uri: document.uri,
+          range: {
+            start: { line: 1, column: 0, offset: 10 },
+            end: { line: 1, column: 7, offset: 17 },
+          },
+        },
+        provenance: { kind: 'authored' },
+      },
+      {
+        text: ':is(.link, .card)',
+        location: {
+          uri: document.uri,
+          range: {
+            start: { line: 1, column: 9, offset: 19 },
+            end: { line: 1, column: 26, offset: 36 },
+          },
+        },
+        provenance: { kind: 'authored' },
+      },
+    ])
+  })
+
+  it('preserves original selector formatting', () => {
+    const document = createDocument('.button  >  .icon { color: red; }')
+    const rule = getFirstRule(document)
+
+    const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document))
+
+    expect(selectors.map((selector) => selector.text)).toEqual(['.button  >  .icon'])
+  })
+
+  it('preserves nesting selectors without expanding them', () => {
+    const document = createDocument('.button { &:hover { color: red; } }')
+    const parent = getFirstRule(document)
+    const nested = parent.block.children.toArray()[0]
+
+    if (nested?.type !== 'Rule') {
+      throw new Error('Expected a nested CSS rule')
+    }
+
+    const selectors = normalizeSelectors(nested.prelude, createCssSourceReader(document))
+
+    expect(selectors).toEqual([
+      {
+        text: '&:hover',
+        location: {
+          uri: document.uri,
+          range: {
+            start: { line: 0, column: 10, offset: 10 },
+            end: { line: 0, column: 17, offset: 17 },
+          },
+        },
+        provenance: { kind: 'authored' },
+      },
+    ])
+  })
+
+  it('does not normalize raw selector preludes', () => {
+    const document = createDocument('???')
+
+    expect(
+      normalizeSelectors({ type: 'Raw', value: document.content }, createCssSourceReader(document)),
+    ).toEqual([])
+  })
+})
+
+describe('createCssSourceReader', () => {
+  it('rejects nodes without source locations', () => {
+    const document = createDocument('???')
+    const readSource = createCssSourceReader(document)
+
+    expect(() => readSource.read({ type: 'Raw', value: document.content })).toThrow(
+      'Missing source location for CSS node: Raw',
+    )
+  })
+})

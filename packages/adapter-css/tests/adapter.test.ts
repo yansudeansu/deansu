@@ -1,0 +1,134 @@
+import type { SourceDocument } from '@deansu/contracts'
+import { describe, expect, it } from 'vitest'
+
+import { cssAdapter } from '../src/index.js'
+
+function createDocument(content: string, languageId = 'css'): SourceDocument {
+  return {
+    uri: 'file:///styles.css',
+    languageId,
+    content,
+  }
+}
+
+describe('cssAdapter', () => {
+  it('exposes styling adapter metadata', () => {
+    expect(cssAdapter.id).toBe('css')
+    expect(cssAdapter.kind).toBe('styling')
+    expect(cssAdapter.supportedLanguageIds).toEqual(['css'])
+  })
+
+  it('analyzes a valid CSS document', async () => {
+    const document = createDocument('.button { color: red; }')
+    const result = await cssAdapter.analyze(document)
+
+    expect(result).toMatchObject({
+      documentUri: document.uri,
+      status: 'complete',
+      diagnostics: [],
+      rules: [
+        {
+          selectors: [{ text: '.button' }],
+          declarations: [{ property: 'color', value: 'red' }],
+        },
+      ],
+      classDefinitions: [],
+    })
+  })
+
+  it('analyzes an empty CSS document', async () => {
+    const document = createDocument('')
+    const result = await cssAdapter.analyze(document)
+
+    expect(result).toEqual({
+      documentUri: document.uri,
+      status: 'complete',
+      diagnostics: [],
+      rules: [],
+      classDefinitions: [],
+    })
+  })
+
+  it('returns partial results for recoverable syntax errors', async () => {
+    const result = await cssAdapter.analyze(createDocument('.broken { color red; height: 1px; }'))
+
+    expect(result.status).toBe('partial')
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'css-syntax-error',
+        severity: 'error',
+      },
+    ])
+
+    expect(result.rules[0]?.declarations).toMatchObject([
+      {
+        property: 'height',
+        value: '1px',
+      },
+    ])
+  })
+
+  it('returns partial results for unsupported at-rule blocks', async () => {
+    const result = await cssAdapter.analyze(
+      createDocument('@keyframes fade { from { opacity: 0; } } .button {}'),
+    )
+
+    expect(result.status).toBe('partial')
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'css-unsupported-at-rule',
+        severity: 'info',
+      },
+    ])
+
+    expect(result.rules.map((rule) => rule.selectors[0]?.text)).toEqual(['.button'])
+  })
+
+  it('rejects unsupported source languages', async () => {
+    const document = createDocument('$color: red;', 'scss')
+    const result = await cssAdapter.analyze(document)
+
+    expect(result).toEqual({
+      documentUri: document.uri,
+      status: 'failed',
+      diagnostics: [
+        {
+          code: 'css-unsupported-language',
+          severity: 'error',
+          message: 'Unsupported language: scss',
+          source: 'css',
+        },
+      ],
+      rules: [],
+      classDefinitions: [],
+    })
+  })
+
+  it('preserves valid rules after an invalid selector', async () => {
+    const result = await cssAdapter.analyze(
+      createDocument('. { color: red; } .valid { color: blue; }'),
+    )
+
+    expect(result.status).toBe('partial')
+    expect(result.rules.map((rule) => rule.selectors[0]?.text)).toEqual(['.valid'])
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      'css-syntax-error',
+      'css-unresolved-selectors',
+    ])
+  })
+
+  it('reports declarations without an enclosing selector', async () => {
+    const result = await cssAdapter.analyze(createDocument('@media screen { color: red; }'))
+
+    expect(result.status).toBe('partial')
+    expect(result.rules).toEqual([])
+    expect(result.diagnostics.length).toBeGreaterThan(0)
+
+    expect(result.diagnostics.every((diagnostic) => diagnostic.code === 'css-syntax-error')).toBe(
+      true,
+    )
+  })
+})

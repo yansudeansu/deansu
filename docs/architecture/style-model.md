@@ -21,24 +21,25 @@ developer-facing tools.
 
 ## Data model
 
-| Contract                     | Responsibility                                       |
-| ---------------------------- | ---------------------------------------------------- |
-| `SourceDocument`             | Represents a document provided for analysis.         |
-| `SourcePosition`             | Represents a position within a document.             |
-| `SourceRange`                | Represents a range within a document.                |
-| `SourceLocation`             | Identifies a range within a specific document.       |
-| `StyleSelector`              | Represents an individual style selector.             |
-| `SelectorSpecificity`        | Represents CSS selector specificity.                 |
-| `StyleDeclaration`           | Represents a CSS property and its value.             |
-| `StyleRule`                  | Groups selectors, declarations, and styling context. |
-| `StyleCondition`             | Represents conditional styling contexts.             |
-| `StyleScope`                 | Represents the scope in which styling applies.       |
-| `StyleLayer`                 | Represents cascade layer information.                |
-| `StyleProvenance`            | Describes the origin of styling information.         |
-| `ClassDefinition`            | Represents a class defined within a selector.        |
-| `ClassReference`             | Represents a class referenced within source code.    |
-| `ClassReferenceRelationship` | Connects a class definition to a reference.          |
-| `AnalysisEvidence`           | Describes the basis of an analysis finding.          |
+| Contract                     | Responsibility                                           |
+| ---------------------------- | -------------------------------------------------------- |
+| `SourceDocument`             | Represents a document provided for analysis.             |
+| `SourcePosition`             | Represents a position within a document.                 |
+| `SourceRange`                | Represents a range within a document.                    |
+| `SourceLocation`             | Identifies a range within a specific document.           |
+| `StyleSelector`              | Represents an individual style selector.                 |
+| `SelectorSpecificity`        | Represents CSS selector specificity.                     |
+| `StyleDeclaration`           | Represents a CSS property and its value.                 |
+| `StyleRule`                  | Represents a style rule or contextual declaration group. |
+| `StyleCondition`             | Represents conditional styling contexts.                 |
+| `StyleScope`                 | Represents the scope in which styling applies.           |
+| `StyleLayer`                 | Represents cascade layer information.                    |
+| `StyleNestingContext`        | Represents an enclosing style rule.                      |
+| `StyleProvenance`            | Describes the origin of styling information.             |
+| `ClassDefinition`            | Represents a class defined within a selector.            |
+| `ClassReference`             | Represents a class referenced within source code.        |
+| `ClassReferenceRelationship` | Connects a class definition to a reference.              |
+| `AnalysisEvidence`           | Describes the basis of an analysis finding.              |
 
 ## Source locations
 
@@ -64,12 +65,14 @@ Declarations represent the property, value, and importance separately.
 Property and value locations may be provided for more precise source
 navigation.
 
+Declarations are preserved in source order.
+
 ## Styling context
 
 Style rules retain information about their surrounding conditions,
 scopes, and cascade layers.
 
-Conditions preserve their nesting order.
+Conditions preserve their nesting order from outermost to innermost.
 
 Scopes describe boundaries such as global styles, component styles,
 CSS Modules, CSS scopes, and shadow roots.
@@ -83,6 +86,36 @@ Cascade layer information distinguishes between:
 
 Context information does not, by itself, determine the winning
 CSS declaration.
+
+## CSS nesting
+
+Nested style rules preserve their enclosing selectors and source
+locations in outermost-to-innermost order.
+
+Nesting information distinguishes between:
+
+- Undefined: nesting information is unavailable.
+- Empty array: the rule has no enclosing style rules.
+- Populated array: the rule has one or more enclosing style rules.
+
+Selectors may be explicitly authored for a rule or inherited from
+an enclosing rule, such as when declarations occur within a nested
+conditional block.
+
+Selector origin distinguishes between:
+
+- Authored: selectors are explicitly defined for the represented rule.
+- Inherited: selectors originate from an enclosing rule.
+- Undefined: selector origin information is unavailable.
+
+The source location of a normalized style rule identifies the represented
+rule or contextual declaration group.
+
+Inherited selectors retain their original source locations even when
+their declarations occur in a separate conditional context.
+
+Nested selector expansion and complete cascade resolution are separate
+analysis responsibilities.
 
 ## Provenance
 
@@ -142,6 +175,7 @@ The model does not itself perform:
 - CSS parsing.
 - Selector matching.
 - Specificity calculations.
+- Nested selector expansion.
 - Framework-specific transformations.
 - Runtime inspection.
 - Complete CSS cascade resolution.
