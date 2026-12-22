@@ -1,0 +1,67 @@
+@layer article {
+  .article-shell {
+    container: article / inline-size;
+    max-width: 45rem;
+    margin-inline: auto;
+  }
+
+  .article-header {
+    margin-bottom: var(--reading-gap);
+  }
+
+  .article-title {
+    margin: 0;
+    color: var(--article-title-color);
+    font-size: 2rem;
+  }
+
+  .article-meta {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .article-body {
+    font-family: Georgia, serif;
+    font-size: 1.125rem;
+    line-height: 1.7;
+
+    & p {
+      margin-bottom: var(--reading-gap);
+    }
+  }
+
+  .pull-quote {
+    margin-inline: 0;
+    padding-inline-start: var(--space-section);
+    border-inline-start: 0.25rem solid var(--feature-accent, var(--accent-color));
+    font-style: italic;
+  }
+
+  .article-note {
+    padding: var(--base-space);
+    background-color: #e7ede5;
+  }
+
+  .article-footer {
+    margin-top: var(--reading-gap);
+  }
+
+  @media (min-width: 48rem) {
+    .article-title {
+      font-size: 3rem;
+    }
+  }
+
+  @supports (display: grid) {
+    .article-footer {
+      display: grid;
+      gap: var(--base-space);
+    }
+  }
+
+  @container article (min-width: 30rem) {
+    .article-title {
+      font-size: 2.5rem;
+    }
+  }
+}

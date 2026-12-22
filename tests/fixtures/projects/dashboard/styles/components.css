@@ -1,0 +1,63 @@
+@layer components {
+  .card {
+    padding: var(--space-card);
+    background-color: var(--surface);
+    border: 1px solid #dce2e9;
+    border-radius: 0.5rem;
+  }
+
+  .card.compact {
+    padding: 0.75rem;
+  }
+
+  .card-title {
+    margin-top: 0;
+    font-size: 1.125rem;
+  }
+
+  .metric-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .status {
+    font-size: 0.875rem;
+  }
+
+  .status.success {
+    color: #167447;
+  }
+
+  .button {
+    display: inline-block;
+    padding: var(--spacing-unit) var(--space-card);
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid currentcolor;
+    border-radius: 0.375rem;
+    text-decoration: none;
+  }
+
+  .button.primary {
+    background-color: var(--accent);
+    color: white;
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: var(--spacing-unit);
+    font-weight: 600;
+  }
+
+  .field-input {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--space-card);
+    padding: var(--spacing-unit);
+    border: 1px solid #dce2e9;
+  }
+
+  .legacy-banner {
+    display: none;
+  }
+}

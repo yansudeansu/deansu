@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard | Settings</title>
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/theme.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">Dashboard</a>
+
+      <nav class="navigation" aria-label="Primary navigation">
+        <a class="nav-link" href="index.html">Overview</a>
+        <a class="nav-link is-current" href="settings.html" aria-current="page">Settings</a>
+      </nav>
+    </header>
+
+    <main class="dashboard">
+      <h1 class="page-title">Settings</h1>
+
+      <section class="card experimental-panel">
+        <h2 class="card-title">Preferences</h2>
+
+        <form>
+          <label class="field-label" for="workspace-name">Workspace name</label>
+          <input
+            type="text"
+            class="field-input"
+            id="workspace-name"
+            name="workspace-name"
+            value="Example workspace"
+          />
+
+          <button class="button primary" type="submit">Save changes</button>
+          <a class="button" href="index.html">Cancel</a>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,67 @@
+@layer reset, base, components, theme;
+
+@layer reset {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+}
+
+@layer base {
+  :root {
+    --spacing-unit: 0.5rem;
+    --space-card: calc(var(--spacing-unit) * 3);
+    --surface: #ffffff;
+    --text: #263345;
+    --accent: #2864dc;
+  }
+
+  body {
+    font-family: system-ui, sans-serif;
+    background-color: #f3f5f8;
+    color: var(--text);
+  }
+
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-card);
+    background-color: var(--surface);
+  }
+
+  .brand {
+    color: var(--accent);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .navigation {
+    display: flex;
+    gap: var(--spacing-unit);
+  }
+
+  .nav-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .nav-link.is-current {
+    font-weight: 700;
+  }
+
+  .dashboard {
+    display: grid;
+    gap: var(--space-card);
+    padding: var(--space-card);
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 1.75rem;
+  }
+}

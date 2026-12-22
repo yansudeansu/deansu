@@ -1,0 +1,16 @@
+@layer tokens, layout, article;
+
+@layer tokens {
+  :root {
+    --base-space: 0.5rem;
+    --space-section: calc(var(--base-space) * 4);
+    --reading-gap: var(--space-section);
+    --ink: #26332c;
+    --paper: #f8f6ef;
+    --muted: #647168;
+    --accent-color: #3a7450;
+    --heading-color: var(--ink);
+    --article-title-color: var(--heading-color);
+    --border-color: #d7ddd4;
+  }
+}

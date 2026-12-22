@@ -10,6 +10,9 @@ export default defineConfig({
     mockReset: true,
     allowOnly: false,
     passWithNoTests: false,
+    css: {
+      include: [/\/tests\/fixtures\/projects\/.*\.css(?:\?raw)?$/],
+    },
     coverage: {
       provider: 'v8',
       enabled: false,
