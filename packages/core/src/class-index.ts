@@ -5,8 +5,7 @@ import {
   type ClassDocumentFindings,
   type NamedClassReference,
 } from './class-findings.js'
-
-type NameIndex<T> = Map<string, Map<string, readonly T[]>>
+import { findByName, replaceNameIndex, type NameIndex } from './name-index.js'
 
 export interface ClassIndex {
   readonly size: number
@@ -27,39 +26,6 @@ export interface ClassIndex {
 
 function getNamedReferences(references: readonly ClassReference[]): readonly NamedClassReference[] {
   return references.filter((reference) => reference.kind !== 'unresolved')
-}
-
-function replaceNameIndex<T extends { readonly name: string }>(
-  index: NameIndex<T>,
-  uri: string,
-  previous: readonly T[],
-  next: readonly T[],
-): void {
-  const groups = Map.groupBy(next, (finding) => finding.name)
-  const affectedNames = new Set([...previous.map((finding) => finding.name), ...groups.keys()])
-
-  affectedNames.forEach((name) => {
-    const documents = index.get(name) ?? new Map<string, readonly T[]>()
-    const findings = groups.get(name)
-
-    if (findings) {
-      documents.set(uri, findings)
-    } else {
-      documents.delete(uri)
-    }
-
-    if (documents.size === 0) {
-      index.delete(name)
-    } else {
-      index.set(name, documents)
-    }
-  })
-}
-
-function findByName<T>(index: NameIndex<T>, name: string): readonly T[] {
-  const documents = index.get(name)
-
-  return documents ? [...documents.values()].flat() : []
 }
 
 function createRelationship(

@@ -48,6 +48,10 @@ describe('cssAdapter', () => {
           provenance: { kind: 'authored' },
         },
       ],
+      customProperties: {
+        definitions: [],
+        references: [],
+      },
     })
   })
 
@@ -61,6 +65,91 @@ describe('cssAdapter', () => {
       diagnostics: [],
       rules: [],
       classDefinitions: [],
+      customProperties: {
+        definitions: [],
+        references: [],
+      },
+    })
+  })
+
+  it('exposes custom property definitions and references', async () => {
+    const result = await cssAdapter.analyze(
+      createDocument(`
+:root {
+  --primary: red;
+  --accent: var(--primary, blue);
+}
+
+.button {
+  color: var(--accent);
+}
+`),
+    )
+
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+
+    expect(result.customProperties).toMatchObject({
+      definitions: [
+        {
+          name: '--primary',
+          declaration: { property: '--primary' },
+          context: { selectors: [{ text: ':root' }] },
+        },
+        {
+          name: '--accent',
+          declaration: { property: '--accent' },
+          context: { selectors: [{ text: ':root' }] },
+        },
+      ],
+      references: [
+        {
+          name: '--primary',
+          declaration: { property: '--accent' },
+          fallback: { text: ' blue' },
+        },
+        {
+          name: '--accent',
+          declaration: { property: 'color' },
+          context: { selectors: [{ text: '.button' }] },
+        },
+      ],
+    })
+
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['button'])
+  })
+
+  it('preserves custom property values containing arbitrary token sequences', async () => {
+    const result = await cssAdapter.analyze(
+      createDocument(':root { --tokens: { color: var(--primary); }; }'),
+    )
+
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+
+    expect(result.customProperties).toMatchObject({
+      definitions: [{ name: '--tokens' }],
+      references: [{ name: '--primary' }],
+    })
+  })
+
+  it('preserves custom property findings after recoverable syntax errors', async () => {
+    const result = await cssAdapter.analyze(
+      createDocument(':root { color red; --primary: blue; background: var(--primary); }'),
+    )
+
+    expect(result.status).toBe('partial')
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'css-syntax-error',
+        severity: 'error',
+      },
+    ])
+
+    expect(result.customProperties).toMatchObject({
+      definitions: [{ name: '--primary' }],
+      references: [{ name: '--primary' }],
     })
   })
 

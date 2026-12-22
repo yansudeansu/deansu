@@ -5,6 +5,7 @@ import type {
   StylingAnalysisResult,
 } from '@deansu/contracts'
 
+import { extractCustomProperties } from './custom-property.js'
 import { parseCssDocument } from './parser.js'
 import { createCssSourceReader } from './source.js'
 import { normalizeStylesheet } from './stylesheet.js'
@@ -46,8 +47,8 @@ export const cssAdapter: StylingAdapter = {
     }
 
     try {
-      const normalized = normalizeStylesheet(parsed.stylesheet, createCssSourceReader(document))
-
+      const source = createCssSourceReader(document)
+      const normalized = normalizeStylesheet(parsed.stylesheet, source)
       const diagnostics = [...parsed.diagnostics, ...normalized.diagnostics]
 
       return {
@@ -56,6 +57,7 @@ export const cssAdapter: StylingAdapter = {
         diagnostics,
         rules: normalized.rules,
         classDefinitions: normalized.classDefinitions,
+        customProperties: extractCustomProperties(normalized.rules, source),
       }
     } catch (error) {
       return failedResult(document, [
