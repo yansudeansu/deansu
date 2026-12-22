@@ -1,0 +1,57 @@
+{
+  "name": "@deansu/adapter-css",
+  "version": "0.0.0",
+  "description": "CSS parsing and normalized style analysis for Deansu.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/adapter-css"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "deansu",
+    "css",
+    "css-parser",
+    "css-intelligence",
+    "static-analysis",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@deansu/contracts": "workspace:^",
+    "@deansu/core": "workspace:^",
+    "css-tree": "3.2.1"
+  },
+  "devDependencies": {
+    "@types/css-tree": "3.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --root ../.. packages/adapter-css/tests",
+    "test:watch": "vitest --root ../.. packages/adapter-css/tests"
+  }
+}

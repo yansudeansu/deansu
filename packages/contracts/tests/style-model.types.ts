@@ -8,6 +8,7 @@ import type {
   SourceLocation,
   StyleDeclaration,
   StyleLayer,
+  StyleNestingContext,
   StyleProvenance,
   StyleRule,
   StyleSelector,
@@ -38,3 +39,11 @@ expectTypeOf<AnalysisEvidence['kind']>().toEqualTypeOf<'source' | 'inferred' | '
 expectTypeOf<
   Extract<AnalysisEvidence, { kind: 'runtime' }>['observationId']
 >().toEqualTypeOf<string>()
+
+expectTypeOf<StyleRule['nesting']>().toEqualTypeOf<readonly StyleNestingContext[] | undefined>()
+
+expectTypeOf<StyleNestingContext['selectors']>().toEqualTypeOf<readonly StyleSelector[]>()
+
+expectTypeOf<StyleNestingContext['location']>().toEqualTypeOf<SourceLocation>()
+
+expectTypeOf<StyleRule['selectorOrigin']>().toEqualTypeOf<'authored' | 'inherited' | undefined>()
