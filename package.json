@@ -12,11 +12,12 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "test": "turbo run test",
+    "test": "turbo run test && pnpm test:integration",
+    "test:integration": "vitest run tests/integration",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint && eslint tests/integration",
+    "typecheck": "turbo run typecheck && tsc -p tsconfig.test.json",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
