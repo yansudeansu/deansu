@@ -252,6 +252,12 @@ importers:
 
   packages/cli:
     dependencies:
+      '@deansu/adapter-css':
+        specifier: workspace:^
+        version: link:../adapter-css
+      '@deansu/adapter-html':
+        specifier: workspace:^
+        version: link:../adapter-html
       '@deansu/contracts':
         specifier: workspace:^
         version: link:../contracts

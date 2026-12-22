@@ -18,27 +18,27 @@ function createTestCli() {
 describe('createCli', () => {
   it.each([{ args: [] }, { args: ['help'] }, { args: ['-h'] }, { args: ['--help'] }])(
     'displays help for $args',
-    ({ args }) => {
+    async ({ args }) => {
       const { cli, writeOutput, writeError } = createTestCli()
 
-      expect(cli.run(args)).toBe(0)
+      expect(await cli.run(args)).toBe(0)
       expect(writeOutput).toHaveBeenCalledWith(expect.stringContaining('Usage: deansu'))
       expect(writeError).not.toHaveBeenCalled()
     },
   )
 
-  it.each(['version', '-v', '--version'])('displays the version for %s', (command) => {
+  it.each(['version', '-v', '--version'])('displays the version for %s', async (command) => {
     const { cli, writeOutput, writeError } = createTestCli()
 
-    expect(cli.run([command])).toBe(0)
+    expect(await cli.run([command])).toBe(0)
     expect(writeOutput).toHaveBeenCalledExactlyOnceWith('1.2.3')
     expect(writeError).not.toHaveBeenCalled()
   })
 
-  it('reports an unknown command', () => {
+  it('reports an unknown command', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
 
-    expect(cli.run(['unknown'])).toBe(1)
+    expect(await cli.run(['unknown'])).toBe(1)
     expect(writeOutput).not.toHaveBeenCalled()
 
     expect(writeError).toHaveBeenCalledExactlyOnceWith(
@@ -46,10 +46,10 @@ describe('createCli', () => {
     )
   })
 
-  it('reports an unknown option', () => {
+  it('reports an unknown option', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
 
-    expect(cli.run(['--unknown'])).toBe(1)
+    expect(await cli.run(['--unknown'])).toBe(1)
     expect(writeOutput).not.toHaveBeenCalled()
 
     expect(writeError).toHaveBeenCalledExactlyOnceWith(
@@ -57,10 +57,10 @@ describe('createCli', () => {
     )
   })
 
-  it('rejects unexpected arguments', () => {
+  it('rejects unexpected arguments', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
 
-    expect(cli.run(['help', 'extra', '--unknown'])).toBe(1)
+    expect(await cli.run(['help', 'extra', '--unknown'])).toBe(1)
     expect(writeOutput).not.toHaveBeenCalled()
 
     expect(writeError).toHaveBeenCalledExactlyOnceWith(
@@ -68,10 +68,10 @@ describe('createCli', () => {
     )
   })
 
-  it('escapes control characters in invalid arguments', () => {
+  it('escapes control characters in invalid arguments', async () => {
     const { cli, writeError } = createTestCli()
 
-    expect(cli.run(['\u001b[31m'])).toBe(1)
+    expect(await cli.run(['\u001b[31m'])).toBe(1)
 
     expect(writeError).toHaveBeenCalledExactlyOnceWith(
       'Error: Unknown command: "\\u001b[31m"\nRun "deansu --help" for usage.',

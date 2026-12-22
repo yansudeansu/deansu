@@ -1,0 +1,191 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it, vi } from 'vitest'
+
+import { createCli } from '../src/cli.js'
+
+const dashboard = fileURLToPath(
+  new URL('../../../tests/fixtures/projects/dashboard/', import.meta.url),
+)
+
+function createTestCli() {
+  const writeOutput = vi.fn<(message: string) => void>()
+  const writeError = vi.fn<(message: string) => void>()
+
+  const cli = createCli({
+    version: '1.2.3',
+    writeOutput,
+    writeError,
+  })
+
+  return { cli, writeOutput, writeError }
+}
+
+describe('analyze command', () => {
+  it.each(['--help', '-h'])('displays analysis help for %s', async (option) => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    expect(await cli.run(['analyze', option])).toBe(0)
+
+    expect(writeOutput).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('deansu analyze <directory> [--json]'),
+    )
+
+    expect(writeError).not.toHaveBeenCalled()
+  })
+
+  it('requires a project directory', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    expect(await cli.run(['analyze'])).toBe(1)
+    expect(writeOutput).not.toHaveBeenCalled()
+
+    expect(writeError).toHaveBeenCalledExactlyOnceWith(
+      'Error: Expected a project directory\nRun "deansu --help" for usage.',
+    )
+  })
+
+  it('rejects unknown analysis options', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    expect(await cli.run(['analyze', '.', '--unknown'])).toBe(1)
+    expect(writeOutput).not.toHaveBeenCalled()
+
+    expect(writeError).toHaveBeenCalledExactlyOnceWith(
+      'Error: Unknown option: "--unknown"\nRun "deansu --help" for usage.',
+    )
+  })
+
+  it('analyzes a representative project and writes a human-readable report', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    expect(await cli.run(['analyze', dashboard])).toBe(0)
+
+    expect(writeOutput).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Documents: 5 (5 complete, 0 partial, 0 failed)'),
+    )
+
+    const output = writeOutput.mock.calls[0]?.[0]
+
+    expect(output).toContain('Status: complete')
+    expect(output).toContain('Potential style conflicts (inferred): 85')
+    expect(writeError).not.toHaveBeenCalled()
+    expect(cli.analysisIndex.size).toBe(5)
+  })
+
+  it('writes a single structured JSON report without additional output', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    expect(await cli.run(['analyze', '--json', dashboard])).toBe(0)
+    expect(writeOutput).toHaveBeenCalledTimes(1)
+    expect(writeError).not.toHaveBeenCalled()
+
+    const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+    expect(JSON.parse(output)).toMatchObject({
+      schemaVersion: 1,
+      status: 'complete',
+      diagnostics: [],
+      summary: {
+        documents: {
+          total: 5,
+          complete: 5,
+          partial: 0,
+          failed: 0,
+        },
+        styleRules: 27,
+        customProperties: {
+          dependencies: 19,
+        },
+        potentialStyleConflicts: 85,
+      },
+    })
+  })
+
+  it('returns exit code 2 while preserving partial analysis results', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-partial-'))
+
+    try {
+      await writeFile(join(directory, 'styles.css'), '.broken { color red; height: 1px; }', 'utf8')
+
+      expect(await cli.run(['analyze', directory, '--json'])).toBe(2)
+      expect(writeOutput).toHaveBeenCalledTimes(1)
+      expect(writeError).not.toHaveBeenCalled()
+
+      const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+      expect(JSON.parse(output)).toMatchObject({
+        status: 'partial',
+        diagnostics: [
+          {
+            code: 'css-syntax-error',
+            severity: 'error',
+          },
+        ],
+        summary: {
+          documents: {
+            total: 1,
+            partial: 1,
+          },
+          styleRules: 1,
+        },
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('returns exit code 1 with a structured report for a failed project', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-failed-'))
+
+    try {
+      const missing = join(directory, 'missing')
+
+      expect(await cli.run(['analyze', missing, '--json'])).toBe(1)
+      expect(writeOutput).toHaveBeenCalledTimes(1)
+      expect(writeError).not.toHaveBeenCalled()
+
+      const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+      expect(JSON.parse(output)).toMatchObject({
+        status: 'failed',
+        documents: [],
+        diagnostics: [
+          {
+            code: 'cli-unreadable-directory',
+            severity: 'error',
+          },
+        ],
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('reports unexpected analysis failures on standard error', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    vi.spyOn(cli.analysisIndex, 'update').mockRejectedValueOnce(
+      new Error('\u001b[31mAnalysis failed'),
+    )
+
+    expect(await cli.run(['analyze', dashboard])).toBe(1)
+    expect(writeOutput).not.toHaveBeenCalled()
+
+    expect(writeError).toHaveBeenCalledExactlyOnceWith('Error: \\u001b[31mAnalysis failed')
+  })
+
+  it('handles non-Error analysis failures', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+
+    vi.spyOn(cli.analysisIndex, 'update').mockRejectedValueOnce('Analysis failed')
+
+    expect(await cli.run(['analyze', dashboard])).toBe(1)
+    expect(writeOutput).not.toHaveBeenCalled()
+    expect(writeError).toHaveBeenCalledExactlyOnceWith('Error: Analysis failed')
+  })
+})

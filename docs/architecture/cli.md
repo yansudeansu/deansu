@@ -6,19 +6,26 @@ The `@deansu/cli` package provides a Node.js command-line interface
 for the Deansu analysis engine.
 
 The CLI is responsible for command-line interaction, filesystem-based
-project discovery, and coordinating analysis operations while keeping
-environment-specific concerns separate from the analysis core.
+project discovery, adapter selection, project analysis orchestration,
+and reporting.
+
+Environment-specific concerns remain separate from the analysis core.
 
 ## Package structure
 
-| File                          | Responsibility                                  |
-| ----------------------------- | ----------------------------------------------- |
-| `src/bin.ts`                  | Executable entry point and process integration. |
-| `src/cli.ts`                  | Command handling and analysis initialization.   |
-| `src/discovery.ts`            | Project traversal and document discovery.       |
-| `src/discovery-diagnostic.ts` | Filesystem diagnostic contracts.                |
-| `src/exclusions.ts`           | Default and configurable path exclusions.       |
-| `src/source-loader.ts`        | Supported languages and bounded file loading.   |
+| File                             | Responsibility                                  |
+| -------------------------------- | ----------------------------------------------- |
+| `src/bin.ts`                     | Executable entry point and process integration. |
+| `src/cli.ts`                     | Command handling and analysis initialization.   |
+| `src/analysis-arguments.ts`      | Analysis command argument parsing.              |
+| `src/adapters.ts`                | Analysis adapter selection.                     |
+| `src/discovery.ts`               | Project traversal and document discovery.       |
+| `src/discovery-diagnostic.ts`    | Filesystem diagnostic contracts.                |
+| `src/exclusions.ts`              | Default and configurable path exclusions.       |
+| `src/source-loader.ts`           | Supported languages and bounded file loading.   |
+| `src/project-analysis.ts`        | Project analysis orchestration.                 |
+| `src/project-analysis-result.ts` | Project result contracts and summary counts.    |
+| `src/project-report.ts`          | Human-readable and JSON report formatting.      |
 
 ## Usage
 
@@ -28,36 +35,62 @@ Build the workspace:
 pnpm build
 ```
 
-Display help:
+Display help and version information:
 
 ```shell
 node packages/cli/dist/bin.js --help
+node packages/cli/dist/bin.js --version
 ```
 
-Display the current version:
+Analyze a representative project:
 
 ```shell
-node packages/cli/dist/bin.js --version
+node packages/cli/dist/bin.js analyze tests/fixtures/projects/dashboard
+```
+
+Generate JSON output:
+
+```shell
+node packages/cli/dist/bin.js analyze tests/fixtures/projects/editorial --json
 ```
 
 The package exposes the `deansu` executable when installed.
 
 ## Command handling
 
-The CLI currently supports:
-
-| Command                             | Description           |
-| ----------------------------------- | --------------------- |
-| `deansu`                            | Displays help.        |
-| `deansu help`, `-h`, `--help`       | Displays help.        |
-| `deansu version`, `-v`, `--version` | Displays the version. |
+| Command                             | Description               |
+| ----------------------------------- | ------------------------- |
+| `deansu`                            | Displays help.            |
+| `deansu help`, `-h`, `--help`       | Displays help.            |
+| `deansu version`, `-v`, `--version` | Displays the version.     |
+| `deansu analyze <directory>`        | Analyzes a local project. |
 
 The version is read directly from the package manifest.
 
-Unknown commands, unknown options, and unexpected arguments produce
-an error message and a usage suggestion.
+The analysis command requires an explicit project directory.
 
-Invalid arguments are escaped before being included in error messages.
+The `--json` option selects structured JSON output and can appear
+before or after the project directory.
+
+```shell
+deansu analyze .
+deansu analyze ./src --json
+deansu analyze --json ./src
+```
+
+The `--` delimiter marks subsequent arguments as literal positional
+arguments, allowing directory names beginning with a hyphen.
+
+```shell
+deansu analyze -- -project
+deansu analyze --json -- -project
+```
+
+The `analyze --help` and `analyze -h` forms display usage information.
+
+Unknown commands, unknown options, repeated JSON options, missing
+directories, and unexpected arguments produce an error message
+and a usage suggestion.
 
 ## Process integration
 
@@ -71,18 +104,44 @@ The executable entry point connects command handling to Node.js through:
 Command handling receives output functions and version information
 through explicit dependency injection.
 
-This allows command behavior to be tested independently of the
-Node.js process.
+Command execution is asynchronous and the executable waits for its
+result before setting the process exit code.
+
+The executable does not force immediate process termination.
+
+### Output streams
+
+Standard output contains help, version information, or a completed
+analysis report.
+
+Partial and failed analysis reports are also written to standard
+output, preserving structured output for automated consumers.
+
+Invalid invocations and unexpected failures that prevent report
+generation are written to standard error.
+
+JSON mode does not produce additional progress messages or
+human-readable summaries.
 
 ## Exit codes
 
-| Code | Meaning                         |
-| ---- | ------------------------------- |
-| `0`  | Successful command execution.   |
-| `1`  | Invalid command-line arguments. |
+| Code | Meaning                                               |
+| ---- | ----------------------------------------------------- |
+| `0`  | Complete analysis or successful help/version command. |
+| `1`  | Invalid invocation or failed analysis.                |
+| `2`  | Partial analysis with recoverable problems.           |
 
-The executable sets the process exit code without forcing immediate
-process termination.
+A project analysis fails when the project root cannot be discovered
+or all discovered documents fail analysis.
+
+Discovery warnings and incomplete individual document analyses
+produce partial project results unless the project has failed.
+
+An empty, successfully discovered project is considered complete.
+
+Potential style conflicts, potentially unresolved references, and
+potential dependency cycles do not independently cause a nonzero
+exit code.
 
 ## Project discovery
 
@@ -211,11 +270,28 @@ diagnostics.
 Each CLI instance owns an independent document analysis index created
 through `createDocumentAnalysisIndex()` from `@deansu/core`.
 
-Filesystem discovery is implemented entirely within the CLI package.
+Project analysis:
 
-The analysis core remains independent of Node.js and the filesystem.
-Discovered source documents can be supplied to the analysis engine
-without exposing filesystem implementation details.
+1. Discovers supported source documents.
+2. Selects an adapter using each document's language identifier.
+3. Registers and analyzes documents through the document analysis index.
+4. Collects normalized style rules and class relationships.
+5. Analyzes custom property dependencies and potential style conflicts.
+6. Builds a structured project result and summary.
+7. Formats the result for the selected output mode.
+
+The CLI clears previously indexed documents before starting a new
+project analysis. This prevents findings from a previous project
+from being included in the next report.
+
+Commands using the same CLI instance are intended to execute
+sequentially.
+
+Unsupported document languages produce `cli-unsupported-language`
+diagnostics. Adapter failures and partial results are preserved
+through the existing core analysis contracts.
+
+Failed document analyses do not contribute findings.
 
 The CLI does not implement parsing, class discovery, custom property
 dependency tracing, or style conflict detection itself.
@@ -223,16 +299,88 @@ dependency tracing, or style conflict detection itself.
 These capabilities remain the responsibility of the analysis core
 and its adapters.
 
+## Human-readable reporting
+
+Text output summarizes:
+
+- Project analysis status and document counts.
+- Diagnostic counts by severity.
+- Normalized style rules and embedded stylesheet blocks.
+- Class definitions, references, and relationships.
+- Custom property definitions, references, dependencies, and cycles.
+- Potential style conflicts.
+
+Diagnostic details include source locations when available.
+
+Line and column numbers are displayed using one-based numbering
+for human-readable output.
+
+Filesystem diagnostics without source ranges identify the affected
+file or directory using its URI.
+
+Control characters and bidirectional formatting controls are
+escaped before untrusted values are written to the terminal.
+
+## JSON reporting
+
+The structured JSON report uses a top-level `schemaVersion` field,
+currently set to `1`.
+
+The report schema version is independent of the package version.
+
+| Field           | Description                                |
+| --------------- | ------------------------------------------ |
+| `schemaVersion` | Version of the report structure.           |
+| `rootUri`       | URI of the analyzed project root.          |
+| `status`        | Complete, partial, or failed analysis.     |
+| `documents`     | Per-document metadata and analysis status. |
+| `diagnostics`   | Filesystem and analysis diagnostics.       |
+| `findings`      | Detailed normalized analysis findings.     |
+| `summary`       | Counts derived from the analysis findings. |
+
+The `findings` object contains normalized style rules, embedded
+stylesheet block locations, class findings, custom property findings,
+and potential style conflicts.
+
+Source positions retain the zero-based line and column numbering
+and UTF-16 offsets defined by the shared source contracts.
+
+Original source documents are not duplicated in the report.
+Normalized findings still contain source-derived text, including
+selectors, declarations, and fallback values, as well as file URIs.
+
+Consumers should handle reports as potentially sensitive project data.
+
+## Evidence and interpretation
+
+Class relationships preserve the original source, inferred, or
+runtime evidence reported by the analysis engine.
+
+Source evidence establishes shared source-level class names, not
+that a selector matches a particular element at runtime.
+
+Custom property dependencies and potential style conflicts are
+inferred findings.
+
+Potentially unresolved references and dependency cycle witnesses
+do not establish runtime resolution failures.
+
+Potential style conflicts do not identify a cascade winner.
+
+The CLI does not promote inferred findings into confirmed runtime
+facts.
+
 ## Current limitations
 
 The CLI does not yet provide:
 
-- Project analysis commands.
-- Automatic document analysis or adapter selection.
-- Analysis result formatting or reporting.
-- Configuration file loading.
+- Framework adapters beyond CSS and HTML.
+- Independent analysis of embedded stylesheets.
+- Runtime selector matching or complete cascade resolution.
+- Configuration file loading or configurable discovery options
+  through command-line arguments.
 - Gitignore integration.
-- A project-wide memory or document count limit.
+- A project-wide memory, document count, or finding count limit.
 
 Discovery is intended for ordinary local projects. Filesystem metadata
 checks reduce file-replacement risks but do not constitute a security

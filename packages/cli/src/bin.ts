@@ -11,4 +11,4 @@ const cli = createCli({
   writeError: (message) => process.stderr.write(`${message}\n`),
 })
 
-process.exitCode = cli.run(process.argv.slice(2))
+process.exitCode = await cli.run(process.argv.slice(2))
