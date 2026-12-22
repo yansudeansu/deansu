@@ -21,25 +21,31 @@ developer-facing tools.
 
 ## Data model
 
-| Contract                     | Responsibility                                           |
-| ---------------------------- | -------------------------------------------------------- |
-| `SourceDocument`             | Represents a document provided for analysis.             |
-| `SourcePosition`             | Represents a position within a document.                 |
-| `SourceRange`                | Represents a range within a document.                    |
-| `SourceLocation`             | Identifies a range within a specific document.           |
-| `StyleSelector`              | Represents an individual style selector.                 |
-| `SelectorSpecificity`        | Represents CSS selector specificity.                     |
-| `StyleDeclaration`           | Represents a CSS property and its value.                 |
-| `StyleRule`                  | Represents a style rule or contextual declaration group. |
-| `StyleCondition`             | Represents conditional styling contexts.                 |
-| `StyleScope`                 | Represents the scope in which styling applies.           |
-| `StyleLayer`                 | Represents cascade layer information.                    |
-| `StyleNestingContext`        | Represents an enclosing style rule.                      |
-| `StyleProvenance`            | Describes the origin of styling information.             |
-| `ClassDefinition`            | Represents an individual class selector occurrence.      |
-| `ClassReference`             | Represents a class referenced within source code.        |
-| `ClassReferenceRelationship` | Connects a class definition to a reference.              |
-| `AnalysisEvidence`           | Describes the basis of an analysis finding.              |
+| Contract                     | Responsibility                                            |
+| ---------------------------- | --------------------------------------------------------- |
+| `SourceDocument`             | Represents a document provided for analysis.              |
+| `SourcePosition`             | Represents a position within a document.                  |
+| `SourceRange`                | Represents a range within a document.                     |
+| `SourceLocation`             | Identifies a range within a specific document.            |
+| `StyleSelector`              | Represents an individual style selector.                  |
+| `SelectorSpecificity`        | Represents CSS selector specificity.                      |
+| `StyleDeclaration`           | Represents a CSS property and its value.                  |
+| `StyleRule`                  | Represents a style rule or contextual declaration group.  |
+| `StyleCondition`             | Represents conditional styling contexts.                  |
+| `StyleScope`                 | Represents the scope in which styling applies.            |
+| `StyleLayer`                 | Represents cascade layer information.                     |
+| `StyleNestingContext`        | Represents an enclosing style rule.                       |
+| `StyleProvenance`            | Describes the origin of styling information.              |
+| `ClassDefinition`            | Represents an individual class selector occurrence.       |
+| `ClassReference`             | Represents a class referenced within source code.         |
+| `ClassReferenceRelationship` | Connects a class definition to a reference.               |
+| `CustomPropertyContext`      | Represents styling context surrounding an occurrence.     |
+| `CustomPropertyDefinition`   | Represents a custom property declaration.                 |
+| `CustomPropertyReference`    | Represents a reference within a declaration value.        |
+| `CustomPropertyFallback`     | Represents the authored fallback of a `var()` expression. |
+| `CustomPropertyDependency`   | Connects a reference to a potential definition.           |
+| `CustomPropertyFindings`     | Groups discovered custom property occurrences.            |
+| `AnalysisEvidence`           | Describes the basis of an analysis finding.               |
 
 ## Source locations
 
@@ -191,6 +197,51 @@ at runtime.
 See [class discovery](./class-discovery.md) for indexing and
 relationship analysis.
 
+## Custom properties
+
+A custom property definition represents an individual custom property
+declaration.
+
+Definitions preserve the decoded property name, original name
+location, complete normalized declaration and surrounding styling
+context.
+
+References represent individual occurrences of `var()` expressions
+within declaration values.
+
+References preserve the decoded property name, original name
+location, complete function location, consuming declaration and
+styling context.
+
+Custom property names include their leading double hyphen and
+are compared case-sensitively.
+
+Fallback information distinguishes between:
+
+- Undefined: no fallback was authored.
+- Empty text: an explicitly empty fallback.
+- Nonempty text: an authored fallback expression.
+
+Fallback text is preserved rather than evaluated or normalized
+into a computed value.
+
+`CustomPropertyContext` reuses the surrounding selector, condition,
+scope, layer, nesting and source location information of a style
+rule or contextual declaration group.
+
+A `CustomPropertyDependency` connects a reference to a potential
+definition.
+
+Multiple definitions of the same property remain distinct source
+findings.
+
+Custom property dependencies use inferred evidence because a
+shared property name does not establish applicability, inheritance,
+fallback selection or computed-value resolution.
+
+See [CSS custom property dependency tracing](./custom-property-dependencies.md)
+for indexing, graph traversal and potential cycle detection.
+
 ## Analysis evidence
 
 Analysis findings distinguish between three types of evidence:
@@ -207,6 +258,10 @@ Evidence describes why an analysis finding was produced.
 Source evidence may establish a shared class name between an
 authored class definition and a static reference without establishing
 a confirmed selector match.
+
+Inferred evidence may connect custom property references with
+candidate definitions without identifying the definition that
+supplies a computed value.
 
 Static analysis must not present inferred relationships as
 confirmed runtime behavior.
@@ -227,6 +282,8 @@ The model does not itself perform:
 - Selector matching.
 - Specificity calculations.
 - Class indexing or relationship queries.
+- Custom property indexing or dependency traversal.
+- Custom property value resolution.
 - Nested selector expansion.
 - Framework-specific transformations.
 - Runtime inspection.

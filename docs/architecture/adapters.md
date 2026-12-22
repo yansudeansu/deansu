@@ -59,6 +59,7 @@ Their responsibilities include:
 - Discovering style rules.
 - Discovering selectors and declarations.
 - Discovering class definitions.
+- Discovering custom property occurrences where supported.
 - Preserving styling conditions, scopes, and provenance.
 - Reporting analysis diagnostics.
 
@@ -133,6 +134,32 @@ without storing a duplicate copy.
 
 Future orchestration must translate locations from extracted
 stylesheets back to their original source documents.
+
+## Custom property findings
+
+Styling adapters may provide custom property analysis through
+`StylingAnalysisResult.customProperties`.
+
+Custom property findings contain definitions and references
+discovered within normalized styling information.
+
+Each occurrence retains its original source locations, consuming
+or defining declaration, and surrounding styling context.
+
+Custom property findings are optional:
+
+- Undefined: custom property analysis is unavailable.
+- Empty definition and reference arrays: no occurrences were discovered.
+- Populated findings: custom property occurrences were discovered.
+
+Adapters are responsible for discovering source-level occurrences,
+not resolving dependencies across documents.
+
+Indexing, potential dependency analysis and cycle detection are
+responsibilities of the core analysis engine.
+
+See [CSS custom property dependency tracing](./custom-property-dependencies.md)
+for the current implementation.
 
 ## Analysis results
 

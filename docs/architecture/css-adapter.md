@@ -30,20 +30,22 @@ without requiring separate selector and value parsers.
 
 The CSS adapter is divided into the following internal modules:
 
-| Module                | Responsibility                                    |
-| --------------------- | ------------------------------------------------- |
-| `adapter.ts`          | Implements the public styling adapter contract.   |
-| `parser.ts`           | Parses CSS and collects syntax diagnostics.       |
-| `source.ts`           | Resolves original source text and locations.      |
-| `selector.ts`         | Normalizes authored selectors.                    |
-| `specificity.ts`      | Calculates selector specificity.                  |
-| `class-definition.ts` | Extracts authored class selector occurrences.     |
-| `declaration.ts`      | Normalizes CSS declarations.                      |
-| `rule.ts`             | Constructs authored and inherited style rules.    |
-| `block.ts`            | Preserves declaration groups and block ordering.  |
-| `context.ts`          | Accumulates styling contexts.                     |
-| `stylesheet.ts`       | Recursively traverses and normalizes stylesheets. |
-| `index.ts`            | Exposes the public package API.                   |
+| Module                | Responsibility                                     |
+| --------------------- | -------------------------------------------------- |
+| `adapter.ts`          | Implements the public styling adapter contract.    |
+| `parser.ts`           | Parses CSS and collects syntax diagnostics.        |
+| `source.ts`           | Resolves original source text and locations.       |
+| `selector.ts`         | Normalizes authored selectors.                     |
+| `specificity.ts`      | Calculates selector specificity.                   |
+| `class-definition.ts` | Extracts authored class selector occurrences.      |
+| `declaration.ts`      | Normalizes CSS declarations.                       |
+| `rule.ts`             | Constructs authored and inherited style rules.     |
+| `block.ts`            | Preserves declaration groups and block ordering.   |
+| `context.ts`          | Accumulates styling contexts.                      |
+| `stylesheet.ts`       | Recursively traverses and normalizes stylesheets.  |
+| `custom-property.ts`  | Discovers custom property definitions and uses.    |
+| `var-reference.ts`    | Extracts references and fallbacks from CSS values. |
+| `index.ts`            | Exposes the public package API.                    |
 
 The adapter depends on `@deansu/contracts`, `@deansu/core`,
 and CSS Tree.
@@ -63,7 +65,8 @@ const result = await cssAdapter.analyze({
 ```
 
 The result conforms to `StylingAnalysisResult` and includes normalized
-style rules, class definitions, analysis status, and diagnostics.
+style rules, class definitions, custom property findings, analysis
+status, and diagnostics.
 
 The adapter currently supports documents identified by the `css`
 language identifier.
@@ -150,6 +153,46 @@ matches an element or that its declarations are applicable.
 
 See [class discovery](./class-discovery.md) for indexing and
 cross-document relationship queries.
+
+## Custom property discovery
+
+Custom property definitions and references are extracted from
+normalized declaration groups.
+
+Reference discovery uses CSS Tree's tokenizer to identify
+explicitly closed `var()` expressions within declaration values.
+
+Structured parsing of all custom property values is not enabled.
+This avoids introducing parser restrictions on arbitrary custom
+property token sequences.
+
+Custom property discovery preserves:
+
+- Decoded, case-sensitive property names.
+- Original property name locations.
+- Complete `var()` expression locations.
+- Consuming declarations.
+- Original fallback text and locations.
+- Surrounding styling contexts.
+
+References within nested functions, blocks and fallback expressions
+are discovered independently.
+
+Strings and comments are not interpreted as references.
+
+Absent fallbacks and explicitly empty fallbacks are distinguished.
+
+Token-relative offsets are translated into original document
+locations using the declaration's value location.
+
+The adapter provides custom property findings for complete and
+partial analysis results. Failed results omit these findings.
+
+Custom property indexing, dependency traversal and potential cycle
+detection belong to the core analysis engine.
+
+See [CSS custom property dependency tracing](./custom-property-dependencies.md)
+for dependency relationships and analysis limitations.
 
 ## CSS nesting
 
@@ -241,6 +284,9 @@ The adapter includes unit and integration tests covering:
 - Selector specificity and functional pseudo-classes.
 - Class definition extraction and escaped identifiers.
 - Repeated class selector occurrences.
+- Custom property definitions and decoded names.
+- Nested `var()` references and fallback locations.
+- Arbitrary custom property token sequences.
 - Explicit and implicit nesting specificity calculations.
 - CSS scope boundaries.
 - Unsupported selector syntax.
@@ -260,15 +306,19 @@ selected parser version.
 Cross-package integration tests verify class discovery through
 the CSS adapter, HTML adapter, and core class index.
 
+Additional integration tests verify custom property dependency
+tracing through the CSS adapter and core custom property index.
+
 ## Current limitations
 
 The adapter does not currently perform:
 
 - Selector matching or nesting expansion.
-- Complete selector grammar validation.
+- Complete selector or declaration value grammar validation.
 - Class reference discovery within markup documents.
 - Cross-document relationship resolution.
-- CSS custom property dependency tracing.
+- Custom property dependency graph analysis or computed-value resolution.
+- Custom property registration analysis through `@property`.
 - Style conflict detection.
 - Cascade layer ordering and identity resolution.
 - Complete CSS cascade resolution.
@@ -281,6 +331,9 @@ are not currently normalized into style rules.
 
 Specificity analysis and class definition discovery depend on
 selector syntax that can be interpreted reliably.
+
+Custom property discovery depends on the availability of normalized
+declarations and their source locations.
 
 CSS Tree 3.2.1 does not reliably parse certain implicit nesting
 forms within style rules and nested CSS scopes.
