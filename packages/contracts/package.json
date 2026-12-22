@@ -1,6 +1,6 @@
 {
   "name": "@deansu/contracts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared types and adapter contracts for the Deansu CSS intelligence toolkit.",
   "type": "module",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@deansu/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Framework-independent CSS intelligence and static analysis engine for Deansu.",
   "type": "module",
   "license": "MIT",
