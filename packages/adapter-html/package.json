@@ -1,0 +1,55 @@
+{
+  "name": "@deansu/adapter-html",
+  "version": "0.0.0",
+  "description": "HTML parsing and normalized markup analysis for Deansu.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/adapter-html"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "deansu",
+    "html",
+    "html-parser",
+    "css-intelligence",
+    "static-analysis",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@deansu/contracts": "workspace:^",
+    "@deansu/core": "workspace:^",
+    "entities": "9.0.0",
+    "parse5": "8.1.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --root ../.. packages/adapter-html/tests",
+    "test:watch": "vitest --root ../.. packages/adapter-html/tests"
+  }
+}

@@ -37,14 +37,18 @@ markup documents.
 
 Their responsibilities include:
 
+- Discovering markup elements and attributes.
+- Representing element relationships.
 - Discovering class references.
 - Discovering embedded stylesheets.
 - Preserving original source locations.
 - Representing component-related styling scopes.
 - Reporting analysis diagnostics.
 
-Potential implementations include HTML, Vue, React, Angular,
-and Svelte adapters.
+The [HTML adapter](./html-adapter.md) provides the initial
+framework adapter implementation.
+
+Future implementations include Vue, React, Angular, and Svelte adapters.
 
 ### Styling adapters
 
@@ -58,11 +62,57 @@ Their responsibilities include:
 - Preserving styling conditions, scopes, and provenance.
 - Reporting analysis diagnostics.
 
-Potential implementations include CSS, SCSS, Sass, CSS Modules,
+The [CSS adapter](./css-adapter.md) provides the initial
+styling adapter implementation.
+
+Future implementations may include SCSS, Sass, CSS Modules,
 Tailwind CSS, and Less adapters.
 
 More advanced styling systems may require additional project context
 or configuration in future versions.
+
+## Markup structure
+
+Framework adapters can provide a normalized markup structure through
+`FrameworkAnalysisResult.elements`.
+
+The shared markup contracts include:
+
+| Contract          | Responsibility                                    |
+| ----------------- | ------------------------------------------------- |
+| `MarkupElement`   | Represents an element within a markup structure.  |
+| `MarkupAttribute` | Represents an attribute and its normalized value. |
+
+Elements retain their tag names, attributes, available namespaces,
+and child element relationships.
+
+Elements distinguish between:
+
+- Authored: directly represented in the original source markup.
+- Implicit: introduced during parsing or tree construction.
+
+Authored elements retain original source locations.
+
+Implicit elements participate in the normalized structure without
+fabricated source locations.
+
+Opening and closing tag locations may be available independently.
+
+Template content can be represented separately from ordinary element
+children.
+
+Attributes retain normalized values and available source locations
+for the complete attribute, its name, and its value.
+
+Attribute value locations exclude surrounding quotation marks.
+
+Markup structure is optional:
+
+- Undefined: element structure is unavailable.
+- Empty array: analysis discovered no elements.
+
+Framework adapters are not required to provide a complete markup tree
+when their supported analysis capabilities do not allow it.
 
 ## Embedded stylesheets
 
@@ -160,19 +210,24 @@ It does not implement a functional styling parser.
 Adapter contracts are validated through compile-time type assertions
 under `packages/contracts/tests`.
 
-Concrete adapter implementations will require runtime tests and
-representative source fixtures.
+Concrete adapter implementations include runtime tests covering
+representative source documents, normalized findings, source locations,
+malformed input, and failure handling.
 
 ## Current limitations
 
-This architecture currently defines interfaces only.
+The CSS and HTML adapters provide the initial concrete implementations
+of the shared adapter contracts.
 
 The following capabilities belong to subsequent implementation work:
 
 - Adapter registration and selection.
 - Analysis orchestration.
-- Concrete framework and styling parsers.
+- Additional framework and styling adapters.
 - Embedded stylesheet source location translation.
 - External stylesheet and dependency resolution.
 - Project-specific configuration.
 - Runtime inspection.
+
+Implementation-specific capabilities and limitations are documented
+in the individual adapter architecture documents.
