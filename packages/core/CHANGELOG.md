@@ -1,0 +1,17 @@
+# @deansu/core
+
+## 0.1.0
+
+### Minor Changes
+
+- Initial release of the framework-independent Deansu analysis engine.
+
+  Includes shared source and style contracts, HTML and CSS analysis,
+  selector specificity, class discovery, custom property dependency
+  tracing, potential style conflict detection, and incremental
+  document indexing.
+
+### Patch Changes
+
+- Updated dependencies
+  - @deansu/contracts@0.1.0

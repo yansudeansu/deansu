@@ -3,13 +3,8 @@
   "baseBranch": "master",
   "access": "public",
   "format": "auto",
-  "changelog": [
-    "@changesets/changelog-github",
-    {
-      "repo": "yansudeansu/deansu"
-    }
-  ],
-  "commit": true,
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
   "ignore": [],
   "fixed": [],
   "linked": [],
