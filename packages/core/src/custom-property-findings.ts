@@ -41,6 +41,7 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
           ] as const),
         }
       : {}),
+    ...(selector.subject ? { subject: Object.freeze({ ...selector.subject }) } : {}),
   })
 }
 

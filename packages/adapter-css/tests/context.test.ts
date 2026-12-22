@@ -30,8 +30,16 @@ describe('extendRuleContext', () => {
     { header: '@supports (display: grid)', kind: 'supports' },
     { header: '@container card (width > 30rem)', kind: 'container' },
     { header: '@starting-style', kind: 'other' },
-    { header: '@MEDIA screen', kind: 'media' },
-  ])('normalizes $header', ({ header, kind }) => {
+    { header: '@MEDIA screen', kind: 'media', mediaType: 'screen' },
+    { header: '@media print and (color)', kind: 'media', mediaType: 'print' },
+    { header: '@media screen, print', kind: 'media' },
+    { header: '@media not screen', kind: 'media' },
+    {
+      header: '@media screen, screen and (color)',
+      kind: 'media',
+      mediaType: 'screen',
+    },
+  ])('normalizes $header', ({ header, kind, mediaType }) => {
     const document = createDocument(`${header} { .button {} }`)
 
     const result = extendRuleContext(
@@ -53,6 +61,7 @@ describe('extendRuleContext', () => {
             end: { line: 0, column: endOffset, offset: endOffset },
           },
         },
+        ...(mediaType !== undefined ? { mediaType } : {}),
       },
     ])
   })
@@ -77,6 +86,10 @@ describe('extendRuleContext', () => {
     expect(innerContext?.conditions.map((condition) => condition.kind)).toEqual([
       'media',
       'supports',
+    ])
+    expect(innerContext?.conditions.map((condition) => condition.mediaType)).toEqual([
+      'screen',
+      undefined,
     ])
   })
 

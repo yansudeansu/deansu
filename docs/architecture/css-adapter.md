@@ -37,11 +37,13 @@ The CSS adapter is divided into the following internal modules:
 | `source.ts`           | Resolves original source text and locations.       |
 | `selector.ts`         | Normalizes authored selectors.                     |
 | `specificity.ts`      | Calculates selector specificity.                   |
+| `selector-subject.ts` | Extracts explicit selector subject constraints.    |
 | `class-definition.ts` | Extracts authored class selector occurrences.      |
 | `declaration.ts`      | Normalizes CSS declarations.                       |
 | `rule.ts`             | Constructs authored and inherited style rules.     |
 | `block.ts`            | Preserves declaration groups and block ordering.   |
 | `context.ts`          | Accumulates styling contexts.                      |
+| `media-type.ts`       | Extracts known required media types.               |
 | `stylesheet.ts`       | Recursively traverses and normalizes stylesheets.  |
 | `custom-property.ts`  | Discovers custom property definitions and uses.    |
 | `var-reference.ts`    | Extracts references and fallbacks from CSS values. |
@@ -109,17 +111,56 @@ boundaries where applicable.
 See [selector specificity analysis](./selector-specificity.md)
 for supported syntax, calculation rules, and limitations.
 
+### Selector subjects
+
+The adapter extracts explicit selector subject constraints from
+supported structured selectors.
+
+Subject information may include:
+
+- An unqualified type name.
+- An explicit ID.
+- A recognized pseudo-element target.
+
+Constraints are extracted from the rightmost selector compound.
+
+Identifier escapes are decoded without modifying authored selector
+text or source locations.
+
+Ancestor constraints and functional pseudo-class arguments are
+not interpreted as direct subject constraints.
+
+Complex or unsupported pseudo-element targets and unsupported
+selector syntax may prevent subject extraction.
+
+Nesting selectors do not fabricate subject information from
+enclosing style rules.
+
+Subject information is optional and does not establish that a
+selector matches an actual element.
+
+### Declaration normalization
+
 Declarations retain the following information:
 
 - Original property spelling.
+- Normalized property name.
 - Original value text and whitespace.
 - Standard importance information.
 - Declaration source location.
 - Property source location, when available.
 - Value source location.
 
-Property and value normalization for semantic comparisons belongs
-to subsequent analysis stages.
+Normalized property names decode CSS identifier escapes.
+
+Ordinary property names use ASCII lowercase normalization.
+Custom property names retain their case-sensitive identity.
+
+Normalization does not replace the authored property spelling
+or evaluate declaration values.
+
+Complete semantic value comparison belongs to subsequent
+analysis stages.
 
 ## Class definitions
 
@@ -206,8 +247,9 @@ Subsequent declaration groups and declarations inside nested
 conditional at-rules inherit their selectors from the nearest
 enclosing authored style rule, subject to CSS scope boundaries.
 
-Inherited groups preserve the original selector locations and
-specificity values and have their own declaration group locations.
+Inherited groups preserve the original selector locations,
+specificity values, and subject information and have their own
+declaration group locations.
 
 Rule traversal preserves the relative source order of declaration
 groups, nested rules, and nested at-rules.
@@ -233,6 +275,15 @@ their enclosing contexts.
 Condition and CSS scope text preserves the authored at-rule header,
 including formatting and comments.
 
+Media conditions may provide a known required media type when
+every supported query alternative requires the same `screen`
+or `print` media type.
+
+Media query negation, mixed media alternatives, and feature-only
+queries do not establish a required media type.
+
+The adapter does not evaluate media features.
+
 Named cascade layers retain their authored prelude text.
 Anonymous cascade layers are represented by a null name.
 
@@ -246,6 +297,19 @@ associated with an enclosing authored style rule.
 
 Layer ordering and identity resolution are outside the current
 adapter's responsibilities.
+
+## Style conflict analysis
+
+Normalized selectors, declarations, and styling conditions provide
+the information required for potential style conflict detection.
+
+The adapter does not compare declarations across normalized rules.
+
+Conflict detection belongs to the core analysis engine and operates
+independently of CSS Tree.
+
+See [potential style conflict detection](./style-conflicts.md)
+for the comparison model and public API.
 
 ## Diagnostics
 
@@ -282,7 +346,9 @@ The adapter includes unit and integration tests covering:
 - Source text and location preservation.
 - Selector and declaration normalization.
 - Selector specificity and functional pseudo-classes.
-- Class definition extraction and escaped identifiers.
+- Explicit selector subject extraction.
+- Escaped identifiers and normalized property names.
+- Class definition extraction.
 - Repeated class selector occurrences.
 - Custom property definitions and decoded names.
 - Nested `var()` references and fallback locations.
@@ -291,6 +357,7 @@ The adapter includes unit and integration tests covering:
 - CSS scope boundaries.
 - Unsupported selector syntax.
 - Conditional at-rules and styling contexts.
+- Required media type extraction.
 - Named and anonymous cascade layers.
 - Nested rules and inherited declaration groups.
 - Declaration ordering.
@@ -309,6 +376,9 @@ the CSS adapter, HTML adapter, and core class index.
 Additional integration tests verify custom property dependency
 tracing through the CSS adapter and core custom property index.
 
+Style conflict integration tests verify that normalized CSS results
+can be analyzed through the public core conflict detection API.
+
 ## Current limitations
 
 The adapter does not currently perform:
@@ -319,7 +389,8 @@ The adapter does not currently perform:
 - Cross-document relationship resolution.
 - Custom property dependency graph analysis or computed-value resolution.
 - Custom property registration analysis through `@property`.
-- Style conflict detection.
+- Style conflict detection across normalized rules.
+- Complete conditional expression evaluation.
 - Cascade layer ordering and identity resolution.
 - Complete CSS cascade resolution.
 - Import resolution.
@@ -329,8 +400,9 @@ The adapter does not currently perform:
 Non-selector constructs, including keyframes and font-face rules,
 are not currently normalized into style rules.
 
-Specificity analysis and class definition discovery depend on
-selector syntax that can be interpreted reliably.
+Specificity analysis, selector subject extraction, and class
+definition discovery depend on selector syntax that can be
+interpreted reliably.
 
 Custom property discovery depends on the availability of normalized
 declarations and their source locations.

@@ -1,7 +1,15 @@
 import type { StyleDeclaration } from '@deansu/contracts'
-import type { Declaration } from 'css-tree'
+import { ident, type Declaration } from 'css-tree'
 
 import type { CssSourceReader } from './source.js'
+
+function normalizePropertyName(property: string): string {
+  const name = ident.decode(property)
+
+  return name.startsWith('--')
+    ? name
+    : name.replace(/[A-Z]/g, (character) => character.toLowerCase())
+}
 
 export function normalizeDeclaration(
   declaration: Declaration,
@@ -13,6 +21,7 @@ export function normalizeDeclaration(
 
   return {
     property: declaration.property,
+    normalizedProperty: normalizePropertyName(declaration.property),
     value: value.text,
     important: declaration.important === true,
     location,

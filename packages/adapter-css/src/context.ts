@@ -1,5 +1,6 @@
 import type { Atrule } from 'css-tree'
 
+import { getRequiredMediaType } from './media-type.js'
 import type { CssRuleContext } from './rule.js'
 import type { CssSourceReader } from './source.js'
 
@@ -28,7 +29,9 @@ export function extendRuleContext(
     case 'media':
     case 'supports':
     case 'container':
-    case 'starting-style':
+    case 'starting-style': {
+      const mediaType = name === 'media' ? getRequiredMediaType(node.prelude) : undefined
+
       return {
         ...context,
         conditions: [
@@ -36,9 +39,11 @@ export function extendRuleContext(
           {
             kind: name === 'starting-style' ? 'other' : name,
             ...header,
+            ...(mediaType !== undefined ? { mediaType } : {}),
           },
         ],
       }
+    }
 
     case 'layer':
       return {

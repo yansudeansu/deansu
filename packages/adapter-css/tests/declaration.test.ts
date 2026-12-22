@@ -31,6 +31,7 @@ describe('normalizeDeclaration', () => {
 
     expect(normalizeDeclaration(declaration, createCssSourceReader(document))).toEqual({
       property: 'color',
+      normalizedProperty: 'color',
       value: 'red ',
       important: true,
       location: {
@@ -63,6 +64,7 @@ describe('normalizeDeclaration', () => {
       name: 'ordinary property',
       input: 'color: red',
       property: 'color',
+      normalizedProperty: 'color',
       value: 'red',
       important: false,
     },
@@ -70,6 +72,7 @@ describe('normalizeDeclaration', () => {
       name: 'property capitalization and comments',
       input: 'COLOR /* comment */ : red !important',
       property: 'COLOR',
+      normalizedProperty: 'color',
       value: 'red ',
       important: true,
     },
@@ -77,13 +80,31 @@ describe('normalizeDeclaration', () => {
       name: 'custom property',
       input: '--brand:  rgb(10 20 30 / 50%) ',
       property: '--brand',
+      normalizedProperty: '--brand',
       value: '  rgb(10 20 30 / 50%) ',
+      important: false,
+    },
+    {
+      name: 'case-sensitive custom property',
+      input: '--Brand: red',
+      property: '--Brand',
+      normalizedProperty: '--Brand',
+      value: ' red',
+      important: false,
+    },
+    {
+      name: 'escaped custom property name',
+      input: String.raw`--\42 rand: red`,
+      property: String.raw`--\42 rand`,
+      normalizedProperty: '--Brand',
+      value: ' red',
       important: false,
     },
     {
       name: 'quoted delimiters',
       input: 'content: "a; b: c"',
       property: 'content',
+      normalizedProperty: 'content',
       value: '"a; b: c"',
       important: false,
     },
@@ -91,6 +112,7 @@ describe('normalizeDeclaration', () => {
       name: 'functional value',
       input: 'background: linear-gradient(red, blue)',
       property: 'background',
+      normalizedProperty: 'background',
       value: 'linear-gradient(red, blue)',
       important: false,
     },
@@ -98,6 +120,7 @@ describe('normalizeDeclaration', () => {
       name: 'empty custom property',
       input: '--empty: ',
       property: '--empty',
+      normalizedProperty: '--empty',
       value: ' ',
       important: false,
     },
@@ -105,16 +128,18 @@ describe('normalizeDeclaration', () => {
       name: 'escaped property name',
       input: 'c\\6f lor: blue',
       property: 'c\\6f lor',
+      normalizedProperty: 'color',
       value: 'blue',
       important: false,
     },
-  ])('preserves $name', ({ input, property, value, important }) => {
+  ])('preserves $name', ({ input, property, normalizedProperty, value, important }) => {
     const document = createDocument(`.example { ${input}; }`)
     const declaration = getFirstDeclaration(document)
     const result = normalizeDeclaration(declaration, createCssSourceReader(document))
 
     expect(result).toMatchObject({
       property,
+      normalizedProperty,
       value,
       important,
       provenance: { kind: 'authored' },

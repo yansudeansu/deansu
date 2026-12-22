@@ -1,6 +1,7 @@
 import type { SelectorSpecificity, StyleSelector } from '@deansu/contracts'
 import type { Rule } from 'css-tree'
 
+import { extractSelectorSubject } from './selector-subject.js'
 import type { CssSourceReader } from './source.js'
 import { calculateSelectorSpecificity } from './specificity.js'
 
@@ -19,9 +20,15 @@ export function normalizeSelectors(
         ? calculateSelectorSpecificity(selector, parentSpecificities)
         : undefined
 
+    const subject =
+      selector.type === 'Selector' && specificity !== undefined
+        ? extractSelectorSubject(selector)
+        : undefined
+
     return {
       ...source.read(selector),
       ...(specificity !== undefined ? { specificity } : {}),
+      ...(subject !== undefined ? { subject } : {}),
       provenance: { kind: 'authored' },
     }
   })
