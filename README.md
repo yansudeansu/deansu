@@ -1,0 +1,59 @@
+# Deansu
+
+**Understand your styles. Know their origins. Change with confidence.**
+
+Deansu is an open-source, cross-framework CSS intelligence toolkit designed to help developers understand, navigate, and maintain complex styling systems.
+
+## Vision
+
+Modern applications use increasingly complex styling systems. Styles are distributed across components, stylesheets, preprocessors, utility classes, and design tokens, making it difficult to understand how they interact.
+
+Deansu aims to make these relationships visible, traceable, and understandable.
+
+## Planned capabilities
+
+- **Style tracing** — Understand where styles originate.
+- **Reference discovery** — Find where selectors, classes, and variables are used.
+- **Conflict detection** — Identify potential overrides and styling conflicts.
+- **Style leakage detection** — Discover potentially unintended styling effects.
+- **Dependency visualization** — Explore relationships between styles and components.
+- **Impact analysis** — Understand what might be affected by a style change.
+- **Cross-framework support** — Work across different frameworks and styling technologies.
+
+## Architecture
+
+Deansu is designed around a framework-independent analysis core, with extensible adapters for different frameworks and styling technologies.
+
+Static analysis will distinguish inferred relationships from confirmed runtime behavior.
+
+## Development
+
+### Prerequisites
+
+- Node.js 24 or later
+- pnpm
+
+### Getting started
+
+```sh
+git clone https://github.com/yansudeansu/deansu.git
+cd deansu
+pnpm install
+```
+
+### Technology stack
+
+- TypeScript
+- pnpm workspaces
+- Turborepo
+- ESLint
+- Prettier
+- Changesets
+
+## Project status
+
+Deansu is currently in early development. The foundational tooling is established, and the analysis engine is under development.
+
+## License
+
+[MIT](LICENSE) © 2026 yansudeansu
