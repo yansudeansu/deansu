@@ -60,6 +60,7 @@ Their responsibilities include:
 - Discovering selectors and declarations.
 - Discovering class definitions.
 - Discovering custom property occurrences where supported.
+- Providing normalized comparison information where supported.
 - Preserving styling conditions, scopes, and provenance.
 - Reporting analysis diagnostics.
 
@@ -160,6 +161,32 @@ responsibilities of the core analysis engine.
 
 See [CSS custom property dependency tracing](./custom-property-dependencies.md)
 for the current implementation.
+
+## Style conflict analysis
+
+Styling adapters may provide normalized information that supports
+potential style conflict detection.
+
+This information includes:
+
+- Explicit selector subject constraints.
+- Comparable property names.
+- Selector specificity and declaration importance.
+- Known conditional constraints.
+
+Additional comparison information is optional and does not replace
+authored source text or original source locations.
+
+Adapters discover this information from supported source syntax.
+
+The core analysis engine compares normalized rules and produces
+potential conflict findings independently of concrete parsers.
+
+Potential conflict findings use inferred evidence and do not establish
+complete selector matches or cascade winners.
+
+See [potential style conflict detection](./style-conflicts.md)
+for supported comparisons and analysis limitations.
 
 ## Analysis results
 

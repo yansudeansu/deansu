@@ -43,18 +43,25 @@ describe('createCustomPropertyFindingsSnapshot', () => {
   })
 
   it('preserves and protects complete custom property findings', () => {
-    const specificity: [number, number, number] = [0, 1, 0]
+    const specificity: [number, number, number] = [0, 1, 1]
+
+    const subject = {
+      typeName: 'button',
+      pseudoElement: null,
+    }
 
     const selector = {
-      text: '.card',
+      text: 'button.card',
       specificity,
-      location: createLocation(0, 5),
+      subject,
+      location: createLocation(0, 11),
       provenance: { kind: 'authored' as const },
     }
 
     const condition = {
       kind: 'media' as const,
       text: '@media screen',
+      mediaType: 'screen' as const,
       location: createLocation(0, 13),
     }
 
@@ -86,6 +93,7 @@ describe('createCustomPropertyFindingsSnapshot', () => {
 
     const declaration = {
       property: '--accent',
+      normalizedProperty: '--accent',
       value: 'var(--primary, blue)',
       important: true,
       location: createLocation(8, 39),
@@ -135,10 +143,12 @@ describe('createCustomPropertyFindingsSnapshot', () => {
     reference.name = '--changed'
     reference.location.range.start.offset = 100
     declaration.value = 'changed'
+    declaration.normalizedProperty = '--changed'
     declaration.propertyLocation.range.end.offset = 100
     declaration.provenance.originalLocations.length = 0
     selector.text = '.changed'
     specificity[1] = 100
+    subject.typeName = 'input'
     condition.text = '@media print'
     layer.name = 'changed'
     scope.text = '@scope (.changed)'

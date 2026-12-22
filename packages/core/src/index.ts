@@ -16,3 +16,4 @@ export {
   offsetToPosition,
 } from './source.js'
 export { addSpecificities, compareSpecificities, maxSpecificity } from './specificity.js'
+export { detectPotentialStyleConflicts } from './style-conflict.js'

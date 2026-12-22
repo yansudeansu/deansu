@@ -6,6 +6,15 @@ import type { StyleProvenance } from './provenance.js'
  */
 export interface StyleDeclaration {
   readonly property: string
+
+  /**
+   * Decoded property name for semantic comparison.
+   *
+   * Ordinary CSS property names are ASCII case-normalized.
+   * Custom property names retain their case.
+   */
+  readonly normalizedProperty?: string
+
   readonly value: string
   readonly important: boolean
   readonly location: SourceLocation

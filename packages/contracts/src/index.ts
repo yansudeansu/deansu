@@ -21,6 +21,12 @@ export type { MarkupAttribute, MarkupElement } from './markup.js'
 export type { StyleProvenance } from './provenance.js'
 export type { ClassDefinition, ClassReference, ClassReferenceRelationship } from './reference.js'
 export type { StyleLayer, StyleNestingContext, StyleRule } from './rule.js'
-export type { SelectorSpecificity, StyleSelector } from './selector.js'
+export type { SelectorSpecificity, SelectorSubject, StyleSelector } from './selector.js'
 export type { SourceDocument, SourceLocation, SourcePosition, SourceRange } from './source.js'
+export type {
+  PotentialStyleConflict,
+  StyleConflictCandidate,
+  StyleConflictComparison,
+  StyleConflictConditionOverlap,
+} from './style-conflict.js'
 export type { StylingAdapter, StylingAnalysisResult } from './styling-adapter.js'

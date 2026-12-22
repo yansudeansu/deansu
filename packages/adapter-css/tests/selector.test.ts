@@ -41,6 +41,7 @@ describe('normalizeSelectors', () => {
           },
         },
         specificity: [0, 1, 0],
+        subject: { pseudoElement: null },
         provenance: { kind: 'authored' },
       },
       {
@@ -53,6 +54,7 @@ describe('normalizeSelectors', () => {
           },
         },
         specificity: [0, 1, 0],
+        subject: { pseudoElement: null },
         provenance: { kind: 'authored' },
       },
     ])
@@ -66,6 +68,7 @@ describe('normalizeSelectors', () => {
 
     expect(selectors.map((selector) => selector.text)).toEqual(['.button  >  .icon'])
     expect(selectors.map((selector) => selector.specificity)).toEqual([[0, 2, 0]])
+    expect(selectors.map((selector) => selector.subject)).toEqual([{ pseudoElement: null }])
   })
 
   it('preserves nesting selectors without expanding them', () => {
@@ -97,6 +100,7 @@ describe('normalizeSelectors', () => {
           },
         },
         specificity: [0, 2, 0],
+        subject: {},
         provenance: { kind: 'authored' },
       },
     ])
@@ -121,6 +125,35 @@ describe('normalizeSelectors', () => {
         provenance: { kind: 'authored' },
       },
     ])
+  })
+
+  it('preserves individual subject constraints in selector lists', () => {
+    const document = createDocument('.container > button#submit, input::before { color: red; }')
+
+    const rule = getFirstRule(document)
+    const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document))
+
+    expect(selectors.map((selector) => selector.subject)).toEqual([
+      {
+        typeName: 'button',
+        id: 'submit',
+        pseudoElement: null,
+      },
+      {
+        typeName: 'input',
+        pseudoElement: 'before',
+      },
+    ])
+  })
+
+  it('does not fabricate subject information for unsupported pseudo-elements', () => {
+    const document = createDocument('.button::part(icon) { color: red; }')
+    const rule = getFirstRule(document)
+
+    const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document))
+
+    expect(selectors[0]?.text).toBe('.button::part(icon)')
+    expect(selectors[0]?.subject).toBeUndefined()
   })
 
   it('does not normalize raw selector preludes', () => {
