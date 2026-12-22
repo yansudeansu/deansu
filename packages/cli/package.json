@@ -40,6 +40,8 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@deansu/adapter-css": "workspace:^",
+    "@deansu/adapter-html": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^"
   },
