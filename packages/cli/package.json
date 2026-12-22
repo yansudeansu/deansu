@@ -40,6 +40,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^"
   },
   "publishConfig": {
