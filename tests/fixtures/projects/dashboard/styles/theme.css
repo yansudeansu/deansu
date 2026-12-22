@@ -1,0 +1,27 @@
+@layer theme {
+  .button.primary {
+    background-color: #1745a2 !important;
+  }
+
+  @media screen {
+    .card {
+      border-color: #cdd5e0;
+    }
+  }
+
+  @media print {
+    .card {
+      border-color: #000000;
+    }
+  }
+
+  @media screen and (min-width: 48rem) {
+    .dashboard {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-title {
+      grid-column: 1 / -1;
+    }
+  }
+}
