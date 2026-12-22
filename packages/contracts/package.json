@@ -1,0 +1,46 @@
+{
+  "name": "@deansu/contracts",
+  "version": "0.0.0",
+  "description": "Shared types and adapter contracts for the Deansu CSS intelligence toolkit.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/contracts"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src"
+  },
+  "keywords": [
+    "deansu",
+    "css",
+    "static-analysis",
+    "typescript",
+    "contracts"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
