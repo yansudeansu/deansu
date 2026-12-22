@@ -32,7 +32,6 @@ expectTypeOf<AnalysisDiagnostic['location']>().toEqualTypeOf<SourceLocation | un
 expectTypeOf<AdapterAnalysisResult['diagnostics']>().toEqualTypeOf<readonly AnalysisDiagnostic[]>()
 
 // Styling adapters
-
 expectTypeOf<StylingAdapter['kind']>().toEqualTypeOf<'styling'>()
 expectTypeOf<Parameters<StylingAdapter['analyze']>>().toEqualTypeOf<[document: SourceDocument]>()
 expectTypeOf<ReturnType<StylingAdapter['analyze']>>().toEqualTypeOf<
