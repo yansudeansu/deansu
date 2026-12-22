@@ -188,6 +188,27 @@ complete selector matches or cascade winners.
 See [potential style conflict detection](./style-conflicts.md)
 for supported comparisons and analysis limitations.
 
+## Incremental document analysis
+
+The core document analysis index coordinates adapter execution
+and incremental analysis result updates.
+
+Consumers explicitly supply an adapter when updating a document.
+
+Unchanged documents retain their existing analysis snapshots.
+Modified documents are reanalyzed and their indexed findings
+are replaced.
+
+The index supports synchronous and asynchronous adapters and
+prevents outdated analysis results from replacing newer results.
+
+Concrete adapter discovery, automatic selection, and project-wide
+orchestration remain separate responsibilities.
+
+See [incremental document indexing](./incremental-document-indexing.md)
+for cache behavior, relationship index updates, and concurrency
+handling.
+
 ## Analysis results
 
 Every adapter returns a normalized analysis result containing:
@@ -276,7 +297,7 @@ of the shared adapter contracts.
 The following capabilities belong to subsequent implementation work:
 
 - Adapter registration and selection.
-- Analysis orchestration.
+- Project-wide analysis orchestration.
 - Additional framework and styling adapters.
 - Embedded stylesheet source location translation.
 - External stylesheet and dependency resolution.

@@ -80,9 +80,33 @@ integrations.
 
 Each index instance maintains independent internal storage.
 
+## Incremental document analysis
+
+The source document index is responsible only for storing source
+documents.
+
+The separate document analysis index coordinates adapter execution,
+cached analysis results, incremental invalidation, and relationship
+index updates.
+
+Consumers requiring source document storage without analysis can
+continue using `createSourceDocumentIndex`.
+
+Consumers requiring incremental analysis can use
+`createDocumentAnalysisIndex`.
+
+Both indexes preserve exact document identities and immutable
+source document snapshots.
+
+The document analysis index does not require a separate source
+document registry.
+
+See [incremental document indexing](./incremental-document-indexing.md)
+for incremental analysis behavior and public API usage.
+
 ## Current limitations
 
-The document index does not perform:
+The source document index does not perform:
 
 - Filesystem discovery.
 - File watching.
@@ -91,4 +115,8 @@ The document index does not perform:
 - Parsing or style analysis.
 - Incremental analysis invalidation.
 
-These capabilities belong to subsequent implementation work.
+Incremental analysis invalidation belongs to the separate
+document analysis index.
+
+Other project-level capabilities belong to subsequent
+implementation work.

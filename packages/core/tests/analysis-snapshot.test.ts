@@ -1,0 +1,345 @@
+import type {
+  FrameworkAnalysisResult,
+  SourceLocation,
+  StylingAnalysisResult,
+} from '@deansu/contracts'
+import { describe, expect, it } from 'vitest'
+
+import { snapshotFrameworkResult, snapshotStylingResult } from '../src/analysis-snapshot.js'
+
+const cssUri = 'file:///styles.css'
+const htmlUri = 'file:///index.html'
+
+function createLocation(uri: string, start: number, end: number): SourceLocation {
+  return {
+    uri,
+    range: {
+      start: { line: 0, column: start, offset: start },
+      end: { line: 0, column: end, offset: end },
+    },
+  }
+}
+
+function expectDeepFrozen(value: unknown): void {
+  if (typeof value !== 'object' || value === null) {
+    return
+  }
+
+  expect(Object.isFrozen(value)).toBe(true)
+
+  Object.values(value).forEach(expectDeepFrozen)
+}
+
+function createStylingResult() {
+  const selector = {
+    text: '.button',
+    location: createLocation(cssUri, 0, 7),
+    specificity: [0, 1, 0] as [number, number, number],
+    subject: { pseudoElement: null },
+    provenance: { kind: 'authored' as const },
+  }
+
+  const declaration = {
+    property: '--brand',
+    normalizedProperty: '--brand',
+    value: 'red',
+    important: false,
+    location: createLocation(cssUri, 10, 22),
+    propertyLocation: createLocation(cssUri, 10, 17),
+    valueLocation: createLocation(cssUri, 19, 22),
+    provenance: { kind: 'authored' as const },
+  }
+
+  const context = {
+    selectors: [selector],
+    selectorOrigin: 'authored' as const,
+    conditions: [
+      {
+        kind: 'media' as const,
+        text: '@media screen',
+        mediaType: 'screen' as const,
+        location: createLocation(cssUri, 0, 13),
+      },
+    ],
+    scopes: [{ kind: 'global' as const }],
+    layers: [],
+    nesting: [],
+    location: createLocation(cssUri, 0, 25),
+  }
+
+  return {
+    documentUri: cssUri,
+    status: 'partial',
+    diagnostics: [
+      {
+        code: 'example-warning',
+        severity: 'warning',
+        message: 'Example diagnostic',
+        source: 'css',
+        location: createLocation(cssUri, 0, 7),
+        relatedLocations: [createLocation(cssUri, 10, 22)],
+      },
+    ],
+    rules: [
+      {
+        ...context,
+        declarations: [declaration],
+        provenance: { kind: 'authored' },
+      },
+    ],
+    classDefinitions: [
+      {
+        name: 'button',
+        location: selector.location,
+        selectorLocation: selector.location,
+        scopes: context.scopes,
+        provenance: { kind: 'authored' },
+      },
+    ],
+    customProperties: {
+      definitions: [
+        {
+          name: '--brand',
+          location: declaration.propertyLocation,
+          declaration,
+          context,
+        },
+      ],
+      references: [],
+    },
+  } satisfies StylingAnalysisResult
+}
+
+function createFrameworkResult() {
+  const attribute = {
+    name: 'class',
+    value: 'button',
+    location: createLocation(htmlUri, 5, 19),
+    nameLocation: createLocation(htmlUri, 5, 10),
+    valueLocation: createLocation(htmlUri, 12, 18),
+  }
+
+  const element = {
+    origin: 'authored' as const,
+    tagName: 'div',
+    namespace: 'http://www.w3.org/1999/xhtml',
+    location: createLocation(htmlUri, 0, 26),
+    startTagLocation: createLocation(htmlUri, 0, 20),
+    endTagLocation: createLocation(htmlUri, 20, 26),
+    attributes: [attribute],
+    children: [
+      {
+        origin: 'authored' as const,
+        tagName: 'span',
+        location: createLocation(htmlUri, 20, 20),
+        attributes: [{ name: 'hidden', value: '' }],
+        children: [],
+      },
+    ],
+    templateContent: [
+      {
+        origin: 'authored' as const,
+        tagName: 'button',
+        location: createLocation(htmlUri, 20, 20),
+        attributes: [],
+        children: [],
+      },
+    ],
+  }
+
+  return {
+    documentUri: htmlUri,
+    status: 'complete',
+    diagnostics: [],
+    classReferences: [
+      {
+        kind: 'static',
+        name: 'button',
+        location: createLocation(htmlUri, 12, 18),
+      },
+    ],
+    styleBlocks: [
+      {
+        languageId: 'css',
+        location: createLocation(htmlUri, 30, 45),
+        scopes: [
+          {
+            kind: 'component',
+            owner: createLocation(htmlUri, 0, 50),
+          },
+        ],
+      },
+    ],
+    elements: [
+      {
+        origin: 'implicit',
+        tagName: 'html',
+        attributes: [],
+        children: [element],
+      },
+    ],
+  } satisfies FrameworkAnalysisResult
+}
+
+describe('snapshotStylingResult', () => {
+  it('preserves complete normalized styling information', () => {
+    const result = createStylingResult()
+    const snapshot = snapshotStylingResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toBe(result)
+    expect(snapshot.rules).not.toBe(result.rules)
+    expect(snapshot.classDefinitions).not.toBe(result.classDefinitions)
+    expect(snapshot.customProperties).not.toBe(result.customProperties)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates cached styling information from external mutations', () => {
+    const result = createStylingResult()
+    const snapshot = snapshotStylingResult(result)
+
+    const rule = result.rules[0]
+    const declaration = rule?.declarations[0]
+    const selector = rule?.selectors[0]
+    const diagnostic = result.diagnostics[0]
+    const definition = result.classDefinitions[0]
+
+    if (!declaration || !selector || !diagnostic || !definition) {
+      throw new Error('Expected styling findings')
+    }
+
+    declaration.value = 'blue'
+    selector.text = '.card'
+    selector.specificity[1] = 5
+    diagnostic.message = 'Modified diagnostic'
+    definition.name = 'card'
+    result.customProperties.definitions.length = 0
+
+    expect(snapshot.rules[0]?.declarations[0]?.value).toBe('red')
+    expect(snapshot.rules[0]?.selectors[0]?.text).toBe('.button')
+    expect(snapshot.rules[0]?.selectors[0]?.specificity).toEqual([0, 1, 0])
+    expect(snapshot.diagnostics[0]?.message).toBe('Example diagnostic')
+    expect(snapshot.classDefinitions[0]?.name).toBe('button')
+    expect(snapshot.customProperties?.definitions).toHaveLength(1)
+  })
+
+  it('preserves absent custom property findings and diagnostic locations', () => {
+    const result = {
+      documentUri: cssUri,
+      status: 'failed',
+      diagnostics: [
+        {
+          code: 'example-failure',
+          severity: 'error',
+          message: 'Analysis failed',
+          source: 'css',
+        },
+      ],
+      rules: [],
+      classDefinitions: [],
+    } satisfies StylingAnalysisResult
+
+    const snapshot = snapshotStylingResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toHaveProperty('customProperties')
+    expect(snapshot.diagnostics[0]).not.toHaveProperty('location')
+    expect(snapshot.diagnostics[0]).not.toHaveProperty('relatedLocations')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves explicitly empty custom property findings', () => {
+    const result = {
+      documentUri: cssUri,
+      status: 'complete',
+      diagnostics: [],
+      rules: [],
+      classDefinitions: [],
+      customProperties: {
+        definitions: [],
+        references: [],
+      },
+    } satisfies StylingAnalysisResult
+
+    const snapshot = snapshotStylingResult(result)
+
+    expect(snapshot).toEqual(result)
+    expectDeepFrozen(snapshot)
+  })
+})
+
+describe('snapshotFrameworkResult', () => {
+  it('preserves markup structure, attributes, references and embedded styles', () => {
+    const result = createFrameworkResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toBe(result)
+    expect(snapshot.elements).not.toBe(result.elements)
+    expect(snapshot.classReferences).not.toBe(result.classReferences)
+    expect(snapshot.styleBlocks).not.toBe(result.styleBlocks)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates cached markup information from external mutations', () => {
+    const result = createFrameworkResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    const element = result.elements[0]?.children[0]
+    const attribute = element?.attributes[0]
+    const reference = result.classReferences[0]
+    const block = result.styleBlocks[0]
+
+    if (!element || !attribute || !reference || !block) {
+      throw new Error('Expected framework findings')
+    }
+
+    attribute.value = 'card'
+    element.tagName = 'section'
+    element.children.length = 0
+    element.templateContent.length = 0
+    reference.name = 'card'
+    block.languageId = 'scss'
+
+    const cachedElement = snapshot.elements?.[0]?.children[0]
+
+    expect(cachedElement?.tagName).toBe('div')
+    expect(cachedElement?.attributes[0]?.value).toBe('button')
+    expect(cachedElement?.children).toHaveLength(1)
+    expect(cachedElement?.templateContent).toHaveLength(1)
+    expect(snapshot.classReferences[0]).toMatchObject({ name: 'button' })
+    expect(snapshot.styleBlocks[0]?.languageId).toBe('css')
+  })
+
+  it('preserves unavailable markup structure', () => {
+    const result = {
+      documentUri: htmlUri,
+      status: 'failed',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [],
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toHaveProperty('elements')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves an explicitly empty markup structure', () => {
+    const result = {
+      documentUri: htmlUri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [],
+      elements: [],
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expectDeepFrozen(snapshot)
+  })
+})

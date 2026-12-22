@@ -1,0 +1,89 @@
+import type {
+  CustomPropertyContext,
+  StyleDeclaration,
+  StyleRule,
+  StyleSelector,
+} from '@deansu/contracts'
+
+import { snapshotLocation, snapshotProvenance, snapshotScope } from './snapshot.js'
+
+export function snapshotDeclaration(declaration: StyleDeclaration): StyleDeclaration {
+  return Object.freeze({
+    ...declaration,
+    location: snapshotLocation(declaration.location),
+    ...(declaration.propertyLocation
+      ? { propertyLocation: snapshotLocation(declaration.propertyLocation) }
+      : {}),
+    ...(declaration.valueLocation
+      ? { valueLocation: snapshotLocation(declaration.valueLocation) }
+      : {}),
+    provenance: snapshotProvenance(declaration.provenance),
+  })
+}
+
+function snapshotSelector(selector: StyleSelector): StyleSelector {
+  return Object.freeze({
+    ...selector,
+    location: snapshotLocation(selector.location),
+    provenance: snapshotProvenance(selector.provenance),
+    ...(selector.specificity
+      ? {
+          specificity: Object.freeze([
+            selector.specificity[0],
+            selector.specificity[1],
+            selector.specificity[2],
+          ] as const),
+        }
+      : {}),
+    ...(selector.subject ? { subject: Object.freeze({ ...selector.subject }) } : {}),
+  })
+}
+
+export function snapshotStyleContext(context: CustomPropertyContext): CustomPropertyContext {
+  return Object.freeze({
+    ...context,
+    selectors: Object.freeze(context.selectors.map(snapshotSelector)),
+    conditions: Object.freeze(
+      context.conditions.map((condition) =>
+        Object.freeze({
+          ...condition,
+          location: snapshotLocation(condition.location),
+        }),
+      ),
+    ),
+    scopes: Object.freeze(context.scopes.map(snapshotScope)),
+    location: snapshotLocation(context.location),
+    ...(context.layers
+      ? {
+          layers: Object.freeze(
+            context.layers.map((layer) =>
+              Object.freeze({
+                ...layer,
+                location: snapshotLocation(layer.location),
+              }),
+            ),
+          ),
+        }
+      : {}),
+    ...(context.nesting
+      ? {
+          nesting: Object.freeze(
+            context.nesting.map((nesting) =>
+              Object.freeze({
+                selectors: Object.freeze(nesting.selectors.map(snapshotSelector)),
+                location: snapshotLocation(nesting.location),
+              }),
+            ),
+          ),
+        }
+      : {}),
+  })
+}
+
+export function snapshotStyleRule(rule: StyleRule): StyleRule {
+  return Object.freeze({
+    ...snapshotStyleContext(rule),
+    declarations: Object.freeze(rule.declarations.map(snapshotDeclaration)),
+    provenance: snapshotProvenance(rule.provenance),
+  })
+}

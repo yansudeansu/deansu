@@ -4,7 +4,8 @@ import type {
   CustomPropertyReference,
 } from '@deansu/contracts'
 
-import { getDeclarationKey, type CustomPropertyIndex } from './custom-property-index.js'
+import type { CustomPropertyIndexView } from './analysis-index-views.js'
+import { getDeclarationKey } from './custom-property-index.js'
 
 /**
  * A cycle witnessed within the potential dependency graph.
@@ -54,7 +55,7 @@ function getReferenceKey(reference: CustomPropertyReference): string {
 }
 
 function analyzeReferences(
-  index: CustomPropertyIndex,
+  index: CustomPropertyIndexView,
   references: readonly CustomPropertyReference[],
 ): CustomPropertyDependencyAnalysis {
   const dependencies = new Map<string, CustomPropertyDependency>()
@@ -148,7 +149,7 @@ function analyzeReferences(
 }
 
 function findFallbackReferences(
-  index: CustomPropertyIndex,
+  index: CustomPropertyIndexView,
   reference: CustomPropertyReference,
 ): readonly CustomPropertyReference[] {
   const fallback = reference.fallback?.location
@@ -173,7 +174,7 @@ function findFallbackReferences(
  * and its nested fallback references.
  */
 export function traceCustomPropertyDependencies(
-  index: CustomPropertyIndex,
+  index: CustomPropertyIndexView,
   reference: CustomPropertyReference,
 ): CustomPropertyDependencyTrace {
   return {
@@ -186,7 +187,7 @@ export function traceCustomPropertyDependencies(
  * Analyzes potential dependencies and cycle witnesses across indexed documents.
  */
 export function analyzeCustomPropertyDependencies(
-  index: CustomPropertyIndex,
+  index: CustomPropertyIndexView,
 ): CustomPropertyDependencyAnalysis {
   return analyzeReferences(
     index,
