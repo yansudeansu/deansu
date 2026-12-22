@@ -36,6 +36,7 @@ The CSS adapter is divided into the following internal modules:
 | `parser.ts`      | Parses CSS and collects syntax diagnostics.       |
 | `source.ts`      | Resolves original source text and locations.      |
 | `selector.ts`    | Normalizes authored selectors.                    |
+| `specificity.ts` | Calculates selector specificity.                  |
 | `declaration.ts` | Normalizes CSS declarations.                      |
 | `rule.ts`        | Constructs authored and inherited style rules.    |
 | `block.ts`       | Preserves declaration groups and block ordering.  |
@@ -90,6 +91,19 @@ Selectors are preserved as authored source text.
 Functional pseudo-class arguments are not emitted as independent
 top-level selectors.
 
+Selector specificity is calculated independently for each selector
+in a selector list.
+
+When specificity cannot be calculated reliably, the selector is
+preserved without a specificity value and an analysis diagnostic
+is reported.
+
+The calculation incorporates enclosing style rules and CSS scope
+boundaries where applicable.
+
+See [selector specificity analysis](./selector-specificity.md)
+for supported syntax, calculation rules, and limitations.
+
 Declarations retain the following information:
 
 - Original property spelling.
@@ -112,10 +126,10 @@ nesting order.
 Declarations preceding nested rules belong to the authored rule.
 Subsequent declaration groups and declarations inside nested
 conditional at-rules inherit their selectors from the nearest
-enclosing authored style rule.
+enclosing authored style rule, subject to CSS scope boundaries.
 
-Inherited groups preserve the original selector locations and have
-their own declaration group locations.
+Inherited groups preserve the original selector locations and
+specificity values and have their own declaration group locations.
 
 Rule traversal preserves the relative source order of declaration
 groups, nested rules, and nested at-rules.
@@ -144,6 +158,14 @@ including formatting and comments.
 Named cascade layers retain their authored prelude text.
 Anonymous cascade layers are represented by a null name.
 
+CSS scope boundaries participate in selector specificity analysis.
+Scope root and boundary selectors do not contribute their specificity
+to enclosed style rules.
+
+Declarations directly within a CSS scope are not currently normalized
+into generated scope rules. They are reported rather than incorrectly
+associated with an enclosing authored style rule.
+
 Layer ordering and identity resolution are outside the current
 adapter's responsibilities.
 
@@ -161,8 +183,18 @@ Analysis results distinguish between:
 Unsupported block at-rules are reported without interpreting
 their contents as ordinary style rules.
 
+Unsupported or unresolved selector specificity produces a
+`css-unsupported-specificity` diagnostic.
+
+Declarations directly within a CSS scope that cannot be normalized
+produce a `css-unsupported-scoped-declaration` diagnostic.
+
 Parser and normalization failures are converted into analysis
 diagnostics.
+
+A parser diagnostic does not necessarily mean that the source
+is invalid according to the CSS specification. It may indicate
+a limitation of the current parser implementation.
 
 ## Validation
 
@@ -171,6 +203,10 @@ The adapter includes unit and integration tests covering:
 - Valid and malformed CSS documents.
 - Source text and location preservation.
 - Selector and declaration normalization.
+- Selector specificity and functional pseudo-classes.
+- Explicit and implicit nesting specificity calculations.
+- CSS scope boundaries.
+- Unsupported selector syntax.
 - Conditional at-rules and styling contexts.
 - Named and anonymous cascade layers.
 - Nested rules and inherited declaration groups.
@@ -181,12 +217,15 @@ The adapter includes unit and integration tests covering:
 Tests exercise real parser output, with controlled failure
 simulation for defensive error-handling paths.
 
+Regression tests also document limitations of the currently
+selected parser version.
+
 ## Current limitations
 
 The adapter does not currently perform:
 
-- Selector specificity calculation.
 - Selector matching or nesting expansion.
+- Complete selector grammar validation.
 - Class definition or reference discovery.
 - CSS custom property dependency tracing.
 - Style conflict detection.
@@ -198,6 +237,16 @@ The adapter does not currently perform:
 
 Non-selector constructs, including keyframes and font-face rules,
 are not currently normalized into style rules.
+
+Specificity analysis is limited to selector syntax that can be
+interpreted reliably.
+
+CSS Tree 3.2.1 does not reliably parse certain implicit nesting
+forms within style rules and nested CSS scopes.
+
+The specificity calculator supports implicit nesting when a
+structured selector representation is available, but the adapter
+does not rewrite source code to compensate for parser limitations.
 
 Recovery from malformed CSS depends on the parser. Certain syntax
 errors may prevent otherwise valid neighboring rules from being

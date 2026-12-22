@@ -4,3 +4,4 @@ export {
   createSourcePositionResolver,
   offsetToPosition,
 } from './source.js'
+export { addSpecificities, compareSpecificities, maxSpecificity } from './specificity.js'
