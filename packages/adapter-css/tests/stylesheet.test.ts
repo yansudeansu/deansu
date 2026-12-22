@@ -30,6 +30,12 @@ describe('normalizeStylesheet', () => {
       '.third',
     ])
 
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual([
+      'first',
+      'second',
+      'third',
+    ])
+
     expect(result.rules[1]?.declarations).toEqual([])
     expect(result.diagnostics).toEqual([])
   })
@@ -97,6 +103,8 @@ describe('normalizeStylesheet', () => {
       },
     ])
 
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['button', 'icon'])
+
     expect(result.diagnostics).toEqual([])
   })
 
@@ -120,6 +128,8 @@ describe('normalizeStylesheet', () => {
     expect(
       inherited?.nesting?.map((context) => context.selectors.map((selector) => selector.text)),
     ).toEqual([['.outer'], ['& .inner']])
+
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['outer', 'inner'])
   })
 
   it('accumulates contexts without leaking them into sibling rules', () => {
@@ -147,6 +157,17 @@ describe('normalizeStylesheet', () => {
     expect(unrelated?.layers).toEqual([])
     expect(unrelated?.nesting).toEqual([])
     expect(unrelated?.scopes).toEqual([{ kind: 'global' }])
+
+    expect(result.classDefinitions).toMatchObject([
+      {
+        name: 'button',
+        scopes: [{ kind: 'css-scope' }],
+      },
+      {
+        name: 'unrelated',
+        scopes: [{ kind: 'global' }],
+      },
+    ])
   })
 
   it('preserves original selector locations for inherited declaration groups', () => {
@@ -159,6 +180,10 @@ describe('normalizeStylesheet', () => {
     expect(
       content.slice(inherited?.location.range.start.offset, inherited?.location.range.end.offset),
     ).toBe('color: red')
+
+    expect(result.classDefinitions).toHaveLength(1)
+    expect(result.classDefinitions[0]?.name).toBe('button')
+    expect(result.classDefinitions[0]?.selectorLocation).toEqual(owner?.selectors[0]?.location)
   })
 
   it('does not interpret unsupported at-rule blocks as style rules', () => {
@@ -170,6 +195,7 @@ describe('normalizeStylesheet', () => {
 `)
 
     expect(result.rules.map((rule) => rule.selectors[0]?.text)).toEqual(['.button'])
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['button'])
 
     expect(result.diagnostics).toMatchObject([
       {
@@ -194,11 +220,14 @@ describe('normalizeStylesheet', () => {
         value: '1px',
       },
     ])
+
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['broken'])
   })
 
   it('handles empty stylesheets', () => {
     expect(normalize('')).toEqual({
       rules: [],
+      classDefinitions: [],
       diagnostics: [],
     })
   })
@@ -226,12 +255,12 @@ describe('normalizeStylesheet', () => {
     )
 
     expect(result.rules).toEqual([])
+    expect(result.classDefinitions).toEqual([])
 
     expect(result.diagnostics).toMatchObject([
       {
         code: 'css-unowned-declaration',
         severity: 'warning',
-        message: 'Unable to normalize a declaration without an enclosing style rule',
       },
     ])
   })

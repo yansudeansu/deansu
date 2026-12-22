@@ -55,7 +55,7 @@ export const cssAdapter: StylingAdapter = {
         status: diagnostics.length === 0 ? 'complete' : 'partial',
         diagnostics,
         rules: normalized.rules,
-        classDefinitions: [],
+        classDefinitions: normalized.classDefinitions,
       }
     } catch (error) {
       return failedResult(document, [

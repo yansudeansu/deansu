@@ -1,7 +1,8 @@
-import type { AnalysisDiagnostic, StyleRule } from '@deansu/contracts'
+import type { AnalysisDiagnostic, ClassDefinition, StyleRule } from '@deansu/contracts'
 import type { Atrule, Rule, StyleSheet } from 'css-tree'
 
 import { collectBlockItems, type CssBlockItem } from './block.js'
+import { extractClassDefinitions } from './class-definition.js'
 import { extendRuleContext } from './context.js'
 import {
   createRootRuleContext,
@@ -14,6 +15,7 @@ import type { CssSourceReader } from './source.js'
 
 export interface CssNormalizationResult {
   readonly rules: readonly StyleRule[]
+  readonly classDefinitions: readonly ClassDefinition[]
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
@@ -22,6 +24,7 @@ export function normalizeStylesheet(
   source: CssSourceReader,
 ): CssNormalizationResult {
   const rules: StyleRule[] = []
+  const classDefinitions: ClassDefinition[] = []
   const diagnostics: AnalysisDiagnostic[] = []
 
   function visitRule(node: Rule, context: CssRuleContext): void {
@@ -59,6 +62,7 @@ export function normalizeStylesheet(
       })
 
     rules.push(rule)
+    classDefinitions.push(...extractClassDefinitions(node.prelude, source, rule.scopes))
 
     const nestedContext: CssRuleContext = {
       ...context,
@@ -147,5 +151,5 @@ export function normalizeStylesheet(
     }
   }
 
-  return { rules, diagnostics }
+  return { rules, classDefinitions, diagnostics }
 }

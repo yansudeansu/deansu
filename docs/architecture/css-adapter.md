@@ -30,19 +30,20 @@ without requiring separate selector and value parsers.
 
 The CSS adapter is divided into the following internal modules:
 
-| Module           | Responsibility                                    |
-| ---------------- | ------------------------------------------------- |
-| `adapter.ts`     | Implements the public styling adapter contract.   |
-| `parser.ts`      | Parses CSS and collects syntax diagnostics.       |
-| `source.ts`      | Resolves original source text and locations.      |
-| `selector.ts`    | Normalizes authored selectors.                    |
-| `specificity.ts` | Calculates selector specificity.                  |
-| `declaration.ts` | Normalizes CSS declarations.                      |
-| `rule.ts`        | Constructs authored and inherited style rules.    |
-| `block.ts`       | Preserves declaration groups and block ordering.  |
-| `context.ts`     | Accumulates styling contexts.                     |
-| `stylesheet.ts`  | Recursively traverses and normalizes stylesheets. |
-| `index.ts`       | Exposes the public package API.                   |
+| Module                | Responsibility                                    |
+| --------------------- | ------------------------------------------------- |
+| `adapter.ts`          | Implements the public styling adapter contract.   |
+| `parser.ts`           | Parses CSS and collects syntax diagnostics.       |
+| `source.ts`           | Resolves original source text and locations.      |
+| `selector.ts`         | Normalizes authored selectors.                    |
+| `specificity.ts`      | Calculates selector specificity.                  |
+| `class-definition.ts` | Extracts authored class selector occurrences.     |
+| `declaration.ts`      | Normalizes CSS declarations.                      |
+| `rule.ts`             | Constructs authored and inherited style rules.    |
+| `block.ts`            | Preserves declaration groups and block ordering.  |
+| `context.ts`          | Accumulates styling contexts.                     |
+| `stylesheet.ts`       | Recursively traverses and normalizes stylesheets. |
+| `index.ts`            | Exposes the public package API.                   |
 
 The adapter depends on `@deansu/contracts`, `@deansu/core`,
 and CSS Tree.
@@ -61,7 +62,8 @@ const result = await cssAdapter.analyze({
 })
 ```
 
-The result conforms to `StylingAnalysisResult`.
+The result conforms to `StylingAnalysisResult` and includes normalized
+style rules, class definitions, analysis status, and diagnostics.
 
 The adapter currently supports documents identified by the `css`
 language identifier.
@@ -115,6 +117,39 @@ Declarations retain the following information:
 
 Property and value normalization for semantic comparisons belongs
 to subsequent analysis stages.
+
+## Class definitions
+
+Class definitions are extracted from structured selector nodes within
+authored style rules.
+
+Each definition represents an individual class selector occurrence,
+including occurrences inside functional pseudo-class arguments.
+
+Class definitions preserve:
+
+- The decoded class name without its leading dot.
+- The original class selector token location, including the dot.
+- The containing authored selector location.
+- Enclosing styling scopes.
+- Styling provenance.
+
+CSS identifier escapes are decoded for name-based analysis without
+modifying authored selector text or source ranges.
+
+Repeated class occurrences remain distinct definitions.
+
+Class definitions are extracted from authored rules only. Inherited
+declaration groups do not create duplicate definitions.
+
+Attribute selectors, raw selector syntax, and selectors appearing
+only in at-rule preludes are not interpreted as class definitions.
+
+Class definition discovery does not establish that the selector
+matches an element or that its declarations are applicable.
+
+See [class discovery](./class-discovery.md) for indexing and
+cross-document relationship queries.
 
 ## CSS nesting
 
@@ -204,6 +239,8 @@ The adapter includes unit and integration tests covering:
 - Source text and location preservation.
 - Selector and declaration normalization.
 - Selector specificity and functional pseudo-classes.
+- Class definition extraction and escaped identifiers.
+- Repeated class selector occurrences.
 - Explicit and implicit nesting specificity calculations.
 - CSS scope boundaries.
 - Unsupported selector syntax.
@@ -220,13 +257,17 @@ simulation for defensive error-handling paths.
 Regression tests also document limitations of the currently
 selected parser version.
 
+Cross-package integration tests verify class discovery through
+the CSS adapter, HTML adapter, and core class index.
+
 ## Current limitations
 
 The adapter does not currently perform:
 
 - Selector matching or nesting expansion.
 - Complete selector grammar validation.
-- Class definition or reference discovery.
+- Class reference discovery within markup documents.
+- Cross-document relationship resolution.
 - CSS custom property dependency tracing.
 - Style conflict detection.
 - Cascade layer ordering and identity resolution.
@@ -238,8 +279,8 @@ The adapter does not currently perform:
 Non-selector constructs, including keyframes and font-face rules,
 are not currently normalized into style rules.
 
-Specificity analysis is limited to selector syntax that can be
-interpreted reliably.
+Specificity analysis and class definition discovery depend on
+selector syntax that can be interpreted reliably.
 
 CSS Tree 3.2.1 does not reliably parse certain implicit nesting
 forms within style rules and nested CSS scopes.

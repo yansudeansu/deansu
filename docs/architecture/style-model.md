@@ -36,7 +36,7 @@ developer-facing tools.
 | `StyleLayer`                 | Represents cascade layer information.                    |
 | `StyleNestingContext`        | Represents an enclosing style rule.                      |
 | `StyleProvenance`            | Describes the origin of styling information.             |
-| `ClassDefinition`            | Represents a class defined within a selector.            |
+| `ClassDefinition`            | Represents an individual class selector occurrence.      |
 | `ClassReference`             | Represents a class referenced within source code.        |
 | `ClassReferenceRelationship` | Connects a class definition to a reference.              |
 | `AnalysisEvidence`           | Describes the basis of an analysis finding.              |
@@ -151,7 +151,13 @@ Styling information may be:
 Generated styles can retain original source locations to support
 future source map and transformation analysis.
 
-## Class references
+## Class definitions and references
+
+A class definition represents an individual class selector occurrence
+within a style rule.
+
+Definitions preserve their own source locations, the containing
+selector location, styling scopes, and provenance.
 
 Class references distinguish between:
 
@@ -161,11 +167,29 @@ Class references distinguish between:
 
 Class names are represented without the selector's leading dot.
 
-A static reference does not guarantee that the class is present
-at runtime or that its associated selector matches an element.
+Adapters normalize language-specific escaping and character
+references into class names while preserving original source
+locations.
+
+Repeated occurrences of the same class name remain distinct
+source findings.
+
+A `ClassReferenceRelationship` connects a class definition to a
+named class reference and describes the evidence supporting that
+relationship.
 
 Unresolved references cannot directly participate in named class
 definition relationships.
+
+Name-based relationships do not establish that a stylesheet is
+loaded, that a styling scope is applicable, or that a selector
+matches an element.
+
+A static reference does not guarantee that the class is present
+at runtime.
+
+See [class discovery](./class-discovery.md) for indexing and
+relationship analysis.
 
 ## Analysis evidence
 
@@ -179,6 +203,10 @@ Provenance and evidence serve different purposes.
 
 Provenance describes where styling information originates.
 Evidence describes why an analysis finding was produced.
+
+Source evidence may establish a shared class name between an
+authored class definition and a static reference without establishing
+a confirmed selector match.
 
 Static analysis must not present inferred relationships as
 confirmed runtime behavior.
@@ -198,6 +226,7 @@ The model does not itself perform:
 - CSS parsing.
 - Selector matching.
 - Specificity calculations.
+- Class indexing or relationship queries.
 - Nested selector expansion.
 - Framework-specific transformations.
 - Runtime inspection.

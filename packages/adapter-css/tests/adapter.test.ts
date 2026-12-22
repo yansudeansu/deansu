@@ -21,6 +21,13 @@ describe('cssAdapter', () => {
   it('analyzes a valid CSS document', async () => {
     const document = createDocument('.button { color: red; }')
     const result = await cssAdapter.analyze(document)
+    const location = {
+      uri: document.uri,
+      range: {
+        start: { line: 0, column: 0, offset: 0 },
+        end: { line: 0, column: 7, offset: 7 },
+      },
+    }
 
     expect(result).toMatchObject({
       documentUri: document.uri,
@@ -32,7 +39,15 @@ describe('cssAdapter', () => {
           declarations: [{ property: 'color', value: 'red' }],
         },
       ],
-      classDefinitions: [],
+      classDefinitions: [
+        {
+          name: 'button',
+          location,
+          selectorLocation: location,
+          scopes: [{ kind: 'global' }],
+          provenance: { kind: 'authored' },
+        },
+      ],
     })
   })
 
@@ -67,6 +82,8 @@ describe('cssAdapter', () => {
         value: '1px',
       },
     ])
+
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['broken'])
   })
 
   it('returns partial results for unsupported at-rule blocks', async () => {
@@ -84,6 +101,7 @@ describe('cssAdapter', () => {
     ])
 
     expect(result.rules.map((rule) => rule.selectors[0]?.text)).toEqual(['.button'])
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['button'])
   })
 
   it('rejects unsupported source languages', async () => {
@@ -113,6 +131,7 @@ describe('cssAdapter', () => {
 
     expect(result.status).toBe('partial')
     expect(result.rules.map((rule) => rule.selectors[0]?.text)).toEqual(['.valid'])
+    expect(result.classDefinitions.map((definition) => definition.name)).toEqual(['valid'])
 
     expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
       'css-syntax-error',
@@ -125,6 +144,7 @@ describe('cssAdapter', () => {
 
     expect(result.status).toBe('partial')
     expect(result.rules).toEqual([])
+    expect(result.classDefinitions).toEqual([])
     expect(result.diagnostics.length).toBeGreaterThan(0)
 
     expect(result.diagnostics.every((diagnostic) => diagnostic.code === 'css-syntax-error')).toBe(
