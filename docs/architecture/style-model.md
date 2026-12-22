@@ -58,8 +58,27 @@ developer-facing integrations.
 
 A style rule contains selectors and declarations.
 
-Selector specificity may be unavailable until specificity analysis
-has been performed.
+Each selector may include a `SelectorSpecificity` tuple consisting
+of three components:
+
+- ID specificity.
+- Class-like specificity.
+- Type-like specificity.
+
+Specificity distinguishes between:
+
+- Undefined: specificity has not been calculated or cannot be
+  resolved reliably.
+- `[0, 0, 0]`: specificity is known to be zero.
+- Other tuples: specificity has been calculated for the selector.
+
+Individual selectors retain their own specificity values rather
+than sharing a single value for the entire selector list.
+
+Specificity comparison is lexicographic.
+
+See [selector specificity analysis](./selector-specificity.md)
+for calculation behavior.
 
 Declarations represent the property, value, and importance separately.
 Property and value locations may be provided for more precise source
@@ -111,8 +130,12 @@ Selector origin distinguishes between:
 The source location of a normalized style rule identifies the represented
 rule or contextual declaration group.
 
-Inherited selectors retain their original source locations even when
-their declarations occur in a separate conditional context.
+Inherited selectors retain their original source locations and
+specificity values even when their declarations occur in a separate
+conditional context.
+
+Specificity analysis may incorporate enclosing selectors and
+scope boundaries without expanding authored selector text.
 
 Nested selector expansion and complete cascade resolution are separate
 analysis responsibilities.

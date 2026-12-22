@@ -40,6 +40,7 @@ describe('normalizeSelectors', () => {
             end: { line: 1, column: 7, offset: 17 },
           },
         },
+        specificity: [0, 1, 0],
         provenance: { kind: 'authored' },
       },
       {
@@ -51,6 +52,7 @@ describe('normalizeSelectors', () => {
             end: { line: 1, column: 26, offset: 36 },
           },
         },
+        specificity: [0, 1, 0],
         provenance: { kind: 'authored' },
       },
     ])
@@ -63,6 +65,7 @@ describe('normalizeSelectors', () => {
     const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document))
 
     expect(selectors.map((selector) => selector.text)).toEqual(['.button  >  .icon'])
+    expect(selectors.map((selector) => selector.specificity)).toEqual([[0, 2, 0]])
   })
 
   it('preserves nesting selectors without expanding them', () => {
@@ -74,7 +77,14 @@ describe('normalizeSelectors', () => {
       throw new Error('Expected a nested CSS rule')
     }
 
-    const selectors = normalizeSelectors(nested.prelude, createCssSourceReader(document))
+    const source = createCssSourceReader(document)
+    const parentSelectors = normalizeSelectors(parent.prelude, source)
+
+    const selectors = normalizeSelectors(
+      nested.prelude,
+      source,
+      parentSelectors.map((selector) => selector.specificity),
+    )
 
     expect(selectors).toEqual([
       {
@@ -84,6 +94,28 @@ describe('normalizeSelectors', () => {
           range: {
             start: { line: 0, column: 10, offset: 10 },
             end: { line: 0, column: 17, offset: 17 },
+          },
+        },
+        specificity: [0, 2, 0],
+        provenance: { kind: 'authored' },
+      },
+    ])
+  })
+
+  it('preserves selectors with unsupported specificity', () => {
+    const document = createDocument(':custom(.button) { color: red; }')
+    const rule = getFirstRule(document)
+
+    const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document))
+
+    expect(selectors).toEqual([
+      {
+        text: ':custom(.button)',
+        location: {
+          uri: document.uri,
+          range: {
+            start: { line: 0, column: 0, offset: 0 },
+            end: { line: 0, column: 16, offset: 16 },
           },
         },
         provenance: { kind: 'authored' },

@@ -5,6 +5,7 @@ import { collectBlockItems, type CssBlockItem } from './block.js'
 import { extendRuleContext } from './context.js'
 import {
   createRootRuleContext,
+  isDirectlyScoped,
   normalizeInheritedDeclarations,
   normalizeStyleRule,
   type CssRuleContext,
@@ -44,6 +45,18 @@ export function normalizeStylesheet(
       })
       return
     }
+
+    rule.selectors
+      .filter((selector) => selector.specificity === undefined)
+      .forEach((selector) => {
+        diagnostics.push({
+          code: 'css-unsupported-specificity',
+          severity: 'warning',
+          message: 'Unable to calculate selector specificity',
+          source: 'css',
+          location: selector.location,
+        })
+      })
 
     rules.push(rule)
 
@@ -91,11 +104,15 @@ export function normalizeStylesheet(
           if (rule) {
             rules.push(rule)
           } else {
+            const scoped = isDirectlyScoped(context)
+
             for (const declaration of item.declarations) {
               diagnostics.push({
-                code: 'css-unowned-declaration',
+                code: scoped ? 'css-unsupported-scoped-declaration' : 'css-unowned-declaration',
                 severity: 'warning',
-                message: 'Unable to normalize a declaration without an enclosing style rule',
+                message: scoped
+                  ? 'Unable to normalize a declaration directly within a CSS scope'
+                  : 'Unable to normalize a declaration without an enclosing style rule',
                 source: 'css',
                 location: source.read(declaration).location,
               })
