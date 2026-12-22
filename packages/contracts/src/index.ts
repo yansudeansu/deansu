@@ -1,8 +1,17 @@
+export type { AdapterAnalysisResult, AdapterMetadata, AnalysisStatus } from './adapter.js'
 export type { StyleCondition, StyleScope } from './context.js'
 export type { StyleDeclaration } from './declaration.js'
+export type { AnalysisDiagnostic, DiagnosticSeverity } from './diagnostic.js'
 export type { AnalysisEvidence } from './evidence.js'
+export type {
+  EmbeddedStyleBlock,
+  FrameworkAdapter,
+  FrameworkAnalysisResult,
+} from './framework-adapter.js'
+export type { LanguageId } from './language.js'
 export type { StyleProvenance } from './provenance.js'
 export type { ClassDefinition, ClassReference, ClassReferenceRelationship } from './reference.js'
 export type { StyleLayer, StyleRule } from './rule.js'
 export type { SelectorSpecificity, StyleSelector } from './selector.js'
 export type { SourceDocument, SourceLocation, SourcePosition, SourceRange } from './source.js'
+export type { StylingAdapter, StylingAnalysisResult } from './styling-adapter.js'

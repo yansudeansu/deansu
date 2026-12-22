@@ -1,3 +1,5 @@
+import type { LanguageId } from './language.js'
+
 /**
  * A position within a source file.
  *
@@ -34,6 +36,6 @@ export interface SourceLocation {
  */
 export interface SourceDocument {
   readonly uri: string
-  readonly languageId: string
+  readonly languageId: LanguageId
   readonly content: string
 }
