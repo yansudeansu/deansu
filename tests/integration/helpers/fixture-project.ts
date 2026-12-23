@@ -2,7 +2,6 @@ import { cssAdapter } from '../../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
 import type { SourceDocument } from '../../../packages/contracts/src/index.js'
 import { createDocumentAnalysisIndex } from '../../../packages/core/src/index.js'
-
 import dashboardIndex from '../../fixtures/projects/dashboard/index.html?raw'
 import dashboardSettings from '../../fixtures/projects/dashboard/settings.html?raw'
 import dashboardBase from '../../fixtures/projects/dashboard/styles/base.css?raw'

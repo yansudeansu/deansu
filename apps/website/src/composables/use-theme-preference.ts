@@ -1,6 +1,7 @@
+import type { UiThemePreference } from '@deansu/ui'
 import { computed, ref } from 'vue'
 
-export type ThemePreference = 'system' | 'light' | 'dark'
+export type ThemePreference = UiThemePreference
 
 const storageKey = 'deansu-theme'
 

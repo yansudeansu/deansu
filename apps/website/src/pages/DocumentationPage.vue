@@ -1,28 +1,24 @@
+<script setup lang="ts">
+import { UiHeading } from '@deansu/ui'
+import MarkdownContent from '../components/MarkdownContent.vue'
+import type { DocumentationArticle } from '../content/documentation/index.js'
+
+defineProps<{
+  readonly article: DocumentationArticle
+}>()
+</script>
+
 <template>
-  <section class="documentation">
-    <h1>Documentation</h1>
+  <article class="documentation">
+    <ui-heading :level="1">{{ article.title }}</ui-heading>
 
-    <p>Learn how Deansu discovers, analyzes and connects styles across source documents.</p>
-
-    <h2>Development documentation</h2>
-
-    <ul>
-      <li>
-        <a href="https://github.com/yansudeansu/deansu/blob/master/docs/architecture/cli.md">
-          Command-line interface
-        </a>
-      </li>
-      <li>
-        <a href="https://github.com/yansudeansu/deansu/blob/master/docs/architecture/website.md">
-          Website architecture
-        </a>
-      </li>
-    </ul>
-  </section>
+    <markdown-content :source="article.source" />
+  </article>
 </template>
 
 <style scoped>
 .documentation {
   max-width: var(--deansu-layout-reading-width);
+  min-width: 0;
 }
 </style>

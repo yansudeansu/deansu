@@ -1,188 +1,110 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import {
+  UiFooter,
+  UiHeader,
+  UiLink,
+  UiLogo,
+  UiPageLayout,
+  UiText,
+  UiThemeSwitcher,
+  type UiHeaderLink,
+} from '@deansu/ui'
+import { watch } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import manifest from '../../../../package.json'
+import DocumentationSearch from '../components/DocumentationSearch.vue'
+import LogoIcon from '../components/LogoIcon.vue'
 import { useThemePreference } from '../composables/use-theme-preference.js'
 
+const route = useRoute()
 const themePreference = useThemePreference()
+
+const navigationLinks: readonly UiHeaderLink[] = [
+  { href: '/docs', label: 'Documentation' },
+  { href: '/sandbox', label: 'Sandbox' },
+  { href: '/changelog', label: 'Changelog' },
+]
+
+function getNavigationCurrent(
+  href: string,
+  isExactActive: boolean,
+): 'page' | 'location' | undefined {
+  if (isExactActive) {
+    return 'page'
+  }
+
+  return route.matched.some((record) => record.path === href) ? 'location' : undefined
+}
+
+function focusPageContent(): void {
+  const main = document.getElementById('main-content')
+
+  if (!main) {
+    return
+  }
+
+  const target = main.querySelector<HTMLElement>('h1') ?? main
+
+  if (!target.hasAttribute('tabindex')) {
+    target.setAttribute('tabindex', '-1')
+  }
+
+  target.focus({ preventScroll: true })
+}
+
+watch(() => route.path, focusPageContent, { flush: 'post' })
 </script>
 
 <template>
-  <header class="site-header">
-    <div class="site-container header-content">
-      <nav class="primary-navigation" aria-label="Primary navigation">
-        <router-link class="wordmark" :to="{ name: 'home' }">
-          <span class="wordmark-symbol" aria-hidden="true"></span>
-          Deansu
-        </router-link>
+  <ui-page-layout>
+    <template #header>
+      <ui-header :links="navigationLinks">
+        <template #logo>
+          <router-link :to="{ name: 'home' }">
+            <ui-logo name="Deansu">
+              <template #icon>
+                <logo-icon />
+              </template>
+            </ui-logo>
+          </router-link>
+        </template>
 
-        <ul class="navigation-links">
-          <li>
-            <router-link :to="{ name: 'documentation' }">Documentation</router-link>
-          </li>
-          <li>
-            <router-link :to="{ name: 'sandbox' }">Sandbox</router-link>
-          </li>
-        </ul>
-      </nav>
+        <template #search>
+          <documentation-search />
+        </template>
 
-      <div class="header-actions">
-        <span class="site-version">v{{ manifest.version }}</span>
+        <template #link="{ link }">
+          <router-link v-slot="{ href, navigate, isExactActive }" :to="link.href" custom>
+            <ui-link
+              :href="href"
+              :aria-current="getNavigationCurrent(link.href, isExactActive)"
+              @click="navigate"
+            >
+              {{ link.label }}
+            </ui-link>
+          </router-link>
+        </template>
 
-        <div class="theme-control">
-          <label for="theme-preference">Theme</label>
-          <select id="theme-preference" v-model="themePreference" name="theme">
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </div>
-      </div>
-    </div>
-  </header>
+        <template #actions>
+          <ui-text as="span" variant="code" tone="muted" class="site-version">
+            v{{ manifest.version }}
+          </ui-text>
+        </template>
+      </ui-header>
+    </template>
 
-  <main id="main-content" class="site-container site-main">
     <router-view />
-  </main>
+
+    <template #footer>
+      <ui-footer>
+        <ui-text as="span" variant="label" tone="muted">
+          Released under <ui-link href="https://opensource.org/license/MIT">MIT</ui-link>
+        </ui-text>
+
+        <template #actions>
+          <ui-theme-switcher v-model="themePreference" />
+        </template>
+      </ui-footer>
+    </template>
+  </ui-page-layout>
 </template>
-
-<style scoped>
-.site-container {
-  width: 100%;
-  max-width: var(--deansu-layout-content-width);
-  margin-inline: auto;
-  padding-inline: clamp(var(--deansu-layout-gutter), 4vw, var(--deansu-space-48));
-}
-
-.site-header {
-  background-color: var(--deansu-color-background);
-  border-bottom: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
-}
-
-.header-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--deansu-space-24);
-  min-height: var(--deansu-size-64);
-  padding-block: var(--deansu-space-12);
-}
-
-.primary-navigation {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--deansu-space-24);
-}
-
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--deansu-space-12);
-  min-height: var(--deansu-control-height-md);
-  color: var(--deansu-color-text);
-  font-family: var(--deansu-font-family-heading);
-  font-size: var(--deansu-font-size-24);
-  font-weight: var(--deansu-font-weight-bold);
-  line-height: var(--deansu-line-height-tight);
-  letter-spacing: var(--deansu-letter-spacing-tight);
-  text-decoration: none;
-}
-
-.wordmark:hover {
-  color: var(--deansu-color-primary-text);
-}
-
-.wordmark-symbol {
-  position: relative;
-  flex-shrink: 0;
-  width: var(--deansu-size-24);
-  height: var(--deansu-size-24);
-  color: var(--deansu-color-primary-text);
-}
-
-.wordmark-symbol::before,
-.wordmark-symbol::after {
-  position: absolute;
-  border: var(--deansu-border-width-medium) solid currentColor;
-  border-radius: var(--deansu-radius-sm);
-  content: '';
-}
-
-.wordmark-symbol::before {
-  inset: 0 var(--deansu-space-6) var(--deansu-space-6) 0;
-}
-
-.wordmark-symbol::after {
-  inset: var(--deansu-space-6) 0 0 var(--deansu-space-6);
-  background-color: var(--deansu-color-background);
-}
-
-.navigation-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--deansu-space-24);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.navigation-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--deansu-control-height-md);
-  color: var(--deansu-color-text-secondary);
-  font-size: var(--deansu-font-size-body);
-  font-weight: var(--deansu-font-weight-medium);
-  text-decoration: none;
-}
-
-.navigation-links a:hover,
-.navigation-links a[aria-current='page'] {
-  color: var(--deansu-color-primary-text);
-}
-
-.navigation-links a[aria-current='page'] {
-  text-decoration: underline;
-  text-underline-offset: var(--deansu-space-4);
-}
-
-.header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--deansu-space-24);
-}
-
-.site-version {
-  color: var(--deansu-color-text-muted);
-  font-family: var(--deansu-font-family-code);
-  font-size: var(--deansu-font-size-label);
-}
-
-.theme-control {
-  display: flex;
-  align-items: center;
-  gap: var(--deansu-space-8);
-  color: var(--deansu-color-text-secondary);
-  font-size: var(--deansu-font-size-label);
-}
-
-.theme-control select {
-  min-height: var(--deansu-control-height-sm);
-  padding-inline: var(--deansu-space-8);
-  border: var(--deansu-border-width-thin) solid var(--deansu-color-border-strong);
-  border-radius: var(--deansu-radius-md);
-  background-color: var(--deansu-color-background);
-  color: var(--deansu-color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.site-main {
-  padding-block: var(--deansu-layout-section-gap);
-}
-</style>

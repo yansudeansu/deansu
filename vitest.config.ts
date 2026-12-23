@@ -1,5 +1,5 @@
 import vue from '@vitejs/plugin-vue'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
@@ -15,6 +15,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['packages/*/tests/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+          exclude: [...configDefaults.exclude, 'packages/ui/tests/**/*.test.ts'],
           css: {
             include: [/\/tests\/fixtures\/projects\/.*\.css(?:\?raw)?$/],
           },
@@ -26,6 +27,16 @@ export default defineConfig({
           name: 'website',
           environment: 'jsdom',
           include: ['apps/website/tests/**/*.test.ts'],
+          setupFiles: ['./tests/setup/dialog.ts', './apps/website/tests/setup.ts'],
+        },
+      },
+      {
+        plugins: [vue()],
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          include: ['packages/ui/tests/**/*.test.ts'],
+          setupFiles: ['./tests/setup/dialog.ts'],
         },
       },
     ],
@@ -37,6 +48,12 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov', 'json-summary'],
       reportsDirectory: './coverage',
       clean: true,
+    },
+    experimental: {
+      diagnostics: {
+        environment: false,
+        isolate: false,
+      },
     },
   },
 })
