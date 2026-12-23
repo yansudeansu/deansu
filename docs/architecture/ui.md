@@ -252,6 +252,10 @@ semantics.
 
 Icon-only options retain accessible text labels.
 
+Selected options use a readable semantic foreground color against
+their selected surface. Icons can retain the primary accent color
+without reducing the contrast of visible labels.
+
 Visual focus indicators are displayed on the corresponding visible
 control when its radio input receives keyboard focus.
 
@@ -274,6 +278,10 @@ as decorative to avoid redundant announcements.
 The search component uses a native modal dialog containing an editable
 combobox and a list of matching results.
 
+The trigger derives its accessible name from its visible label.
+Keyboard shortcut hints are supplementary and do not replace
+the accessible name.
+
 Search interaction supports:
 
 - Opening through a trigger or an enabled keyboard shortcut.
@@ -292,6 +300,17 @@ the subsequent navigation or application behavior.
 
 Custom interaction patterns should be introduced only when native
 controls cannot provide the intended functionality.
+
+### Footer
+
+The footer provides a native footer landmark and optional navigation
+and actions slots.
+
+When navigation is supplied, links are grouped within a labelled
+navigation landmark. Unused optional regions are omitted.
+
+Application-specific copyright information, links, and appearance
+controls are supplied by the consuming application.
 
 ## Testing
 
@@ -323,6 +342,14 @@ Run the component tests from the repository root:
 pnpm --filter @deansu/ui test
 ```
 
+The separate Storybook application complements these tests with
+interactive documentation and Chromium-based verification.
+
+Every story is tested in light and dark themes, including automated
+accessibility checks. Selected stories exercise additional interactions.
+
+See [Storybook architecture](./storybook.md).
+
 Validate component types and markup:
 
 ```sh
@@ -337,7 +364,12 @@ pnpm --filter @deansu/ui build
 ```
 
 The production build generates the JavaScript library, shared
-stylesheet, and TypeScript declaration files.
+stylesheet, TypeScript declaration files, and distribution license
+notices.
+
+Vue remains external to the library bundle.
+
+See [Licensing](./licensing.md) for distribution requirements.
 
 ## Current limitations
 
@@ -356,6 +388,7 @@ collision detection.
 Component tests and HTML validation establish an accessibility baseline
 but do not establish complete WCAG conformance.
 
-Storybook, independent component documentation, visual verification,
-and additional browser-based accessibility testing belong to subsequent
-implementation work.
+Storybook provides component documentation and automated browser-based
+accessibility verification. Manual visual verification, broader
+browser compatibility checks, and assistive technology testing
+remain complementary responsibilities.

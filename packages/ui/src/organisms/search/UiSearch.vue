@@ -208,7 +208,6 @@ onBeforeUnmount(() => {
     <ui-button
       variant="ghost"
       class="ui-search__trigger"
-      :aria-label="label"
       aria-haspopup="dialog"
       :aria-expanded="isOpen"
       :aria-controls="dialogId"
@@ -216,7 +215,7 @@ onBeforeUnmount(() => {
       @click="handleTriggerClick"
     >
       <ui-icon name="search" size="sm" />
-      Search
+      {{ label }}
 
       <kbd v-if="shortcut" aria-hidden="true" class="ui-search__key">
         {{ shortcutLabel }}

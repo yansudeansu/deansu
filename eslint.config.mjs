@@ -43,6 +43,10 @@ export default defineConfig([
     files: [
       'apps/website/src/**/*.ts',
       'apps/website/tests/**/*.ts',
+      'apps/storybook/stories/**/*.ts',
+      'apps/storybook/.storybook/preview.ts',
+      'apps/storybook/.storybook/manager.ts',
+      'apps/storybook/.storybook/ThemedDocsContainer.ts',
       'packages/ui/src/**/*.ts',
       'packages/ui/tests/**/*.ts',
     ],

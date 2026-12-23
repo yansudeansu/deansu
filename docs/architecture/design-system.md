@@ -469,7 +469,12 @@ to inspect individual package changelogs.
 
 ### Footer
 
-The shared footer provides licensing information and theme selection.
+The shared footer provides licensing information, project navigation,
+and theme selection.
+
+Copyright and license information, project links, and appearance
+controls are presented as distinct groups. Each group maintains
+consistent internal alignment and adapts to narrower viewports.
 
 Theme selection remains in the footer to limit visual complexity in
 the primary navigation.
@@ -500,23 +505,28 @@ are documented in [UI component architecture](./ui.md).
 
 ## Storybook
 
-Storybook will provide independent development and documentation of the
-design system.
+Storybook provides independent development and documentation of the
+design system through the private `@deansu/storybook` application.
 
-Foundation documentation should include:
+Foundation stories demonstrate:
 
-- Primitive color palettes.
-- Semantic color roles and interaction states.
-- Light and dark themes.
+- Primitive color palettes and semantic color roles.
 - Typography and heading hierarchy.
 - Spacing and sizing scales.
 - Border widths, radii, and elevation.
-- Motion principles.
-- Syntax highlighting.
-- Accessibility guidelines.
+- Motion durations and easing functions.
 
-Component documentation should cover typed properties, variants,
-interaction states, responsive behavior, and accessibility expectations.
+Semantic color examples, component previews, and documentation respond
+to the selected system, light, or dark theme.
+
+Component stories document typed properties, variants, slots,
+interaction states, and accessibility behavior.
+
+Browser-based accessibility checks run in both explicit themes.
+Selected interaction stories also verify keyboard and pointer behavior.
+
+See [Storybook architecture](./storybook.md) for configuration,
+development, testing, and deployment details.
 
 ## Related milestones
 

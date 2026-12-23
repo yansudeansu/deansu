@@ -34,6 +34,7 @@ afterEach(() => {
     container.remove()
   })
 
+  vi.unstubAllEnvs()
   window.localStorage.removeItem('deansu-theme')
   document.documentElement.removeAttribute('data-theme')
 })
@@ -59,10 +60,41 @@ describe('website application', () => {
       'https://github.com/yansudeansu/deansu',
     )
 
-    expect(footer?.textContent).toContain('Released under MIT')
-    expect(license?.textContent).toBe('MIT')
-    expect(license?.getAttribute('href')).toBe('https://opensource.org/license/MIT')
-    expect(footer?.querySelector('legend')?.textContent).toBe('Theme')
+    expect(footer?.textContent).toContain('© 2026 yansudeansu')
+    expect(license?.textContent).toBe('MIT License')
+    expect(license?.getAttribute('href')).toBe(
+      'https://github.com/yansudeansu/deansu/blob/master/LICENSE',
+    )
+    expect(footer?.textContent).not.toContain('Third-party licenses')
+    expect(footer?.querySelector('legend')?.textContent).toBe('Appearance')
+    expect(footer?.querySelector('nav')?.getAttribute('aria-label')).toBe('Footer navigation')
+  })
+
+  it('links to distributed licenses in production', async () => {
+    vi.stubEnv('PROD', true)
+    vi.stubEnv('BASE_URL', '/')
+
+    const { container } = await mountWebsite()
+
+    const license = container.querySelector('footer a[href="/LICENSE"]')
+    const notices = container.querySelector('footer a[href="/THIRD-PARTY-LICENSES.txt"]')
+
+    expect(license?.textContent?.trim()).toBe('MIT License')
+    expect(notices?.textContent?.trim()).toBe('Third-party licenses')
+  })
+
+  it('provides project links in the footer', async () => {
+    const { container } = await mountWebsite()
+
+    const github = container.querySelector(
+      'footer nav a[href="https://github.com/yansudeansu/deansu"]',
+    )
+    const storybook = container.querySelector(
+      'footer nav a[href="https://yansudeansu.github.io/deansu/storybook/"]',
+    )
+
+    expect(github?.textContent?.trim()).toBe('GitHub')
+    expect(storybook?.textContent?.trim()).toBe('Storybook')
   })
 
   it('illustrates why a CSS declaration is overridden', async () => {

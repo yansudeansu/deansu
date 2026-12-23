@@ -31,7 +31,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "build": "vite build && vue-tsc -p tsconfig.build.json && pnpm -w license:generate packages/ui/dist",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.test.json && tsc -p tsconfig.node.json",
     "lint": "eslint src tests vite.config.ts && html-validate \"src/**/*.vue\"",
     "test": "vitest run --root ../.. --project ui",

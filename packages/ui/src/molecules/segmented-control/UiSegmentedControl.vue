@@ -111,6 +111,10 @@ const selection = computed({
 
   .ui-segmented-control__input:checked + .ui-segmented-control__content {
     background-color: var(--deansu-color-surface-active);
+    color: var(--deansu-color-text);
+  }
+
+  .ui-segmented-control__input:enabled:checked + .ui-segmented-control__content .ui-icon {
     color: var(--deansu-color-primary-text);
   }
 

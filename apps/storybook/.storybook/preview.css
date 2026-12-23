@@ -1,0 +1,26 @@
+@layer deansu.base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--deansu-color-background);
+    color: var(--deansu-color-text);
+    font-family: var(--deansu-font-family-body);
+    font-size: var(--deansu-font-size-body);
+    line-height: var(--deansu-line-height-relaxed);
+  }
+
+  :focus-visible {
+    outline: var(--deansu-focus-outline-width) solid var(--deansu-color-focus);
+    outline-offset: var(--deansu-focus-outline-offset);
+  }
+
+  ::selection {
+    background-color: var(--deansu-color-selection-background);
+    color: var(--deansu-color-selection-text);
+  }
+}
