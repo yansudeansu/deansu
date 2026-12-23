@@ -1,0 +1,36 @@
+:root {
+  --deansu-color-code-background: var(--deansu-color-surface-recessed);
+  --deansu-color-syntax-plain: var(--deansu-color-text);
+  --deansu-color-syntax-comment: var(--deansu-color-text-muted);
+  --deansu-color-syntax-punctuation: var(--deansu-color-text-secondary);
+  --deansu-color-syntax-operator: var(--deansu-color-text-secondary);
+
+  --deansu-color-syntax-keyword: light-dark(
+    var(--deansu-color-indigo-700),
+    var(--deansu-color-indigo-300)
+  );
+  --deansu-color-syntax-selector: light-dark(
+    var(--deansu-color-violet-700),
+    var(--deansu-color-violet-300)
+  );
+  --deansu-color-syntax-property: light-dark(
+    var(--deansu-color-blue-700),
+    var(--deansu-color-blue-300)
+  );
+  --deansu-color-syntax-function: light-dark(
+    var(--deansu-color-teal-700),
+    var(--deansu-color-teal-300)
+  );
+  --deansu-color-syntax-variable: light-dark(
+    var(--deansu-color-pink-700),
+    var(--deansu-color-pink-300)
+  );
+  --deansu-color-syntax-string: light-dark(
+    var(--deansu-color-green-700),
+    var(--deansu-color-green-300)
+  );
+  --deansu-color-syntax-number: light-dark(
+    var(--deansu-color-amber-800),
+    var(--deansu-color-amber-300)
+  );
+}

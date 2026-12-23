@@ -1,0 +1,91 @@
+:root {
+  /* Typography */
+  --deansu-font-family-body: var(--deansu-font-family-sans);
+  --deansu-font-family-heading: var(--deansu-font-family-sans);
+  --deansu-font-family-code: var(--deansu-font-family-mono);
+
+  --deansu-font-size-caption: var(--deansu-font-size-12);
+  --deansu-font-size-label: var(--deansu-font-size-14);
+  --deansu-font-size-code: var(--deansu-font-size-14);
+  --deansu-font-size-body: var(--deansu-font-size-16);
+  --deansu-font-size-lead: var(--deansu-font-size-18);
+  --deansu-font-size-h1: var(--deansu-font-size-40);
+  --deansu-font-size-h2: var(--deansu-font-size-32);
+  --deansu-font-size-h3: var(--deansu-font-size-24);
+  --deansu-font-size-h4: var(--deansu-font-size-20);
+  --deansu-font-size-h5: var(--deansu-font-size-18);
+  --deansu-font-size-h6: var(--deansu-font-size-16);
+  --deansu-font-size-display: var(--deansu-font-size-64);
+
+  --deansu-font-weight-normal: var(--deansu-font-weight-400);
+  --deansu-font-weight-medium: var(--deansu-font-weight-500);
+  --deansu-font-weight-semibold: var(--deansu-font-weight-600);
+  --deansu-font-weight-bold: var(--deansu-font-weight-700);
+
+  --deansu-line-height-tight: var(--deansu-line-height-115);
+  --deansu-line-height-compact: var(--deansu-line-height-130);
+  --deansu-line-height-normal: var(--deansu-line-height-150);
+  --deansu-line-height-relaxed: var(--deansu-line-height-165);
+  --deansu-line-height-loose: var(--deansu-line-height-180);
+
+  --deansu-letter-spacing-tight: -0.035em;
+  --deansu-letter-spacing-snug: -0.02em;
+  --deansu-letter-spacing-normal: 0;
+  --deansu-letter-spacing-wide: 0.025em;
+  --deansu-letter-spacing-wider: 0.06em;
+
+  /* Layout */
+  --deansu-layout-gutter: var(--deansu-space-16);
+  --deansu-layout-section-gap: var(--deansu-space-64);
+  --deansu-layout-content-width: var(--deansu-width-1280);
+  --deansu-layout-reading-width: 70ch;
+
+  /* Icons */
+  --deansu-icon-size-sm: var(--deansu-size-16);
+  --deansu-icon-size-md: var(--deansu-size-20);
+  --deansu-icon-size-lg: var(--deansu-size-24);
+
+  /* Controls */
+  --deansu-control-height-sm: var(--deansu-size-32);
+  --deansu-control-height-md: var(--deansu-size-40);
+  --deansu-control-height-lg: var(--deansu-size-48);
+
+  /* Border widths */
+  --deansu-border-width-none: var(--deansu-border-width-0);
+  --deansu-border-width-thin: var(--deansu-border-width-1);
+  --deansu-border-width-medium: var(--deansu-border-width-2);
+  --deansu-border-width-thick: var(--deansu-border-width-3);
+
+  /* Border radii */
+  --deansu-radius-none: var(--deansu-radius-0);
+  --deansu-radius-xs: var(--deansu-radius-2);
+  --deansu-radius-sm: var(--deansu-radius-4);
+  --deansu-radius-md: var(--deansu-radius-8);
+  --deansu-radius-lg: var(--deansu-radius-12);
+  --deansu-radius-xl: var(--deansu-radius-16);
+  --deansu-radius-2xl: var(--deansu-radius-24);
+
+  /* Focus indicators */
+  --deansu-focus-outline-width: var(--deansu-border-width-2);
+  --deansu-focus-outline-offset: var(--deansu-space-2);
+
+  /* Motion */
+  --deansu-duration-instant: var(--deansu-duration-0);
+  --deansu-duration-fast: var(--deansu-duration-120);
+  --deansu-duration-normal: var(--deansu-duration-200);
+  --deansu-duration-slow: var(--deansu-duration-320);
+  --deansu-duration-long: var(--deansu-duration-480);
+
+  --deansu-easing-standard: var(--deansu-easing-in-out);
+  --deansu-easing-enter: var(--deansu-easing-out);
+  --deansu-easing-exit: var(--deansu-easing-in);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --deansu-duration-fast: var(--deansu-duration-0);
+    --deansu-duration-normal: var(--deansu-duration-0);
+    --deansu-duration-slow: var(--deansu-duration-0);
+    --deansu-duration-long: var(--deansu-duration-0);
+  }
+}

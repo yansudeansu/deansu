@@ -1,0 +1,27 @@
+:root {
+  --deansu-font-family-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --deansu-font-family-mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  --deansu-font-size-12: 0.75rem;
+  --deansu-font-size-14: 0.875rem;
+  --deansu-font-size-16: 1rem;
+  --deansu-font-size-18: 1.125rem;
+  --deansu-font-size-20: 1.25rem;
+  --deansu-font-size-24: 1.5rem;
+  --deansu-font-size-28: 1.75rem;
+  --deansu-font-size-32: 2rem;
+  --deansu-font-size-40: 2.5rem;
+  --deansu-font-size-48: 3rem;
+  --deansu-font-size-64: 4rem;
+
+  --deansu-font-weight-400: 400;
+  --deansu-font-weight-500: 500;
+  --deansu-font-weight-600: 600;
+  --deansu-font-weight-700: 700;
+
+  --deansu-line-height-115: 1.15;
+  --deansu-line-height-130: 1.3;
+  --deansu-line-height-150: 1.5;
+  --deansu-line-height-165: 1.65;
+  --deansu-line-height-180: 1.8;
+}

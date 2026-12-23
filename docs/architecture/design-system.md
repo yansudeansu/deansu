@@ -1,0 +1,462 @@
+# Deansu design system
+
+## Purpose
+
+The Deansu design system establishes a consistent visual language for the
+website, documentation, interactive analysis tools, and future interface
+integrations.
+
+The design system prioritizes readability, accessibility, clarity, and
+consistency across light and dark environments.
+
+## Visual identity
+
+Deansu uses a technical and understated visual direction based on cool
+neutral colors, deep ink backgrounds, blue accents, and strong typography.
+
+The wordmark uses a neutral foreground color accompanied by a layered
+geometric symbol representing the relationship between styles.
+
+The initial wordmark and symbol establish the project's visual direction.
+Dedicated brand assets and reusable wordmark components may be introduced
+as the design system develops.
+
+Technology logos should remain distinct from the Deansu brand. They may be
+used to identify supported technologies where appropriate.
+
+## Package architecture
+
+Shared design foundations live in `@deansu/ui`.
+
+```text
+packages/ui/
+└── src/
+    └── styles/
+        ├── index.css
+        ├── tokens/
+        │   ├── index.css
+        │   ├── colors.css
+        │   ├── typography.css
+        │   ├── spacing.css
+        │   ├── sizing.css
+        │   ├── border.css
+        │   ├── radius.css
+        │   ├── elevation.css
+        │   ├── motion.css
+        │   └── semantic.css
+        └── themes/
+            ├── colors.css
+            └── syntax.css
+```
+
+Consumers can import the complete styling foundation:
+
+```ts
+import '@deansu/ui/styles.css'
+```
+
+Consumers that only require the token foundation can import:
+
+```ts
+import '@deansu/ui/tokens.css'
+```
+
+The shared foundation does not impose application layouts or global
+component styling.
+
+Document-level defaults belong to the consuming application.
+Component-specific styling belongs within Vue single-file components.
+
+## Design tokens
+
+Design tokens are expressed using CSS custom properties with the
+`--deansu-` prefix.
+
+The design system distinguishes between primitive and semantic tokens.
+
+### Primitive tokens
+
+Primitive tokens represent foundational design values without assigning
+them to a particular interface purpose.
+
+Examples include:
+
+```css
+--deansu-color-blue-700
+--deansu-space-16
+--deansu-font-size-24
+--deansu-radius-8
+--deansu-duration-200
+```
+
+Numeric spacing, sizing, and typography suffixes describe nominal values
+at a 16px root font size.
+
+Relative units are preferred for dimensions and typography where
+appropriate.
+
+### Semantic tokens
+
+Semantic tokens express the intended purpose of a design value.
+
+Examples include:
+
+```css
+--deansu-color-primary
+--deansu-color-primary-hover
+--deansu-color-on-primary
+--deansu-color-background
+--deansu-font-size-h1
+--deansu-layout-gutter
+--deansu-control-height-md
+```
+
+Components should favor semantic tokens for shared interface roles,
+particularly colors, typography, interaction states, and accessibility
+indicators.
+
+Primitive tokens may be used for component-specific dimensions and
+spacing when a dedicated semantic role is unnecessary.
+
+Avoid introducing semantic aliases that do not communicate an additional
+purpose.
+
+## Cascade layers
+
+Shared styles establish the following cascade layer order:
+
+```css
+@layer deansu.tokens, deansu.theme, deansu.components;
+```
+
+- `deansu.tokens` contains primitive values and shared semantic aliases.
+- `deansu.theme` contains theme-dependent color mappings.
+- `deansu.components` is reserved for shared component styling.
+
+Application-specific styles remain under the control of the consuming
+application.
+
+Cascade layers should be used to establish predictable styling precedence
+without introducing unnecessary selector specificity.
+
+## Color system
+
+The primitive color palette includes white, black, and the following color
+families:
+
+- Neutral
+- Violet
+- Indigo
+- Blue
+- Cyan
+- Teal
+- Green
+- Lime
+- Yellow
+- Amber
+- Orange
+- Red
+- Pink
+
+Each color family provides shades ranging from 50 to 950.
+
+The complete palette is available for future interface requirements,
+syntax highlighting, diagrams, and data visualization.
+
+### Semantic color roles
+
+| Role        | Color family |
+| ----------- | ------------ |
+| Primary     | Blue         |
+| Secondary   | Neutral      |
+| Success     | Green        |
+| Information | Cyan         |
+| Warning     | Amber        |
+| Error       | Red          |
+
+Semantic colors define appropriate foreground, background, hover, active,
+and subtle variants.
+
+Application backgrounds, surfaces, text, borders, and focus indicators
+have dedicated semantic roles.
+
+Components should not select a primitive color based on its appearance when
+an appropriate semantic role already exists.
+
+### Theme direction
+
+Light mode uses cool, near-white backgrounds, dark foregrounds, and blue
+interactive accents.
+
+Dark mode uses deep ink backgrounds, lighter foregrounds, and softer blue
+interactive accents.
+
+| Role               | Light     | Dark      |
+| ------------------ | --------- | --------- |
+| Background         | `#f7f9fc` | `#0f141c` |
+| Surface            | `#ffffff` | `#181f29` |
+| Primary            | `#195fa3` | `#a3cbf9` |
+| Text               | `#0f141c` | `#f7f9fc` |
+| Primary foreground | `#ffffff` | `#031931` |
+
+Both themes should share the same visual hierarchy, component structure,
+and information architecture.
+
+Surface differences should communicate meaningful separation or elevation
+rather than introduce unnecessary visual decoration.
+
+## Theme preferences
+
+The design system supports three theme preferences:
+
+- System
+- Light
+- Dark
+
+Theme-dependent colors use the CSS `light-dark()` function.
+
+The document color scheme follows the operating system by default.
+Explicit light and dark preferences override the document color scheme
+through the `data-theme` attribute.
+
+The website owns preference persistence and applies the selected theme
+to the document root.
+
+Theme selection remains functional when browser storage is unavailable.
+
+Reusable UI components must not directly manage application-level theme
+persistence.
+
+The website currently uses a native select control for theme selection.
+A reusable three-state theme selector may replace it during component
+library development.
+
+## Typography
+
+The design system uses a system sans-serif font stack for interface text
+and headings, and a monospace font stack for source code and technical
+values.
+
+Typography uses relative font sizes and unitless line heights.
+
+### Type scale
+
+| Role      | Nominal size |
+| --------- | -----------: |
+| Display   |         64px |
+| Heading 1 |         40px |
+| Heading 2 |         32px |
+| Heading 3 |         24px |
+| Heading 4 |         20px |
+| Heading 5 |         18px |
+| Heading 6 |         16px |
+| Lead      |         18px |
+| Body      |         16px |
+| Label     |         14px |
+| Code      |         14px |
+| Caption   |         12px |
+
+Heading levels reflect document structure rather than desired visual size.
+
+Display typography may be used for prominent landing page headings
+without changing their semantic heading level.
+
+Primary navigation uses body-sized typography. Labels and supporting
+metadata may use smaller typography where readability is maintained.
+
+### Syntax highlighting
+
+Syntax colors are defined independently of the primary brand colors.
+
+| Syntax category | Color family |
+| --------------- | ------------ |
+| Keyword         | Indigo       |
+| Selector        | Violet       |
+| Property        | Blue         |
+| Function        | Teal         |
+| Variable        | Pink         |
+| String          | Green        |
+| Number          | Amber        |
+
+Plain text, comments, operators, and punctuation use semantic foreground
+colors.
+
+Syntax highlighting should preserve readable contrast against the code
+background in both themes.
+
+Color should enhance code readability without being the only mechanism
+used to communicate meaning.
+
+## Spacing and sizing
+
+The design system uses a shared spacing scale for consistent alignment
+and layout rhythm.
+
+Common dimensions such as icon sizes, control heights, border widths,
+and radii have semantic aliases.
+
+Spacing should communicate relationships between elements:
+
+- Related elements use smaller gaps.
+- Distinct content groups use larger gaps.
+- Page sections use consistent vertical separation.
+- Interactive controls maintain sufficient clickable areas.
+
+Avoid introducing arbitrary spacing values when a suitable existing token
+is available.
+
+## Layout principles
+
+The default content container has a maximum width of 80rem.
+
+Reading-oriented content uses a maximum width of approximately 70
+characters.
+
+Horizontal gutters adapt to the available viewport width.
+
+Page layouts should:
+
+- Preserve consistent alignment between navigation and content.
+- Adapt naturally to narrow viewports.
+- Avoid horizontal document overflow.
+- Allow source code to scroll independently when necessary.
+- Prioritize content and meaningful interaction over decoration.
+
+The landing page uses a responsive two-column hero that becomes a
+single-column layout on narrower screens.
+
+## Motion
+
+Motion should communicate interaction feedback and meaningful state
+changes.
+
+The design system provides shared duration and easing tokens.
+
+Animations should:
+
+- Be brief and purposeful.
+- Avoid delaying access to content.
+- Avoid distracting continuous movement.
+- Respect reduced motion preferences.
+
+Semantic transition durations are reduced to zero when
+`prefers-reduced-motion: reduce` is active.
+
+## Accessibility
+
+Accessibility is a foundational design requirement.
+
+Interfaces should:
+
+- Use appropriate native HTML elements and semantic document structure.
+- Maintain a logical heading hierarchy.
+- Provide accessible names for interactive controls.
+- Support keyboard navigation and visible focus indicators.
+- Communicate active navigation states through more than color alone.
+- Maintain readable foreground and background contrast.
+- Preserve usability when text is enlarged.
+- Respect user theme and reduced motion preferences.
+- Avoid conveying analysis findings through color alone.
+
+Aim for WCAG 2.2 AA accessibility.
+
+Use HTML validation, automated tests, contrast calculations, and manual
+browser testing as complementary verification methods.
+
+Passing automated checks alone does not establish full accessibility
+conformance.
+
+## Website navigation
+
+The website establishes three primary destinations:
+
+| Route      | Purpose                    |
+| ---------- | -------------------------- |
+| `/`        | Project introduction       |
+| `/docs`    | Documentation              |
+| `/sandbox` | Interactive analysis tools |
+
+The shared header displays the Deansu wordmark, primary navigation, and
+current project version.
+
+The project version is derived from the root package manifest.
+
+The landing page introduces the analysis engine using its existing
+capabilities and a static CSS dependency example.
+
+The static example does not represent live analysis. Interactive
+analysis will be implemented as part of the sandbox.
+
+### Documentation layout
+
+The documentation will use a dedicated layout containing:
+
+- Persistent documentation navigation on larger viewports.
+- A readable central content area.
+- An optional page-specific table of contents.
+- Accessible collapsible navigation on smaller viewports.
+
+The sidebar must only expose meaningful documentation destinations.
+Avoid adding links to unavailable pages.
+
+### Sandbox layout
+
+The sandbox will support analysis-oriented workspaces that may require
+more horizontal space than documentation pages.
+
+Its interface will accommodate source code, analysis results, diagnostics,
+and interactive dependency visualization.
+
+### Footer
+
+A shared footer may provide project information, external links, licensing
+information, and theme selection.
+
+The final placement and appearance of these controls will be established
+during component library development.
+
+## Atomic Design
+
+The component library will follow Atomic Design principles.
+
+- Atoms provide foundational interface elements.
+- Molecules combine related interface elements for a specific purpose.
+- Organisms provide independently meaningful interface sections.
+- Templates establish reusable page structures.
+
+Shared components should expose typed APIs and remain independent of
+website-specific routing, storage, and application state.
+
+Website layouts and pages compose shared components to fulfill
+application-specific requirements.
+
+The current website includes temporary interface implementations that will
+be replaced by reusable components when appropriate.
+
+## Storybook
+
+Storybook will provide independent development and documentation of the
+design system.
+
+Foundation documentation should include:
+
+- Primitive color palettes.
+- Semantic color roles and interaction states.
+- Light and dark themes.
+- Typography and heading hierarchy.
+- Spacing and sizing scales.
+- Border widths, radii, and elevation.
+- Motion principles.
+- Syntax highlighting.
+- Accessibility guidelines.
+
+Component documentation should cover typed properties, variants,
+interaction states, responsive behavior, and accessibility expectations.
+
+## Related milestones
+
+- Issue #17 establishes the visual identity and design foundations.
+- Issue #18 establishes the Atomic Design component library.
+- Issue #19 introduces Storybook and component testing.
+- Issue #20 introduces interactive project analysis.
+- Issue #21 introduces interactive style dependency visualization.

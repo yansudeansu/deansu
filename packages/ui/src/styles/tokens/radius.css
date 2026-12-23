@@ -1,0 +1,10 @@
+:root {
+  --deansu-radius-0: 0;
+  --deansu-radius-2: 0.125rem;
+  --deansu-radius-4: 0.25rem;
+  --deansu-radius-8: 0.5rem;
+  --deansu-radius-12: 0.75rem;
+  --deansu-radius-16: 1rem;
+  --deansu-radius-24: 1.5rem;
+  --deansu-radius-full: 9999px;
+}

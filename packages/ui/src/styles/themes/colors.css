@@ -1,0 +1,178 @@
+:root {
+  color-scheme: light dark;
+
+  /* Primary */
+  --deansu-color-primary: light-dark(var(--deansu-color-blue-700), var(--deansu-color-blue-300));
+  --deansu-color-primary-hover: light-dark(
+    var(--deansu-color-blue-800),
+    var(--deansu-color-blue-200)
+  );
+  --deansu-color-primary-active: light-dark(
+    var(--deansu-color-blue-900),
+    var(--deansu-color-blue-400)
+  );
+  --deansu-color-on-primary: light-dark(var(--deansu-color-white), var(--deansu-color-blue-950));
+  --deansu-color-primary-subtle: light-dark(
+    var(--deansu-color-blue-100),
+    var(--deansu-color-blue-900)
+  );
+  --deansu-color-primary-text: light-dark(
+    var(--deansu-color-blue-700),
+    var(--deansu-color-blue-300)
+  );
+
+  /* Secondary */
+  --deansu-color-secondary: light-dark(
+    var(--deansu-color-neutral-800),
+    var(--deansu-color-neutral-200)
+  );
+  --deansu-color-secondary-hover: light-dark(
+    var(--deansu-color-neutral-900),
+    var(--deansu-color-neutral-100)
+  );
+  --deansu-color-secondary-active: light-dark(
+    var(--deansu-color-neutral-950),
+    var(--deansu-color-neutral-300)
+  );
+  --deansu-color-on-secondary: light-dark(
+    var(--deansu-color-white),
+    var(--deansu-color-neutral-950)
+  );
+  --deansu-color-secondary-subtle: light-dark(
+    var(--deansu-color-neutral-100),
+    var(--deansu-color-neutral-800)
+  );
+
+  /* Success */
+  --deansu-color-success: light-dark(var(--deansu-color-green-700), var(--deansu-color-green-300));
+  --deansu-color-success-hover: light-dark(
+    var(--deansu-color-green-800),
+    var(--deansu-color-green-200)
+  );
+  --deansu-color-success-active: light-dark(
+    var(--deansu-color-green-900),
+    var(--deansu-color-green-400)
+  );
+  --deansu-color-on-success: light-dark(var(--deansu-color-white), var(--deansu-color-green-950));
+  --deansu-color-success-subtle: light-dark(
+    var(--deansu-color-green-100),
+    var(--deansu-color-green-950)
+  );
+
+  /* Information */
+  --deansu-color-info: light-dark(var(--deansu-color-cyan-700), var(--deansu-color-cyan-300));
+  --deansu-color-info-hover: light-dark(var(--deansu-color-cyan-800), var(--deansu-color-cyan-200));
+  --deansu-color-info-active: light-dark(
+    var(--deansu-color-cyan-900),
+    var(--deansu-color-cyan-400)
+  );
+  --deansu-color-on-info: light-dark(var(--deansu-color-white), var(--deansu-color-cyan-950));
+  --deansu-color-info-subtle: light-dark(
+    var(--deansu-color-cyan-100),
+    var(--deansu-color-cyan-950)
+  );
+
+  /* Warning */
+  --deansu-color-warning: light-dark(var(--deansu-color-amber-800), var(--deansu-color-amber-300));
+  --deansu-color-warning-hover: light-dark(
+    var(--deansu-color-amber-900),
+    var(--deansu-color-amber-200)
+  );
+  --deansu-color-warning-active: light-dark(
+    var(--deansu-color-amber-950),
+    var(--deansu-color-amber-400)
+  );
+  --deansu-color-on-warning: light-dark(var(--deansu-color-white), var(--deansu-color-amber-950));
+  --deansu-color-warning-subtle: light-dark(
+    var(--deansu-color-amber-100),
+    var(--deansu-color-amber-950)
+  );
+
+  /* Error */
+  --deansu-color-error: light-dark(var(--deansu-color-red-700), var(--deansu-color-red-300));
+  --deansu-color-error-hover: light-dark(var(--deansu-color-red-800), var(--deansu-color-red-200));
+  --deansu-color-error-active: light-dark(var(--deansu-color-red-900), var(--deansu-color-red-400));
+  --deansu-color-on-error: light-dark(var(--deansu-color-white), var(--deansu-color-red-950));
+  --deansu-color-error-subtle: light-dark(var(--deansu-color-red-100), var(--deansu-color-red-950));
+
+  /* Backgrounds and surfaces */
+  --deansu-color-background: light-dark(
+    var(--deansu-color-neutral-50),
+    var(--deansu-color-neutral-950)
+  );
+  --deansu-color-surface: light-dark(var(--deansu-color-white), var(--deansu-color-neutral-900));
+  --deansu-color-surface-elevated: light-dark(
+    var(--deansu-color-white),
+    var(--deansu-color-neutral-800)
+  );
+  --deansu-color-surface-recessed: light-dark(
+    var(--deansu-color-neutral-100),
+    var(--deansu-color-neutral-950)
+  );
+  --deansu-color-surface-hover: light-dark(
+    var(--deansu-color-neutral-100),
+    var(--deansu-color-neutral-800)
+  );
+  --deansu-color-surface-active: light-dark(
+    var(--deansu-color-neutral-200),
+    var(--deansu-color-neutral-700)
+  );
+
+  /* Text */
+  --deansu-color-text: light-dark(var(--deansu-color-neutral-950), var(--deansu-color-neutral-50));
+  --deansu-color-text-secondary: light-dark(
+    var(--deansu-color-neutral-800),
+    var(--deansu-color-neutral-200)
+  );
+  --deansu-color-text-muted: light-dark(
+    var(--deansu-color-neutral-700),
+    var(--deansu-color-neutral-300)
+  );
+
+  /* Borders */
+  --deansu-color-border-subtle: light-dark(
+    var(--deansu-color-neutral-200),
+    var(--deansu-color-neutral-800)
+  );
+  --deansu-color-border: light-dark(
+    var(--deansu-color-neutral-300),
+    var(--deansu-color-neutral-700)
+  );
+  --deansu-color-border-strong: light-dark(
+    var(--deansu-color-neutral-600),
+    var(--deansu-color-neutral-400)
+  );
+
+  /* Focus and links */
+  --deansu-color-focus: var(--deansu-color-primary-text);
+  --deansu-color-link: var(--deansu-color-primary-text);
+  --deansu-color-link-hover: light-dark(var(--deansu-color-blue-800), var(--deansu-color-blue-200));
+
+  /* Disabled states */
+  --deansu-color-disabled-background: light-dark(
+    var(--deansu-color-neutral-200),
+    var(--deansu-color-neutral-800)
+  );
+  --deansu-color-disabled-text: light-dark(
+    var(--deansu-color-neutral-600),
+    var(--deansu-color-neutral-400)
+  );
+
+  /* Text selection */
+  --deansu-color-selection-background: light-dark(
+    var(--deansu-color-blue-200),
+    var(--deansu-color-blue-800)
+  );
+  --deansu-color-selection-text: light-dark(
+    var(--deansu-color-blue-950),
+    var(--deansu-color-blue-50)
+  );
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

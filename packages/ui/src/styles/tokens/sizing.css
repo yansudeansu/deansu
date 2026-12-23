@@ -1,0 +1,23 @@
+:root {
+  --deansu-size-12: 0.75rem;
+  --deansu-size-16: 1rem;
+  --deansu-size-20: 1.25rem;
+  --deansu-size-24: 1.5rem;
+  --deansu-size-28: 1.75rem;
+  --deansu-size-32: 2rem;
+  --deansu-size-36: 2.25rem;
+  --deansu-size-40: 2.5rem;
+  --deansu-size-44: 2.75rem;
+  --deansu-size-48: 3rem;
+  --deansu-size-56: 3.5rem;
+  --deansu-size-64: 4rem;
+  --deansu-size-80: 5rem;
+  --deansu-size-96: 6rem;
+
+  --deansu-width-320: 20rem;
+  --deansu-width-480: 30rem;
+  --deansu-width-768: 48rem;
+  --deansu-width-1024: 64rem;
+  --deansu-width-1280: 80rem;
+  --deansu-width-1536: 96rem;
+}

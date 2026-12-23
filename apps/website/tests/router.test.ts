@@ -2,25 +2,35 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import DefaultLayout from '../src/layouts/DefaultLayout.vue'
 import HomePage from '../src/pages/HomePage.vue'
+import DocumentationPage from '../src/pages/DocumentationPage.vue'
+import SandboxPage from '../src/pages/SandboxPage.vue'
 import NotFoundPage from '../src/pages/NotFoundPage.vue'
 import { createWebsiteRouter } from '../src/router/index.js'
 
 describe('createWebsiteRouter', () => {
-  it('resolves the home page within the default layout', () => {
+  it.each([
+    { path: '/', name: 'home', component: HomePage },
+    { path: '/docs', name: 'documentation', component: DocumentationPage },
+    { path: '/sandbox', name: 'sandbox', component: SandboxPage },
+  ])('resolves $name within the default layout', ({ path, name, component }) => {
     const router = createWebsiteRouter(createMemoryHistory())
-    const route = router.resolve('/')
+    const route = router.resolve(path)
 
-    expect(route.name).toBe('home')
+    expect(route.name).toBe(name)
     expect(route.matched.map((record) => record.components?.default)).toEqual([
       DefaultLayout,
-      HomePage,
+      component,
     ])
   })
 
-  it('resolves the named home route', () => {
+  it.each([
+    { name: 'home', path: '/' },
+    { name: 'documentation', path: '/docs' },
+    { name: 'sandbox', path: '/sandbox' },
+  ])('resolves the named $name route', ({ name, path }) => {
     const router = createWebsiteRouter(createMemoryHistory())
 
-    expect(router.resolve({ name: 'home' }).href).toBe('/')
+    expect(router.resolve({ name }).href).toBe(path)
   })
 
   it.each(['/unknown', '/unknown/nested/path'])(

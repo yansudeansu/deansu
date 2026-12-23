@@ -1,0 +1,160 @@
+:root {
+  --deansu-color-white: #ffffff;
+  --deansu-color-black: #000000;
+
+  --deansu-color-neutral-50: #f7f9fc;
+  --deansu-color-neutral-100: #edf1f6;
+  --deansu-color-neutral-200: #dae2eb;
+  --deansu-color-neutral-300: #c1ccd8;
+  --deansu-color-neutral-400: #a5b1c0;
+  --deansu-color-neutral-500: #8795a7;
+  --deansu-color-neutral-600: #6b798a;
+  --deansu-color-neutral-700: #505e70;
+  --deansu-color-neutral-800: #2a3544;
+  --deansu-color-neutral-900: #181f29;
+  --deansu-color-neutral-950: #0f141c;
+
+  --deansu-color-violet-50: #f9f8fe;
+  --deansu-color-violet-100: #efecfd;
+  --deansu-color-violet-200: #dfd9fb;
+  --deansu-color-violet-300: #cabdf9;
+  --deansu-color-violet-400: #b39df6;
+  --deansu-color-violet-500: #9a77f3;
+  --deansu-color-violet-600: #8350e6;
+  --deansu-color-violet-700: #683bbb;
+  --deansu-color-violet-800: #4c2c8b;
+  --deansu-color-violet-900: #301d57;
+  --deansu-color-violet-950: #1b1033;
+
+  --deansu-color-indigo-50: #f7f9fe;
+  --deansu-color-indigo-100: #e9eefd;
+  --deansu-color-indigo-200: #d4ddfb;
+  --deansu-color-indigo-300: #b7c5f9;
+  --deansu-color-indigo-400: #96a9f6;
+  --deansu-color-indigo-500: #7388f3;
+  --deansu-color-indigo-600: #5463f0;
+  --deansu-color-indigo-700: #404bc5;
+  --deansu-color-indigo-800: #2e3793;
+  --deansu-color-indigo-900: #1d245c;
+  --deansu-color-indigo-950: #0f1436;
+
+  --deansu-color-blue-50: #f5fafe;
+  --deansu-color-blue-100: #e4f0fd;
+  --deansu-color-blue-200: #c9e1fb;
+  --deansu-color-blue-300: #a3cbf9;
+  --deansu-color-blue-400: #75b2f6;
+  --deansu-color-blue-500: #3795f3;
+  --deansu-color-blue-600: #2279cd;
+  --deansu-color-blue-700: #195fa3;
+  --deansu-color-blue-800: #10467a;
+  --deansu-color-blue-900: #072c50;
+  --deansu-color-blue-950: #031931;
+
+  --deansu-color-cyan-50: #f1fbfe;
+  --deansu-color-cyan-100: #d6f5fd;
+  --deansu-color-cyan-200: #a9eafb;
+  --deansu-color-cyan-300: #58dbf9;
+  --deansu-color-cyan-400: #3ac0de;
+  --deansu-color-cyan-500: #30a2bb;
+  --deansu-color-cyan-600: #258499;
+  --deansu-color-cyan-700: #1b6879;
+  --deansu-color-cyan-800: #124d5a;
+  --deansu-color-cyan-900: #08313a;
+  --deansu-color-cyan-950: #031c22;
+
+  --deansu-color-teal-50: #eafef9;
+  --deansu-color-teal-100: #c8fbef;
+  --deansu-color-teal-200: #97f3df;
+  --deansu-color-teal-300: #5fe1c9;
+  --deansu-color-teal-400: #3bc7af;
+  --deansu-color-teal-500: #30a793;
+  --deansu-color-teal-600: #268978;
+  --deansu-color-teal-700: #1c6c5e;
+  --deansu-color-teal-800: #125046;
+  --deansu-color-teal-900: #08332c;
+  --deansu-color-teal-950: #031d19;
+
+  --deansu-color-green-50: #eefeee;
+  --deansu-color-green-100: #d7fad7;
+  --deansu-color-green-200: #b4f0b5;
+  --deansu-color-green-300: #8fde92;
+  --deansu-color-green-400: #62c869;
+  --deansu-color-green-500: #32ae42;
+  --deansu-color-green-600: #268e33;
+  --deansu-color-green-700: #1c7027;
+  --deansu-color-green-800: #12531b;
+  --deansu-color-green-900: #08350e;
+  --deansu-color-green-950: #051f07;
+
+  --deansu-color-lime-50: #f4fde7;
+  --deansu-color-lime-100: #e4f6cb;
+  --deansu-color-lime-200: #cdeba1;
+  --deansu-color-lime-300: #b2d775;
+  --deansu-color-lime-400: #94c03a;
+  --deansu-color-lime-500: #7ba22b;
+  --deansu-color-lime-600: #648421;
+  --deansu-color-lime-700: #4e6818;
+  --deansu-color-lime-800: #394d0f;
+  --deansu-color-lime-900: #233107;
+  --deansu-color-lime-950: #131c03;
+
+  --deansu-color-yellow-50: #fefae5;
+  --deansu-color-yellow-100: #f7f0c6;
+  --deansu-color-yellow-200: #ede098;
+  --deansu-color-yellow-300: #dbc967;
+  --deansu-color-yellow-400: #c4af34;
+  --deansu-color-yellow-500: #a5932a;
+  --deansu-color-yellow-600: #877821;
+  --deansu-color-yellow-700: #6a5e18;
+  --deansu-color-yellow-800: #4f450f;
+  --deansu-color-yellow-900: #322b07;
+  --deansu-color-yellow-950: #1d1802;
+
+  --deansu-color-amber-50: #fef8ef;
+  --deansu-color-amber-100: #fdecd3;
+  --deansu-color-amber-200: #fbd8a4;
+  --deansu-color-amber-300: #f8bb59;
+  --deansu-color-amber-400: #dfa134;
+  --deansu-color-amber-500: #bc872a;
+  --deansu-color-amber-600: #9a6e21;
+  --deansu-color-amber-700: #7a5618;
+  --deansu-color-amber-800: #5b3f0f;
+  --deansu-color-amber-900: #3a2706;
+  --deansu-color-amber-950: #221602;
+
+  --deansu-color-orange-50: #fef8f4;
+  --deansu-color-orange-100: #fdeae1;
+  --deansu-color-orange-200: #fcd5c1;
+  --deansu-color-orange-300: #f9b693;
+  --deansu-color-orange-400: #f78f56;
+  --deansu-color-orange-500: #de6e29;
+  --deansu-color-orange-600: #b65920;
+  --deansu-color-orange-700: #904517;
+  --deansu-color-orange-800: #6c320f;
+  --deansu-color-orange-900: #461e06;
+  --deansu-color-orange-950: #2a1002;
+
+  --deansu-color-red-50: #fef7f6;
+  --deansu-color-red-100: #fde9e7;
+  --deansu-color-red-200: #fcd3cf;
+  --deansu-color-red-300: #f9b3ac;
+  --deansu-color-red-400: #f78a82;
+  --deansu-color-red-500: #f5504f;
+  --deansu-color-red-600: #d62a32;
+  --deansu-color-red-700: #aa2025;
+  --deansu-color-red-800: #80151a;
+  --deansu-color-red-900: #540b0e;
+  --deansu-color-red-950: #320607;
+
+  --deansu-color-pink-50: #fef7fa;
+  --deansu-color-pink-100: #fde8f2;
+  --deansu-color-pink-200: #fccfe6;
+  --deansu-color-pink-300: #f9acd6;
+  --deansu-color-pink-400: #f77dc4;
+  --deansu-color-pink-500: #e84cad;
+  --deansu-color-pink-600: #c62d91;
+  --deansu-color-pink-700: #9e1e73;
+  --deansu-color-pink-800: #761655;
+  --deansu-color-pink-900: #4b1135;
+  --deansu-color-pink-950: #2c091e;
+}

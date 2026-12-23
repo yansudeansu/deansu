@@ -13,13 +13,15 @@ describe('website entry point', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(container.querySelector('main h1')?.textContent).toBe('Deansu')
+        expect(container.querySelector('main h1')?.textContent).toBe('Understand your CSS.')
       })
 
       expect(container.querySelector('header nav a')?.getAttribute('href')).toBe('/')
     } finally {
       app.unmount()
       container.remove()
+      window.localStorage.removeItem('deansu-theme')
+      document.documentElement.removeAttribute('data-theme')
     }
   })
 })

@@ -1,0 +1,12 @@
+:root {
+  --deansu-duration-0: 0ms;
+  --deansu-duration-120: 120ms;
+  --deansu-duration-200: 200ms;
+  --deansu-duration-320: 320ms;
+  --deansu-duration-480: 480ms;
+
+  --deansu-easing-linear: linear;
+  --deansu-easing-in: cubic-bezier(0.4, 0, 1, 1);
+  --deansu-easing-out: cubic-bezier(0, 0, 0.2, 1);
+  --deansu-easing-in-out: cubic-bezier(0.2, 0, 0.2, 1);
+}
