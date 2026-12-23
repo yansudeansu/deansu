@@ -251,6 +251,9 @@ importers:
 
   apps/website:
     dependencies:
+      '@deansu/ui':
+        specifier: workspace:^
+        version: link:../../packages/ui
       vue:
         specifier: 3.5.48
         version: 3.5.48(typescript@6.0.3)
@@ -319,6 +322,8 @@ importers:
       '@deansu/contracts':
         specifier: workspace:^
         version: link:../contracts
+
+  packages/ui: {}
 
 packages:
 

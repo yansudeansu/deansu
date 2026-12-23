@@ -1,0 +1,40 @@
+{
+  "name": "@deansu/ui",
+  "version": "0.1.0",
+  "description": "Shared design system and interface components for Deansu.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/ui"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    "./styles.css": "./src/styles/index.css",
+    "./tokens.css": "./src/styles/tokens/index.css"
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "keywords": [
+    "deansu",
+    "css",
+    "design-system",
+    "design-tokens",
+    "atomic-design"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

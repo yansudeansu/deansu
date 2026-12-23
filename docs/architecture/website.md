@@ -38,11 +38,15 @@ The production build is generated in `apps/website/dist`.
 ```text
 apps/website/
 ├── src/
+│   ├── composables/
+│   │   └── use-theme-preference.ts
 │   ├── layouts/
 │   │   └── DefaultLayout.vue
 │   ├── pages/
+│   │   ├── DocumentationPage.vue
 │   │   ├── HomePage.vue
-│   │   └── NotFoundPage.vue
+│   │   ├── NotFoundPage.vue
+│   │   └── SandboxPage.vue
 │   ├── router/
 │   │   └── index.ts
 │   ├── App.vue
@@ -56,14 +60,18 @@ apps/website/
 └── vite.config.ts
 ```
 
-The application entry point creates the Vue application, installs
-the router, and mounts the application to its HTML container.
+The application entry point creates the Vue application, imports the
+shared styling foundation, installs the router, and mounts the
+application to its HTML container.
 
 Layouts provide shared document structure and navigation.
+
 Pages provide route-specific content.
 
-Reusable interface components will be introduced through the
-dedicated UI package.
+Composables encapsulate application-specific reactive behavior.
+
+Reusable interface components will be introduced through the dedicated
+UI package.
 
 ## Routing
 
@@ -75,15 +83,76 @@ allowing routing behavior to be tested independently of browser history.
 | Route           | Page           |
 | --------------- | -------------- |
 | `/`             | Home page      |
+| `/docs`         | Documentation  |
+| `/sandbox`      | Sandbox        |
 | Unmatched paths | Not-found page |
 
-Both pages are rendered within the default layout.
+All pages are rendered within the default layout.
+
+The documentation and sandbox routes currently provide introductory
+content and establish entry points for their future functionality.
 
 Production hosting must support single-page application fallback
 routing so that direct navigation and page refreshes remain functional.
 
 The not-found page currently represents an application-level route,
 rather than a server-generated HTTP 404 response.
+
+## Design system
+
+The website consumes shared design tokens and theme definitions from
+the `@deansu/ui` workspace package.
+
+The application entry point imports the shared styling foundation:
+
+```ts
+import '@deansu/ui/styles.css'
+```
+
+Document-level typography, foreground colors, background colors,
+and focus indicators are established in `App.vue`.
+
+Layout-specific and page-specific styling is contained within the
+corresponding Vue single-file components using scoped styles.
+
+The website favors semantic design tokens for shared interface roles
+rather than referencing primitive color values directly.
+
+The design system is documented in [Design system](./design-system.md).
+
+## Theme preferences
+
+The website supports three theme preferences:
+
+- System
+- Light
+- Dark
+
+Theme definitions belong to the shared UI package.
+
+The website manages its own theme preference through
+`use-theme-preference.ts`.
+
+The composable restores the stored preference, applies the selected
+theme to the document root, and persists preference changes using
+browser local storage.
+
+System mode follows the operating system through CSS.
+
+The theme remains functional when browser storage is unavailable.
+
+The current native theme selector is a temporary interface that will
+be replaced by a reusable component during component library development.
+
+## Project version
+
+The shared application header displays the project version from the
+root package manifest.
+
+The version is resolved at build time and reflects the corresponding
+repository version.
+
+No separate hardcoded website version label is maintained.
 
 ## TypeScript
 
@@ -93,6 +162,7 @@ Browser-facing source files include DOM type declarations.
 Vite configuration files use a separate Node.js configuration.
 
 Vue single-file components are checked using `vue-tsc`.
+
 Production builds include type checking before Vite generates
 the application bundle.
 
@@ -127,13 +197,18 @@ single-file components.
 Tests use Vue's native application mounting API and standard DOM
 operations. Mounted applications are unmounted after use.
 
-The initial test suite verifies:
+The website test suite verifies:
 
 - Named and unmatched routes.
 - Independent router instances.
 - Shared application layouts.
 - Rendered page content and navigation.
 - Navigation between pages.
+- Active navigation states.
+- Project version information.
+- Theme preference restoration and persistence.
+- Theme selection through the rendered application.
+- Behavior when browser storage is unavailable.
 - Application initialization using browser history.
 
 Coverage is collected alongside the existing analysis packages.
@@ -150,22 +225,39 @@ even when it contains no measurable executable statements.
 The default application layout provides semantic header,
 navigation, and main content landmarks.
 
+Pages use an appropriate heading hierarchy.
+
+Interactive controls provide accessible names and visible focus
+indicators.
+
+Active navigation states are communicated through semantic attributes
+and visual styling.
+
+The shared design system provides theme-aware colors and respects
+reduced motion preferences.
+
 HTML validation and component tests establish an initial
 accessibility baseline.
 
 Comprehensive keyboard interaction, focus management, contrast,
-and browser-based accessibility testing will be introduced as the
-design system and interactive tools develop.
+and browser-based accessibility testing will continue as the
+component library and interactive tools develop.
 
 ## Current limitations
 
-The website scaffold does not yet include:
+The website establishes the visual identity, shared design foundations,
+theme preferences, and primary navigation.
 
-- Visual identity or design tokens.
-- Shared UI components.
+It does not yet include:
+
+- A reusable Atomic Design component library.
 - Storybook.
+- Complete public documentation.
 - Interactive analysis tools.
-- Analysis engine integration.
+- Analysis engine integration with the browser.
 - Production hosting configuration.
 
-These capabilities belong to subsequent implementation work.
+The homepage dependency preview is a static illustration of existing
+analysis capabilities rather than live analysis output.
+
+These limitations will be addressed through subsequent implementation work.
