@@ -35,6 +35,11 @@ pnpm --filter @deansu/website preview
 
 The production build is generated in `apps/website/dist`.
 
+The output includes the project license, bundled dependency license
+metadata, and third-party notices.
+
+See [Licensing](./licensing.md).
+
 The website consumes the built UI package through its public exports.
 
 When developing the packages independently, the UI package must be
@@ -164,6 +169,15 @@ primary navigation, and footer.
 
 It connects application-specific behavior to reusable UI components,
 including route navigation, documentation search, and theme selection.
+
+The footer groups copyright and license information, GitHub and
+Storybook links, and appearance controls in separate regions.
+
+Production builds link to the distributed project license and third-party
+notices. During development, the project license links to the repository.
+
+Storybook is published independently of the website.
+See [Storybook architecture](./storybook.md).
 
 ### Documentation layout
 
@@ -421,6 +435,7 @@ The website test suite verifies:
 - Independent router instances.
 - Shared application layouts.
 - Rendered page content and navigation.
+- Footer project links and production license links.
 - Navigation between pages.
 - Active navigation states.
 - Documentation article metadata.
@@ -474,9 +489,12 @@ reduced motion preferences.
 HTML validation and automated tests establish an accessibility
 baseline.
 
-Comprehensive contrast verification, assistive technology testing,
-and browser-based accessibility testing remain separate verification
-responsibilities.
+The shared UI components receive browser-based accessibility checks
+in Storybook under both light and dark themes.
+
+Comprehensive website-level accessibility verification, including
+complete application flows and assistive technology testing,
+remains a separate responsibility.
 
 ## Current limitations
 
@@ -486,7 +504,6 @@ local documentation search, and release note presentation.
 
 It does not yet include:
 
-- Storybook.
 - Interactive project analysis.
 - Interactive style dependency visualization.
 - Analysis engine integration with the browser.

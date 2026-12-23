@@ -26,6 +26,17 @@ Deansu is designed around a framework-independent analysis core, with extensible
 
 Static analysis will distinguish inferred relationships from confirmed runtime behavior.
 
+The shared design system is documented through
+[Storybook](https://yansudeansu.github.io/deansu/storybook/).
+
+Further architecture documentation:
+
+- [Design system](docs/architecture/design-system.md)
+- [UI component architecture](docs/architecture/ui.md)
+- [Website architecture](docs/architecture/website.md)
+- [Storybook](docs/architecture/storybook.md)
+- [Licensing](docs/architecture/licensing.md)
+
 ## Development
 
 ### Prerequisites
@@ -41,11 +52,31 @@ cd deansu
 pnpm install
 ```
 
+### Design system development
+
+Start the interactive component catalog:
+
+```sh
+pnpm --filter @deansu/storybook dev
+```
+
+Install Chromium and run the browser-based component tests:
+
+```sh
+pnpm --filter @deansu/storybook exec playwright install chromium
+pnpm --filter @deansu/storybook test
+```
+
 ### Technology stack
 
 - TypeScript
 - pnpm workspaces
 - Turborepo
+- Vue
+- Vite
+- Storybook
+- Vitest
+- Playwright
 - ESLint
 - Prettier
 - Changesets
@@ -57,3 +88,7 @@ Deansu is currently in early development. The foundational tooling is establishe
 ## License
 
 [MIT](LICENSE) © 2026 yansudeansu
+
+Third-party license notices are generated for bundled distributions.
+See [Licensing](docs/architecture/licensing.md) for the licensing
+policy and distribution requirements.

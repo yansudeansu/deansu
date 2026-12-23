@@ -5,6 +5,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [vue()],
   build: {
+    license: {
+      fileName: 'bundled-licenses.json',
+    },
     lib: {
       entry: resolve(import.meta.dirname, 'src/library.ts'),
       formats: ['es'],

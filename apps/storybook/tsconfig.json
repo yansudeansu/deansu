@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@deansu/ui": ["../../packages/ui/src/index.ts"],
+      "@deansu/ui/styles.css": ["../../packages/ui/src/styles/index.css"],
+      "@deansu/ui/tokens.css": ["../../packages/ui/src/styles/tokens/index.css"]
+    }
+  },
+  "include": [
+    ".storybook/**/*.ts",
+    "stories/**/*.ts",
+    "stories/**/*.vue",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "storybook-static"]
+}

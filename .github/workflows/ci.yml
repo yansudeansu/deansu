@@ -56,6 +56,9 @@ jobs:
       - name: Audit dependencies
         run: pnpm audit
 
+      - name: Check licenses
+        run: pnpm license:check
+
       - name: Check formatting
         run: pnpm format:check
 
@@ -68,8 +71,23 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Verify distribution licenses
+        run: |
+          for directory in \
+            apps/storybook/storybook-static \
+            apps/website/dist \
+            packages/ui/dist
+          do
+            echo "Checking licenses in $directory"
+            cmp LICENSE "$directory/LICENSE"
+            test -s "$directory/THIRD-PARTY-LICENSES.txt"
+            test -s "$directory/bundled-licenses.json"
+          done
+
       - name: Test
-        run: pnpm test
+        run: |
+          pnpm exec turbo run test --filter='!@deansu/storybook'
+          pnpm test:integration
 
       - name: Generate coverage
         run: pnpm test:coverage
@@ -81,3 +99,108 @@ jobs:
           path: coverage/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Prepare Pages artifact
+        if: github.ref == 'refs/heads/master'
+        run: |
+          site="$RUNNER_TEMP/deansu-pages"
+          mkdir -p "$site/storybook"
+          cp -R apps/storybook/storybook-static/. "$site/storybook/"
+
+          cat > "$site/index.html" <<'HTML'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <title>Deansu</title>
+            </head>
+            <body>
+              <main>
+                <h1>Deansu</h1>
+                <ul>
+                  <li><a href="./storybook/">Storybook</a></li>
+                  <li><a href="./storybook/LICENSE">MIT License</a></li>
+                  <li>
+                    <a href="./storybook/THIRD-PARTY-LICENSES.txt">Storybook third-party licenses</a>
+                  </li>
+                </ul>
+              </main>
+            </body>
+          </html>
+          HTML
+
+          test -f "$site/storybook/index.html"
+          test -f "$site/storybook/iframe.html"
+          test -s "$site/storybook/LICENSE"
+          test -s "$site/storybook/THIRD-PARTY-LICENSES.txt"
+          test -s "$site/storybook/bundled-licenses.json"
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/deansu-pages
+
+  storybook:
+    name: Storybook
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+          cache: false
+
+      - name: Verify toolchain
+        run: |
+          node --version
+          pnpm --version
+          test "$(node --version)" = "v24.22.1"
+          test "pnpm@$(pnpm --version)" = "$(node -p "require('./package.json').packageManager")"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @deansu/storybook exec playwright install --with-deps chromium
+
+      - name: Test stories
+        run: pnpm exec turbo run test --filter=@deansu/storybook
+
+  deploy-storybook:
+    name: Deploy Storybook
+    if: github.ref == 'refs/heads/master'
+    needs: [quality, storybook]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    permissions:
+      pages: write
+      id-token: write
+
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+
+    environment:
+      name: github-pages
+      url: https://yansudeansu.github.io/deansu/storybook/
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

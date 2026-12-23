@@ -4,7 +4,13 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "storybook-static/**"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/LICENSE",
+        "$TURBO_ROOT$/scripts/generate-licenses.mjs",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ]
     },
     "dev": {
       "dependsOn": ["^build"],

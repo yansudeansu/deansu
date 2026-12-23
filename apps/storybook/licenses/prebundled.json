@@ -1,0 +1,15 @@
+{
+  "owner": "storybook@11.1.0",
+  "assetDirectories": ["sb-manager", "sb-addons", "sb-common-assets"],
+  "packages": [
+    {
+      "name": "fuse.js",
+      "version": "3.6.1",
+      "identifier": "Apache-2.0",
+      "directory": "fuse.js-3.6.1",
+      "marker": "Fuse.js v3.6.1",
+      "source": "https://registry.npmjs.org/fuse.js/-/fuse.js-3.6.1.tgz",
+      "integrity": "sha512-hT9yh/tiinkmirKrlv4KWOjztdoZo1mx9Qh4KvWqC7isoXwdUY3PNWUxceF4/qO9R6riA2C29jdTOeQOIROjgw=="
+    }
+  ]
+}

@@ -130,7 +130,8 @@ describe('UiSearch', () => {
   it('renders a labelled search trigger with a closed dialog', () => {
     const { trigger, dialog, input, getOptions } = mountSearch()
 
-    expect(trigger.getAttribute('aria-label')).toBe('Search documentation')
+    expect(trigger.textContent?.trim()).toBe('Search documentation')
+    expect(trigger.hasAttribute('aria-label')).toBe(false)
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(trigger.getAttribute('aria-controls')).toBe(dialog.id)
     expect(dialog.open).toBe(false)
@@ -525,6 +526,7 @@ describe('UiSearch', () => {
       await nextTick()
 
       expect(trigger.querySelector('kbd')?.textContent?.trim()).toBe(label)
+      expect(trigger.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true')
     } finally {
       platformMock.mockRestore()
     }

@@ -16,11 +16,13 @@
     "test:integration": "vitest run tests/integration",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "turbo run lint && eslint tests/integration && pnpm lint:html",
+    "lint": "turbo run lint && eslint scripts/check-licenses.mjs scripts/generate-licenses.mjs tests/integration && pnpm lint:html",
     "lint:html": "html-validate \"apps/website/index.html\" \"apps/website/src/**/*.vue\" \"tests/fixtures/projects/**/*.html\"",
     "typecheck": "turbo run typecheck && tsc -p tsconfig.test.json",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "license:check": "node scripts/check-licenses.mjs",
+    "license:generate": "node scripts/generate-licenses.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

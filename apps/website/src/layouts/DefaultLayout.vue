@@ -19,6 +19,13 @@ import { useThemePreference } from '../composables/use-theme-preference.js'
 const route = useRoute()
 const themePreference = useThemePreference()
 
+const hasBuiltLicenses = import.meta.env.PROD
+const licenseBase = import.meta.env.BASE_URL
+
+const licenseHref = hasBuiltLicenses
+  ? licenseBase + 'LICENSE'
+  : 'https://github.com/yansudeansu/deansu/blob/master/LICENSE'
+
 const navigationLinks: readonly UiHeaderLink[] = [
   { href: '/docs', label: 'Documentation' },
   { href: '/sandbox', label: 'Sandbox' },
@@ -97,14 +104,36 @@ watch(() => route.path, focusPageContent, { flush: 'post' })
 
     <template #footer>
       <ui-footer>
-        <ui-text as="span" variant="label" tone="muted">
-          Released under <ui-link href="https://opensource.org/license/MIT">MIT</ui-link>
+        <ui-text as="span" variant="label" tone="muted">© 2026 yansudeansu</ui-text>
+
+        <ui-text as="span" variant="label" class="site-license-links">
+          <ui-link :href="licenseHref">MIT License</ui-link>
+
+          <ui-link v-if="hasBuiltLicenses" :href="licenseBase + 'THIRD-PARTY-LICENSES.txt'">
+            Third-party licenses
+          </ui-link>
         </ui-text>
 
+        <template #navigation>
+          <ui-link href="https://github.com/yansudeansu/deansu">GitHub</ui-link>
+          <ui-link href="https://yansudeansu.github.io/deansu/storybook/">Storybook</ui-link>
+        </template>
+
         <template #actions>
-          <ui-theme-switcher v-model="themePreference" />
+          <ui-text as="span" variant="label" tone="muted" aria-hidden="true"> Appearance </ui-text>
+
+          <ui-theme-switcher v-model="themePreference" label="Appearance" />
         </template>
       </ui-footer>
     </template>
   </ui-page-layout>
 </template>
+
+<style scoped>
+.site-license-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--deansu-space-4) var(--deansu-space-12);
+}
+</style>

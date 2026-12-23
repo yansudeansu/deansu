@@ -70,7 +70,8 @@ describe('website documentation search', () => {
       const { container, trigger, dialog } = await mountWebsite(path)
 
       expect(container.querySelector('header [role="search"]')).not.toBeNull()
-      expect(trigger.getAttribute('aria-label')).toBe('Search documentation')
+      expect(trigger.textContent).toContain('Search documentation')
+      expect(trigger.hasAttribute('aria-label')).toBe(false)
       expect(trigger.getAttribute('aria-expanded')).toBe('false')
       expect(dialog.open).toBe(false)
     },
