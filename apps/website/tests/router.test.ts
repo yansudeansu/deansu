@@ -1,17 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import DefaultLayout from '../src/layouts/DefaultLayout.vue'
+import DocumentationLayout from '../src/layouts/DocumentationLayout.vue'
 import HomePage from '../src/pages/HomePage.vue'
 import DocumentationPage from '../src/pages/DocumentationPage.vue'
 import SandboxPage from '../src/pages/SandboxPage.vue'
+import ChangelogPage from '../src/pages/ChangelogPage.vue'
 import NotFoundPage from '../src/pages/NotFoundPage.vue'
 import { createWebsiteRouter } from '../src/router/index.js'
+
+const documentationRoutes = [
+  { path: '/docs', name: 'documentation' },
+  { path: '/docs/installation', name: 'documentation-installation' },
+  { path: '/docs/cli', name: 'documentation-cli' },
+  { path: '/docs/cli/commands', name: 'documentation-cli-commands' },
+  { path: '/docs/cli/results', name: 'documentation-cli-results' },
+  { path: '/docs/guides/class-usages', name: 'documentation-class-usages' },
+  {
+    path: '/docs/guides/custom-properties',
+    name: 'documentation-custom-properties',
+  },
+  { path: '/docs/guides/style-conflicts', name: 'documentation-style-conflicts' },
+]
 
 describe('createWebsiteRouter', () => {
   it.each([
     { path: '/', name: 'home', component: HomePage },
-    { path: '/docs', name: 'documentation', component: DocumentationPage },
     { path: '/sandbox', name: 'sandbox', component: SandboxPage },
+    { path: '/changelog', name: 'changelog', component: ChangelogPage },
   ])('resolves $name within the default layout', ({ path, name, component }) => {
     const router = createWebsiteRouter(createMemoryHistory())
     const route = router.resolve(path)
@@ -23,17 +39,33 @@ describe('createWebsiteRouter', () => {
     ])
   })
 
+  it.each(documentationRoutes)(
+    'resolves $name within the documentation layout',
+    ({ path, name }) => {
+      const router = createWebsiteRouter(createMemoryHistory())
+      const route = router.resolve(path)
+
+      expect(route.name).toBe(name)
+      expect(route.matched.map((record) => record.components?.default)).toEqual([
+        DefaultLayout,
+        DocumentationLayout,
+        DocumentationPage,
+      ])
+    },
+  )
+
   it.each([
     { name: 'home', path: '/' },
-    { name: 'documentation', path: '/docs' },
+    ...documentationRoutes,
     { name: 'sandbox', path: '/sandbox' },
+    { name: 'changelog', path: '/changelog' },
   ])('resolves the named $name route', ({ name, path }) => {
     const router = createWebsiteRouter(createMemoryHistory())
 
     expect(router.resolve({ name }).href).toBe(path)
   })
 
-  it.each(['/unknown', '/unknown/nested/path'])(
+  it.each(['/unknown', '/unknown/nested/path', '/docs/unknown'])(
     'resolves an unknown path within the default layout: %s',
     (path) => {
       const router = createWebsiteRouter(createMemoryHistory())
@@ -56,5 +88,49 @@ describe('createWebsiteRouter', () => {
 
     expect(first.currentRoute.value.name).toBe('not-found')
     expect(second.currentRoute.value.name).toBe('home')
+  })
+
+  it('resets the scroll position when navigating to a different page', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+
+    await router.push('/')
+    const from = router.currentRoute.value
+
+    await router.push('/sandbox')
+    const to = router.currentRoute.value
+
+    expect(await router.options.scrollBehavior?.(to, from, null)).toEqual({
+      top: 0,
+      left: 0,
+    })
+  })
+
+  it('preserves the scroll position when navigating within the same page path', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+
+    await router.push('/docs')
+    const from = router.currentRoute.value
+
+    await router.push('/docs?example=1')
+    const to = router.currentRoute.value
+
+    expect(await router.options.scrollBehavior?.(to, from, null)).toBe(false)
+  })
+
+  it('restores a saved scroll position when one is available', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+
+    await router.push('/docs')
+    const from = router.currentRoute.value
+
+    await router.push('/docs?example=1')
+    const to = router.currentRoute.value
+
+    const savedPosition = {
+      top: 320,
+      left: 12,
+    }
+
+    expect(await router.options.scrollBehavior?.(to, from, savedPosition)).toEqual(savedPosition)
   })
 })

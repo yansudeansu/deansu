@@ -44,6 +44,8 @@ describe('website application', () => {
 
     const navigation = container.querySelector('header nav')
     const main = container.querySelector('main#main-content')
+    const footer = container.querySelector('footer')
+    const license = footer?.querySelector('a')
 
     expect(navigation?.getAttribute('aria-label')).toBe('Primary navigation')
     expect(navigation?.querySelector('a')?.getAttribute('href')).toBe('/')
@@ -56,17 +58,41 @@ describe('website application', () => {
     expect(main?.querySelector('a')?.getAttribute('href')).toBe(
       'https://github.com/yansudeansu/deansu',
     )
+
+    expect(footer?.textContent).toContain('Released under MIT')
+    expect(license?.textContent).toBe('MIT')
+    expect(license?.getAttribute('href')).toBe('https://opensource.org/license/MIT')
+    expect(footer?.querySelector('legend')?.textContent).toBe('Theme')
+  })
+
+  it('illustrates why a CSS declaration is overridden', async () => {
+    const { container } = await mountWebsite()
+
+    const preview = container.querySelector('.analysis-preview')
+
+    expect(preview?.textContent).toContain('Cascade example')
+    expect(preview?.textContent).toContain('index.html:8')
+    expect(preview?.textContent).toContain('theme.css:24')
+    expect(preview?.textContent).toContain('button.css:12')
+    expect(preview?.textContent).toContain('Applied declaration')
+    expect(preview?.textContent).toContain('Overridden declaration')
+    expect(preview?.textContent).toContain('color: #195fa3')
+    expect(preview?.querySelector('s')?.textContent).toBe('color: #64748b;')
+    expect(preview?.textContent).toContain('higher specificity')
   })
 
   it('displays the current project version', async () => {
     const { container } = await mountWebsite()
 
-    expect(container.querySelector('.site-version')?.textContent).toBe(`v${manifest.version}`)
+    expect(container.querySelector('.site-version')?.textContent?.trim()).toBe(
+      `v${manifest.version}`,
+    )
   })
 
   it.each([
     { path: '/docs', name: 'documentation', heading: 'Documentation' },
     { path: '/sandbox', name: 'sandbox', heading: 'Sandbox' },
+    { path: '/changelog', name: 'changelog', heading: 'Changelog' },
   ])('navigates to $name through the primary navigation', async ({ path, name, heading }) => {
     const { container, router } = await mountWebsite()
 
@@ -113,37 +139,43 @@ describe('website application', () => {
 
     const header = container.querySelector('header')
     const main = container.querySelector('main')
+    const footer = container.querySelector('footer')
 
     await router.push('/unknown/nested/path')
     await nextTick()
 
     expect(container.querySelector('header')).toBe(header)
     expect(container.querySelector('main')).toBe(main)
+    expect(container.querySelector('footer')).toBe(footer)
     expect(main?.querySelector('h1')?.textContent).toBe('Page not found')
   })
 
-  it('applies and persists theme changes through the theme selector', async () => {
+  it('applies and persists theme changes through the theme switcher', async () => {
     const { container } = await mountWebsite()
 
-    const selector = container.querySelector<HTMLSelectElement>('#theme-preference')
+    const radios = Array.from(
+      container.querySelectorAll<HTMLInputElement>('footer input[type="radio"]'),
+    )
+    const dark = radios.find((radio) => radio.value === 'dark')
+    const system = radios.find((radio) => radio.value === 'system')
 
-    if (!selector) {
-      throw new Error('Theme selector was not rendered')
+    if (!dark || !system) {
+      throw new Error('Theme switcher was not rendered.')
     }
 
-    expect(selector.value).toBe('system')
+    expect(system.checked).toBe(true)
 
-    selector.value = 'dark'
-    selector.dispatchEvent(new Event('change', { bubbles: true }))
+    dark.click()
     await nextTick()
 
+    expect(dark.checked).toBe(true)
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(window.localStorage.getItem('deansu-theme')).toBe('dark')
 
-    selector.value = 'system'
-    selector.dispatchEvent(new Event('change', { bubbles: true }))
+    system.click()
     await nextTick()
 
+    expect(system.checked).toBe(true)
     expect(document.documentElement.dataset.theme).toBe('system')
     expect(window.localStorage.getItem('deansu-theme')).toBe('system')
   })
@@ -153,9 +185,9 @@ describe('website application', () => {
 
     const { container } = await mountWebsite()
 
-    const selector = container.querySelector<HTMLSelectElement>('#theme-preference')
+    const selected = container.querySelector<HTMLInputElement>('footer input[type="radio"]:checked')
 
-    expect(selector?.value).toBe('light')
+    expect(selected?.value).toBe('light')
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 })

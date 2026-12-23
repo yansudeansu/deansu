@@ -15,24 +15,45 @@
     "url": "https://github.com/yansudeansu/deansu/issues"
   },
   "exports": {
-    "./styles.css": "./src/styles/index.css",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
     "./tokens.css": "./src/styles/tokens/index.css"
   },
+  "types": "./dist/index.d.ts",
   "files": [
+    "dist",
     "src"
   ],
   "sideEffects": [
     "**/*.css"
   ],
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.test.json && tsc -p tsconfig.node.json",
+    "lint": "eslint src tests vite.config.ts && html-validate \"src/**/*.vue\"",
+    "test": "vitest run --root ../.. --project ui",
+    "test:watch": "vitest --root ../.. --project ui"
+  },
   "keywords": [
     "deansu",
     "css",
+    "vue",
     "design-system",
     "design-tokens",
     "atomic-design"
   ],
   "engines": {
     "node": ">=24"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "vue": "3.5.48"
   },
   "publishConfig": {
     "access": "public"

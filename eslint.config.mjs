@@ -40,7 +40,12 @@ export default defineConfig([
     },
   },
   {
-    files: ['apps/website/src/**/*.ts', 'apps/website/tests/**/*.ts'],
+    files: [
+      'apps/website/src/**/*.ts',
+      'apps/website/tests/**/*.ts',
+      'packages/ui/src/**/*.ts',
+      'packages/ui/tests/**/*.ts',
+    ],
     languageOptions: {
       globals: globals.browser,
     },

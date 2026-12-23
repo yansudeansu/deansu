@@ -19,8 +19,11 @@
   },
   "dependencies": {
     "@deansu/ui": "workspace:^",
+    "highlight.js": "11.13.0",
+    "markdown-it": "^15.2.0",
     "vue": "3.5.48",
-    "vue-router": "5.7.6"
+    "vue-router": "5.7.6",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "24.19.5"

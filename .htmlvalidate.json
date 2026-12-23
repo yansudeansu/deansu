@@ -3,7 +3,7 @@
   "root": true,
   "plugins": ["html-validate-vue"],
   "extends": ["html-validate:recommended", "html-validate-vue:recommended"],
-  "elements": ["html5"],
+  "elements": ["html5", "./htmlvalidate.elements.mjs"],
   "transform": {
     "^.*\\.vue$": "html-validate-vue"
   },

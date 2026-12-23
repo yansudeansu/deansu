@@ -11,6 +11,8 @@ under `apps/website`.
 The website is responsible for presenting Deansu's developer tools
 without introducing browser-specific concerns into the analysis core.
 
+Reusable interface components are provided by `@deansu/ui`.
+
 ## Development
 
 From the repository root, start the development server:
@@ -33,22 +35,22 @@ pnpm --filter @deansu/website preview
 
 The production build is generated in `apps/website/dist`.
 
+The website consumes the built UI package through its public exports.
+
+When developing the packages independently, the UI package must be
+built before the website can consume updated components and styles.
+
 ## Application structure
 
 ```text
 apps/website/
 ├── src/
+│   ├── components/
 │   ├── composables/
-│   │   └── use-theme-preference.ts
+│   ├── content/
 │   ├── layouts/
-│   │   └── DefaultLayout.vue
 │   ├── pages/
-│   │   ├── DocumentationPage.vue
-│   │   ├── HomePage.vue
-│   │   ├── NotFoundPage.vue
-│   │   └── SandboxPage.vue
 │   ├── router/
-│   │   └── index.ts
 │   ├── App.vue
 │   └── main.ts
 ├── tests/
@@ -57,6 +59,7 @@ apps/website/
 ├── tsconfig.json
 ├── tsconfig.node.json
 ├── tsconfig.test.json
+├── turbo.json
 └── vite.config.ts
 ```
 
@@ -64,14 +67,19 @@ The application entry point creates the Vue application, imports the
 shared styling foundation, installs the router, and mounts the
 application to its HTML container.
 
-Layouts provide shared document structure and navigation.
+Application modules have the following responsibilities:
 
-Pages provide route-specific content.
+| Directory      | Responsibility                            |
+| -------------- | ----------------------------------------- |
+| `components/`  | Website-specific interface components     |
+| `composables/` | Application-specific reactive behavior    |
+| `content/`     | Documentation and release note content    |
+| `layouts/`     | Route-specific structural composition     |
+| `pages/`       | Route-specific content and presentation   |
+| `router/`      | Route definitions and navigation behavior |
 
-Composables encapsulate application-specific reactive behavior.
-
-Reusable interface components will be introduced through the dedicated
-UI package.
+Reusable generic interface components belong to `@deansu/ui`
+rather than the website.
 
 ## Routing
 
@@ -80,17 +88,22 @@ The website uses Vue Router with browser history.
 The router factory accepts an explicit history implementation,
 allowing routing behavior to be tested independently of browser history.
 
-| Route           | Page           |
-| --------------- | -------------- |
-| `/`             | Home page      |
-| `/docs`         | Documentation  |
-| `/sandbox`      | Sandbox        |
-| Unmatched paths | Not-found page |
+| Route           | Page                  |
+| --------------- | --------------------- |
+| `/`             | Home page             |
+| `/docs`         | Documentation         |
+| `/docs/*`       | Documentation article |
+| `/sandbox`      | Sandbox               |
+| `/changelog`    | Changelog             |
+| Unmatched paths | Not-found page        |
 
 All pages are rendered within the default layout.
 
-The documentation and sandbox routes currently provide introductory
-content and establish entry points for their future functionality.
+Documentation routes additionally use the documentation layout.
+
+Documentation article routes are derived from the registered
+documentation articles rather than maintaining an independent
+route definition for every article.
 
 Production hosting must support single-page application fallback
 routing so that direct navigation and page refreshes remain functional.
@@ -98,10 +111,77 @@ routing so that direct navigation and page refreshes remain functional.
 The not-found page currently represents an application-level route,
 rather than a server-generated HTTP 404 response.
 
+### Scroll behavior
+
+Navigation to a different page path resets the document scroll position.
+
+Navigation within the same page path does not unnecessarily reset
+the existing scroll position.
+
+Saved scroll positions are respected when available during browser
+history navigation.
+
+### Navigation state
+
+Primary navigation identifies the current page or containing
+documentation section.
+
+Exact destinations use `aria-current="page"`.
+
+The documentation navigation link may use
+`aria-current="location"` when a nested documentation article is active.
+
+Current navigation states are represented through both semantic
+attributes and visual styling.
+
+### Focus management
+
+Page navigation should establish a meaningful reading and keyboard
+navigation position.
+
+When navigating to a different page, focus moves to the destination
+page heading when available, with the main content serving as a
+fallback destination.
+
+Programmatic focus destinations do not introduce additional sequential
+keyboard navigation stops.
+
+Static headings used as navigation destinations do not require the
+same visual focus treatment as interactive controls.
+
+Normal keyboard focus indicators remain available for links, buttons,
+inputs, and other interactive elements.
+
+Navigation focus management is distinct from dialog dismissal, which
+restores the user's previous interaction context.
+
+## Layouts
+
+### Default layout
+
+The default layout composes the shared page layout, header,
+primary navigation, and footer.
+
+It connects application-specific behavior to reusable UI components,
+including route navigation, documentation search, and theme selection.
+
+### Documentation layout
+
+The documentation layout composes the reusable sidebar layout with
+documentation navigation.
+
+The navigation is derived from the available documentation articles
+and their associated groups.
+
+The content area renders the selected documentation article.
+
+The documentation layout remains independent of individual article
+content.
+
 ## Design system
 
-The website consumes shared design tokens and theme definitions from
-the `@deansu/ui` workspace package.
+The website consumes shared design tokens, theme definitions, and
+reusable components from `@deansu/ui`.
 
 The application entry point imports the shared styling foundation:
 
@@ -110,7 +190,7 @@ import '@deansu/ui/styles.css'
 ```
 
 Document-level typography, foreground colors, background colors,
-and focus indicators are established in `App.vue`.
+and focus behavior are established at the application level.
 
 Layout-specific and page-specific styling is contained within the
 corresponding Vue single-file components using scoped styles.
@@ -118,7 +198,140 @@ corresponding Vue single-file components using scoped styles.
 The website favors semantic design tokens for shared interface roles
 rather than referencing primitive color values directly.
 
-The design system is documented in [Design system](./design-system.md).
+The design foundations are documented in
+[Deansu design system](./design-system.md).
+
+The reusable component architecture is documented in
+[UI component architecture](./ui.md).
+
+## Documentation content
+
+Public documentation is authored using Markdown.
+
+Markdown content remains separate from the Vue components responsible
+for presenting documentation.
+
+Documentation articles provide structured metadata through YAML
+frontmatter.
+
+Metadata supports article identification, descriptions, organization,
+and search indexing.
+
+Article keywords can describe alternative terminology that users may
+search for without requiring the corresponding phrases to appear
+in the visible article content.
+
+The documentation content is bundled with the website rather than
+retrieved from an external content management system.
+
+### Markdown rendering
+
+The shared website Markdown component renders documentation articles
+and release note content.
+
+Markdown rendering is responsible for presenting supported content
+through the website's design foundations.
+
+Raw HTML rendering is disabled.
+
+Source code examples use syntax highlighting and dedicated code-block
+markup styled through shared design tokens.
+
+Code presentation remains separate from the underlying documentation
+source.
+
+### Documentation organization
+
+Documentation is organized into meaningful groups containing available
+articles.
+
+Navigation should reflect the current documentation content rather
+than expose unavailable or speculative destinations.
+
+The repository architecture documents under `docs/architecture`
+describe internal implementation decisions.
+
+Public website documentation describes how developers use and
+understand Deansu.
+
+These documentation responsibilities remain separate.
+
+## Documentation search
+
+Documentation search operates locally against the available
+documentation articles.
+
+Search uses article metadata and indexed content to identify relevant
+documentation destinations.
+
+Keywords and descriptions help connect user terminology with the
+corresponding documentation articles.
+
+Search indexing and result ranking belong to the website content
+architecture.
+
+The reusable `UiSearch` component is responsible for presenting and
+interacting with supplied search results.
+
+The website-specific `DocumentationSearch` component connects these
+responsibilities.
+
+```text
+Documentation Markdown
+          │
+    Article metadata
+    and content index
+          │
+   Documentation search
+          │
+     UiSearch dialog
+          │
+   Article navigation
+```
+
+Search does not require an external search service.
+
+### Search interaction
+
+The search interface is available from the shared application header.
+
+It opens through its trigger or the Control+K and Command+K
+keyboard shortcuts.
+
+The search dialog provides keyboard navigation between matching
+results and supports selection through Enter or pointer interaction.
+
+Dismissing the dialog restores the previous interaction context.
+
+Selecting an article clears the search and navigates to the
+corresponding documentation destination.
+
+Page-level focus management establishes focus at the destination
+when navigation occurs.
+
+Search is not responsible for directly managing the destination
+page's focus.
+
+## Changelog
+
+The website provides a project-level changelog derived from package
+release notes.
+
+Package changelogs remain the source of release note information.
+
+The website aggregates release information into a version-oriented
+presentation and combines shared release entries where appropriate.
+
+Release entries identify their associated change category and
+affected packages.
+
+Release note content is presented through the shared Markdown
+renderer.
+
+Affected packages are represented using reusable badges.
+
+The website should not require manually maintaining a second,
+independent copy of package release notes.
 
 ## Theme preferences
 
@@ -141,8 +354,11 @@ System mode follows the operating system through CSS.
 
 The theme remains functional when browser storage is unavailable.
 
-The current native theme selector is a temporary interface that will
-be replaced by a reusable component during component library development.
+The reusable `UiThemeSwitcher` component is presented within the
+shared footer.
+
+The component emits preference changes rather than directly managing
+browser storage or document-level theme state.
 
 ## Project version
 
@@ -181,21 +397,23 @@ self-closing syntax for compatibility with Prettier.
 ESLint enforces Vue development conventions, while Prettier handles
 source formatting.
 
-HTML validation is included in the repository-wide lint command
-and therefore runs as part of continuous integration.
+HTML validation is included in the repository-wide lint workflow.
 
 ## Testing
 
-The root Vitest configuration separates tests into two projects:
+The root Vitest configuration separates tests into three projects:
 
 - `node` runs the analysis engine, adapter, CLI, and integration tests.
 - `website` runs Vue application tests in a jsdom environment.
+- `ui` runs reusable Vue component tests in a jsdom environment.
 
-The website project uses the Vue Vite plugin to transform
+The website and UI projects use the Vue Vite plugin to transform
 single-file components.
 
-Tests use Vue's native application mounting API and standard DOM
-operations. Mounted applications are unmounted after use.
+Website tests use Vue's native application mounting API and standard
+DOM operations.
+
+Mounted applications are unmounted after use.
 
 The website test suite verifies:
 
@@ -205,6 +423,11 @@ The website test suite verifies:
 - Rendered page content and navigation.
 - Navigation between pages.
 - Active navigation states.
+- Documentation article metadata.
+- Documentation search and result navigation.
+- Markdown content rendering.
+- Changelog aggregation.
+- Search dialog interaction and focus behavior.
 - Project version information.
 - Theme preference restoration and persistence.
 - Theme selection through the rendered application.
@@ -220,10 +443,16 @@ compilation of Vue templates.
 Static template content is verified through rendered DOM assertions,
 even when it contains no measurable executable statements.
 
+Run website tests from the repository root:
+
+```sh
+pnpm --filter @deansu/website test
+```
+
 ## Accessibility
 
 The default application layout provides semantic header,
-navigation, and main content landmarks.
+navigation, main content, and footer landmarks.
 
 Pages use an appropriate heading hierarchy.
 
@@ -233,31 +462,43 @@ indicators.
 Active navigation states are communicated through semantic attributes
 and visual styling.
 
+Documentation search supports keyboard interaction and dialog
+focus management.
+
+Icon-only theme controls retain accessible labels and provide
+visual tooltips.
+
 The shared design system provides theme-aware colors and respects
 reduced motion preferences.
 
-HTML validation and component tests establish an initial
-accessibility baseline.
+HTML validation and automated tests establish an accessibility
+baseline.
 
-Comprehensive keyboard interaction, focus management, contrast,
-and browser-based accessibility testing will continue as the
-component library and interactive tools develop.
+Comprehensive contrast verification, assistive technology testing,
+and browser-based accessibility testing remain separate verification
+responsibilities.
 
 ## Current limitations
 
-The website establishes the visual identity, shared design foundations,
-theme preferences, and primary navigation.
+The website establishes the visual identity, reusable interface
+components, theme preferences, primary navigation, documentation,
+local documentation search, and release note presentation.
 
 It does not yet include:
 
-- A reusable Atomic Design component library.
 - Storybook.
-- Complete public documentation.
-- Interactive analysis tools.
+- Interactive project analysis.
+- Interactive style dependency visualization.
 - Analysis engine integration with the browser.
 - Production hosting configuration.
 
-The homepage dependency preview is a static illustration of existing
-analysis capabilities rather than live analysis output.
+The homepage cascade example is a static illustration rather than
+live analysis output.
+
+The sandbox currently establishes an entry point for future
+interactive analysis functionality.
+
+Public documentation will continue to evolve alongside the supported
+analysis capabilities.
 
 These limitations will be addressed through subsequent implementation work.

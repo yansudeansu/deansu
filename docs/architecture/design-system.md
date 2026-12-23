@@ -17,16 +17,15 @@ neutral colors, deep ink backgrounds, blue accents, and strong typography.
 The wordmark uses a neutral foreground color accompanied by a layered
 geometric symbol representing the relationship between styles.
 
-The initial wordmark and symbol establish the project's visual direction.
-Dedicated brand assets and reusable wordmark components may be introduced
-as the design system develops.
+The reusable `UiLogo` component provides the wordmark structure while
+allowing the consuming application to supply its brand symbol.
 
 Technology logos should remain distinct from the Deansu brand. They may be
 used to identify supported technologies where appropriate.
 
 ## Package architecture
 
-Shared design foundations live in `@deansu/ui`.
+Shared design foundations and reusable components live in `@deansu/ui`.
 
 ```text
 packages/ui/
@@ -49,7 +48,7 @@ packages/ui/
             └── syntax.css
 ```
 
-Consumers can import the complete styling foundation:
+Consumers can import the complete shared stylesheet:
 
 ```ts
 import '@deansu/ui/styles.css'
@@ -61,11 +60,14 @@ Consumers that only require the token foundation can import:
 import '@deansu/ui/tokens.css'
 ```
 
-The shared foundation does not impose application layouts or global
-component styling.
+The shared stylesheet provides design tokens, theme definitions,
+and reusable component styles.
 
 Document-level defaults belong to the consuming application.
 Component-specific styling belongs within Vue single-file components.
+
+The component library architecture is documented in
+[UI component architecture](./ui.md).
 
 ## Design tokens
 
@@ -131,7 +133,7 @@ Shared styles establish the following cascade layer order:
 
 - `deansu.tokens` contains primitive values and shared semantic aliases.
 - `deansu.theme` contains theme-dependent color mappings.
-- `deansu.components` is reserved for shared component styling.
+- `deansu.components` contains shared component styling.
 
 Application-specific styles remain under the control of the consuming
 application.
@@ -183,6 +185,9 @@ have dedicated semantic roles.
 Components should not select a primitive color based on its appearance when
 an appropriate semantic role already exists.
 
+Prefer existing semantic surface colors over introducing component-specific
+colors that duplicate an established visual role.
+
 ### Theme direction
 
 Light mode uses cool, near-white backgrounds, dark foregrounds, and blue
@@ -227,9 +232,11 @@ Theme selection remains functional when browser storage is unavailable.
 Reusable UI components must not directly manage application-level theme
 persistence.
 
-The website currently uses a native select control for theme selection.
-A reusable three-state theme selector may replace it during component
-library development.
+The `UiThemeSwitcher` component presents the available theme preferences
+through a reusable segmented control.
+
+Icon-only theme options retain accessible text labels and provide
+supplementary visual labels through tooltips.
 
 ## Typography
 
@@ -325,6 +332,9 @@ Page layouts should:
 The landing page uses a responsive two-column hero that becomes a
 single-column layout on narrower screens.
 
+Reusable page and sidebar layouts establish common structural behavior
+without prescribing application-specific content.
+
 ## Motion
 
 Motion should communicate interaction feedback and meaningful state
@@ -341,6 +351,33 @@ Animations should:
 
 Semantic transition durations are reduced to zero when
 `prefers-reduced-motion: reduce` is active.
+
+## Interaction feedback
+
+Interactive elements should communicate their available states through
+consistent visual treatment.
+
+Relevant states include:
+
+- Default.
+- Hover.
+- Focus.
+- Active.
+- Selected.
+- Disabled.
+
+Hover and selection treatments should remain visually distinct.
+
+Keyboard focus indicators should remain visible independently of hover
+or selection states.
+
+Programmatically focused, non-interactive page headings may omit a
+control-style focus outline when used as navigation destinations.
+
+This must not remove focus indicators from interactive elements.
+
+Icon-only controls should provide accessible names independently of
+their visual tooltips.
 
 ## Accessibility
 
@@ -366,38 +403,51 @@ browser testing as complementary verification methods.
 Passing automated checks alone does not establish full accessibility
 conformance.
 
+Component-specific accessibility behavior is documented in
+[UI component architecture](./ui.md).
+
 ## Website navigation
 
-The website establishes three primary destinations:
+The website establishes the following primary destinations:
 
-| Route      | Purpose                    |
-| ---------- | -------------------------- |
-| `/`        | Project introduction       |
-| `/docs`    | Documentation              |
-| `/sandbox` | Interactive analysis tools |
+| Route        | Purpose                    |
+| ------------ | -------------------------- |
+| `/`          | Project introduction       |
+| `/docs`      | Documentation              |
+| `/sandbox`   | Interactive analysis tools |
+| `/changelog` | Project release notes      |
 
-The shared header displays the Deansu wordmark, primary navigation, and
-current project version.
+The shared header displays the Deansu wordmark, documentation search,
+primary navigation, and current project version.
 
 The project version is derived from the root package manifest.
 
 The landing page introduces the analysis engine using its existing
-capabilities and a static CSS dependency example.
+capabilities and a static CSS cascade example.
 
 The static example does not represent live analysis. Interactive
 analysis will be implemented as part of the sandbox.
 
 ### Documentation layout
 
-The documentation will use a dedicated layout containing:
-
-- Persistent documentation navigation on larger viewports.
-- A readable central content area.
-- An optional page-specific table of contents.
-- Accessible collapsible navigation on smaller viewports.
+Documentation uses a dedicated layout containing documentation
+navigation and a readable content area.
 
 The sidebar must only expose meaningful documentation destinations.
 Avoid adding links to unavailable pages.
+
+### Search
+
+Documentation search is available through the shared application
+header.
+
+A compact search trigger opens a centered modal search interface.
+
+Search presents matching documentation articles together with their
+associated descriptions and groups.
+
+Keyboard interaction hints communicate available navigation,
+selection, and dismissal actions.
 
 ### Sandbox layout
 
@@ -407,31 +457,46 @@ more horizontal space than documentation pages.
 Its interface will accommodate source code, analysis results, diagnostics,
 and interactive dependency visualization.
 
+### Changelog layout
+
+Release notes use a version column and a reading-oriented content
+column on larger viewports.
+
+Affected packages are represented using reusable badges.
+
+Release information should remain readable without requiring the user
+to inspect individual package changelogs.
+
 ### Footer
 
-A shared footer may provide project information, external links, licensing
-information, and theme selection.
+The shared footer provides licensing information and theme selection.
 
-The final placement and appearance of these controls will be established
-during component library development.
+Theme selection remains in the footer to limit visual complexity in
+the primary navigation.
+
+Additional footer controls should only be introduced when they serve
+an established application requirement.
+
+The application structure is documented in
+[Website architecture](./website.md).
 
 ## Atomic Design
 
-The component library will follow Atomic Design principles.
+The component library follows Atomic Design principles.
 
 - Atoms provide foundational interface elements.
 - Molecules combine related interface elements for a specific purpose.
 - Organisms provide independently meaningful interface sections.
 - Templates establish reusable page structures.
 
-Shared components should expose typed APIs and remain independent of
+Shared components expose typed APIs and remain independent of
 website-specific routing, storage, and application state.
 
 Website layouts and pages compose shared components to fulfill
 application-specific requirements.
 
-The current website includes temporary interface implementations that will
-be replaced by reusable components when appropriate.
+Component boundaries, public APIs, interaction behavior, and testing
+are documented in [UI component architecture](./ui.md).
 
 ## Storybook
 
