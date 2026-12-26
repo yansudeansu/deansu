@@ -4,7 +4,6 @@ import type {
   StylingAnalysisResult,
 } from '@deansu/contracts'
 import { describe, expect, it } from 'vitest'
-
 import { snapshotFrameworkResult, snapshotStylingResult } from '../src/analysis-snapshot.js'
 
 const cssUri = 'file:///styles.css'
@@ -170,6 +169,20 @@ function createFrameworkResult() {
         ],
       },
     ],
+    externalStyleReferences: [
+      {
+        specifier: './theme.css',
+        languageId: 'css',
+        location: createLocation(htmlUri, 51, 80),
+        specifierLocation: createLocation(htmlUri, 63, 74),
+        scopes: [
+          {
+            kind: 'component',
+            owner: createLocation(htmlUri, 0, 80),
+          },
+        ],
+      },
+    ],
     elements: [
       {
         origin: 'implicit',
@@ -269,7 +282,7 @@ describe('snapshotStylingResult', () => {
 })
 
 describe('snapshotFrameworkResult', () => {
-  it('preserves markup structure, attributes, references and embedded styles', () => {
+  it('preserves markup structure, attributes, references and stylesheets', () => {
     const result = createFrameworkResult()
     const snapshot = snapshotFrameworkResult(result)
 
@@ -278,6 +291,7 @@ describe('snapshotFrameworkResult', () => {
     expect(snapshot.elements).not.toBe(result.elements)
     expect(snapshot.classReferences).not.toBe(result.classReferences)
     expect(snapshot.styleBlocks).not.toBe(result.styleBlocks)
+    expect(snapshot.externalStyleReferences).not.toBe(result.externalStyleReferences)
     expectDeepFrozen(snapshot)
   })
 
@@ -289,8 +303,10 @@ describe('snapshotFrameworkResult', () => {
     const attribute = element?.attributes[0]
     const reference = result.classReferences[0]
     const block = result.styleBlocks[0]
+    const externalReference = result.externalStyleReferences[0]
+    const scope = externalReference?.scopes[0]
 
-    if (!element || !attribute || !reference || !block) {
+    if (!element || !attribute || !reference || !block || !externalReference || !scope) {
       throw new Error('Expected framework findings')
     }
 
@@ -300,6 +316,13 @@ describe('snapshotFrameworkResult', () => {
     element.templateContent.length = 0
     reference.name = 'card'
     block.languageId = 'scss'
+    externalReference.specifier = './other.scss'
+    externalReference.languageId = 'scss'
+    externalReference.location = createLocation(htmlUri, 0, 1)
+    externalReference.specifierLocation = createLocation(htmlUri, 0, 1)
+    scope.owner = createLocation(htmlUri, 0, 1)
+    externalReference.scopes.length = 0
+    result.externalStyleReferences.length = 0
 
     const cachedElement = snapshot.elements?.[0]?.children[0]
 
@@ -309,6 +332,20 @@ describe('snapshotFrameworkResult', () => {
     expect(cachedElement?.templateContent).toHaveLength(1)
     expect(snapshot.classReferences[0]).toMatchObject({ name: 'button' })
     expect(snapshot.styleBlocks[0]?.languageId).toBe('css')
+    expect(snapshot.externalStyleReferences).toEqual([
+      {
+        specifier: './theme.css',
+        languageId: 'css',
+        location: createLocation(htmlUri, 51, 80),
+        specifierLocation: createLocation(htmlUri, 63, 74),
+        scopes: [
+          {
+            kind: 'component',
+            owner: createLocation(htmlUri, 0, 80),
+          },
+        ],
+      },
+    ])
   })
 
   it('preserves unavailable markup structure', () => {
@@ -324,16 +361,18 @@ describe('snapshotFrameworkResult', () => {
 
     expect(snapshot).toEqual(result)
     expect(snapshot).not.toHaveProperty('elements')
+    expect(snapshot).not.toHaveProperty('externalStyleReferences')
     expectDeepFrozen(snapshot)
   })
 
-  it('preserves an explicitly empty markup structure', () => {
+  it('preserves explicitly empty markup and external stylesheet references', () => {
     const result = {
       documentUri: htmlUri,
       status: 'complete',
       diagnostics: [],
       classReferences: [],
       styleBlocks: [],
+      externalStyleReferences: [],
       elements: [],
     } satisfies FrameworkAnalysisResult
 

@@ -1,7 +1,11 @@
 import { cssAdapter } from '../../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
+import { vueAdapter } from '../../../packages/adapter-vue/src/index.js'
 import type { SourceDocument } from '../../../packages/contracts/src/index.js'
-import { createDocumentAnalysisIndex } from '../../../packages/core/src/index.js'
+import {
+  createDocumentAnalysisIndex,
+  type DocumentAnalysisAdapter,
+} from '../../../packages/core/src/index.js'
 import dashboardIndex from '../../fixtures/projects/dashboard/index.html?raw'
 import dashboardSettings from '../../fixtures/projects/dashboard/settings.html?raw'
 import dashboardBase from '../../fixtures/projects/dashboard/styles/base.css?raw'
@@ -12,10 +16,29 @@ import editorialIndex from '../../fixtures/projects/editorial/index.html?raw'
 import editorialArticleStyles from '../../fixtures/projects/editorial/styles/article.css?raw'
 import editorialLayout from '../../fixtures/projects/editorial/styles/layout.css?raw'
 import editorialTokens from '../../fixtures/projects/editorial/styles/tokens.css?raw'
+import vueApp from '../../fixtures/projects/vue/App.vue?raw'
+import vueStatusBadge from '../../fixtures/projects/vue/components/StatusBadge.vue?raw'
+import vueStatusCard from '../../fixtures/projects/vue/components/StatusCard.vue?raw'
+import vueTheme from '../../fixtures/projects/vue/styles/theme.css?raw'
 
 export interface FixtureProject {
   readonly name: string
   readonly documents: readonly SourceDocument[]
+}
+
+const adapters: readonly DocumentAnalysisAdapter[] = [cssAdapter, htmlAdapter, vueAdapter]
+
+function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
+  const extension = path.split('.').at(-1)
+
+  switch (extension) {
+    case 'css':
+    case 'html':
+    case 'vue':
+      return extension
+    default:
+      throw new Error(`Unsupported fixture source: ${path}`)
+  }
 }
 
 function createFixtureProject(
@@ -26,7 +49,7 @@ function createFixtureProject(
     name,
     documents: files.map(([path, content]) => ({
       uri: `file:///tests/fixtures/projects/${name}/${path}`,
-      languageId: path.endsWith('.css') ? 'css' : 'html',
+      languageId: getFixtureLanguageId(path),
       content,
     })),
   }
@@ -48,13 +71,28 @@ export const editorialFixture = createFixtureProject('editorial', [
   ['article.html', editorialArticle],
 ])
 
+export const vueFixture = createFixtureProject('vue', [
+  ['styles/theme.css', vueTheme],
+  ['App.vue', vueApp],
+  ['components/StatusCard.vue', vueStatusCard],
+  ['components/StatusBadge.vue', vueStatusBadge],
+])
+
 export async function analyzeFixtureProject(project: FixtureProject) {
   const index = createDocumentAnalysisIndex()
 
   await Promise.all(
-    project.documents.map((document) =>
-      index.update(document, document.languageId === 'css' ? cssAdapter : htmlAdapter),
-    ),
+    project.documents.map((document) => {
+      const adapter = adapters.find(({ supportedLanguageIds }) =>
+        supportedLanguageIds.includes(document.languageId),
+      )
+
+      if (!adapter) {
+        throw new Error(`No fixture adapter for language: ${document.languageId}`)
+      }
+
+      return index.update(document, adapter)
+    }),
   )
 
   return index

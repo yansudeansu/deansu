@@ -87,6 +87,16 @@ describe('MarkdownContent', () => {
     { language: 'json', label: 'JSON', code: '{"enabled":true}' },
     { language: 'html', label: 'HTML', code: '<button>Save</button>' },
     { language: 'xml', label: 'XML', code: '<example />' },
+    { language: 'javascript', label: 'JavaScript', code: 'const value = 1' },
+    { language: 'js', label: 'JavaScript', code: 'const value = 1' },
+    { language: 'typescript', label: 'TypeScript', code: 'const value: number = 1' },
+    { language: 'ts', label: 'TypeScript', code: 'const value: number = 1' },
+    { language: 'scss', label: 'SCSS', code: '$spacing: 16px;' },
+    {
+      language: 'vue',
+      label: 'Vue',
+      code: '<template><button>Save</button></template>',
+    },
   ])('renders $language code using the $label label', ({ language, label, code }) => {
     const source = [`\`\`\`${language} example`, code, '```'].join('\n')
     const { container, unmount } = mountMarkdown(source)

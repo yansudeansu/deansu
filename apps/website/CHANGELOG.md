@@ -1,5 +1,15 @@
 # @deansu/website
 
+## Unreleased
+
+### Minor Changes
+
+- Introduce framework documentation with a Vue single-file component
+  analysis guide covering the programmatic API, supported capabilities
+  and current limitations.
+- Extend documentation syntax highlighting with JavaScript, TypeScript,
+  SCSS and Vue markup support.
+
 ## 0.2.0
 
 ### Minor Changes

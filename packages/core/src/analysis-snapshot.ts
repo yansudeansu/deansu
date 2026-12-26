@@ -1,12 +1,12 @@
 import type {
   AnalysisDiagnostic,
   EmbeddedStyleBlock,
+  ExternalStyleReference,
   FrameworkAnalysisResult,
   MarkupAttribute,
   MarkupElement,
   StylingAnalysisResult,
 } from '@deansu/contracts'
-
 import { snapshotClassDefinition, snapshotClassReference } from './class-findings.js'
 import { snapshotCustomPropertyFindings } from './custom-property-findings.js'
 import { snapshotLocation, snapshotScope } from './snapshot.js'
@@ -68,6 +68,15 @@ function snapshotStyleBlock(block: EmbeddedStyleBlock): EmbeddedStyleBlock {
   })
 }
 
+function snapshotExternalStyleReference(reference: ExternalStyleReference): ExternalStyleReference {
+  return Object.freeze({
+    ...reference,
+    location: snapshotLocation(reference.location),
+    specifierLocation: snapshotLocation(reference.specifierLocation),
+    scopes: Object.freeze(reference.scopes.map(snapshotScope)),
+  })
+}
+
 export function snapshotStylingResult(result: StylingAnalysisResult): StylingAnalysisResult {
   return Object.freeze({
     ...result,
@@ -86,6 +95,13 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
     diagnostics: Object.freeze(result.diagnostics.map(snapshotDiagnostic)),
     classReferences: Object.freeze(result.classReferences.map(snapshotClassReference)),
     styleBlocks: Object.freeze(result.styleBlocks.map(snapshotStyleBlock)),
+    ...(result.externalStyleReferences
+      ? {
+          externalStyleReferences: Object.freeze(
+            result.externalStyleReferences.map(snapshotExternalStyleReference),
+          ),
+        }
+      : {}),
     ...(result.elements ? { elements: Object.freeze(result.elements.map(snapshotElement)) } : {}),
   })
 }

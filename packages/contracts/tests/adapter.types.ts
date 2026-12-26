@@ -1,5 +1,4 @@
 import { expectTypeOf } from 'vitest'
-
 import type {
   AdapterAnalysisResult,
   AdapterMetadata,
@@ -9,6 +8,7 @@ import type {
   ClassReference,
   DiagnosticSeverity,
   EmbeddedStyleBlock,
+  ExternalStyleReference,
   FrameworkAdapter,
   FrameworkAnalysisResult,
   LanguageId,
@@ -58,3 +58,13 @@ expectTypeOf<FrameworkAnalysisResult['styleBlocks']>().toEqualTypeOf<
 // Embedded stylesheets
 expectTypeOf<EmbeddedStyleBlock['location']>().toEqualTypeOf<SourceLocation>()
 expectTypeOf<EmbeddedStyleBlock['scopes']>().toEqualTypeOf<readonly StyleScope[]>()
+
+// External stylesheet references
+expectTypeOf<FrameworkAnalysisResult['externalStyleReferences']>().toEqualTypeOf<
+  readonly ExternalStyleReference[] | undefined
+>()
+expectTypeOf<ExternalStyleReference['specifier']>().toEqualTypeOf<string>()
+expectTypeOf<ExternalStyleReference['languageId']>().toEqualTypeOf<LanguageId | undefined>()
+expectTypeOf<ExternalStyleReference['location']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<ExternalStyleReference['specifierLocation']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<ExternalStyleReference['scopes']>().toEqualTypeOf<readonly StyleScope[]>()

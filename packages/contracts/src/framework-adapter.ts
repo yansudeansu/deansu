@@ -24,11 +24,32 @@ export interface EmbeddedStyleBlock {
 }
 
 /**
+ * An authored external stylesheet reference.
+ *
+ * The target remains unresolved and may refer to a local or external resource.
+ */
+export interface ExternalStyleReference {
+  readonly specifier: string
+  readonly languageId?: LanguageId
+
+  /** Location of the complete authored reference. */
+  readonly location: SourceLocation
+
+  /** Location of the authored specifier, excluding surrounding quotes. */
+  readonly specifierLocation: SourceLocation
+
+  readonly scopes: readonly StyleScope[]
+}
+
+/**
  * Represents normalized findings produced by a framework adapter.
  */
 export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
   readonly classReferences: readonly ClassReference[]
   readonly styleBlocks: readonly EmbeddedStyleBlock[]
+
+  /** Undefined when external stylesheet discovery is unavailable. */
+  readonly externalStyleReferences?: readonly ExternalStyleReference[]
 
   /**
    * Root elements of the normalized markup structure.

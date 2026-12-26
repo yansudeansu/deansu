@@ -41,6 +41,7 @@ Their responsibilities include:
 - Representing element relationships.
 - Discovering class references.
 - Discovering embedded stylesheets.
+- Discovering external stylesheet references.
 - Preserving original source locations.
 - Representing component-related styling scopes.
 - Reporting analysis diagnostics.
@@ -48,7 +49,10 @@ Their responsibilities include:
 The [HTML adapter](./html-adapter.md) provides the initial
 framework adapter implementation.
 
-Future implementations include Vue, React, Angular, and Svelte adapters.
+The [Vue adapter](./vue-adapter.md) extends framework analysis to
+Vue single-file components.
+
+Future implementations include React, Angular, and Svelte adapters.
 
 ### Styling adapters
 
@@ -135,6 +139,26 @@ without storing a duplicate copy.
 
 Future orchestration must translate locations from extracted
 stylesheets back to their original source documents.
+
+## External stylesheet references
+
+Framework adapters can discover authored external stylesheet references
+through `FrameworkAnalysisResult.externalStyleReferences`.
+
+Each `ExternalStyleReference` preserves the resource specifier,
+its optional language identifier, original source locations,
+and additional styling scopes.
+
+External stylesheet discovery is optional:
+
+- Undefined: discovery is unavailable.
+- Empty array: no external stylesheet references were discovered.
+
+References remain unresolved. Discovery does not imply filesystem
+access, network requests, or stylesheet compilation.
+
+Framework adapters preserve authored styling language identifiers
+independently of available styling adapters.
 
 ## Custom property findings
 
@@ -291,7 +315,7 @@ malformed input, and failure handling.
 
 ## Current limitations
 
-The CSS and HTML adapters provide the initial concrete implementations
+The CSS, HTML, and Vue adapters provide concrete implementations
 of the shared adapter contracts.
 
 The following capabilities belong to subsequent implementation work:

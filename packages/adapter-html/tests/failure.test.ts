@@ -1,13 +1,12 @@
 import type { SourceDocument } from '@deansu/contracts'
 import { parse } from 'parse5'
 import { describe, expect, it, vi } from 'vitest'
-
-import { mapAttributeValue } from '../src/attribute-value.js'
+import { mapAttributeValue } from '@deansu/adapter-utils'
 import { normalizeElements } from '../src/element.js'
 import { htmlAdapter } from '../src/index.js'
 
 vi.mock('parse5', { spy: true })
-vi.mock('../src/attribute-value.js', { spy: true })
+vi.mock('@deansu/adapter-utils', { spy: true })
 vi.mock('../src/element.js', { spy: true })
 
 function createDocument(content: string): SourceDocument {

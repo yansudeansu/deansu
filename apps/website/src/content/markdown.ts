@@ -2,12 +2,18 @@ import MarkdownIt from 'markdown-it'
 import highlighter from 'highlight.js/lib/core'
 import bash from 'highlight.js/lib/languages/bash'
 import css from 'highlight.js/lib/languages/css'
+import javascript from 'highlight.js/lib/languages/javascript'
 import json from 'highlight.js/lib/languages/json'
+import scss from 'highlight.js/lib/languages/scss'
+import typescript from 'highlight.js/lib/languages/typescript'
 import xml from 'highlight.js/lib/languages/xml'
 
 highlighter.registerLanguage('bash', bash)
 highlighter.registerLanguage('css', css)
+highlighter.registerLanguage('javascript', javascript)
 highlighter.registerLanguage('json', json)
+highlighter.registerLanguage('scss', scss)
+highlighter.registerLanguage('typescript', typescript)
 highlighter.registerLanguage('xml', xml)
 
 const languages = new Map([
@@ -15,9 +21,15 @@ const languages = new Map([
   ['sh', { name: 'bash', label: 'Shell' }],
   ['shell', { name: 'bash', label: 'Shell' }],
   ['css', { name: 'css', label: 'CSS' }],
+  ['scss', { name: 'scss', label: 'SCSS' }],
+  ['javascript', { name: 'javascript', label: 'JavaScript' }],
+  ['js', { name: 'javascript', label: 'JavaScript' }],
+  ['typescript', { name: 'typescript', label: 'TypeScript' }],
+  ['ts', { name: 'typescript', label: 'TypeScript' }],
   ['json', { name: 'json', label: 'JSON' }],
   ['html', { name: 'xml', label: 'HTML' }],
   ['xml', { name: 'xml', label: 'XML' }],
+  ['vue', { name: 'xml', label: 'Vue' }],
 ])
 
 export const markdown = new MarkdownIt({
