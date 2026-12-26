@@ -103,6 +103,22 @@ website responsibilities.
 The website may apply additional context-specific analysis
 and filtering without duplicating shared findings collection.
 
+The playground also projects shared findings into an interactive
+dependency graph.
+
+Graph identities, relationship presentation, viewport behavior, and
+source navigation remain consumer responsibilities.
+
+The projection preserves available source locations and analysis
+evidence without introducing graph-specific contracts into the core.
+
+Class relationships are represented through shared symbol nodes in
+the visualization. This avoids materializing pairwise class edges
+in the graph but does not change shared findings collection.
+
+See [Website architecture](./website.md) for the playground graph
+projection and presentation boundaries.
+
 ## Relationship to stylesheet resolution
 
 Shared findings describe information available across the

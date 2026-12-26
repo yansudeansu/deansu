@@ -46,7 +46,18 @@ describe('UiIcon', () => {
   })
 
   it('renders different paths for different icon names', () => {
-    const names = ['sun', 'monitor', 'moon', 'search', 'close'] as const
+    const names = [
+      'sun',
+      'monitor',
+      'moon',
+      'search',
+      'close',
+      'plus',
+      'minus',
+      'maximize',
+      'minimize',
+      'more-horizontal',
+    ] as const
     const icons = names.map((name) => mountIcon({ name }))
 
     const paths = icons.map((icon) =>

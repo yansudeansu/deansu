@@ -33,6 +33,7 @@ anticipate speculative future use cases.
 packages/ui/
 ├── src/
 │   ├── atoms/
+│   ├── graph/
 │   ├── molecules/
 │   ├── organisms/
 │   ├── templates/
@@ -116,6 +117,11 @@ Examples include:
 - `UiDetails`
 - `UiDialog`
 - `UiFileTabs`
+- `UiGraphCanvas`
+- `UiGraphControls`
+- `UiGraphEdgeLabel`
+- `UiGraphList`
+- `UiGraphNode`
 - `UiLogo`
 - `UiSegmentedControl`
 - `UiThemeSwitcher`
@@ -129,6 +135,7 @@ Organisms provide independently meaningful interface sections.
 
 Examples include:
 
+- `UiDependencyGraph`
 - `UiFeatureGrid`
 - `UiFooter`
 - `UiHeader`
@@ -192,6 +199,48 @@ and other modal interactions, with keyboard dismissal and focus restoration.
 
 `UiDetails` provides an accessible disclosure pattern for expandable
 content.
+
+### Dependency visualization
+
+`UiDependencyGraph` provides a reusable graph organism through the
+main component library entry point.
+
+Its consumer supplies typed nodes, edges, and a controlled selection.
+The component remains independent of CSS analysis, source documents,
+and application-specific navigation.
+
+The graph organism composes:
+
+- `UiGraphCanvas` for spatial navigation and graph interaction.
+- `UiGraphControls` for zoom controls.
+- `UiGraphNode` for interactive node presentation.
+- `UiGraphEdgeLabel` for relationship labels.
+- `UiGraphList` for an alternative relationship navigation interface.
+
+The internal `src/graph` modules provide framework-independent layout,
+edge routing, viewport transformations, navigation, visibility,
+label placement, and relationship indexing.
+
+Graph layout is deterministic and groups nodes into columns.
+SVG renders edge geometry, while native HTML controls provide node
+interaction and relationship labels within the same coordinate system.
+
+The viewport supports pointer panning, keyboard panning, zoom controls,
+and modifier-assisted wheel zooming.
+
+Large graphs use viewport-based rendering to limit the number of
+rendered nodes and edges. Selected and keyboard-focused nodes remain
+available during viewport changes.
+
+Relationship labels are positioned to avoid overlapping nodes and
+other placed labels. Labels that cannot be placed are omitted from
+the canvas without removing their underlying relationships.
+
+The list presentation provides paginated node and relationship
+navigation without requiring spatial interaction.
+
+Graph and list presentations share selection through the controlled
+component model.
 
 ## Component conventions
 
@@ -321,6 +370,23 @@ the subsequent navigation or application behavior.
 Custom interaction patterns should be introduced only when native
 controls cannot provide the intended functionality.
 
+### Dependency graphs
+
+Graph nodes use native buttons with accessible names and selection
+states. Keyboard navigation supports moving between nodes and
+selecting the focused node.
+
+Graph geometry is supplementary to the interactive HTML controls.
+
+The alternative list presentation exposes node names, relationship
+types, and relationship directions through native controls and lists.
+
+Selection and relationship types are communicated through text and
+semantic interaction states rather than color alone.
+
+The list presentation remains available when spatial graph navigation
+or densely connected edge geometry is unsuitable.
+
 ### Footer
 
 The footer provides a native footer landmark and optional navigation
@@ -392,6 +458,16 @@ Vue remains external to the library bundle.
 See [Licensing](./licensing.md) for distribution requirements.
 
 ## Current limitations
+
+Dependency graph layout uses deterministic column placement rather
+than force-directed layout. Edge routing is not obstacle-aware.
+Edges may cross other edges or nodes.
+
+Viewport culling limits rendered elements but does not eliminate the
+cost of constructing and laying out the complete graph.
+
+Minimum zoom limits may prevent particularly large graphs from
+fitting entirely within the available viewport.
 
 The component library provides the foundations required by the
 current website.

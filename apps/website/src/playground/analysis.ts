@@ -23,6 +23,7 @@ export interface PlaygroundDiagnostic extends AnalysisDiagnostic {
 export interface PlaygroundAnalysisResult {
   readonly mode: 'static'
   readonly documents: readonly DocumentAnalysis[]
+  readonly includedStylesheetUris: readonly string[]
   readonly diagnostics: readonly PlaygroundDiagnostic[]
   readonly findings: AnalysisFindings
 }
@@ -137,6 +138,12 @@ export function createPlaygroundAnalysis(): PlaygroundAnalysis {
         result: {
           mode: 'static',
           documents,
+          includedStylesheetUris: [
+            ...new Set(
+              resolution?.orderedUris ??
+                files.filter((file) => file.languageId === 'css').map((file) => file.uri),
+            ),
+          ],
           diagnostics: [
             ...documents.flatMap(({ document, result }) =>
               result.diagnostics.map((diagnostic) => ({

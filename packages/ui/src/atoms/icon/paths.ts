@@ -13,6 +13,9 @@ export const iconPaths = {
   search: ['M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z', 'm17 17 4 4'],
   close: ['M6 6 18 18M18 6 6 18'],
   plus: ['M12 5v14M5 12h14'],
+  minus: ['M5 12h14'],
+  maximize: ['M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5'],
+  minimize: ['M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3'],
   'more-horizontal': [
     'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z',
     'M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z',

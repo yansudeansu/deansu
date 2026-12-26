@@ -13,7 +13,18 @@ const buttonAttributes = {
   },
 }
 
-const iconNames = ['plus', 'sun', 'monitor', 'moon', 'search', 'close']
+const iconNames = [
+  'plus',
+  'minus',
+  'maximize',
+  'minimize',
+  'sun',
+  'monitor',
+  'moon',
+  'search',
+  'close',
+  'more-horizontal',
+]
 const themePreferences = ['light', 'system', 'dark']
 
 function isSubmitButton(node) {
@@ -213,6 +224,39 @@ export default defineMetadata({
       label: {},
       'icon-only': { boolean: true },
       disabled: { boolean: true },
+    },
+  },
+  'ui-graph-node': {
+    inherit: 'button',
+    textContent: 'none',
+    attributes: {
+      item: { required: true },
+      selected: { required: true },
+      muted: { required: true },
+      tabbable: { required: true },
+      disabled: { boolean: true },
+    },
+  },
+  'ui-graph-edge-label': {
+    inherit: 'div',
+    textContent: 'none',
+    attributes: {
+      edge: { required: true },
+      position: { required: true },
+      muted: { required: true },
+      visible: { boolean: true },
+    },
+  },
+  'ui-dependency-graph': {
+    inherit: 'div',
+    textContent: 'none',
+    attributes: {
+      nodes: { required: true },
+      edges: { required: true },
+      'model-value': {},
+      label: { required: true },
+      disabled: { boolean: true },
+      'empty-message': {},
     },
   },
   'ui-feature-grid': {
