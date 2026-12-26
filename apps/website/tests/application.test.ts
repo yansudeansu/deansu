@@ -131,6 +131,40 @@ describe('website application', () => {
     )
   })
 
+  it('does not display a deployment badge in production', async () => {
+    const { container } = await mountWebsite()
+
+    expect(container.querySelector('header .ui-badge')).toBeNull()
+  })
+
+  it.each([
+    {
+      environment: 'development',
+      label: 'Development',
+      variant: 'warning',
+    },
+    {
+      environment: 'preview',
+      label: 'Preview',
+      variant: 'info',
+    },
+  ])(
+    'identifies $environment deployments in the header',
+    async ({ environment, label, variant }) => {
+      vi.stubGlobal('__DEANSU_DEPLOYMENT_ENVIRONMENT__', environment)
+
+      const { container } = await mountWebsite()
+      const badge = container.querySelector('header .ui-badge')
+
+      expect(badge?.textContent?.trim()).toBe(label)
+      expect(badge?.classList.contains(`ui-badge--${variant}`)).toBe(true)
+      expect(container.querySelectorAll('header .ui-badge')).toHaveLength(1)
+      expect(container.querySelector('.site-version')?.textContent?.trim()).toBe(
+        `v${manifest.version}`,
+      )
+    },
+  )
+
   it.each([
     { path: '/docs', name: 'documentation', heading: 'Documentation' },
     { path: '/playground', name: 'playground', heading: 'Playground' },

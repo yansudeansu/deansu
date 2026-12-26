@@ -45,7 +45,7 @@ The website consumes the built UI package through its public exports.
 When developing the packages independently, the UI package must be
 built before the website can consume updated components and styles.
 
-## Production deployment
+## Deployment environments
 
 The public website is hosted on Vercel using the `deansu` project
 connected to the `yansudeansu/deansu` GitHub repository.
@@ -74,7 +74,16 @@ Turborepo builds the website and its required workspace dependencies
 without building the CLI or Storybook.
 
 The website is a static client application and does not require
-application-specific environment variables or serverless functions.
+application-specific secrets or serverless functions.
+
+Vercel provides deployment metadata through the system environment
+variables `VERCEL_ENV` and `VERCEL_GIT_COMMIT_REF`.
+
+The website build declares both variables as Turborepo environment
+inputs so deployment-specific artifacts have independent cache keys.
+
+Vite exposes only the derived deployment classification to the
+browser, rather than the original environment variables.
 
 The production build includes type checking, Vite compilation,
 and generation of distribution license notices.
@@ -92,21 +101,54 @@ content rather than being replaced by the application HTML.
 
 ### Git integration and quality checks
 
-Vercel creates preview deployments from feature branch pushes and
-production deployments from the `master` branch.
+Vercel creates production deployments from `master` and preview
+deployments from other branches.
 
-The repository ruleset requires pull requests, successful Quality
-and security checks, an up-to-date branch, and resolved review
-conversations before merging, subject to configured bypass permissions.
+The `develop` branch is the default integration branch and has a
+dedicated development domain connected to its Vercel preview deployments.
 
-Storybook browser tests are additionally reviewed before merging.
+Both protected branches require pull requests, successful Quality
+and security and Storybook checks, an up-to-date branch, and resolved
+review conversations before merging.
 
 Vercel builds run independently of the GitHub Actions workflow.
-The required Quality and security check is enforced before merging.
-Storybook browser tests are part of the manual merge checklist.
-Neither check acts as a separate post-merge Vercel deployment gate.
+Required checks are enforced before merging, but neither check acts
+as a separate post-merge Vercel deployment gate.
 
-Storybook continues to deploy independently through GitHub Pages.
+Production deployment begins when a release pull request reaches
+`master`, rather than when a version tag is created.
+
+Public Storybook continues to deploy independently from `master`
+through GitHub Pages.
+
+See the [development and release workflow](../development/release-workflow.md).
+
+### Deployment classification
+
+The website distinguishes three deployment environments:
+
+| Classification | Condition                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| Production     | Vercel production environment from `master`                                                            |
+| Development    | Vercel preview environment from `develop`, Vercel development environment, or local development server |
+| Preview        | Other deployments and builds without recognized deployment metadata                                    |
+
+Only confirmed production deployments are intended to be indexed.
+
+Development and preview deployments display a deployment badge
+alongside the project version using the shared UI badge component.
+
+Vite injects a static `noindex, nofollow` robots directive into
+non-production HTML.
+
+Local builds without deployment metadata are classified as previews,
+even when compiled using Vite's production build mode.
+
+Deployment classification is independent of build optimization and
+distribution license generation.
+
+Robots directives are not access control. Vercel deployment
+authentication remains enabled for development and preview deployments.
 
 ### Domains and DNS
 
@@ -119,17 +161,25 @@ to `deansu.jp` using HTTP status 308.
 
 The default `deansu.vercel.app` address remains available.
 
+The development domain is:
+
+https://dev.deansu.jp
+
+It is connected to the Vercel Preview environment for the `develop`
+branch and remains protected through deployment authentication.
+
 Gandi remains responsible for authoritative DNS and email hosting.
 Only website-related DNS records are required for Vercel.
 
-The initial DNS configuration is:
+The website DNS configuration is:
 
 | Name  | Type  | Value                                  | TTL |
 | ----- | ----- | -------------------------------------- | --- |
 | `@`   | A     | `216.198.79.1`                         | 300 |
 | `www` | CNAME | `d0935c7e3b8ee6e9.vercel-dns-017.com.` | 300 |
+| `dev` | CNAME | `d0935c7e3b8ee6e9.vercel-dns-017.com.` | 300 |
 
-These values are specific to the initial Vercel configuration.
+These values are specific to the project's Vercel configuration.
 Consult the project domain settings before changing DNS records.
 
 Existing Gandi nameservers, MX records, SPF and DMARC policies,
@@ -153,7 +203,11 @@ Verify the following after deployment:
 - Documentation, changelog, and playground functionality work.
 - Dependency graph selection and source navigation work.
 - Static assets and distribution license files remain accessible.
-- HTTPS works for both custom domains.
+- HTTPS works for production and development domains.
+- The deployment indicator matches the deployed environment.
+- Non-production HTML contains the expected robots directive.
+- Production HTML does not contain the non-production robots directive.
+- Unauthenticated access to protected deployments remains restricted.
 - The www domain redirects to the canonical address.
 - Existing email DNS records remain unchanged.
 - Email sending and receiving remain functional.
@@ -567,8 +621,9 @@ Each release contains:
 - Feature-oriented sections containing Markdown content.
 - Optional affected-package metadata.
 
-The website parses the Markdown at build time and presents releases
-in descending version order while preserving the authored feature order.
+The website imports the Markdown as a build input, parses it during
+module evaluation, and presents releases in descending version order
+while preserving the authored feature order.
 
 Affected-package metadata is presented using reusable design system
 badges. Release anchors support direct navigation and accessible
@@ -591,8 +646,12 @@ in the root changelog.
 Before version 1.0.0, project, package, and application versions are
 updated together according to planned release milestones.
 
-From version 1.0.0 onward, version increments will be determined by
-Conventional Commit prefixes and breaking-change declarations.
+From version 1.0.0 onward, releases should become smaller and more
+frequent, with version increments determined by Conventional Commit
+prefixes and breaking-change declarations.
+
+See the [development and release workflow](../development/release-workflow.md)
+for release preparation, publication, and recovery procedures.
 
 Feature sections describe user-facing changes and identify
 affected packages where applicable.
