@@ -1,5 +1,14 @@
 # @deansu/adapter-css
 
+## Unreleased
+
+### Minor Changes
+
+- Discover pseudo-selector and attribute selector syntax with
+  original source locations.
+- Support configurable selector argument grammar while preserving
+  existing CSS grammar handlers and adapter instance isolation.
+
 ## 0.2.0
 
 ### Minor Changes

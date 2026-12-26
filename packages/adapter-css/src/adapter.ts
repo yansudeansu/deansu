@@ -4,9 +4,9 @@ import type {
   StylingAdapter,
   StylingAnalysisResult,
 } from '@deansu/contracts'
-
 import { extractCustomProperties } from './custom-property.js'
 import { parseCssDocument } from './parser.js'
+import { createCssParser } from './selector-grammar.js'
 import { createCssSourceReader } from './source.js'
 import { normalizeStylesheet } from './stylesheet.js'
 
@@ -25,11 +25,23 @@ function failedResult(
 
 export interface CssAdapterOptions {
   readonly includeSelectorPatterns?: boolean
+
+  /**
+   * Additional functional pseudo-selectors whose arguments
+   * should be parsed as selector lists.
+   *
+   * Existing CSS grammar handlers are preserved.
+   * This does not establish supported selector semantics.
+   */
+  readonly selectorArgumentPseudos?: readonly string[]
 }
 
 export function createCssAdapter({
   includeSelectorPatterns = false,
+  selectorArgumentPseudos = [],
 }: CssAdapterOptions = {}): StylingAdapter {
+  const parseStylesheet = createCssParser(selectorArgumentPseudos)
+
   return {
     id: 'css',
     kind: 'styling',
@@ -47,7 +59,7 @@ export function createCssAdapter({
         ])
       }
 
-      const parsed = parseCssDocument(document)
+      const parsed = parseCssDocument(document, parseStylesheet)
 
       if (!parsed.stylesheet) {
         return failedResult(document, parsed.diagnostics)

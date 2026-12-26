@@ -1,5 +1,6 @@
 import type {
   FrameworkAnalysisResult,
+  SelectorTest,
   SourceLocation,
   StylingAnalysisResult,
 } from '@deansu/contracts'
@@ -35,6 +36,37 @@ function createStylingResult() {
     location: createLocation(cssUri, 0, 7),
     specificity: [0, 1, 0] as [number, number, number],
     subject: { pseudoElement: null },
+    pattern: [
+      {
+        combinator: null,
+        tests: [{ kind: 'class', name: 'button' }] as SelectorTest[],
+      },
+    ],
+    pseudos: [
+      {
+        kind: 'pseudo-class' as const,
+        name: 'deep',
+        location: createLocation(cssUri, 7, 20),
+        argument: {
+          text: '.label',
+          location: createLocation(cssUri, 13, 19),
+        },
+      },
+      {
+        kind: 'pseudo-class' as const,
+        name: 'hover',
+        location: createLocation(cssUri, 20, 26),
+      },
+    ],
+    attributes: [
+      {
+        name: 'data-v-example',
+        location: createLocation(cssUri, 26, 42),
+        matcher: null,
+        value: null,
+        flags: null,
+      },
+    ],
     provenance: { kind: 'authored' as const },
   }
 
@@ -224,6 +256,32 @@ describe('snapshotStylingResult', () => {
     declaration.value = 'blue'
     selector.text = '.card'
     selector.specificity[1] = 5
+
+    const compound = selector.pattern[0]
+
+    if (!compound) {
+      throw new Error('Expected selector pattern')
+    }
+
+    compound.tests[0] = { kind: 'class', name: 'changed' }
+    compound.tests.push({ kind: 'hover' })
+    selector.pattern.length = 0
+
+    const pseudo = selector.pseudos[0]
+    const attribute = selector.attributes[0]
+
+    if (!pseudo?.argument || !attribute) {
+      throw new Error('Expected selector syntax')
+    }
+
+    pseudo.name = 'global'
+    pseudo.location = createLocation(cssUri, 0, 1)
+    pseudo.argument.text = '.changed'
+    pseudo.argument.location = createLocation(cssUri, 0, 1)
+    attribute.name = 'data-v-changed'
+    attribute.location = createLocation(cssUri, 0, 1)
+    selector.pseudos.length = 0
+    selector.attributes.length = 0
     diagnostic.message = 'Modified diagnostic'
     definition.name = 'card'
     result.customProperties.definitions.length = 0
@@ -231,9 +289,94 @@ describe('snapshotStylingResult', () => {
     expect(snapshot.rules[0]?.declarations[0]?.value).toBe('red')
     expect(snapshot.rules[0]?.selectors[0]?.text).toBe('.button')
     expect(snapshot.rules[0]?.selectors[0]?.specificity).toEqual([0, 1, 0])
+
+    const cachedSelector = snapshot.rules[0]?.selectors[0]
+
+    expect(cachedSelector?.pattern).toEqual([
+      {
+        combinator: null,
+        tests: [{ kind: 'class', name: 'button' }],
+      },
+    ])
+
+    expect(cachedSelector?.pseudos).toEqual([
+      {
+        kind: 'pseudo-class',
+        name: 'deep',
+        location: createLocation(cssUri, 7, 20),
+        argument: {
+          text: '.label',
+          location: createLocation(cssUri, 13, 19),
+        },
+      },
+      {
+        kind: 'pseudo-class',
+        name: 'hover',
+        location: createLocation(cssUri, 20, 26),
+      },
+    ])
+    expect(cachedSelector?.attributes).toEqual([
+      {
+        name: 'data-v-example',
+        location: createLocation(cssUri, 26, 42),
+        matcher: null,
+        value: null,
+        flags: null,
+      },
+    ])
     expect(snapshot.diagnostics[0]?.message).toBe('Example diagnostic')
     expect(snapshot.classDefinitions[0]?.name).toBe('button')
     expect(snapshot.customProperties?.definitions).toHaveLength(1)
+  })
+
+  it('preserves absent selector syntax', () => {
+    const result = createStylingResult()
+    const rule = result.rules[0]
+    const selector = rule?.selectors[0]
+
+    if (!rule || !selector) {
+      throw new Error('Expected selector')
+    }
+
+    const selectorWithoutSyntax = {
+      text: selector.text,
+      location: selector.location,
+      specificity: selector.specificity,
+      subject: selector.subject,
+      provenance: selector.provenance,
+    }
+
+    const snapshot = snapshotStylingResult({
+      ...result,
+      rules: [{ ...rule, selectors: [selectorWithoutSyntax] }],
+    })
+
+    const cachedSelector = snapshot.rules[0]?.selectors[0]
+
+    expect(cachedSelector).toEqual(selectorWithoutSyntax)
+    expect(cachedSelector).not.toHaveProperty('pseudos')
+    expect(cachedSelector).not.toHaveProperty('attributes')
+    expect(cachedSelector).not.toHaveProperty('pattern')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves explicitly empty selector syntax', () => {
+    const result = createStylingResult()
+    const selector = result.rules[0]?.selectors[0]
+
+    if (!selector) {
+      throw new Error('Expected selector')
+    }
+
+    selector.pseudos.length = 0
+    selector.attributes.length = 0
+
+    const snapshot = snapshotStylingResult(result)
+    const cachedSelector = snapshot.rules[0]?.selectors[0]
+
+    expect(cachedSelector?.pseudos).toEqual([])
+    expect(cachedSelector?.attributes).toEqual([])
+    expectDeepFrozen(snapshot)
   })
 
   it('preserves absent custom property findings and diagnostic locations', () => {

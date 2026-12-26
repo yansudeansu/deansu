@@ -61,7 +61,7 @@ with the class name you want to investigate.
 These findings help you locate relevant stylesheets and source
 documents before changing or renaming a class.
 
-## Before removing a class
+## Current limitations
 
 An absence of discovered references does not necessarily mean a class
 is unused.

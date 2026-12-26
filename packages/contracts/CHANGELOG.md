@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Introduce optional selector syntax metadata for pseudo-selectors,
+  selector arguments and attribute selectors.
+- Introduce shared styling boundary and scope attribute candidate
+  contracts with original source locations and inferred evidence.
+
 - Introduce external stylesheet reference contracts with authored
   resource specifiers, optional language identifiers, original source
   locations and styling scopes.

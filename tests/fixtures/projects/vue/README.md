@@ -4,7 +4,8 @@ A synthetic service status dashboard composed of Vue single-file components.
 
 ## Structure
 
-- `App.vue`: root component, global stylesheet reference and scoped CSS.
+- `App.vue`: root component, global stylesheet reference, scoped CSS,
+  functional styling boundaries and synthetic scope attribute selectors.
 - `components/StatusCard.vue`: nested component, static classes, conditional
   class binding and scoped CSS.
 - `components/StatusBadge.vue`: conditional class binding, embedded SCSS and
@@ -18,14 +19,32 @@ The fixture supports regression testing of:
 
 - Vue single-file component parsing.
 - Authored template structure and static class references.
+- Authored component ownership.
 - Original source locations.
 - Embedded stylesheet content ranges and language identifiers.
 - Unresolved external stylesheet references.
-- Basic global and component scope metadata.
+- Global and component scope metadata.
+- Deep, global and slotted styling boundaries.
+- Class definitions within supported selector arguments.
+- Potential component and slot scope attribute candidates.
+- Potential cross-component styling relationships.
+- Embedded source location mapping.
 - Shared framework adapter contracts and core indexing.
 
-Dynamic class expressions, scoped selector semantics, component relationship
-analysis and SCSS interpretation are reserved for subsequent features.
+Boundary integration tests explicitly connect framework discovery,
+CSS analysis, source location mapping, boundary interpretation and
+class indexing.
+
+Scope attribute selectors are synthetic examples rather than verified
+compiler-generated identifiers.
+
+Cross-component relationships are inferred from authored class
+occurrences and known component owners. They do not establish
+runtime selector matches, component hierarchy or slot relationships.
+
+Dynamic class expressions, complete project analysis orchestration,
+compiled scoped selector semantics and SCSS interpretation are
+reserved for subsequent features.
 
 Stylesheet references do not imply automatic resource loading or compilation.
 The fixture is analyzed as source code and is not executed as an application.

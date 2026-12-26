@@ -61,7 +61,7 @@ to analyze:
 node packages/cli/dist/bin.js analyze /path/to/your/project
 ```
 
-## Using the deansu command
+## Using the `deansu` command
 
 If you use Bash or Zsh, you can optionally define a shell function
 from the root of your Deansu checkout:

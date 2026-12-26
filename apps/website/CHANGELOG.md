@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Extend Vue documentation with styling boundaries, component
+  ownership, scope attribute candidates and potential cross-component
+  styling relationships.
+- Standardize public documentation headings, terminology and
+  editorial conventions.
+- Improve Markdown table presentation with semantic design tokens,
+  responsive cell wrapping and consistent inline code formatting.
+
 - Introduce framework documentation with a Vue single-file component
   analysis guide covering the programmatic API, supported capabilities
   and current limitations.

@@ -44,6 +44,37 @@ export interface SelectorSubject {
 }
 
 /**
+ * Authored argument content within a functional selector.
+ */
+export interface SelectorArgument {
+  readonly text: string
+  readonly location: SourceLocation
+}
+
+/**
+ * Authored pseudo-class or pseudo-element syntax.
+ *
+ * Its presence does not establish supported selector semantics.
+ */
+export interface SelectorPseudo {
+  readonly kind: 'pseudo-class' | 'pseudo-element'
+  readonly name: string
+  readonly location: SourceLocation
+  readonly argument?: SelectorArgument
+}
+
+/**
+ * Authored attribute selector syntax.
+ */
+export interface SelectorAttribute {
+  readonly name: string
+  readonly location: SourceLocation
+  readonly matcher: string | null
+  readonly value: string | null
+  readonly flags: string | null
+}
+
+/**
  * An individual CSS selector within a source document.
  */
 export interface StyleSelector {
@@ -54,5 +85,11 @@ export interface StyleSelector {
 
   /** Complete supported selector pattern, when requested and available. */
   readonly pattern?: readonly SelectorCompound[]
+  /** Discovered pseudo-selector syntax, when available. */
+  readonly pseudos?: readonly SelectorPseudo[]
+
+  /** Discovered attribute selector syntax, when available. */
+  readonly attributes?: readonly SelectorAttribute[]
+
   readonly provenance: StyleProvenance
 }

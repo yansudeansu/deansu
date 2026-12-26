@@ -63,10 +63,10 @@ selectors, declarations and references in your project.
 Human-readable diagnostic locations use one-based line and column
 numbers. JSON source positions use zero-based numbering.
 
-## Know the limitations
+## Current limitations
 
 Deansu currently analyzes authored source code rather than observing
 your application's rendered elements.
 
 Use browser developer tools to confirm actual selector matching,
-computed values and cascade behaviour when investigating a finding.
+computed values and cascade behavior when investigating a finding.

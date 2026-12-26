@@ -1,7 +1,7 @@
 ---
 title: Vue single-file components
 label: Vue
-description: Discover static class references, template structure and stylesheet origins in Vue components.
+description: Discover class references, component ownership, stylesheet origins and scoped styling boundaries in Vue components.
 keywords:
   - Vue
   - Vue SFC
@@ -9,7 +9,13 @@ keywords:
   - framework adapter
   - static analysis
   - class references
+  - component ownership
   - scoped CSS
+  - styling boundaries
+  - deep selectors
+  - global selectors
+  - slotted selectors
+  - scope attributes
   - embedded stylesheets
   - external stylesheets
   - SCSS
@@ -28,10 +34,15 @@ The Vue adapter can discover:
 
 - Authored template elements and their relationships.
 - Static attributes and class references.
+- Authored component ownership.
 - Embedded stylesheet content.
 - External stylesheet references.
-- Basic global and component styling scopes.
+- Global and component styling scopes.
 - Original source locations.
+
+When combined with styling analysis and the core engine, Deansu
+can also discover Vue-specific styling boundaries, potential scope
+attributes and cross-component styling relationships.
 
 ## Example
 
@@ -55,6 +66,9 @@ Consider a component named `StatusCard.vue`:
 
 Deansu discovers the static class references `card`, `surface`
 and `status`, together with their original source locations.
+
+Each reference retains `StatusCard.vue` as its authored component
+owner.
 
 The embedded stylesheet is identified as CSS with component scope
 metadata.
@@ -111,29 +125,120 @@ variables or nesting have been interpreted.
 Framework analysis and styling language analysis are separate
 responsibilities.
 
-## Understanding styling scopes
+## Styling scopes
+
+An ordinary style block has global scope.
 
 A scoped style block provides information about the component
 that establishes its styling scope.
 
-This information does not yet determine whether a selector
-matches an element under Vue's scoped styling rules.
+Vue also provides selectors that can extend or modify that scope.
 
-Deep selectors and CSS Modules require additional analysis.
+```vue
+<style scoped>
+.card :deep(.label) {
+  color: red;
+}
+
+:global(.surface) {
+  box-sizing: border-box;
+}
+
+:slotted(.badge) {
+  margin-inline-start: 0.5rem;
+}
+</style>
+```
+
+| Selector     | Intended behavior in Vue                         |
+| ------------ | ------------------------------------------------ |
+| `:deep()`    | Reach beyond the enclosing scoped boundary.      |
+| `:global()`  | Apply a selector without the scoped restriction. |
+| `:slotted()` | Target content supplied through component slots. |
+
+Deansu can identify these functional selector forms and supported
+legacy aliases as potential styling boundaries.
+
+Boundary findings preserve the enclosing component owner and
+original selector and argument locations.
+
+They describe authored styling intent rather than verified
+runtime selector matches.
+
+## Vue selector analysis
+
+The CSS adapter can be configured to discover selector arguments
+used by Vue:
+
+```typescript
+import { createCssAdapter } from '@deansu/adapter-css'
+import { vueSelectorArgumentPseudos } from '@deansu/adapter-vue'
+
+const stylingAdapter = createCssAdapter({
+  selectorArgumentPseudos: vueSelectorArgumentPseudos,
+})
+```
+
+This allows supported selector arguments to expose class definitions
+and other selector syntax.
+
+Consumers can use `analyzeVueStyleBoundaries` to interpret normalized
+style rules together with their surrounding styling scopes.
+
+Embedded stylesheet locations must first be translated back to
+the original component source. The core engine provides a source
+location mapping utility for unchanged embedded content.
+
+These analysis steps currently require explicit programmatic
+integration.
+
+## Scope attributes
+
+Vue scoped styling uses generated scope attributes.
+
+Deansu can identify attribute selectors with names resembling
+`data-v-example` or `data-v-example-s` as potential component
+or slot scope markers.
+
+These are candidates based on naming conventions, not verified
+compiler-generated identifiers.
+
+Deansu does not currently determine which component generated
+a particular scope attribute.
+
+## Cross-component styling relationships
+
+Consider a deep selector containing the class `label` in one
+component and a static reference to `label` in another component.
+
+Deansu can connect these occurrences through a potential
+cross-component styling relationship.
+
+The relationship preserves the original class locations,
+component ownership and styling boundary.
+
+A shared class name does not prove that the components are related
+at runtime or that the selector matches a particular element.
+
+Cross-component styling is not inherently a conflict.
 
 ## Current limitations
 
-The Vue adapter does not currently resolve:
+Deansu does not currently resolve:
 
 - Dynamic class bindings.
-- Scoped selector and deep selector semantics.
-- Component imports and ownership relationships.
+- Compiled scoped selectors or their effective specificity.
+- Verified scope attribute ownership.
+- Component imports, runtime hierarchy or slot relationships.
 - External template or stylesheet contents.
 - Preprocessor and CSS Modules semantics.
 - Runtime styling behavior.
 
+Nested boundary syntax and deprecated non-functional deep selectors
+are not currently interpreted as independent styling boundaries.
+
 Embedded stylesheet discovery does not automatically produce
 stylesheet analysis findings.
 
-These capabilities will be introduced through subsequent framework
-and styling intelligence features.
+Shared project analysis orchestration and developer tool integration
+will be introduced through subsequent framework intelligence features.

@@ -1,8 +1,8 @@
 import type { SelectorSpecificity, StyleSelector } from '@deansu/contracts'
 import type { Rule } from 'css-tree'
-
 import { extractSelectorPattern } from './selector-pattern.js'
 import { extractSelectorSubject } from './selector-subject.js'
+import { extractSelectorSyntax } from './selector-syntax.js'
 import type { CssSourceReader } from './source.js'
 import { calculateSelectorSpecificity } from './specificity.js'
 
@@ -37,6 +37,7 @@ export function normalizeSelectors(
 
     return {
       ...source.read(selector),
+      ...(selector.type === 'Selector' ? extractSelectorSyntax(selector, source) : {}),
       ...(pattern ? { pattern } : {}),
       ...(specificity !== undefined ? { specificity } : {}),
       ...(subject !== undefined ? { subject } : {}),

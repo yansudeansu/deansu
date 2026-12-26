@@ -71,7 +71,7 @@ Potential style conflict findings can provide information about:
 Use this information to locate and investigate the declarations
 rather than searching through every stylesheet manually.
 
-## Understand stylesheet order
+## Stylesheet order
 
 Declarations may be distributed across multiple stylesheets.
 
@@ -114,7 +114,7 @@ participating in the resolved stylesheet order.
 Discovering a declaration in a source document therefore
 does not establish that the declaration applies to an element.
 
-## Understand declaration priority
+## Declaration priority
 
 The Deansu core analysis engine can rank supported declarations
 for an element represented in source code.
@@ -131,7 +131,7 @@ the highest matching specificity is used.
 The leading declaration represents an inferred result,
 not a confirmed computed browser value.
 
-## Understand conditional declarations
+## Conditional declarations
 
 Declarations involving conditions such as media queries or
 interactive states such as `:hover` may apply under different
@@ -140,7 +140,7 @@ circumstances.
 Deansu distinguishes conditional candidates from unconditional
 declarations rather than assuming their conditions are satisfied.
 
-## Understand inheritance
+## Inheritance
 
 The core engine can investigate color inheritance through
 an element's ancestor hierarchy.
@@ -151,7 +151,7 @@ does not establish its own color.
 This analysis is currently limited to supported color inheritance
 scenarios and does not resolve every inherited CSS property.
 
-## Understand analysis limitations
+## Current limitations
 
 Some declarations cannot be reliably ranked using the
 currently supported static analysis model.

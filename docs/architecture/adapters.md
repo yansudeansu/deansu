@@ -40,6 +40,8 @@ Their responsibilities include:
 - Discovering markup elements and attributes.
 - Representing element relationships.
 - Discovering class references.
+- Preserving authored component ownership where available.
+- Interpreting framework-specific styling boundaries.
 - Discovering embedded stylesheets.
 - Discovering external stylesheet references.
 - Preserving original source locations.
@@ -62,6 +64,7 @@ Their responsibilities include:
 
 - Discovering style rules.
 - Discovering selectors and declarations.
+- Preserving normalized pseudo-selector and attribute selector syntax.
 - Discovering class definitions.
 - Discovering custom property occurrences where supported.
 - Providing normalized comparison information where supported.
@@ -137,8 +140,16 @@ including surrounding markup or delimiters.
 The content can therefore be extracted from the original document
 without storing a duplicate copy.
 
-Future orchestration must translate locations from extracted
-stylesheets back to their original source documents.
+The core engine provides `createEmbeddedSourceLocationMapper`
+for translating locations from unchanged, contiguous source fragments
+back to their original documents.
+
+The mapper validates document identity, fragment content, and source
+ranges. It does not interpret transformed source or compiler-generated
+source maps.
+
+Complete styling result translation and scope propagation remain
+responsibilities of project analysis orchestration.
 
 ## External stylesheet references
 
@@ -159,6 +170,68 @@ access, network requests, or stylesheet compilation.
 
 Framework adapters preserve authored styling language identifiers
 independently of available styling adapters.
+
+## Selector syntax
+
+Styling adapters can preserve additional selector syntax through
+the shared `StyleSelector` contract.
+
+| Contract            | Responsibility                                      |
+| ------------------- | --------------------------------------------------- |
+| `SelectorPseudo`    | Represents a pseudo-class or pseudo-element.        |
+| `SelectorArgument`  | Preserves authored argument text and location.      |
+| `SelectorAttribute` | Represents attribute selector syntax and modifiers. |
+
+Pseudo-selector and attribute metadata are independently optional:
+
+- Undefined: syntax discovery is unavailable.
+- Empty array: no corresponding occurrences were discovered.
+- Populated array: corresponding syntax occurrences were discovered.
+
+Syntax metadata preserves source-level information without requiring
+a parser-specific syntax tree in the shared contracts.
+
+The CSS adapter supports configurable selector argument grammar
+while preserving existing CSS grammar handlers.
+
+Discovering selector syntax does not establish selector matching,
+effective specificity, or framework-specific styling semantics.
+
+Selector syntax metadata is preserved in immutable analysis snapshots.
+
+## Component ownership and styling boundaries
+
+Framework adapters can associate class references with their
+authored component owners.
+
+Component ownership identifies an original source location rather
+than a verified runtime component or element relationship.
+
+Framework-specific boundary interpretation can produce findings
+through the shared styling boundary contracts:
+
+| Contract                  | Responsibility                                 |
+| ------------------------- | ---------------------------------------------- |
+| `SelectorBoundary`        | Represents an interpreted styling boundary.    |
+| `ScopeAttributeCandidate` | Identifies a potential generated scope marker. |
+| `StyleBoundaryFindings`   | Groups boundary and scope attribute findings.  |
+
+Boundary interpretation operates on normalized styling information
+and surrounding styling scopes.
+
+The core engine provides `findPotentialBoundaryRelationships`
+to connect interpreted boundaries with indexed class occurrences
+across distinct known component owners.
+
+These relationships use inferred evidence. They do not establish
+runtime selector matches, component hierarchy, or styling conflicts.
+
+Framework discovery, styling language analysis, boundary
+interpretation, and relationship analysis remain independent
+responsibilities.
+
+See the [Vue adapter](./vue-adapter.md) for the initial framework
+boundary implementation.
 
 ## Custom property findings
 
@@ -323,7 +396,7 @@ The following capabilities belong to subsequent implementation work:
 - Adapter registration and selection.
 - Project-wide analysis orchestration.
 - Additional framework and styling adapters.
-- Embedded stylesheet source location translation.
+- Complete embedded stylesheet result mapping and scope propagation.
 - External stylesheet and dependency resolution.
 - Project-specific configuration.
 - Runtime inspection.

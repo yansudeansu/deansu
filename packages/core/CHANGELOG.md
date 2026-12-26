@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Introduce embedded source location mapping for unchanged,
+  contiguous source fragments.
+- Introduce potential cross-component styling relationships based
+  on interpreted boundaries and indexed class occurrences.
+- Preserve selector syntax metadata and selector patterns in
+  immutable analysis snapshots.
+
 - Preserve external stylesheet references in immutable framework
   analysis snapshots, including source locations and styling scopes.
 

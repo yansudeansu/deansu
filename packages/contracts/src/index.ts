@@ -23,13 +23,21 @@ export type { StyleProvenance } from './provenance.js'
 export type { ClassDefinition, ClassReference, ClassReferenceRelationship } from './reference.js'
 export type { StyleLayer, StyleNestingContext, StyleRule } from './rule.js'
 export type {
+  SelectorArgument,
+  SelectorAttribute,
   SelectorCompound,
+  SelectorPseudo,
   SelectorSpecificity,
   SelectorSubject,
   SelectorTest,
   StyleSelector,
 } from './selector.js'
 export type { SourceDocument, SourceLocation, SourcePosition, SourceRange } from './source.js'
+export type {
+  ScopeAttributeCandidate,
+  SelectorBoundary,
+  StyleBoundaryFindings,
+} from './style-boundary.js'
 export type {
   PotentialStyleConflict,
   StyleConflictCandidate,
