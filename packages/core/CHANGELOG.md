@@ -1,5 +1,24 @@
 # @deansu/core
 
+## 0.2.0
+
+### Minor Changes
+
+- Introduce shared analysis findings for consistent class, custom property
+  and potential style conflict reporting across developer tools.
+- Support matching of supported selector patterns against markup elements.
+- Introduce inferred declaration ranking based on importance, specificity
+  and source order.
+- Support tracing of color inheritance through markup relationships.
+- Introduce local stylesheet import resolution with dependency ordering
+  and unresolved or cyclic import handling.
+- Expose comparable property names for style conflict analysis.
+
+### Patch Changes
+
+- Updated dependencies
+  - @deansu/contracts@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

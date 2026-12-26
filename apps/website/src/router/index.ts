@@ -19,7 +19,7 @@ export function createWebsiteRouter(
       ) {
         const target = document.getElementById(to.hash.slice(1))
 
-        if (target?.matches('h2.release-version')) {
+        if (target?.matches('h2.release__version')) {
           target.focus({ preventScroll: true })
 
           return { el: target }

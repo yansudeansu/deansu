@@ -1,267 +1,289 @@
 import { describe, expect, it } from 'vitest'
-import { createChangelog } from '../src/content/changelog.js'
+import { changelog, createChangelog } from '../src/content/changelog.js'
 import { markdown } from '../src/content/markdown.js'
 
-function createSource(packageName: string, version: string, content: string): string {
-  return `# ${packageName}\n\n## ${version}\n\n${content}`
-}
-
 describe('createChangelog', () => {
-  it('consolidates identical notes across packages', () => {
-    const content = '### Minor Changes\n\n- Initial release.\n\n  Additional details.'
-
-    const releases = createChangelog([
-      createSource('@deansu/core', '0.1.0', content),
-      createSource('@deansu/contracts', '0.1.0', content),
-    ])
-
-    expect(releases).toEqual([
-      {
-        version: '0.1.0',
-        entries: [
-          {
-            category: 'Minor Changes',
-            source: '- Initial release.\n\n  Additional details.',
-            packages: ['@deansu/contracts', '@deansu/core'],
-          },
-        ],
-      },
-    ])
-  })
-
-  it('preserves distinct changes within the same version', () => {
-    const releases = createChangelog([
-      createSource('@deansu/core', '0.1.0', '### Minor Changes\n\n- Core feature.'),
-      createSource('@deansu/contracts', '0.1.0', '### Minor Changes\n\n- Contract feature.'),
-    ])
-
-    expect(releases[0]?.entries).toHaveLength(2)
-  })
-
-  it('preserves identical notes belonging to different change categories', () => {
-    const releases = createChangelog([
-      createSource('@deansu/core', '0.1.0', '### Minor Changes\n\n- Shared change.'),
-      createSource('@deansu/contracts', '0.1.0', '### Patch Changes\n\n- Shared change.'),
-    ])
-
-    expect(releases[0]?.entries).toEqual([
-      {
-        category: 'Minor Changes',
-        source: '- Shared change.',
-        packages: ['@deansu/core'],
-      },
-      {
-        category: 'Patch Changes',
-        source: '- Shared change.',
-        packages: ['@deansu/contracts'],
-      },
-    ])
-  })
-
-  it('keeps different package versions separate', () => {
-    const content = '### Minor Changes\n\n- Shared feature.'
-
-    const releases = createChangelog([
-      createSource('@deansu/core', '0.2.0', content),
-      createSource('@deansu/contracts', '0.1.0', content),
-    ])
-
-    expect(releases.map((release) => release.version)).toEqual(['0.2.0', '0.1.0'])
-  })
-
-  it('orders numeric version components in descending order', () => {
-    const content = '### Minor Changes\n\n- Feature.'
-
-    const releases = createChangelog([
-      createSource('@deansu/core', '0.9.0', content),
-      createSource('@deansu/contracts', '0.10.0', content),
-      createSource('@deansu/cli', '0.2.0', content),
-    ])
-
-    expect(releases.map((release) => release.version)).toEqual(['0.10.0', '0.9.0', '0.2.0'])
-  })
-
-  it('uses the default category when no change category is provided', () => {
-    const releases = createChangelog([createSource('@deansu/core', '0.1.0', '- Initial feature.')])
-
-    expect(releases[0]?.entries).toEqual([
-      {
-        category: 'Changes',
-        source: '- Initial feature.',
-        packages: ['@deansu/core'],
-      },
-    ])
-  })
-
-  it('resets the change category when a new release begins', () => {
+  it('parses release titles, introductions and feature sections', () => {
     const source = [
-      '# @deansu/core',
+      '# Changelog',
       '',
-      '## 0.2.0',
+      '## v0.2.0 — Developer tools',
       '',
-      '### Minor Changes',
+      'Explore and understand CSS.',
       '',
-      '- New feature.',
+      '### Command-line interface',
       '',
-      '## 0.1.0',
+      'Analyze local projects.',
       '',
-      '- Initial feature.',
+      '- Discover source files.',
+      '- Generate JSON reports.',
+      '',
+      'Affected packages: `@deansu/cli`, `@deansu/core`',
     ].join('\n')
 
-    const releases = createChangelog([source])
-
-    expect(releases).toEqual([
+    expect(createChangelog(source)).toEqual([
       {
         version: '0.2.0',
+        title: 'Developer tools',
+        introduction: 'Explore and understand CSS.',
         entries: [
           {
-            category: 'Minor Changes',
-            source: '- New feature.',
-            packages: ['@deansu/core'],
-          },
-        ],
-      },
-      {
-        version: '0.1.0',
-        entries: [
-          {
-            category: 'Changes',
-            source: '- Initial feature.',
-            packages: ['@deansu/core'],
+            title: 'Command-line interface',
+            source: [
+              'Analyze local projects.',
+              '',
+              '- Discover source files.',
+              '- Generate JSON reports.',
+            ].join('\n'),
+            packages: ['@deansu/cli', '@deansu/core'],
           },
         ],
       },
     ])
   })
 
-  it.each([
-    '# @deansu/core\n\n- Missing release version.',
-    '## 0.1.0\n\n- Missing package name.',
-    '- Missing package name and release version.',
-  ])('ignores entries without package and version metadata', (source) => {
-    expect(createChangelog([source])).toEqual([])
-  })
-
-  it('preserves nested release note content without creating separate entries', () => {
-    const content = [
-      '### Minor Changes',
+  it('preserves the authored feature order', () => {
+    const source = [
+      '## v0.2.0 — Developer tools',
       '',
-      '- Introduce analysis capabilities.',
+      '### Playground',
       '',
-      '  Additional details.',
+      'Explore styles.',
       '',
-      '  - Class discovery.',
-      '  - Custom property tracing.',
+      '### Analysis engine',
+      '',
+      'Analyze styles.',
     ].join('\n')
 
-    const releases = createChangelog([createSource('@deansu/core', '0.1.0', content)])
+    expect(createChangelog(source)[0]?.entries.map((entry) => entry.title)).toEqual([
+      'Playground',
+      'Analysis engine',
+    ])
+  })
 
-    expect(releases[0]?.entries).toEqual([
+  it('orders releases by descending numeric version', () => {
+    const source = [
+      '## v0.9.0 — Earlier release',
+      '',
+      'Earlier features.',
+      '',
+      '## v0.10.0 — Latest release',
+      '',
+      'Latest features.',
+      '',
+      '## v0.2.0 — Initial tools',
+      '',
+      'Initial features.',
+    ].join('\n')
+
+    expect(createChangelog(source).map((release) => release.version)).toEqual([
+      '0.10.0',
+      '0.9.0',
+      '0.2.0',
+    ])
+  })
+
+  it('keeps introductions and feature sections within their release', () => {
+    const source = [
+      '## v0.2.0 — Developer tools',
+      '',
+      'New tools.',
+      '',
+      '### Playground',
+      '',
+      'Explore styles.',
+      '',
+      '## v0.1.0 — Analysis engine',
+      '',
+      'Initial engine.',
+    ].join('\n')
+
+    expect(createChangelog(source)).toEqual([
       {
-        category: 'Minor Changes',
-        source: [
-          '- Introduce analysis capabilities.',
-          '',
-          '  Additional details.',
-          '',
-          '  - Class discovery.',
-          '  - Custom property tracing.',
-        ].join('\n'),
-        packages: ['@deansu/core'],
+        version: '0.2.0',
+        title: 'Developer tools',
+        introduction: 'New tools.',
+        entries: [
+          {
+            title: 'Playground',
+            source: 'Explore styles.',
+            packages: [],
+          },
+        ],
+      },
+      {
+        version: '0.1.0',
+        title: 'Analysis engine',
+        introduction: 'Initial engine.',
+        entries: [],
       },
     ])
   })
 
-  it.each(['\n', '\r\n', '\r'])('preserves release notes using %j line endings', (lineEnding) => {
+  it('supports feature sections without a release introduction', () => {
     const source = [
-      '# @deansu/core',
+      '## v0.2.0 — Developer tools',
       '',
-      '## 0.1.0',
+      '### Playground',
       '',
-      '### Minor Changes',
+      'Explore styles.',
+    ].join('\n')
+
+    expect(createChangelog(source)[0]).toEqual({
+      version: '0.2.0',
+      title: 'Developer tools',
+      introduction: '',
+      entries: [
+        {
+          title: 'Playground',
+          source: 'Explore styles.',
+          packages: [],
+        },
+      ],
+    })
+  })
+
+  it('extracts multiline package metadata and removes duplicates', () => {
+    const source = [
+      '## v0.2.0 — Developer tools',
       '',
-      '- Initial release.',
+      '### Playground',
       '',
-      '  Additional details.',
+      'Explore styles.',
+      '',
+      'Affected packages: `@deansu/website`, `@deansu/ui`,',
+      '`@deansu/website`, `@deansu/core`',
+    ].join('\n')
+
+    expect(createChangelog(source)[0]?.entries[0]).toEqual({
+      title: 'Playground',
+      source: 'Explore styles.',
+      packages: ['@deansu/website', '@deansu/ui', '@deansu/core'],
+    })
+  })
+
+  it('preserves Markdown following package metadata', () => {
+    const source = [
+      '## v0.2.0 — Developer tools',
+      '',
+      '### Playground',
+      '',
+      'Explore styles.',
+      '',
+      'Affected packages: `@deansu/website`',
+      '',
+      'Additional details.',
+    ].join('\n')
+
+    expect(createChangelog(source)[0]?.entries[0]?.source).toBe(
+      'Explore styles.\n\n\nAdditional details.',
+    )
+  })
+
+  it('preserves nested Markdown and headings inside fenced code blocks', () => {
+    const content = [
+      '- Explore styles.',
+      '  - Inspect definitions.',
+      '',
+      '```markdown',
+      '## v9.0.0 — Example',
+      '### Example section',
+      'Affected packages: `@example/package`',
+      '```',
+      '',
+      '#### Additional details',
+      '',
+      'More information.',
+    ].join('\n')
+
+    const source = ['## v0.2.0 — Developer tools', '', '### Playground', '', content].join('\n')
+
+    const releases = createChangelog(source)
+
+    expect(releases).toHaveLength(1)
+    expect(releases[0]?.entries).toEqual([
+      {
+        title: 'Playground',
+        source: content,
+        packages: [],
+      },
+    ])
+  })
+
+  it('does not interpret nested package metadata as feature metadata', () => {
+    const content = '- Affected packages: `@example/package`'
+    const source = ['## v0.2.0 — Developer tools', '', '### Playground', '', content].join('\n')
+
+    expect(createChangelog(source)[0]?.entries[0]).toEqual({
+      title: 'Playground',
+      source: content,
+      packages: [],
+    })
+  })
+
+  it.each(['\n', '\r\n', '\r'])('supports %j line endings', (lineEnding) => {
+    const source = [
+      '## v0.2.0 — Developer tools',
+      '',
+      'Release introduction.',
+      '',
+      '### Playground',
+      '',
+      'Explore styles.',
+      '',
+      'Affected packages: `@deansu/website`',
     ].join(lineEnding)
 
-    expect(createChangelog([source])).toEqual([
+    expect(createChangelog(source)).toEqual([
       {
-        version: '0.1.0',
+        version: '0.2.0',
+        title: 'Developer tools',
+        introduction: 'Release introduction.',
         entries: [
           {
-            category: 'Minor Changes',
-            source: '- Initial release.\n\n  Additional details.',
-            packages: ['@deansu/core'],
+            title: 'Playground',
+            source: 'Explore styles.',
+            packages: ['@deansu/website'],
           },
         ],
       },
     ])
   })
 
-  it('omits dependency-only entries while preserving meaningful patch changes', () => {
-    const source = createSource(
-      '@deansu/core',
-      '0.1.1',
-      [
-        '### Patch Changes',
-        '',
-        '- Fix selector analysis.',
-        '- Updated dependencies',
-        '  - @deansu/contracts@0.1.1',
-      ].join('\n'),
-    )
-
-    const releases = createChangelog([source])
-
-    expect(releases[0]?.entries).toEqual([
-      {
-        category: 'Patch Changes',
-        source: '- Fix selector analysis.',
-        packages: ['@deansu/core'],
-      },
-    ])
-  })
-
   it.each([
-    '- Updated dependencies',
-    '- Updated dependencies [abc123]',
-    '+ Updated dependencies',
-    '* Updated dependencies',
-  ])('omits releases containing only dependency updates: %s', (entry) => {
-    const source = createSource(
-      '@deansu/core',
-      '0.1.1',
-      ['### Patch Changes', '', entry, '  - @deansu/contracts@0.1.1'].join('\n'),
-    )
-
-    expect(createChangelog([source])).toEqual([])
+    '',
+    '# Changelog',
+    '## v0.2.0 — Developer tools',
+    '## Unreleased\n\nUpcoming changes.',
+    '## 0.2.0\n\nMissing release title.',
+    '### Playground\n\nMissing release heading.',
+  ])('ignores empty or invalid releases: %j', (source) => {
+    expect(createChangelog(source)).toEqual([])
   })
 
-  it('preserves meaningful notes beginning with dependency update terminology', () => {
-    const releases = createChangelog([
-      createSource(
-        '@deansu/core',
-        '0.1.1',
-        '### Patch Changes\n\n- Updated dependencies for improved CSS parsing.',
-      ),
-    ])
+  it('does not include unrelated sections in the preceding release', () => {
+    const source = [
+      '## v0.2.0 — Developer tools',
+      '',
+      'Release introduction.',
+      '',
+      '## Unreleased',
+      '',
+      'Upcoming changes.',
+      '',
+      '### Upcoming feature',
+      '',
+      'Not released yet.',
+    ].join('\n')
 
-    expect(releases[0]?.entries).toEqual([
+    expect(createChangelog(source)).toEqual([
       {
-        category: 'Patch Changes',
-        source: '- Updated dependencies for improved CSS parsing.',
-        packages: ['@deansu/core'],
+        version: '0.2.0',
+        title: 'Developer tools',
+        introduction: 'Release introduction.',
+        entries: [],
       },
     ])
-  })
-
-  it('returns no releases when no changelog entries are available', () => {
-    expect(createChangelog([])).toEqual([])
-  })
-
-  it('returns no releases for empty or heading-only changelogs', () => {
-    expect(createChangelog(['', '# @deansu/core\n\n## 0.1.0\n\n### Minor Changes'])).toEqual([])
   })
 })
 
@@ -273,5 +295,48 @@ describe('Markdown rendering', () => {
   it('does not render embedded raw HTML or unsafe links', () => {
     expect(markdown.render('<script>alert(1)</script>')).not.toContain('<script>')
     expect(markdown.render('[Unsafe](javascript:alert(1))')).not.toContain('href="javascript:')
+  })
+})
+
+describe('Public changelog', () => {
+  it('preserves the historical analysis engine release', () => {
+    const release = changelog.find((entry) => entry.version === '0.1.0')
+
+    expect(release?.title).toBe('Analysis engine')
+    expect(release?.introduction).toContain(
+      'Initial release of the framework-independent Deansu analysis engine.',
+    )
+    expect(release?.entries.flatMap((entry) => entry.packages)).toEqual([
+      '@deansu/adapter-css',
+      '@deansu/adapter-html',
+      '@deansu/contracts',
+      '@deansu/core',
+    ])
+  })
+
+  it('documents the developer tools release', () => {
+    const release = changelog.find((entry) => entry.version === '0.2.0')
+
+    expect(release?.title).toBe('Developer tools')
+    expect(release?.entries.map((entry) => entry.title)).toEqual([
+      'Command-line interface',
+      'Interactive CSS playground',
+      'Style dependency graph',
+      'Analysis engine improvements',
+      'Design system',
+      'Public website',
+    ])
+  })
+
+  it('provides unique release versions and feature titles', () => {
+    const versions = changelog.map((release) => release.version)
+
+    expect(new Set(versions).size).toBe(versions.length)
+
+    for (const release of changelog) {
+      const titles = release.entries.map((entry) => entry.title)
+
+      expect(new Set(titles).size).toBe(titles.length)
+    }
   })
 })

@@ -1,5 +1,14 @@
 # @deansu/contracts
 
+## 0.2.0
+
+### Minor Changes
+
+- Introduce selector pattern contracts for supported selector matching,
+  including compound selectors, selector tests and combinator relationships.
+- Introduce stylesheet import contracts with source locations, authored
+  modifiers and import placement information.
+
 ## 0.1.0
 
 ### Minor Changes
