@@ -48,24 +48,26 @@ describe('ChangelogPage', () => {
     const container = await mountChangelogPage()
 
     expect(container.querySelector('h1')?.textContent).toBe('Changelog')
-    expect(container.textContent).toContain('Release notes for Deansu packages.')
+    expect(container.textContent).toContain("Explore what's new in Deansu.")
     expect(container.textContent).toContain('No release notes are available.')
     expect(container.querySelectorAll('.release')).toHaveLength(0)
     expect(container.querySelector('nav')).toBeNull()
   })
 
-  it('renders release versions, categories, Markdown content and affected packages', async () => {
+  it('renders release titles, introductions, features and affected packages', async () => {
     releases.push({
       version: '0.2.0',
+      title: 'Developer tools',
+      introduction: 'Explore **developer tools**.',
       entries: [
         {
-          category: 'Minor Changes',
+          title: 'Public website',
           source: '- Introduce **documentation search**.',
           packages: ['@deansu/ui', '@deansu/website'],
         },
         {
-          category: 'Patch Changes',
-          source: '- Improve selector analysis.',
+          title: 'Analysis engine improvements',
+          source: 'Improve selector analysis.',
           packages: ['@deansu/core'],
         },
       ],
@@ -73,50 +75,82 @@ describe('ChangelogPage', () => {
 
     const container = await mountChangelogPage()
     const release = container.querySelector('.release')
-    const entries = Array.from(container.querySelectorAll('.release-entry'))
+    const entries = Array.from(container.querySelectorAll('.release__entry'))
 
-    expect(release?.querySelector('h2')?.textContent).toBe('v0.2.0')
+    expect(release?.querySelector('h2')?.textContent?.trim()).toBe('v0.2.0 — Developer tools')
+    expect(release?.querySelector('.release__introduction strong')?.textContent).toBe(
+      'developer tools',
+    )
     expect(entries).toHaveLength(2)
 
-    expect(entries[0]?.querySelector('h3')?.textContent).toBe('Minor Changes')
+    expect(entries[0]?.querySelector('h3')?.textContent).toBe('Public website')
     expect(entries[0]?.querySelector('strong')?.textContent).toBe('documentation search')
     expect(entries[0]?.textContent).toContain('Affected packages')
     expect(
-      Array.from(entries[0]?.querySelectorAll('.affected-packages li') ?? []).map((packageItem) =>
+      Array.from(entries[0]?.querySelectorAll('.release__packages li') ?? []).map((packageItem) =>
         packageItem.textContent?.trim(),
       ),
     ).toEqual(['@deansu/ui', '@deansu/website'])
 
-    expect(entries[1]?.querySelector('h3')?.textContent).toBe('Patch Changes')
+    expect(entries[1]?.querySelector('h3')?.textContent).toBe('Analysis engine improvements')
     expect(entries[1]?.textContent).toContain('Improve selector analysis.')
-    expect(entries[1]?.querySelector('.affected-packages li')?.textContent?.trim()).toBe(
+    expect(entries[1]?.querySelector('.release__packages li')?.textContent?.trim()).toBe(
       '@deansu/core',
     )
 
     expect(container.textContent).not.toContain('No release notes are available.')
   })
 
-  it('renders multiple releases in their supplied order', async () => {
+  it('omits empty introductions and affected-package lists', async () => {
+    releases.push({
+      version: '0.2.0',
+      title: 'Developer tools',
+      introduction: '',
+      entries: [
+        {
+          title: 'Documentation',
+          source: 'Improve documentation.',
+          packages: [],
+        },
+      ],
+    })
+
+    const container = await mountChangelogPage()
+
+    expect(container.querySelector('.release__introduction')).toBeNull()
+    expect(container.querySelector('.release__packages-label')).toBeNull()
+    expect(container.querySelector('.release__packages')).toBeNull()
+    expect(container.textContent).toContain('Improve documentation.')
+  })
+
+  it('renders a release containing only an introduction', async () => {
+    releases.push({
+      version: '0.1.0',
+      title: 'Analysis engine',
+      introduction: 'Initial analysis engine.',
+      entries: [],
+    })
+
+    const container = await mountChangelogPage()
+
+    expect(container.querySelectorAll('.release')).toHaveLength(1)
+    expect(container.querySelectorAll('.release__entry')).toHaveLength(0)
+    expect(container.textContent).toContain('Initial analysis engine.')
+  })
+
+  it('renders multiple releases and preserves accessible release navigation', async () => {
     releases.push(
       {
         version: '0.2.0',
-        entries: [
-          {
-            category: 'Minor Changes',
-            source: '- Developer tools.',
-            packages: ['@deansu/cli'],
-          },
-        ],
+        title: 'Developer tools',
+        introduction: 'Explore developer tools.',
+        entries: [],
       },
       {
         version: '0.1.0',
-        entries: [
-          {
-            category: 'Minor Changes',
-            source: '- Initial analysis engine.',
-            packages: ['@deansu/core'],
-          },
-        ],
+        title: 'Analysis engine',
+        introduction: 'Initial analysis engine.',
+        entries: [],
       },
     )
 
@@ -133,10 +167,15 @@ describe('ChangelogPage', () => {
       '/changelog#v0.1.0',
     ])
 
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      'v0.2.0 — Developer tools',
+      'v0.1.0 — Analysis engine',
+    ])
+
     expect(links[0]?.getAttribute('aria-current')).toBe('location')
     expect(links[1]?.hasAttribute('aria-current')).toBe(false)
 
-    const headings = Array.from(container.querySelectorAll<HTMLElement>('.release-version'))
+    const headings = Array.from(container.querySelectorAll<HTMLElement>('.release__version'))
 
     expect(headings.map((heading) => heading.id)).toEqual(['v0.2.0', 'v0.1.0'])
 
@@ -147,13 +186,13 @@ describe('ChangelogPage', () => {
       expect(links[1]?.getAttribute('aria-current')).toBe('location')
       expect(links[0]?.hasAttribute('aria-current')).toBe(false)
     })
-    expect(
-      Array.from(container.querySelectorAll('.release-version')).map(
-        (heading) => heading.textContent,
-      ),
-    ).toEqual(['v0.2.0', 'v0.1.0'])
 
-    expect(container.textContent).toContain('Developer tools.')
+    expect(headings.map((heading) => heading.textContent?.trim())).toEqual([
+      'v0.2.0 — Developer tools',
+      'v0.1.0 — Analysis engine',
+    ])
+
+    expect(container.textContent).toContain('Explore developer tools.')
     expect(container.textContent).toContain('Initial analysis engine.')
   })
 })

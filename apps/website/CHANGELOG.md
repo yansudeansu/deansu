@@ -1,0 +1,44 @@
+# @deansu/website
+
+## 0.2.0
+
+### Minor Changes
+
+- Introduce the public Deansu website with responsive layouts,
+  light and dark themes, searchable documentation and release notes.
+
+- Introduce an interactive CSS analysis playground.
+
+  - Edit HTML and multiple CSS files with syntax highlighting.
+  - Explore example workspaces or create custom examples.
+  - Preview markup and styles in an isolated browser preview.
+  - Resolve supported local stylesheet imports.
+  - Explore class definitions, references and custom property dependencies.
+  - Inspect inferred declaration priorities and potential style conflicts.
+  - Navigate analysis findings directly to their source locations.
+  - Perform analysis locally without uploading source files.
+
+- Introduce an interactive style dependency graph within the playground.
+
+  - Visualize relationships between documents, classes, custom properties,
+    definitions, references and potential conflicts.
+  - Explore relationships through zooming, panning and selection.
+  - Navigate graph findings directly to their source locations.
+  - Use an accessible list alternative to graphical navigation.
+
+- Launch the public website at [deansu.jp](https://deansu.jp).
+
+  - Automatic production deployment from the master branch through Vercel.
+  - Preview deployments for development branches.
+  - HTTPS and canonical domain redirection.
+  - Support for direct navigation to application routes.
+  - Distribution of applicable third-party license notices.
+
+### Patch Changes
+
+- Updated dependencies
+  - @deansu/adapter-css@0.2.0
+  - @deansu/adapter-html@0.2.0
+  - @deansu/contracts@0.2.0
+  - @deansu/core@0.2.0
+  - @deansu/ui@0.2.0

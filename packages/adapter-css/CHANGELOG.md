@@ -1,5 +1,20 @@
 # @deansu/adapter-css
 
+## 0.2.0
+
+### Minor Changes
+
+- Introduce configurable CSS adapters with optional extraction of
+  supported selector patterns.
+- Support extraction of authored stylesheet imports, including source
+  locations, modifiers and placement information.
+
+### Patch Changes
+
+- Updated dependencies
+  - @deansu/contracts@0.2.0
+  - @deansu/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

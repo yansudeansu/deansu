@@ -553,16 +553,49 @@ page's focus.
 
 ## Changelog
 
-The website provides a project-level changelog derived from package
-release notes.
+The website provides a curated project-level changelog derived from
+the root `CHANGELOG.md` file.
 
-Package changelogs remain the source of release note information.
+The root changelog is the authoritative source of public release notes.
+It describes releases in terms of user-facing features and improvements
+rather than individual package version changes.
 
-The website aggregates release information into a version-oriented
-presentation and combines shared release entries where appropriate.
+Each release contains:
 
-Release entries identify their associated change category and
-affected packages.
+- A version and descriptive release title.
+- An optional introductory overview.
+- Feature-oriented sections containing Markdown content.
+- Optional affected-package metadata.
+
+The website parses the Markdown at build time and presents releases
+in descending version order while preserving the authored feature order.
+
+Affected-package metadata is presented using reusable design system
+badges. Release anchors support direct navigation and accessible
+keyboard focus management.
+
+The root changelog is an explicit input to the website build and test
+cache configuration.
+
+### Release history
+
+Technical changelogs remain alongside individual packages and
+applications under `packages/` and `apps/`.
+
+These changelogs document implementation changes and internal dependency
+updates independently of the curated public release history.
+
+GitHub release announcements are derived from the corresponding release
+in the root changelog.
+
+Before version 1.0.0, project, package, and application versions are
+updated together according to planned release milestones.
+
+From version 1.0.0 onward, version increments will be determined by
+Conventional Commit prefixes and breaking-change declarations.
+
+Feature sections describe user-facing changes and identify
+affected packages where applicable.
 
 Release note content is presented through the shared Markdown
 renderer.
@@ -666,7 +699,7 @@ The website test suite verifies:
 - Documentation article metadata.
 - Documentation search and result navigation.
 - Markdown content rendering.
-- Changelog aggregation.
+- Public changelog parsing, rendering, and release navigation.
 - Search dialog interaction and focus behavior.
 - Project version information.
 - Theme preference restoration and persistence.

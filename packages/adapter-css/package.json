@@ -1,6 +1,6 @@
 {
   "name": "@deansu/adapter-css",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "CSS parsing and normalized style analysis for Deansu.",
   "type": "module",
   "license": "MIT",

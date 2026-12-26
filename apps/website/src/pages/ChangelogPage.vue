@@ -24,7 +24,7 @@ const groups: readonly UiSidebarGroup[] = [
     label: 'Releases',
     links: changelog.map((release) => ({
       href: `#${releaseId(release.version)}`,
-      label: releaseId(release.version),
+      label: `${releaseId(release.version)} — ${release.title}`,
     })),
   },
 ]
@@ -62,38 +62,42 @@ const currentHref = computed(() => route.hash || groups[0]?.links[0]?.href || ''
     <section class="changelog">
       <ui-heading :level="1">Changelog</ui-heading>
 
-      <ui-text class="changelog-description" tone="secondary">
-        Release notes for Deansu packages.
+      <ui-text class="changelog__description" tone="secondary">
+        Explore what's new in Deansu.
       </ui-text>
 
       <article v-for="release in changelog" :key="release.version" class="release">
         <ui-heading
           :id="releaseId(release.version)"
           :level="2"
-          class="release-version"
+          class="release__version"
           tabindex="-1"
         >
-          {{ releaseId(release.version) }}
+          {{ releaseId(release.version) }} — {{ release.title }}
         </ui-heading>
 
-        <section
-          v-for="entry in release.entries"
-          :key="`${entry.category}:${entry.source}`"
-          class="release-entry"
-        >
-          <ui-heading :level="3">{{ entry.category }}</ui-heading>
+        <markdown-content
+          v-if="release.introduction"
+          class="release__introduction"
+          :source="release.introduction"
+        />
 
-          <markdown-content :source="entry.source" />
+        <section v-for="entry in release.entries" :key="entry.title" class="release__entry">
+          <ui-heading :level="3">{{ entry.title }}</ui-heading>
 
-          <ui-text class="affected-packages-label" variant="label" tone="muted">
-            Affected packages
-          </ui-text>
+          <markdown-content v-if="entry.source" :source="entry.source" />
 
-          <ul class="affected-packages">
-            <li v-for="packageName in entry.packages" :key="packageName">
-              <ui-badge monospace>{{ packageName }}</ui-badge>
-            </li>
-          </ul>
+          <template v-if="entry.packages.length">
+            <ui-text class="release__packages-label" variant="label" tone="muted">
+              Affected packages
+            </ui-text>
+
+            <ul class="release__packages">
+              <li v-for="packageName in entry.packages" :key="packageName">
+                <ui-badge monospace>{{ packageName }}</ui-badge>
+              </li>
+            </ul>
+          </template>
         </section>
       </article>
 
@@ -103,41 +107,44 @@ const currentHref = computed(() => route.hash || groups[0]?.links[0]?.href || ''
 </template>
 
 <style scoped>
-.changelog {
-  max-width: var(--deansu-layout-reading-width);
-  min-width: 0;
-}
+@layer deansu.components {
+  .changelog {
+    max-width: var(--deansu-layout-reading-width);
+    min-width: 0;
+  }
 
-.changelog-description {
-  margin-bottom: var(--deansu-space-40);
-}
+  .changelog__description {
+    margin-bottom: var(--deansu-space-40);
+  }
 
-.release + .release {
-  margin-top: var(--deansu-space-48);
-  padding-top: var(--deansu-space-40);
-  border-top: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
-}
+  .release + .release {
+    margin-top: var(--deansu-space-48);
+    padding-top: var(--deansu-space-40);
+    border-top: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
+  }
 
-.release-version {
-  margin-bottom: var(--deansu-space-24);
-  scroll-margin-block-start: var(--deansu-space-24);
-  overflow-wrap: anywhere;
-}
+  .release__version {
+    margin-bottom: var(--deansu-space-24);
+    scroll-margin-block-start: var(--deansu-space-24);
+    overflow-wrap: anywhere;
+  }
 
-.release-entry + .release-entry {
-  margin-top: var(--deansu-space-40);
-}
+  .release__introduction + .release__entry,
+  .release__entry + .release__entry {
+    margin-top: var(--deansu-space-40);
+  }
 
-.affected-packages-label {
-  margin: var(--deansu-space-24) 0 var(--deansu-space-8);
-}
+  .release__packages-label {
+    margin: var(--deansu-space-24) 0 var(--deansu-space-8);
+  }
 
-.affected-packages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--deansu-space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  .release__packages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--deansu-space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 }
 </style>
