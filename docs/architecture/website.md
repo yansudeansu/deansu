@@ -253,6 +253,49 @@ Source locations navigate to the corresponding editor and authored range.
 Static findings are not runtime computed styles. Only color currently
 includes inheritance tracing.
 
+### Style dependency graph
+
+The Graph analysis view visualizes relationships within the current
+playground workspace using the existing static analysis results.
+
+The graph projection is implemented in
+`playground/dependency-graph.ts`. It represents documents, class and
+custom property symbols, authored occurrences, and potential conflict
+candidates as nodes.
+
+Edges represent document containment, definitions, references,
+custom property usage and dependencies, and potential style conflicts.
+
+Class definitions and references connect through shared symbol nodes
+rather than creating an edge for every definition-reference pair.
+
+Document nodes distinguish markup, included stylesheets, and indexed-only
+stylesheets. Indexed stylesheet findings do not necessarily participate
+in the preview cascade.
+
+The presentation adapter in `playground/dependency-graph-presentation.ts`
+maps analysis-specific nodes and edges to the generic graph contracts
+provided by `@deansu/ui`.
+
+`PlaygroundDependencyGraph` composes the reusable graph organism with
+source navigation and selected-node relationship details. The relationship
+panel preserves source locations, fallback information, potential cycle
+indicators, overlapping properties, and available analysis evidence.
+
+Graph and list presentations share the selected node. Relationships
+are paginated, and selections remain available across analysis updates
+while the corresponding node identity exists.
+
+Source navigation uses the existing editor navigation behavior.
+Navigation is disabled while analysis is pending, preventing stale
+source locations from being applied to edited documents.
+
+The analysis panel can expand across the workspace without discarding
+the preview, editor state, or current graph selection.
+
+The graph represents static findings rather than confirmed runtime
+relationships or computed styles.
+
 ### Homepage example
 
 The homepage analyzes the original Alerts workspace through the same
@@ -505,6 +548,10 @@ The website test suite verifies:
 - Static cascade, definition, reference, and diagnostic findings.
 - Cross-file source navigation and editor state.
 - The homepage cascade report generated from the Alerts example.
+- Dependency graph projection, source evidence, and stylesheet participation.
+- Representative large dependency graphs and shared symbol relationships.
+- Graph selection, relationship pagination, and cross-file source navigation.
+- Selection updates and navigation protection during source edits.
 
 Coverage is collected alongside the existing analysis packages.
 
@@ -556,8 +603,12 @@ remains a separate responsibility.
 ## Current limitations
 
 The playground supports HTML fragments and CSS workspaces. Additional
-framework and language support, interactive style dependency visualization,
-and a complete model of browser computed styles remain future work.
+framework and language support and a complete model of browser computed
+styles remain future work.
+
+Dependency visualization represents available static analysis findings.
+It does not establish runtime dependency resolution, selector matching,
+or computed style values.
 
 Only unconditional, unlayered local stylesheet imports are resolved.
 Conditional and unsupported selectors or declarations remain inferred

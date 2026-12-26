@@ -716,3 +716,82 @@ it('avoids filename collisions and preserves the active editor when removing an 
     '.control { color: red; }',
   )
 })
+
+it('navigates graph relationships and protects source navigation during edits', async () => {
+  const { root, get } = mountWorkspacePage()
+
+  get('.playground__actions input[value="cascade"]').click()
+  await nextTick()
+
+  await vi.waitFor(() => {
+    expect(root.textContent).toContain('.button')
+    expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('false')
+  })
+
+  get('.analysis-results input[value="graph"]').click()
+  await nextTick()
+
+  const graph = get('.playground-dependency-graph')
+
+  const selectPresentation = async (value: 'graph' | 'list') => {
+    get('.playground-dependency-graph input[value="' + value + '"]').click()
+    await nextTick()
+  }
+
+  const selection = () => graph.querySelector<HTMLElement>('[aria-label="Selected graph node"]')
+
+  const symbol = Array.from(graph.querySelectorAll<HTMLButtonElement>('[data-node-id]')).find(
+    (button) => button.getAttribute('aria-label') === '.button, Class',
+  )
+
+  if (!symbol) {
+    throw new Error('Missing button class symbol')
+  }
+
+  symbol.click()
+  await nextTick()
+
+  expect(selection()?.textContent).toContain('.button')
+  expect(selection()?.textContent).toContain('Relationships')
+  expect(selection()?.textContent).toContain('Defines')
+  expect(selection()?.textContent).toContain('References')
+
+  await selectPresentation('list')
+
+  expect(selection()?.textContent).toContain('.button')
+
+  await selectPresentation('graph')
+
+  expect(selection()?.textContent).toContain('.button')
+
+  const source = get<HTMLButtonElement>(
+    '[aria-label="Selected graph node"] button[aria-label^="Go to buttons.css:"]',
+  )
+
+  source.click()
+  await nextTick()
+
+  const editor = get<HTMLTextAreaElement>('textarea[aria-label="CSS source: buttons.css"]')
+
+  expect(document.activeElement).toBe(editor)
+  expect(editor.value.slice(editor.selectionStart, editor.selectionEnd)).toContain('button')
+
+  expect(root.querySelector('.ui-file-tabs__tab[aria-selected="true"]')?.textContent?.trim()).toBe(
+    'buttons.css',
+  )
+
+  editor.value = '.replacement { color: purple; }'
+  editor.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+
+  expect(source.disabled).toBe(true)
+  expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('true')
+
+  await vi.waitFor(() => {
+    expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('false')
+  })
+
+  expect(selection()?.textContent).toContain('.button')
+
+  expect(selection()?.querySelector('button[aria-label^="Go to buttons.css:"]')).toBeNull()
+})

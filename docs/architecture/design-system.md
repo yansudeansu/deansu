@@ -460,6 +460,19 @@ Destructive actions affecting authored source use a confirmation dialog.
 Syntax highlighting and declaration priority treatments remain consistent
 across the source editor and analysis panels.
 
+The static analysis panel can expand across the workspace while
+preserving the existing editor and preview state.
+
+Dependency visualization uses semantic colors to distinguish graph
+roles. Definitions use success colors, references use information
+colors, and potential conflicts and cycles use warning colors.
+
+Graph labels and relationship descriptions communicate these roles
+independently of color.
+
+Selected nodes and list entries use theme-aware surfaces and borders
+without introducing separate light and dark component implementations.
+
 ### Changelog layout
 
 Release notes use a version column and a reading-oriented content

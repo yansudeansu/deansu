@@ -15,9 +15,10 @@ import { groupPlaygroundConflicts } from '../playground/conflict-groups.js'
 import { getPlaygroundFilename, groupPlaygroundOccurrences } from '../playground/findings.js'
 import PlaygroundCascade from './PlaygroundCascade.vue'
 import PlaygroundDeclaration from './PlaygroundDeclaration.vue'
+import PlaygroundDependencyGraph from './PlaygroundDependencyGraph.vue'
 import PlaygroundSourceLocation from './PlaygroundSourceLocation.vue'
 
-type AnalysisFilter = 'explorer' | 'cascade' | 'diagnostics'
+type AnalysisFilter = 'explorer' | 'cascade' | 'diagnostics' | 'graph'
 
 const emit = defineEmits<{
   navigate: [location: SourceLocation]
@@ -35,6 +36,7 @@ const options: readonly UiSegmentedControlOption<AnalysisFilter>[] = [
   { value: 'explorer', label: 'Explorer' },
   { value: 'cascade', label: 'Cascade' },
   { value: 'diagnostics', label: 'Diagnostics' },
+  { value: 'graph', label: 'Graph' },
 ]
 
 const sections = computed(() => {
@@ -159,6 +161,10 @@ const statusMessage = computed(() => {
     return 'Inferred results'
   }
 
+  if (filter.value === 'graph') {
+    return ''
+  }
+
   return `${props.result.documents.length} documents, ${props.result.findings.styleRules.length} style rules`
 })
 </script>
@@ -181,6 +187,13 @@ const statusMessage = computed(() => {
       <template v-else-if="result">
         <playground-cascade
           v-if="filter === 'cascade'"
+          :result="result"
+          :disabled="status !== 'ready'"
+          @navigate="emit('navigate', $event)"
+        />
+
+        <playground-dependency-graph
+          v-else-if="filter === 'graph'"
           :result="result"
           :disabled="status !== 'ready'"
           @navigate="emit('navigate', $event)"

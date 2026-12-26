@@ -61,6 +61,7 @@ const result = shallowRef<PlaygroundAnalysisResult | null>(null)
 const status = ref<'pending' | 'ready' | 'error'>('pending')
 const editorRevision = ref(0)
 const selectedFile = ref(1)
+const analysisExpanded = ref(false)
 const confirmation = shallowRef<Confirmation | null>(null)
 
 const tabs = useTemplateRef<InstanceType<typeof UiFileTabs>>('tabs')
@@ -364,7 +365,7 @@ function confirmAction(): void {
     </header>
 
     <div class="playground__workspace">
-      <section class="playground__panel">
+      <section v-show="!analysisExpanded" class="playground__panel">
         <ui-heading :level="2" class="playground__panel-heading">Preview</ui-heading>
 
         <div class="playground__preview">
@@ -372,8 +373,21 @@ function confirmAction(): void {
         </div>
       </section>
 
-      <section class="playground__panel">
-        <ui-heading :level="2" class="playground__panel-heading"> Static analysis </ui-heading>
+      <section
+        class="playground__panel playground__analysis"
+        :class="{ 'playground__analysis--expanded': analysisExpanded }"
+      >
+        <div class="playground__panel-header">
+          <ui-heading :level="2" class="playground__panel-heading"> Static analysis </ui-heading>
+
+          <ui-icon-button
+            :icon="analysisExpanded ? 'minimize' : 'maximize'"
+            :label="analysisExpanded ? 'Restore layout' : 'Expand analysis'"
+            :aria-expanded="analysisExpanded"
+            size="sm"
+            @click="analysisExpanded = !analysisExpanded"
+          />
+        </div>
 
         <playground-analysis-results
           :key="activeExample.id"
@@ -493,8 +507,27 @@ function confirmAction(): void {
   font-size: var(--deansu-font-size-h4);
 }
 
-.playground__panel > .playground__panel-heading {
+.playground__panel > .playground__panel-heading,
+.playground__panel-header {
   min-block-size: var(--deansu-size-28);
+}
+
+.playground__panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--deansu-space-8);
+  min-width: 0;
+}
+
+.playground__analysis--expanded {
+  grid-column: 1 / -1;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.playground__analysis--expanded > :last-child {
+  min-height: clamp(32rem, 65dvh, 56rem);
 }
 
 .playground__preview {
