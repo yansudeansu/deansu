@@ -10,7 +10,7 @@ defineProps<{
 <template>
   <article class="card surface" :class="{ 'card-active': active }">
     <h2 class="card-title">{{ title }}</h2>
-    <StatusBadge :active="active" />
+    <status-badge :active="active" />
   </article>
 </template>
 

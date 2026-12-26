@@ -39,7 +39,7 @@ installed executable, invoke the built CLI directly:
 node /path/to/deansu/packages/cli/dist/bin.js analyze .
 ```
 
-## Try a simple example
+## Example
 
 Create an HTML file:
 
@@ -81,7 +81,7 @@ deansu analyze . --json > deansu-report.json
 Analysis reports may contain project paths and source-derived information.
 Review them before sharing them with others.
 
-## Which files are analyzed?
+## Supported files
 
 Deansu currently discovers `.html` and `.css` files.
 

@@ -58,7 +58,7 @@ describe('Vue fixture', () => {
       {
         origin: 'authored',
         tagName: 'main',
-        children: [{ tagName: 'h1' }, { tagName: 'StatusCard' }, { tagName: 'StatusCard' }],
+        children: [{ tagName: 'h1' }, { tagName: 'status-card' }, { tagName: 'status-card' }],
       },
     ])
   })

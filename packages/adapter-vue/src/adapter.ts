@@ -63,6 +63,7 @@ export function createVueAdapter(): FrameworkAdapter {
 
       try {
         const source = createVueSource(document)
+        const component = source.location(0, descriptor.source.length)
         const diagnostics = [...parsed.diagnostics]
         const template = descriptor.template
         const styles = discoverStyles(descriptor, root, source)
@@ -110,7 +111,10 @@ export function createVueAdapter(): FrameworkAdapter {
           status: diagnostics.length === 0 ? 'complete' : 'partial',
           diagnostics,
           ...(elements !== undefined ? { elements } : {}),
-          classReferences: references.classReferences,
+          classReferences: references.classReferences.map((reference) => ({
+            ...reference,
+            component,
+          })),
           styleBlocks: styles.styleBlocks,
           externalStyleReferences: styles.externalStyleReferences,
         }

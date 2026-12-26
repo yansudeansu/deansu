@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Preserve authored component ownership for static class references.
+- Interpret supported functional deep, global and slotted selector
+  syntax as potential styling boundaries.
+- Identify potential component and slot scope attribute candidates
+  without claiming verified compiler-generated identifiers.
+- Expose additional selector argument grammar configuration for
+  integration with styling adapters.
+
 - Introduce static analysis of Vue single-file components using
   the shared framework adapter contracts.
   - Discover authored template elements and static attributes.

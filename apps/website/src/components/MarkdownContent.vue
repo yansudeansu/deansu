@@ -77,6 +77,30 @@ async function copyCode(event: MouseEvent): Promise<void> {
   margin-top: var(--deansu-space-8);
 }
 
+.markdown-content :deep(table) {
+  width: 100%;
+  margin-block: 0 var(--deansu-space-24);
+  border-collapse: collapse;
+}
+
+.markdown-content :deep(th),
+.markdown-content :deep(td) {
+  padding: var(--deansu-space-12) var(--deansu-space-16);
+  border: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+
+.markdown-content :deep(th) {
+  background-color: var(--deansu-color-surface);
+  color: var(--deansu-color-text);
+  font-weight: var(--deansu-font-weight-medium);
+}
+
+.markdown-content :deep(table code) {
+  overflow-wrap: break-word;
+}
+
 .markdown-content :deep(code) {
   font-family: var(--deansu-font-family-code);
   font-size: var(--deansu-font-size-code);

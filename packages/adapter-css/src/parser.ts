@@ -7,12 +7,15 @@ export interface CssParseResult {
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
-export function parseCssDocument(document: SourceDocument): CssParseResult {
+export function parseCssDocument(
+  document: SourceDocument,
+  parseStylesheet: typeof parse = parse,
+): CssParseResult {
   const resolveLocation = createSourceLocationResolver(document)
   const diagnostics: AnalysisDiagnostic[] = []
 
   try {
-    const stylesheet = parse(document.content, {
+    const stylesheet = parseStylesheet(document.content, {
       context: 'stylesheet',
       filename: document.uri,
       positions: true,

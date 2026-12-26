@@ -18,7 +18,7 @@ keywords:
 Deansu is an open-source CSS intelligence toolkit that helps you understand
 how styles are connected across your projects.
 
-## What can Deansu help you with?
+## Supported analysis
 
 - Discover where CSS classes are defined and referenced.
 - Trace custom property references and their dependencies.
@@ -42,7 +42,7 @@ the CLI or interactive playground.
 Support for additional frameworks, styling technologies and editor
 integrations will be introduced as Deansu develops.
 
-## Understanding the results
+## Reading analysis results
 
 Deansu currently performs static source analysis. Its findings help you
 investigate your styles without requiring your application to run.
@@ -69,7 +69,7 @@ supports:
 These capabilities are provided by the analysis packages and may
 be exposed differently by individual integrations.
 
-### Understanding analysis evidence
+### Analysis evidence
 
 Deansu distinguishes between information discovered directly
 in source documents, relationships inferred through static

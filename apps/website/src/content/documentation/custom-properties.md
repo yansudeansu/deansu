@@ -82,6 +82,8 @@ Custom properties can also reference each other:
 Deansu can identify potential dependency cycles and the declarations
 involved.
 
+## Current limitations
+
 These findings help you investigate the relationship, but do not
 establish the final computed value in the browser.
 

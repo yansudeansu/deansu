@@ -5,8 +5,8 @@ import StatusCard from './components/StatusCard.vue'
 <template>
   <main class="dashboard">
     <h1 class="dashboard-title">Service status</h1>
-    <StatusCard title="Analysis engine" :active="true" />
-    <StatusCard title="Website" :active="false" />
+    <status-card title="Analysis engine" :active="true" />
+    <status-card title="Website" :active="false" />
   </main>
 </template>
 
@@ -20,5 +20,25 @@ import StatusCard from './components/StatusCard.vue'
 
 .dashboard-title {
   color: var(--color-text);
+}
+
+.dashboard :deep(.card-title) {
+  color: var(--color-text);
+}
+
+:global(.surface) {
+  box-sizing: border-box;
+}
+
+:slotted(.badge) {
+  margin-inline-start: 0.5rem;
+}
+
+[data-v-example] {
+  display: block;
+}
+
+[data-v-example-s] {
+  vertical-align: middle;
 }
 </style>

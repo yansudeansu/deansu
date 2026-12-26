@@ -50,6 +50,7 @@ branch for contributions. The `master` branch contains stable releases.
 - [Stable website](https://deansu.jp)
 - [Development website](https://dev.deansu.jp) (protected)
 - [Development and release workflow](docs/development/release-workflow.md)
+- [Documentation style](docs/development/documentation-style.md)
 
 ### Prerequisites
 

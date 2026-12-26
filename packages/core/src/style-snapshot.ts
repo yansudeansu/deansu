@@ -4,7 +4,6 @@ import type {
   StyleRule,
   StyleSelector,
 } from '@deansu/contracts'
-
 import { snapshotLocation, snapshotProvenance, snapshotScope } from './snapshot.js'
 
 export function snapshotDeclaration(declaration: StyleDeclaration): StyleDeclaration {
@@ -37,6 +36,42 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
         }
       : {}),
     location: snapshotLocation(selector.location),
+    ...(selector.pseudos !== undefined
+      ? {
+          pseudos: Object.freeze(
+            selector.pseudos.map((pseudo) =>
+              Object.freeze({
+                kind: pseudo.kind,
+                name: pseudo.name,
+                location: snapshotLocation(pseudo.location),
+                ...(pseudo.argument !== undefined
+                  ? {
+                      argument: Object.freeze({
+                        text: pseudo.argument.text,
+                        location: snapshotLocation(pseudo.argument.location),
+                      }),
+                    }
+                  : {}),
+              }),
+            ),
+          ),
+        }
+      : {}),
+    ...(selector.attributes !== undefined
+      ? {
+          attributes: Object.freeze(
+            selector.attributes.map((attribute) =>
+              Object.freeze({
+                name: attribute.name,
+                location: snapshotLocation(attribute.location),
+                matcher: attribute.matcher,
+                value: attribute.value,
+                flags: attribute.flags,
+              }),
+            ),
+          ),
+        }
+      : {}),
     provenance: snapshotProvenance(selector.provenance),
     ...(selector.specificity
       ? {
