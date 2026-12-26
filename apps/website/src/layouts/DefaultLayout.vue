@@ -28,7 +28,7 @@ const licenseHref = hasBuiltLicenses
 
 const navigationLinks: readonly UiHeaderLink[] = [
   { href: '/docs', label: 'Documentation' },
-  { href: '/sandbox', label: 'Sandbox' },
+  { href: '/playground', label: 'Playground' },
   { href: '/changelog', label: 'Changelog' },
 ]
 

@@ -24,6 +24,18 @@ export function snapshotDeclaration(declaration: StyleDeclaration): StyleDeclara
 function snapshotSelector(selector: StyleSelector): StyleSelector {
   return Object.freeze({
     ...selector,
+    ...(selector.pattern
+      ? {
+          pattern: Object.freeze(
+            selector.pattern.map((compound) =>
+              Object.freeze({
+                ...compound,
+                tests: Object.freeze(compound.tests.map((test) => Object.freeze({ ...test }))),
+              }),
+            ),
+          ),
+        }
+      : {}),
     location: snapshotLocation(selector.location),
     provenance: snapshotProvenance(selector.provenance),
     ...(selector.specificity

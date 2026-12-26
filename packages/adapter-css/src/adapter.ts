@@ -23,52 +23,62 @@ function failedResult(
   }
 }
 
-export const cssAdapter: StylingAdapter = {
-  id: 'css',
-  kind: 'styling',
-  supportedLanguageIds: ['css'],
-
-  analyze(document): StylingAnalysisResult {
-    if (document.languageId !== 'css') {
-      return failedResult(document, [
-        {
-          code: 'css-unsupported-language',
-          severity: 'error',
-          message: `Unsupported language: ${document.languageId}`,
-          source: 'css',
-        },
-      ])
-    }
-
-    const parsed = parseCssDocument(document)
-
-    if (!parsed.stylesheet) {
-      return failedResult(document, parsed.diagnostics)
-    }
-
-    try {
-      const source = createCssSourceReader(document)
-      const normalized = normalizeStylesheet(parsed.stylesheet, source)
-      const diagnostics = [...parsed.diagnostics, ...normalized.diagnostics]
-
-      return {
-        documentUri: document.uri,
-        status: diagnostics.length === 0 ? 'complete' : 'partial',
-        diagnostics,
-        rules: normalized.rules,
-        classDefinitions: normalized.classDefinitions,
-        customProperties: extractCustomProperties(normalized.rules, source),
-      }
-    } catch (error) {
-      return failedResult(document, [
-        ...parsed.diagnostics,
-        {
-          code: 'css-normalization-failed',
-          severity: 'error',
-          message: error instanceof Error ? error.message : String(error),
-          source: 'css',
-        },
-      ])
-    }
-  },
+export interface CssAdapterOptions {
+  readonly includeSelectorPatterns?: boolean
 }
+
+export function createCssAdapter({
+  includeSelectorPatterns = false,
+}: CssAdapterOptions = {}): StylingAdapter {
+  return {
+    id: 'css',
+    kind: 'styling',
+    supportedLanguageIds: ['css'],
+
+    analyze(document): StylingAnalysisResult {
+      if (document.languageId !== 'css') {
+        return failedResult(document, [
+          {
+            code: 'css-unsupported-language',
+            severity: 'error',
+            message: `Unsupported language: ${document.languageId}`,
+            source: 'css',
+          },
+        ])
+      }
+
+      const parsed = parseCssDocument(document)
+
+      if (!parsed.stylesheet) {
+        return failedResult(document, parsed.diagnostics)
+      }
+
+      try {
+        const source = createCssSourceReader(document)
+        const normalized = normalizeStylesheet(parsed.stylesheet, source, includeSelectorPatterns)
+        const diagnostics = [...parsed.diagnostics, ...normalized.diagnostics]
+
+        return {
+          documentUri: document.uri,
+          status: diagnostics.length === 0 ? 'complete' : 'partial',
+          diagnostics,
+          rules: normalized.rules,
+          classDefinitions: normalized.classDefinitions,
+          customProperties: extractCustomProperties(normalized.rules, source),
+        }
+      } catch (error) {
+        return failedResult(document, [
+          ...parsed.diagnostics,
+          {
+            code: 'css-normalization-failed',
+            severity: 'error',
+            message: error instanceof Error ? error.message : String(error),
+            source: 'css',
+          },
+        ])
+      }
+    },
+  }
+}
+
+export const cssAdapter = createCssAdapter()

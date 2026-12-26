@@ -71,6 +71,7 @@ The package exposes the following entry points:
 | Entry point             | Responsibility                         |
 | ----------------------- | -------------------------------------- |
 | `@deansu/ui`            | Components and public TypeScript types |
+| `@deansu/ui/editor`     | CodeMirror source editor and types     |
 | `@deansu/ui/styles.css` | Shared tokens, themes, and styles      |
 | `@deansu/ui/tokens.css` | Design token foundation                |
 
@@ -111,6 +112,10 @@ Molecules combine related interface elements for a specific purpose.
 Examples include:
 
 - `UiCodeBlock`
+- `UiCodeEditor`
+- `UiDetails`
+- `UiDialog`
+- `UiFileTabs`
 - `UiLogo`
 - `UiSegmentedControl`
 - `UiThemeSwitcher`
@@ -172,6 +177,21 @@ Application pages and layouts
 
 These categories describe responsibilities rather than requiring
 every component to pass through every architectural level.
+
+### Source editing
+
+`UiCodeEditor` is exposed through the separate editor entry point so
+consumers of the main component library do not need CodeMirror.
+
+`UiFileTabs` manages tab interaction and emits selection, add, rename,
+and remove events. Its consumer owns the virtual files, validation, and
+destructive action policy.
+
+`UiDialog` provides a reusable native modal dialog for confirmation
+and other modal interactions, with keyboard dismissal and focus restoration.
+
+`UiDetails` provides an accessible disclosure pattern for expandable
+content.
 
 ## Component conventions
 

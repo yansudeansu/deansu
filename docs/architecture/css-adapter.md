@@ -420,3 +420,8 @@ recovered.
 
 Analysis completeness refers to supported adapter capabilities,
 rather than complete CSS interpretation.
+
+## Related analysis architecture
+
+- [Static cascade analysis](./cascade-analysis.md)
+- [Stylesheet resolution](./stylesheet-resolution.md)

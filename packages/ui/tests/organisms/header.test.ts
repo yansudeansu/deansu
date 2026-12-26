@@ -9,7 +9,7 @@ describe('UiHeader', () => {
     const app = createApp(UiHeader, {
       links: [
         { href: '/docs', label: 'Documentation' },
-        { href: '/sandbox', label: 'Sandbox' },
+        { href: '/playground', label: 'Playground' },
       ],
     })
 
@@ -20,8 +20,8 @@ describe('UiHeader', () => {
       const links = Array.from(navigation?.querySelectorAll('a') ?? [])
 
       expect(navigation?.getAttribute('aria-label')).toBe('Primary navigation')
-      expect(links.map((link) => link.getAttribute('href'))).toEqual(['/docs', '/sandbox'])
-      expect(links.map((link) => link.textContent)).toEqual(['Documentation', 'Sandbox'])
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(['/docs', '/playground'])
+      expect(links.map((link) => link.textContent)).toEqual(['Documentation', 'Playground'])
     } finally {
       app.unmount()
     }

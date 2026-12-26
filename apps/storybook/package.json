@@ -11,8 +11,12 @@
   "scripts": {
     "dev": "storybook dev --port 6006",
     "build": "storybook build && pnpm -w license:generate apps/storybook/storybook-static storybook @storybook/addon-vitest @storybook/global",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "pnpm run --sequential \"/^test:(native|stories)$/\"",
+    "test:stories": "vitest run --project \"storybook-*\"",
+    "test:native": "vitest run --project \"native*\"",
+    "test:watch": "pnpm run \"/^test:watch:(native|stories)$/\"",
+    "test:watch:stories": "vitest --project \"storybook-*\"",
+    "test:watch:native": "vitest --project \"native*\"",
     "lint": "eslint .storybook stories vite.config.ts vitest.config.ts && html-validate \"stories/**/*.vue\"",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },

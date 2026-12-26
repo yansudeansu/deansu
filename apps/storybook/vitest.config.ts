@@ -4,6 +4,19 @@ import { resolve } from 'node:path'
 import { defineConfig, mergeConfig } from 'vitest/config'
 import viteConfig from './vite.config.js'
 
+function browserConfig() {
+  return {
+    enabled: true,
+    provider: playwright({}),
+    headless: true,
+    instances: [
+      { browser: 'chromium' as const },
+      { browser: 'firefox' as const },
+      { browser: 'webkit' as const },
+    ],
+  }
+}
+
 function storybookProject(theme: 'light' | 'dark') {
   return {
     extends: true as const,
@@ -15,12 +28,7 @@ function storybookProject(theme: 'light' | 'dark') {
     ],
     test: {
       name: `storybook-${theme}`,
-      browser: {
-        enabled: true,
-        provider: playwright({}),
-        headless: true,
-        instances: [{ browser: 'chromium' as const }],
-      },
+      browser: browserConfig(),
     },
   }
 }
@@ -40,7 +48,18 @@ export default mergeConfig(
             '[@vue/compiler-core] decodeEntities option is passed but will be ignored in non-browser builds.'
         )
       },
-      projects: [storybookProject('light'), storybookProject('dark')],
+      projects: [
+        storybookProject('light'),
+        storybookProject('dark'),
+        {
+          extends: true,
+          test: {
+            name: 'native',
+            include: ['stories/**/*.browser.test.ts'],
+            browser: browserConfig(),
+          },
+        },
+      ],
     },
   }),
 )

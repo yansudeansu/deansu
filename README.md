@@ -12,13 +12,13 @@ Deansu aims to make these relationships visible, traceable, and understandable.
 
 ## Planned capabilities
 
-- **Style tracing** — Understand where styles originate.
-- **Reference discovery** — Find where selectors, classes, and variables are used.
-- **Conflict detection** — Identify potential overrides and styling conflicts.
-- **Style leakage detection** — Discover potentially unintended styling effects.
-- **Dependency visualization** — Explore relationships between styles and components.
-- **Impact analysis** — Understand what might be affected by a style change.
-- **Cross-framework support** — Work across different frameworks and styling technologies.
+- **Style tracing** - Understand where styles originate.
+- **Reference discovery** - Find where selectors, classes, and variables are used.
+- **Conflict detection** - Identify potential overrides and styling conflicts.
+- **Style leakage detection** - Discover potentially unintended styling effects.
+- **Dependency visualization** - Explore relationships between styles and components.
+- **Impact analysis** - Understand what might be affected by a style change.
+- **Cross-framework support** - Work across different frameworks and styling technologies.
 
 ## Architecture
 
@@ -31,6 +31,9 @@ The shared design system is documented through
 
 Further architecture documentation:
 
+- [Static cascade analysis](docs/architecture/cascade-analysis.md)
+- [Stylesheet resolution](docs/architecture/stylesheet-resolution.md)
+- [Shared analysis findings](docs/architecture/analysis-findings.md)
 - [Design system](docs/architecture/design-system.md)
 - [UI component architecture](docs/architecture/ui.md)
 - [Website architecture](docs/architecture/website.md)

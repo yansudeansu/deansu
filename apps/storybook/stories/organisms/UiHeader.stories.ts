@@ -26,7 +26,7 @@ interface HeaderStoryArgs extends UiHeaderProps {
 
 const navigationLinks: readonly UiHeaderLink[] = [
   { href: '#documentation', label: 'Documentation' },
-  { href: '#sandbox', label: 'Sandbox' },
+  { href: '#playground', label: 'Playground' },
   { href: '#changelog', label: 'Changelog' },
 ]
 

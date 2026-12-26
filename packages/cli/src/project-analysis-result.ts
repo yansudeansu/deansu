@@ -2,17 +2,15 @@ import type {
   AnalysisDiagnostic,
   AnalysisEvidence,
   AnalysisStatus,
-  ClassDefinition,
-  ClassReference,
-  ClassReferenceRelationship,
-  CustomPropertyFindings,
   DiagnosticSeverity,
-  EmbeddedStyleBlock,
   LanguageId,
-  PotentialStyleConflict,
-  StyleRule,
 } from '@deansu/contracts'
-import type { CustomPropertyDependencyAnalysis, DocumentAnalysisAdapter } from '@deansu/core'
+import type {
+  AnalysisClassFindings,
+  AnalysisCustomPropertyFindings,
+  AnalysisFindings,
+  DocumentAnalysisAdapter,
+} from '@deansu/core'
 
 export interface ProjectDocumentAnalysis {
   readonly uri: string
@@ -26,22 +24,9 @@ export interface ProjectAnalysisDiagnostic extends AnalysisDiagnostic {
   readonly uri: string
 }
 
-export interface ProjectClassFindings {
-  readonly definitions: readonly ClassDefinition[]
-  readonly references: readonly ClassReference[]
-  readonly relationships: readonly ClassReferenceRelationship[]
-}
-
-export interface ProjectCustomPropertyFindings
-  extends CustomPropertyFindings, CustomPropertyDependencyAnalysis {}
-
-export interface ProjectAnalysisFindings {
-  readonly styleRules: readonly StyleRule[]
-  readonly embeddedStyleBlocks: readonly EmbeddedStyleBlock[]
-  readonly classes: ProjectClassFindings
-  readonly customProperties: ProjectCustomPropertyFindings
-  readonly potentialStyleConflicts: readonly PotentialStyleConflict[]
-}
+export type ProjectClassFindings = AnalysisClassFindings
+export type ProjectCustomPropertyFindings = AnalysisCustomPropertyFindings
+export type ProjectAnalysisFindings = AnalysisFindings
 
 type CountSummary<Key extends string> = Readonly<Record<Key, number>> & {
   readonly total: number

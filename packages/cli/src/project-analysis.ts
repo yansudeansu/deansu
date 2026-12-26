@@ -1,8 +1,7 @@
 import type { AnalysisStatus } from '@deansu/contracts'
 import {
-  analyzeCustomPropertyDependencies,
+  collectAnalysisFindings,
   createDocumentAnalysisIndex,
-  detectPotentialStyleConflicts,
   type DocumentAnalysisIndex,
 } from '@deansu/core'
 
@@ -15,45 +14,9 @@ import {
 import {
   summarizeProjectAnalysis,
   type ProjectAnalysisDiagnostic,
-  type ProjectAnalysisFindings,
   type ProjectAnalysisResult,
   type ProjectDocumentAnalysis,
 } from './project-analysis-result.js'
-
-function collectFindings(index: DocumentAnalysisIndex): ProjectAnalysisFindings {
-  const classDocuments = index.classIndex.list()
-  const customPropertyDocuments = index.customPropertyIndex.list()
-  const classReferences = classDocuments.flatMap(({ classReferences }) => classReferences)
-  const styleRules = index.listStyleRules()
-
-  return {
-    styleRules,
-
-    embeddedStyleBlocks: index
-      .list()
-      .flatMap((analysis) =>
-        analysis.kind === 'framework' && analysis.result.status !== 'failed'
-          ? analysis.result.styleBlocks
-          : [],
-      ),
-
-    classes: {
-      definitions: classDocuments.flatMap(({ classDefinitions }) => classDefinitions),
-      references: classReferences,
-      relationships: classReferences.flatMap((reference) =>
-        index.classIndex.findRelationshipsForReference(reference),
-      ),
-    },
-
-    customProperties: {
-      definitions: customPropertyDocuments.flatMap(({ definitions }) => definitions),
-      references: customPropertyDocuments.flatMap(({ references }) => references),
-      ...analyzeCustomPropertyDependencies(index.customPropertyIndex),
-    },
-
-    potentialStyleConflicts: detectPotentialStyleConflicts(styleRules),
-  }
-}
 
 function getProjectStatus(
   discovery: ProjectDiscoveryResult,
@@ -131,7 +94,7 @@ export async function analyzeDiscoveredProject(
     )
   }
 
-  const findings = collectFindings(index)
+  const findings = collectAnalysisFindings(index)
 
   return {
     schemaVersion: 1,

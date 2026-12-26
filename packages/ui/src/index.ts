@@ -27,6 +27,10 @@ export type {
   UiCodeToken,
   UiCodeTokenKind,
 } from './molecules/code-block/types.js'
+export { default as UiDetails } from './molecules/details/UiDetails.vue'
+export type { UiDetailsProps } from './molecules/details/types.js'
+export { default as UiFileTabs } from './molecules/file-tabs/UiFileTabs.vue'
+export type { UiFileTab, UiFileTabsProps } from './molecules/file-tabs/types.js'
 export { default as UiLogo } from './molecules/logo/UiLogo.vue'
 export type { UiLogoProps } from './molecules/logo/types.js'
 export { default as UiSegmentedControl } from './molecules/segmented-control/UiSegmentedControl.vue'
@@ -50,3 +54,5 @@ export type { UiSidebarGroup, UiSidebarLink, UiSidebarProps } from './organisms/
 export { default as UiPageLayout } from './templates/page-layout/UiPageLayout.vue'
 export type { UiPageLayoutProps } from './templates/page-layout/types.js'
 export { default as UiSidebarLayout } from './templates/sidebar-layout/UiSidebarLayout.vue'
+export { default as UiDialog } from './molecules/dialog/UiDialog.vue'
+export type { UiDialogProps } from './molecules/dialog/types.js'

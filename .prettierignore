@@ -1,6 +1,7 @@
 node_modules
 dist
 coverage
+.vitest
 .turbo
 storybook-static
 pnpm-lock.yaml

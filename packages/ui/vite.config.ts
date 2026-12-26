@@ -9,14 +9,16 @@ export default defineConfig({
       fileName: 'bundled-licenses.json',
     },
     lib: {
-      entry: resolve(import.meta.dirname, 'src/library.ts'),
+      entry: {
+        index: resolve(import.meta.dirname, 'src/library.ts'),
+        editor: resolve(import.meta.dirname, 'src/editor-library.ts'),
+      },
       formats: ['es'],
-      fileName: 'index',
       cssFileName: 'styles',
     },
     sourcemap: true,
     rolldownOptions: {
-      external: ['vue'],
+      external: ['vue', /^@codemirror\//, /^@lezer\//],
     },
   },
 })

@@ -4,7 +4,7 @@ import DefaultLayout from '../src/layouts/DefaultLayout.vue'
 import DocumentationLayout from '../src/layouts/DocumentationLayout.vue'
 import HomePage from '../src/pages/HomePage.vue'
 import DocumentationPage from '../src/pages/DocumentationPage.vue'
-import SandboxPage from '../src/pages/SandboxPage.vue'
+import PlaygroundPage from '../src/pages/PlaygroundPage.vue'
 import ChangelogPage from '../src/pages/ChangelogPage.vue'
 import NotFoundPage from '../src/pages/NotFoundPage.vue'
 import { createWebsiteRouter } from '../src/router/index.js'
@@ -26,11 +26,14 @@ const documentationRoutes = [
 describe('createWebsiteRouter', () => {
   it.each([
     { path: '/', name: 'home', component: HomePage },
-    { path: '/sandbox', name: 'sandbox', component: SandboxPage },
+    { path: '/playground', name: 'playground', component: PlaygroundPage },
     { path: '/changelog', name: 'changelog', component: ChangelogPage },
-  ])('resolves $name within the default layout', ({ path, name, component }) => {
+  ])('loads $name within the default layout', async ({ path, name, component }) => {
     const router = createWebsiteRouter(createMemoryHistory())
-    const route = router.resolve(path)
+
+    await router.push(path)
+
+    const route = router.currentRoute.value
 
     expect(route.name).toBe(name)
     expect(route.matched.map((record) => record.components?.default)).toEqual([
@@ -40,10 +43,13 @@ describe('createWebsiteRouter', () => {
   })
 
   it.each(documentationRoutes)(
-    'resolves $name within the documentation layout',
-    ({ path, name }) => {
+    'loads $name within the documentation layout',
+    async ({ path, name }) => {
       const router = createWebsiteRouter(createMemoryHistory())
-      const route = router.resolve(path)
+
+      await router.push(path)
+
+      const route = router.currentRoute.value
 
       expect(route.name).toBe(name)
       expect(route.matched.map((record) => record.components?.default)).toEqual([
@@ -57,7 +63,7 @@ describe('createWebsiteRouter', () => {
   it.each([
     { name: 'home', path: '/' },
     ...documentationRoutes,
-    { name: 'sandbox', path: '/sandbox' },
+    { name: 'playground', path: '/playground' },
     { name: 'changelog', path: '/changelog' },
   ])('resolves the named $name route', ({ name, path }) => {
     const router = createWebsiteRouter(createMemoryHistory())
@@ -66,10 +72,13 @@ describe('createWebsiteRouter', () => {
   })
 
   it.each(['/unknown', '/unknown/nested/path', '/docs/unknown'])(
-    'resolves an unknown path within the default layout: %s',
-    (path) => {
+    'loads an unknown path within the default layout: %s',
+    async (path) => {
       const router = createWebsiteRouter(createMemoryHistory())
-      const route = router.resolve(path)
+
+      await router.push(path)
+
+      const route = router.currentRoute.value
 
       expect(route.name).toBe('not-found')
       expect(route.matched.map((record) => record.components?.default)).toEqual([
@@ -96,7 +105,7 @@ describe('createWebsiteRouter', () => {
     await router.push('/')
     const from = router.currentRoute.value
 
-    await router.push('/sandbox')
+    await router.push('/playground')
     const to = router.currentRoute.value
 
     expect(await router.options.scrollBehavior?.(to, from, null)).toEqual({

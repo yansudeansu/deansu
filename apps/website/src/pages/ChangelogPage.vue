@@ -1,20 +1,81 @@
 <script setup lang="ts">
-import { UiBadge, UiHeading, UiText } from '@deansu/ui'
+import {
+  UiBadge,
+  UiHeading,
+  UiLink,
+  UiSidebar,
+  UiSidebarLayout,
+  UiText,
+  type UiSidebarGroup,
+} from '@deansu/ui'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import MarkdownContent from '../components/MarkdownContent.vue'
 import { changelog } from '../content/changelog.js'
+
+const route = useRoute()
+
+function releaseId(version: string): string {
+  return `v${version}`
+}
+
+const groups: readonly UiSidebarGroup[] = [
+  {
+    label: 'Releases',
+    links: changelog.map((release) => ({
+      href: `#${releaseId(release.version)}`,
+      label: releaseId(release.version),
+    })),
+  },
+]
+
+const currentHref = computed(() => route.hash || groups[0]?.links[0]?.href || '')
 </script>
 
 <template>
-  <section class="changelog">
-    <ui-heading :level="1">Changelog</ui-heading>
-    <ui-text class="changelog-description" tone="secondary">
-      Release notes for Deansu packages.
-    </ui-text>
+  <ui-sidebar-layout>
+    <template #sidebar>
+      <ui-sidebar
+        v-if="changelog.length"
+        :groups="groups"
+        :current-href="currentHref"
+        navigation-label="Changelog navigation"
+      >
+        <template #link="{ link, current }">
+          <router-link
+            v-slot="{ href, navigate }"
+            :to="{ hash: link.href, query: route.query }"
+            custom
+          >
+            <ui-link
+              :href="href"
+              :aria-current="current ? 'location' : undefined"
+              @click="navigate"
+            >
+              {{ link.label }}
+            </ui-link>
+          </router-link>
+        </template>
+      </ui-sidebar>
+    </template>
 
-    <article v-for="release in changelog" :key="release.version" class="release">
-      <ui-heading :level="2" class="release-version">v{{ release.version }}</ui-heading>
+    <section class="changelog">
+      <ui-heading :level="1">Changelog</ui-heading>
 
-      <div class="release-entries">
+      <ui-text class="changelog-description" tone="secondary">
+        Release notes for Deansu packages.
+      </ui-text>
+
+      <article v-for="release in changelog" :key="release.version" class="release">
+        <ui-heading
+          :id="releaseId(release.version)"
+          :level="2"
+          class="release-version"
+          tabindex="-1"
+        >
+          {{ releaseId(release.version) }}
+        </ui-heading>
+
         <section
           v-for="entry in release.entries"
           :key="`${entry.category}:${entry.source}`"
@@ -34,34 +95,33 @@ import { changelog } from '../content/changelog.js'
             </li>
           </ul>
         </section>
-      </div>
-    </article>
+      </article>
 
-    <ui-text v-if="!changelog.length">No release notes are available.</ui-text>
-  </section>
+      <ui-text v-if="!changelog.length">No release notes are available.</ui-text>
+    </section>
+  </ui-sidebar-layout>
 </template>
 
 <style scoped>
+.changelog {
+  max-width: var(--deansu-layout-reading-width);
+  min-width: 0;
+}
+
 .changelog-description {
   margin-bottom: var(--deansu-space-40);
 }
 
-.release {
-  display: grid;
-  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
-  gap: var(--deansu-space-32);
-  padding-block: var(--deansu-space-40);
+.release + .release {
+  margin-top: var(--deansu-space-48);
+  padding-top: var(--deansu-space-40);
   border-top: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
 }
 
 .release-version {
-  color: var(--deansu-color-primary-text);
+  margin-bottom: var(--deansu-space-24);
+  scroll-margin-block-start: var(--deansu-space-24);
   overflow-wrap: anywhere;
-}
-
-.release-entries {
-  min-width: 0;
-  max-width: var(--deansu-layout-reading-width);
 }
 
 .release-entry + .release-entry {
@@ -79,12 +139,5 @@ import { changelog } from '../content/changelog.js'
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-@media (max-width: 48rem) {
-  .release {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--deansu-space-16);
-  }
 }
 </style>

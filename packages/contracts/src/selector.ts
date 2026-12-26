@@ -7,6 +7,24 @@ import type { StyleProvenance } from './provenance.js'
 export type SelectorSpecificity = readonly [id: number, classLike: number, typeLike: number]
 
 /**
+ * A single constraint within a supported selector compound.
+ */
+export type SelectorTest =
+  | { readonly kind: 'type' | 'class' | 'id'; readonly name: string }
+  | { readonly kind: 'universal' | 'root' | 'hover' }
+
+/**
+ * A compound selector and its relationship to the preceding compound.
+ *
+ * Compounds appear in source order.
+ * The first compound has no preceding combinator.
+ */
+export interface SelectorCompound {
+  readonly combinator: 'child' | 'descendant' | null
+  readonly tests: readonly SelectorTest[]
+}
+
+/**
  * Known constraints on the subject of a selector.
  *
  * These constraints do not represent complete selector matching.
@@ -33,5 +51,8 @@ export interface StyleSelector {
   readonly location: SourceLocation
   readonly specificity?: SelectorSpecificity
   readonly subject?: SelectorSubject
+
+  /** Complete supported selector pattern, when requested and available. */
+  readonly pattern?: readonly SelectorCompound[]
   readonly provenance: StyleProvenance
 }

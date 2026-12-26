@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="#195fa3" fill="none" stroke="currentColor" stroke-width="2">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { color: #a3cbf9; }
+    }
+  </style>
+  <path d="M7 17 H4 A3 3 0 0 1 1 14 V4 A3 3 0 0 1 4 1 H14 A3 3 0 0 1 17 4 V7" />
+  <rect x="7" y="7" width="16" height="16" rx="3" />
+</svg>

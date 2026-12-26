@@ -49,8 +49,14 @@ export function normalizeStyleRule(
   declarations: readonly Declaration[] = rule.block.children
     .toArray()
     .filter((node) => node.type === 'Declaration'),
+  includeSelectorPatterns = false,
 ): StyleRule | undefined {
-  const selectors = normalizeSelectors(rule.prelude, source, getParentSpecificities(context))
+  const selectors = normalizeSelectors(
+    rule.prelude,
+    source,
+    getParentSpecificities(context),
+    includeSelectorPatterns,
+  )
 
   if (selectors.length === 0) {
     return undefined

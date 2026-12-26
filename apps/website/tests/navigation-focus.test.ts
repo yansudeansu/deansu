@@ -68,12 +68,12 @@ describe('website navigation focus', () => {
   it('focuses the destination page heading after navigation', async () => {
     const { container, router } = await mountWebsite()
 
-    await router.push('/sandbox')
+    await router.push('/playground')
     await nextTick()
 
     const heading = container.querySelector('main h1')
 
-    expect(heading?.textContent).toBe('Sandbox')
+    expect(heading?.textContent).toBe('Playground')
     expect(heading?.getAttribute('tabindex')).toBe('-1')
     expect(document.activeElement).toBe(heading)
   })
@@ -119,17 +119,17 @@ describe('website navigation focus', () => {
   })
 
   it('preserves focus when only the route query changes', async () => {
-    const { container, router } = await mountWebsite('/sandbox')
+    const { container, router } = await mountWebsite('/playground')
 
-    const link = container.querySelector<HTMLAnchorElement>('header nav a[href="/sandbox"]')
+    const link = container.querySelector<HTMLAnchorElement>('header nav a[href="/playground"]')
 
     if (!link) {
-      throw new Error('Sandbox navigation link was not rendered.')
+      throw new Error('Playground navigation link was not rendered.')
     }
 
     link.focus()
 
-    await router.push('/sandbox?example=1')
+    await router.push('/playground?example=1')
     await nextTick()
 
     expect(router.currentRoute.value.query).toEqual({ example: '1' })
@@ -140,7 +140,7 @@ describe('website navigation focus', () => {
     const { container, router } = await mountWebsite()
 
     const main = container.querySelector('main#main-content')
-    const link = container.querySelector<HTMLAnchorElement>('header nav a[href="/sandbox"]')
+    const link = container.querySelector<HTMLAnchorElement>('header nav a[href="/playground"]')
 
     if (!main || !link) {
       throw new Error('Application layout was not rendered.')
@@ -149,10 +149,10 @@ describe('website navigation focus', () => {
     main.removeAttribute('id')
     link.focus()
 
-    await router.push('/sandbox')
+    await router.push('/playground')
     await nextTick()
 
-    expect(router.currentRoute.value.name).toBe('sandbox')
+    expect(router.currentRoute.value.name).toBe('playground')
     expect(document.getElementById('main-content')).toBeNull()
     expect(document.activeElement).toBe(link)
   })

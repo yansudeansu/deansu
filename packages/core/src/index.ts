@@ -1,6 +1,13 @@
+export {
+  collectAnalysisFindings,
+  type AnalysisClassFindings,
+  type AnalysisCustomPropertyFindings,
+  type AnalysisFindings,
+} from './analysis-findings.js'
 export type { ClassIndexView, CustomPropertyIndexView } from './analysis-index-views.js'
 export type { ClassDocumentFindings, NamedClassReference } from './class-findings.js'
 export { createClassIndex, type ClassIndex } from './class-index.js'
+export { traceColorInheritance, type ColorTraceStep } from './color-inheritance.js'
 export type { CustomPropertyDocumentFindings } from './custom-property-findings.js'
 export { createCustomPropertyIndex, type CustomPropertyIndex } from './custom-property-index.js'
 export {
@@ -10,12 +17,18 @@ export {
   type CustomPropertyDependencyTrace,
   type PotentialCustomPropertyCycle,
 } from './custom-property-trace.js'
+export {
+  rankPropertyDeclarations,
+  type DeclarationPriorityReason,
+  type PropertyRanking,
+} from './declaration-priority.js'
 export type { DocumentAnalysis, DocumentAnalysisAdapter } from './document-analysis.js'
 export {
   createDocumentAnalysisIndex,
   type DocumentAnalysisIndex,
   type DocumentAnalysisUpdate,
 } from './document-analysis-index.js'
+export { matchSelectorPattern, type SelectorMatch } from './selector-match.js'
 export { createSourceDocumentIndex, type SourceDocumentIndex } from './source-document-index.js'
 export {
   createSourceLocationResolver,
@@ -24,3 +37,12 @@ export {
 } from './source.js'
 export { addSpecificities, compareSpecificities, maxSpecificity } from './specificity.js'
 export { detectPotentialStyleConflicts } from './style-conflict.js'
+export { getComparablePropertyName } from './property-overlap.js'
+export {
+  resolveStylesheetImports,
+  type ResolvedStylesheet,
+  type ResolvedStylesheetImport,
+  type StylesheetImportDocument,
+  type StylesheetImportResolution,
+  type StylesheetSpecifierResolver,
+} from './stylesheet-resolution.js'
