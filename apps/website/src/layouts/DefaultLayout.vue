@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  UiBadge,
   UiFooter,
   UiHeader,
   UiLink,
@@ -18,6 +19,7 @@ import { useThemePreference } from '../composables/use-theme-preference.js'
 
 const route = useRoute()
 const themePreference = useThemePreference()
+const deploymentEnvironment = __DEANSU_DEPLOYMENT_ENVIRONMENT__
 
 const hasBuiltLicenses = import.meta.env.PROD
 const licenseBase = import.meta.env.BASE_URL
@@ -96,6 +98,14 @@ watch(() => route.path, focusPageContent, { flush: 'post' })
           <ui-text as="span" variant="code" tone="muted" class="site-version">
             v{{ manifest.version }}
           </ui-text>
+
+          <ui-badge v-if="deploymentEnvironment === 'development'" variant="warning">
+            Development
+          </ui-badge>
+
+          <ui-badge v-else-if="deploymentEnvironment === 'preview'" variant="info">
+            Preview
+          </ui-badge>
         </template>
       </ui-header>
     </template>

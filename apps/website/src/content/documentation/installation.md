@@ -26,15 +26,19 @@ to npm. You can try the CLI today by building it from source.
 
 ## Run Deansu from source
 
-Clone the Deansu repository, install its dependencies and build the
-workspace:
+Clone the stable release branch of the Deansu repository, install
+its dependencies and build the workspace:
 
 ```sh
-git clone https://github.com/yansudeansu/deansu.git
+git clone --branch master https://github.com/yansudeansu/deansu.git
 cd deansu
 pnpm install
 pnpm build
 ```
+
+The `master` branch contains stable releases. The default repository
+branch, `develop`, contains ongoing development and may include
+unreleased functionality.
 
 Verify that the CLI is available:
 

@@ -42,6 +42,13 @@ Further architecture documentation:
 
 ## Development
 
+The `develop` branch contains ongoing development and is the default
+branch for contributions. The `master` branch contains stable releases.
+
+- [Stable website](https://deansu.jp)
+- [Development website](https://dev.deansu.jp) (protected)
+- [Development and release workflow](docs/development/release-workflow.md)
+
 ### Prerequisites
 
 - Node.js 24 or later

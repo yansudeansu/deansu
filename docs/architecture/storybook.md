@@ -226,13 +226,22 @@ See [Licensing](./licensing.md).
 
 The CI workflow builds Storybook alongside the other workspace projects.
 
-A separate Storybook CI job installs Chromium and runs both browser
-test projects.
+A separate Storybook CI job installs Chromium, Firefox, and WebKit
+and runs the configured browser test projects.
+
+The Storybook check is required for pull requests targeting
+`master` and `develop`.
 
 The GitHub Pages deployment depends on successful repository quality
 checks and Storybook browser tests.
 
-Deployment is restricted to the `master` branch.
+Public deployment is restricted to the `master` branch and
+represents the stable release.
+
+Development Storybook deployments and change-aware pull request
+previews are tracked separately.
+
+See the [development and release workflow](../development/release-workflow.md).
 
 The Pages artifact contains:
 

@@ -54,4 +54,12 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ['apps/website/src/**/*.{ts,vue}'],
+    languageOptions: {
+      globals: {
+        __DEANSU_DEPLOYMENT_ENVIRONMENT__: 'readonly',
+      },
+    },
+  },
 ])
