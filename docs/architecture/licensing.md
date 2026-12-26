@@ -206,7 +206,17 @@ After building, CI verifies that each bundled distribution contains:
 The GitHub Pages artifact is also checked for the required license
 files before it is uploaded.
 
-License generation and verification failures prevent deployment.
+License generation failures prevent successful builds of the affected
+distributions.
+
+License verification failures prevent the GitHub Pages deployment
+and fail the required repository quality checks.
+
+The public website uses Vercel's independent Git integration.
+Its build includes license generation, but the GitHub Actions
+verification job is not a separate Vercel deployment gate.
+
+See [Website architecture](./website.md).
 
 ## Public access to notices
 

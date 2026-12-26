@@ -45,6 +45,135 @@ The website consumes the built UI package through its public exports.
 When developing the packages independently, the UI package must be
 built before the website can consume updated components and styles.
 
+## Production deployment
+
+The public website is hosted on Vercel using the `deansu` project
+connected to the `yansudeansu/deansu` GitHub repository.
+
+### Build configuration
+
+The Vercel project uses the repository root as its root directory.
+This preserves access to the shared workspace configuration,
+internal packages, lockfile, and license generation scripts.
+
+| Setting                 | Value                                                |
+| ----------------------- | ---------------------------------------------------- |
+| Framework preset        | Vite                                                 |
+| Root directory          | Repository root                                      |
+| Node.js project setting | 24.x                                                 |
+| Package manager         | pnpm, declared in the root package manifest          |
+| Install command         | `pnpm install --frozen-lockfile`                     |
+| Build command           | `pnpm exec turbo run build --filter=@deansu/website` |
+| Output directory        | `apps/website/dist`                                  |
+| Production branch       | `master`                                             |
+
+The repository-level `vercel.json` defines the framework, installation
+command, build command, output directory, and SPA rewrite.
+
+Turborepo builds the website and its required workspace dependencies
+without building the CLI or Storybook.
+
+The website is a static client application and does not require
+application-specific environment variables or serverless functions.
+
+The production build includes type checking, Vite compilation,
+and generation of distribution license notices.
+
+### Routing and static resources
+
+The Vercel rewrite provides an `index.html` fallback for browser
+history routes.
+
+Direct navigation and page refreshes must work for documentation,
+playground, and changelog routes.
+
+Existing static resources must remain accessible with their original
+content rather than being replaced by the application HTML.
+
+### Git integration and quality checks
+
+Vercel creates preview deployments from feature branch pushes and
+production deployments from the `master` branch.
+
+The repository ruleset requires pull requests, successful Quality
+and security checks, an up-to-date branch, and resolved review
+conversations before merging, subject to configured bypass permissions.
+
+Storybook browser tests are additionally reviewed before merging.
+
+Vercel builds run independently of the GitHub Actions workflow.
+The required Quality and security check is enforced before merging.
+Storybook browser tests are part of the manual merge checklist.
+Neither check acts as a separate post-merge Vercel deployment gate.
+
+Storybook continues to deploy independently through GitHub Pages.
+
+### Domains and DNS
+
+The canonical production address is configured as:
+
+https://deansu.jp
+
+The `www.deansu.jp` domain is configured to redirect permanently
+to `deansu.jp` using HTTP status 308.
+
+The default `deansu.vercel.app` address remains available.
+
+Gandi remains responsible for authoritative DNS and email hosting.
+Only website-related DNS records are required for Vercel.
+
+The initial DNS configuration is:
+
+| Name  | Type  | Value                                  | TTL |
+| ----- | ----- | -------------------------------------- | --- |
+| `@`   | A     | `216.198.79.1`                         | 300 |
+| `www` | CNAME | `d0935c7e3b8ee6e9.vercel-dns-017.com.` | 300 |
+
+These values are specific to the initial Vercel configuration.
+Consult the project domain settings before changing DNS records.
+
+Existing Gandi nameservers, MX records, SPF and DMARC policies,
+DKIM aliases, mail service records, and webmail aliases must
+remain unchanged.
+
+Save a DNS zone backup before modifying website records.
+
+Vercel manages HTTPS certificates for the connected website domains
+after successful domain configuration.
+
+### Deployment verification
+
+Before activating the public domains, verify the production
+deployment through the default Vercel address.
+
+Verify the following after deployment:
+
+- The expected repository commit is deployed.
+- Direct navigation and page refreshes work.
+- Documentation, changelog, and playground functionality work.
+- Dependency graph selection and source navigation work.
+- Static assets and distribution license files remain accessible.
+- HTTPS works for both custom domains.
+- The www domain redirects to the canonical address.
+- Existing email DNS records remain unchanged.
+- Email sending and receiving remain functional.
+
+Preview deployment protection should remain enabled when
+performing authenticated preview verification.
+
+### Recovery
+
+If a production deployment introduces a regression, restore a
+previous known-good deployment through Vercel when appropriate,
+then correct the repository through the normal pull request workflow.
+
+If DNS activation must be reversed, remove only the newly added
+website records or restore their previous values.
+
+The Gandi DNS backup provides an additional recovery point.
+Avoid restoring the entire zone if unrelated records have changed
+since the backup was created.
+
 ## Application structure
 
 ```text
