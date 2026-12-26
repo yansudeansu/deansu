@@ -97,20 +97,30 @@ describe('website application', () => {
     expect(storybook?.textContent?.trim()).toBe('Storybook')
   })
 
-  it('illustrates why a CSS declaration is overridden', async () => {
+  it('shows the static color cascade from the Alerts playground example', async () => {
     const { container } = await mountWebsite()
 
-    const preview = container.querySelector('.analysis-preview')
+    await vi.waitFor(() => {
+      const preview = container.querySelector('.analysis-preview')
+      const rows = preview?.querySelectorAll('.cascade__row')
 
-    expect(preview?.textContent).toContain('Cascade example')
-    expect(preview?.textContent).toContain('index.html:8')
-    expect(preview?.textContent).toContain('theme.css:24')
-    expect(preview?.textContent).toContain('button.css:12')
-    expect(preview?.textContent).toContain('Applied declaration')
-    expect(preview?.textContent).toContain('Overridden declaration')
-    expect(preview?.textContent).toContain('color: #195fa3')
-    expect(preview?.querySelector('s')?.textContent).toBe('color: #64748b;')
-    expect(preview?.textContent).toContain('higher specificity')
+      expect(preview?.textContent).toContain('Cascade example')
+      expect(preview?.textContent).toContain('Alerts - Static analysis')
+      expect(preview?.textContent).toContain('div.notification.success')
+      expect(preview?.textContent).toContain('index.html:2:3')
+      expect(rows).toHaveLength(3)
+      expect(rows?.[0]?.textContent).toContain('Highest priority')
+      expect(rows?.[0]?.textContent).toContain('variants.css:3:3')
+      expect(rows?.[0]?.textContent).toContain('light-dark(#176640, #8ee3b3)')
+      expect(rows?.[1]?.textContent).toContain('Lower specificity')
+      expect(rows?.[1]?.textContent).toContain('alerts.css:11:3')
+      expect(rows?.[1]?.classList.contains('cascade__row--lower')).toBe(true)
+      expect(rows?.[2]?.textContent).toContain('Ancestor only')
+      expect(rows?.[2]?.textContent).toContain('global.css:9:3')
+      expect(preview?.querySelectorAll('.source-location--read-only')).toHaveLength(4)
+      expect(preview?.querySelector('button, iframe, .cm-editor')).toBeNull()
+      expect(preview?.textContent).not.toContain('Browse elements')
+    })
   })
 
   it('displays the current project version', async () => {
@@ -123,7 +133,7 @@ describe('website application', () => {
 
   it.each([
     { path: '/docs', name: 'documentation', heading: 'Documentation' },
-    { path: '/sandbox', name: 'sandbox', heading: 'Sandbox' },
+    { path: '/playground', name: 'playground', heading: 'Playground' },
     { path: '/changelog', name: 'changelog', heading: 'Changelog' },
   ])('navigates to $name through the primary navigation', async ({ path, name, heading }) => {
     const { container, router } = await mountWebsite()

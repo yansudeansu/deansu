@@ -22,6 +22,7 @@ export interface CssNormalizationResult {
 export function normalizeStylesheet(
   stylesheet: StyleSheet,
   source: CssSourceReader,
+  includeSelectorPatterns = false,
 ): CssNormalizationResult {
   const rules: StyleRule[] = []
   const classDefinitions: ClassDefinition[] = []
@@ -36,6 +37,7 @@ export function normalizeStylesheet(
       source,
       context,
       first?.kind === 'declarations' ? first.declarations : [],
+      includeSelectorPatterns,
     )
 
     if (!rule) {

@@ -75,9 +75,9 @@ deansu analyze -- -project
 
 ## Exit codes
 
-- `0` — Successful command or complete analysis.
-- `1` — Invalid command or failed analysis.
-- `2` — Partial analysis with recoverable problems.
+- `0` - Successful command or complete analysis.
+- `1` - Invalid command or failed analysis.
+- `2` - Partial analysis with recoverable problems.
 
 Potential style conflicts and unresolved custom property references
 do not independently cause a nonzero exit code.

@@ -85,7 +85,8 @@ defineSlots<{
     color: var(--deansu-color-text);
   }
 
-  .ui-sidebar__links :deep(a[aria-current='page']) {
+  .ui-sidebar__links :deep(a[aria-current='page']),
+  .ui-sidebar__links :deep(a[aria-current='location']) {
     background-color: var(--deansu-color-primary-subtle);
     color: var(--deansu-color-primary-text);
     font-weight: var(--deansu-font-weight-medium);

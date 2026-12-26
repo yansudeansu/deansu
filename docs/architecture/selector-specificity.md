@@ -309,3 +309,7 @@ and working drafts:
 - [CSS Nesting Module Level 1](https://drafts.csswg.org/css-nesting-1/)
 - [CSS Cascading and Inheritance Module Level 6](https://drafts.csswg.org/css-cascade-6/)
 - [CSS Shadow Module Level 1](https://drafts.csswg.org/css-shadow-1/)
+
+## Related analysis architecture
+
+- [Static cascade analysis](./cascade-analysis.md)

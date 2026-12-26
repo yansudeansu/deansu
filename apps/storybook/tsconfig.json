@@ -7,7 +7,8 @@
     "paths": {
       "@deansu/ui": ["../../packages/ui/src/index.ts"],
       "@deansu/ui/styles.css": ["../../packages/ui/src/styles/index.css"],
-      "@deansu/ui/tokens.css": ["../../packages/ui/src/styles/tokens/index.css"]
+      "@deansu/ui/tokens.css": ["../../packages/ui/src/styles/tokens/index.css"],
+      "@deansu/ui/editor": ["../../packages/ui/src/editor.ts"]
     }
   },
   "include": [

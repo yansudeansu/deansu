@@ -19,7 +19,7 @@ export interface DeansuCli {
 }
 
 const help = [
-  'Deansu — Cross-framework CSS intelligence',
+  'Deansu - Cross-framework CSS intelligence',
   '',
   'Usage: deansu [command]',
   '       deansu analyze <directory> [--json]',

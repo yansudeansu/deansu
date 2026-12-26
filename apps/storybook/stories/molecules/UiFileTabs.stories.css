@@ -1,0 +1,30 @@
+.file-tabs-story {
+  width: 100%;
+  max-width: var(--deansu-width-768);
+  min-width: 0;
+  overflow: hidden;
+  border: var(--deansu-border-width-thin) solid var(--deansu-color-border);
+  border-radius: var(--deansu-radius-md);
+  background-color: var(--deansu-color-surface-recessed);
+}
+
+.file-tabs-story--narrow {
+  max-width: var(--deansu-width-320);
+}
+
+.file-tabs-story__content {
+  padding: var(--deansu-space-16);
+  color: var(--deansu-color-text-secondary);
+  font-family: var(--deansu-font-family-mono);
+  font-size: var(--deansu-font-size-label);
+}
+
+.file-tabs-story__editor {
+  height: 18rem;
+  min-width: 0;
+}
+
+.file-tabs-story__editor .cm-editor {
+  border: 0;
+  border-radius: 0;
+}

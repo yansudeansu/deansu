@@ -330,3 +330,8 @@ relationships from being discovered.
 
 The absence of findings does not establish the absence of style
 conflicts.
+
+## Related analysis architecture
+
+- [Static cascade analysis](./cascade-analysis.md)
+- [Shared analysis findings](./analysis-findings.md)

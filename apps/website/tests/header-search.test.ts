@@ -64,7 +64,7 @@ afterEach(() => {
 })
 
 describe('website documentation search', () => {
-  it.each(['/', '/docs', '/docs/cli', '/sandbox', '/changelog'])(
+  it.each(['/', '/docs', '/docs/cli', '/playground', '/changelog'])(
     'renders the documentation search on %s',
     async (path) => {
       const { container, trigger, dialog } = await mountWebsite(path)
@@ -113,7 +113,7 @@ describe('website documentation search', () => {
   })
 
   it('navigates to a matching documentation article when clicked', async () => {
-    const { container, router, dialog, search } = await mountWebsite('/sandbox')
+    const { container, router, dialog, search } = await mountWebsite('/playground')
 
     await search('installation')
 
@@ -148,7 +148,7 @@ describe('website documentation search', () => {
   })
 
   it('dismisses search without navigating or losing keyboard focus', async () => {
-    const { router, dialog, trigger, input, search } = await mountWebsite('/sandbox')
+    const { router, dialog, trigger, input, search } = await mountWebsite('/playground')
 
     await search('installation')
 
@@ -156,7 +156,7 @@ describe('website documentation search', () => {
 
     await nextTick()
 
-    expect(router.currentRoute.value.name).toBe('sandbox')
+    expect(router.currentRoute.value.name).toBe('playground')
     expect(dialog.open).toBe(false)
     expect(input.value).toBe('installation')
     expect(document.activeElement).toBe(trigger)
@@ -166,7 +166,7 @@ describe('website documentation search', () => {
     { path: '/docs', current: 'page' },
     { path: '/docs/installation', current: 'location' },
     { path: '/docs/cli/commands', current: 'location' },
-    { path: '/sandbox', current: null },
+    { path: '/playground', current: null },
   ])('indicates the current documentation section on $path', async ({ path, current }) => {
     const { container } = await mountWebsite(path)
 
@@ -180,10 +180,10 @@ describe('website navigation focus', () => {
   it('moves focus to the destination heading after primary navigation', async () => {
     const { container, router } = await mountWebsite()
 
-    const link = container.querySelector<HTMLAnchorElement>('header nav a[href="/sandbox"]')
+    const link = container.querySelector<HTMLAnchorElement>('header nav a[href="/playground"]')
 
     if (!link) {
-      throw new Error('Sandbox navigation link was not rendered.')
+      throw new Error('Playground navigation link was not rendered.')
     }
 
     link.focus()
@@ -192,8 +192,8 @@ describe('website navigation focus', () => {
     await vi.waitFor(() => {
       const heading = container.querySelector('main h1')
 
-      expect(router.currentRoute.value.name).toBe('sandbox')
-      expect(heading?.textContent).toBe('Sandbox')
+      expect(router.currentRoute.value.name).toBe('playground')
+      expect(heading?.textContent).toBe('Playground')
       expect(heading?.getAttribute('tabindex')).toBe('-1')
       expect(document.activeElement).toBe(heading)
       expect(link.getAttribute('aria-current')).toBe('page')

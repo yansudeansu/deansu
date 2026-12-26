@@ -275,8 +275,8 @@ Project analysis:
 1. Discovers supported source documents.
 2. Selects an adapter using each document's language identifier.
 3. Registers and analyzes documents through the document analysis index.
-4. Collects normalized style rules and class relationships.
-5. Analyzes custom property dependencies and potential style conflicts.
+4. Collects shared analysis findings through the core analysis engine.
+5. Collects document and discovery diagnostics.
 6. Builds a structured project result and summary.
 7. Formats the result for the selected output mode.
 
@@ -298,6 +298,13 @@ dependency tracing, or style conflict detection itself.
 
 These capabilities remain the responsibility of the analysis core
 and its adapters.
+
+Shared findings collection is described in
+[shared analysis findings](./analysis-findings.md).
+
+The CLI currently reports project-wide findings rather than
+element-specific declaration priority or resolved stylesheet
+participation.
 
 ## Human-readable reporting
 

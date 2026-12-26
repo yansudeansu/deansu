@@ -401,3 +401,8 @@ Incremental document indexing does not currently perform:
 
 The current implementation provides an in-memory foundation for
 future project-level analysis and developer tooling.
+
+## Related analysis architecture
+
+- [Shared analysis findings](./analysis-findings.md)
+- [Stylesheet resolution](./stylesheet-resolution.md)

@@ -13,7 +13,7 @@ const buttonAttributes = {
   },
 }
 
-const iconNames = ['sun', 'monitor', 'moon', 'search', 'close']
+const iconNames = ['plus', 'sun', 'monitor', 'moon', 'search', 'close']
 const themePreferences = ['light', 'system', 'dark']
 
 function isSubmitButton(node) {
@@ -21,6 +21,42 @@ function isSubmitButton(node) {
 }
 
 export default defineMetadata({
+  'ui-file-tabs': {
+    inherit: 'div',
+    attributes: {
+      'model-value': {},
+      files: { required: true },
+      label: { required: true },
+      'validate-rename': {},
+    },
+  },
+  'ui-dialog': {
+    inherit: 'div',
+    attributes: {
+      open: { boolean: true },
+      heading: { required: true },
+      description: {},
+    },
+  },
+  'playground-source-location': {
+    flow: true,
+    phrasing: true,
+    interactive: true,
+    textContent: 'none',
+    attributes: {
+      location: { required: true },
+      disabled: { boolean: true },
+      'read-only': { boolean: true },
+    },
+  },
+  'playground-cascade': {
+    inherit: 'div',
+    attributes: {
+      result: { required: true },
+      disabled: { boolean: true },
+      preview: {},
+    },
+  },
   'ui-badge': {
     inherit: 'span',
     attributes: {
@@ -109,12 +145,47 @@ export default defineMetadata({
       decorative: { boolean: true },
     },
   },
+  'ui-code-editor': {
+    inherit: 'div',
+    textContent: 'none',
+    attributes: {
+      'model-value': {},
+      label: { required: true },
+      language: { enum: ['text', 'html', 'css'] },
+      'read-only': { boolean: true },
+      wrap: { boolean: true },
+      fill: { boolean: true },
+    },
+  },
+  'playground-preview': {
+    inherit: 'div',
+    textContent: 'none',
+    attributes: {
+      sources: { required: true },
+    },
+  },
+  'playground-analysis-results': {
+    inherit: 'div',
+    textContent: 'none',
+    attributes: {
+      result: {},
+      status: { enum: ['pending', 'ready', 'error'] },
+    },
+  },
   'ui-code-block': {
     inherit: 'figure',
     attributes: {
       source: { required: true },
       filename: {},
       embedded: { boolean: true },
+    },
+  },
+  'ui-details': {
+    flow: true,
+    attributes: {
+      summary: {},
+      name: {},
+      open: { boolean: true },
     },
   },
   'ui-logo': {

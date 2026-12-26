@@ -1,12 +1,6 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import { documentationArticles } from '../content/documentation/index.js'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
-import DocumentationLayout from '../layouts/DocumentationLayout.vue'
-import HomePage from '../pages/HomePage.vue'
-import DocumentationPage from '../pages/DocumentationPage.vue'
-import SandboxPage from '../pages/SandboxPage.vue'
-import ChangelogPage from '../pages/ChangelogPage.vue'
-import NotFoundPage from '../pages/NotFoundPage.vue'
 
 export function createWebsiteRouter(
   history: RouterHistory = createWebHistory(import.meta.env.BASE_URL),
@@ -16,6 +10,20 @@ export function createWebsiteRouter(
     scrollBehavior(to, from, savedPosition) {
       if (savedPosition) {
         return savedPosition
+      }
+
+      if (
+        to.name === 'changelog' &&
+        to.hash &&
+        (to.path !== from.path || to.hash !== from.hash || to.fullPath === from.fullPath)
+      ) {
+        const target = document.getElementById(to.hash.slice(1))
+
+        if (target?.matches('h2.release-version')) {
+          target.focus({ preventScroll: true })
+
+          return { el: target }
+        }
       }
 
       if (to.path === from.path) {
@@ -32,32 +40,32 @@ export function createWebsiteRouter(
           {
             path: '',
             name: 'home',
-            component: HomePage,
+            component: () => import('../pages/HomePage.vue'),
           },
           {
             path: 'docs',
-            component: DocumentationLayout,
+            component: () => import('../layouts/DocumentationLayout.vue'),
             children: documentationArticles.map((article) => ({
               path: article.path,
               name: article.name,
-              component: DocumentationPage,
+              component: () => import('../pages/DocumentationPage.vue'),
               props: { article },
             })),
           },
           {
-            path: 'sandbox',
-            name: 'sandbox',
-            component: SandboxPage,
+            path: 'playground',
+            name: 'playground',
+            component: () => import('../pages/PlaygroundPage.vue'),
           },
           {
             path: 'changelog',
             name: 'changelog',
-            component: ChangelogPage,
+            component: () => import('../pages/ChangelogPage.vue'),
           },
           {
             path: ':pathMatch(.*)*',
             name: 'not-found',
-            component: NotFoundPage,
+            component: () => import('../pages/NotFoundPage.vue'),
           },
         ],
       },

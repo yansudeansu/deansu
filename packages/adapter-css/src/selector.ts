@@ -1,6 +1,7 @@
 import type { SelectorSpecificity, StyleSelector } from '@deansu/contracts'
 import type { Rule } from 'css-tree'
 
+import { extractSelectorPattern } from './selector-pattern.js'
 import { extractSelectorSubject } from './selector-subject.js'
 import type { CssSourceReader } from './source.js'
 import { calculateSelectorSpecificity } from './specificity.js'
@@ -9,6 +10,7 @@ export function normalizeSelectors(
   prelude: Rule['prelude'],
   source: CssSourceReader,
   parentSpecificities: readonly (SelectorSpecificity | undefined)[] | null = null,
+  includeSelectorPatterns = false,
 ): readonly StyleSelector[] {
   if (prelude.type !== 'SelectorList') {
     return []
@@ -25,8 +27,17 @@ export function normalizeSelectors(
         ? extractSelectorSubject(selector)
         : undefined
 
+    const pattern =
+      includeSelectorPatterns &&
+      parentSpecificities === null &&
+      selector.type === 'Selector' &&
+      specificity !== undefined
+        ? extractSelectorPattern(selector)
+        : undefined
+
     return {
       ...source.read(selector),
+      ...(pattern ? { pattern } : {}),
       ...(specificity !== undefined ? { specificity } : {}),
       ...(subject !== undefined ? { subject } : {}),
       provenance: { kind: 'authored' },

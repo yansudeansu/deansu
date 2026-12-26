@@ -19,6 +19,7 @@ geometric symbol representing the relationship between styles.
 
 The reusable `UiLogo` component provides the wordmark structure while
 allowing the consuming application to supply its brand symbol.
+The website favicon uses the same symbol in a standalone SVG.
 
 Technology logos should remain distinct from the Deansu brand. They may be
 used to identify supported technologies where appropriate.
@@ -410,23 +411,23 @@ Component-specific accessibility behavior is documented in
 
 The website establishes the following primary destinations:
 
-| Route        | Purpose                    |
-| ------------ | -------------------------- |
-| `/`          | Project introduction       |
-| `/docs`      | Documentation              |
-| `/sandbox`   | Interactive analysis tools |
-| `/changelog` | Project release notes      |
+| Route         | Purpose                    |
+| ------------- | -------------------------- |
+| `/`           | Project introduction       |
+| `/docs`       | Documentation              |
+| `/playground` | Interactive analysis tools |
+| `/changelog`  | Project release notes      |
 
 The shared header displays the Deansu wordmark, documentation search,
 primary navigation, and current project version.
 
 The project version is derived from the root package manifest.
 
-The landing page introduces the analysis engine using its existing
-capabilities and a static CSS cascade example.
+The landing page presents a compact cascade report generated from the
+Alerts playground example. It uses the same declaration presentation,
+syntax colors, and inferred priority labels as the interactive playground.
 
-The static example does not represent live analysis. Interactive
-analysis will be implemented as part of the sandbox.
+The homepage report is static analysis, not a runtime observation.
 
 ### Documentation layout
 
@@ -449,13 +450,15 @@ associated descriptions and groups.
 Keyboard interaction hints communicate available navigation,
 selection, and dismissal actions.
 
-### Sandbox layout
+### Playground layout
 
-The sandbox will support analysis-oriented workspaces that may require
-more horizontal space than documentation pages.
+The playground uses a wider, responsive workspace. The isolated preview
+and static analysis panels sit above a unified tabbed source editor.
 
-Its interface will accommodate source code, analysis results, diagnostics,
-and interactive dependency visualization.
+File tabs support keyboard navigation, inline renaming, and removal.
+Destructive actions affecting authored source use a confirmation dialog.
+Syntax highlighting and declaration priority treatments remain consistent
+across the source editor and analysis panels.
 
 ### Changelog layout
 

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type App as VueApplication } from 'vue'
+import { createMemoryHistory } from 'vue-router'
+import { createWebsiteRouter } from '../src/router/index.js'
 import type { ChangelogRelease } from '../src/content/changelog.js'
 import ChangelogPage from '../src/pages/ChangelogPage.vue'
 
@@ -16,9 +18,13 @@ const mountedApplications: {
   readonly container: HTMLDivElement
 }[] = []
 
-function mountChangelogPage() {
+async function mountChangelogPage() {
   const container = document.createElement('div')
   const app = createApp(ChangelogPage)
+  const router = createWebsiteRouter(createMemoryHistory())
+
+  await router.push('/changelog')
+  app.use(router)
 
   document.body.append(container)
   app.mount(container)
@@ -38,16 +44,17 @@ afterEach(() => {
 })
 
 describe('ChangelogPage', () => {
-  it('displays an appropriate empty state when no releases are available', () => {
-    const container = mountChangelogPage()
+  it('displays an appropriate empty state when no releases are available', async () => {
+    const container = await mountChangelogPage()
 
     expect(container.querySelector('h1')?.textContent).toBe('Changelog')
     expect(container.textContent).toContain('Release notes for Deansu packages.')
     expect(container.textContent).toContain('No release notes are available.')
     expect(container.querySelectorAll('.release')).toHaveLength(0)
+    expect(container.querySelector('nav')).toBeNull()
   })
 
-  it('renders release versions, categories, Markdown content and affected packages', () => {
+  it('renders release versions, categories, Markdown content and affected packages', async () => {
     releases.push({
       version: '0.2.0',
       entries: [
@@ -64,7 +71,7 @@ describe('ChangelogPage', () => {
       ],
     })
 
-    const container = mountChangelogPage()
+    const container = await mountChangelogPage()
     const release = container.querySelector('.release')
     const entries = Array.from(container.querySelectorAll('.release-entry'))
 
@@ -89,7 +96,7 @@ describe('ChangelogPage', () => {
     expect(container.textContent).not.toContain('No release notes are available.')
   })
 
-  it('renders multiple releases in their supplied order', () => {
+  it('renders multiple releases in their supplied order', async () => {
     releases.push(
       {
         version: '0.2.0',
@@ -113,9 +120,33 @@ describe('ChangelogPage', () => {
       },
     )
 
-    const container = mountChangelogPage()
+    const container = await mountChangelogPage()
 
     expect(container.querySelectorAll('.release')).toHaveLength(2)
+
+    const links = Array.from(
+      container.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Changelog navigation"] a'),
+    )
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/changelog#v0.2.0',
+      '/changelog#v0.1.0',
+    ])
+
+    expect(links[0]?.getAttribute('aria-current')).toBe('location')
+    expect(links[1]?.hasAttribute('aria-current')).toBe(false)
+
+    const headings = Array.from(container.querySelectorAll<HTMLElement>('.release-version'))
+
+    expect(headings.map((heading) => heading.id)).toEqual(['v0.2.0', 'v0.1.0'])
+
+    links[1]?.click()
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(headings[1])
+      expect(links[1]?.getAttribute('aria-current')).toBe('location')
+      expect(links[0]?.hasAttribute('aria-current')).toBe(false)
+    })
     expect(
       Array.from(container.querySelectorAll('.release-version')).map(
         (heading) => heading.textContent,

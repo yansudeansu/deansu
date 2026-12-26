@@ -383,3 +383,8 @@ These responsibilities belong to separate analysis modules and adapters.
 
 The model will evolve as additional styling systems and framework
 integrations are implemented.
+
+## Related analysis architecture
+
+- [Static cascade analysis](./cascade-analysis.md)
+- [Stylesheet resolution](./stylesheet-resolution.md)

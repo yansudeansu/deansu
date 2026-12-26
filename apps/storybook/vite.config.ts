@@ -13,6 +13,10 @@ export default defineConfig({
         replacement: resolve(uiSource, 'index.ts'),
       },
       {
+        find: /^@deansu\/ui\/editor$/,
+        replacement: resolve(uiSource, 'editor.ts'),
+      },
+      {
         find: /^@deansu\/ui\/styles\.css$/,
         replacement: resolve(uiSource, 'styles/index.css'),
       },

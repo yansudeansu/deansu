@@ -175,8 +175,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium
-        run: pnpm --filter @deansu/storybook exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm --filter @deansu/storybook exec playwright install --with-deps chromium firefox webkit
 
       - name: Test stories
         run: pnpm exec turbo run test --filter=@deansu/storybook

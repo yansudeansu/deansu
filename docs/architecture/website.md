@@ -49,12 +49,14 @@ built before the website can consume updated components and styles.
 
 ```text
 apps/website/
+├── public/
 ├── src/
 │   ├── components/
 │   ├── composables/
 │   ├── content/
 │   ├── layouts/
 │   ├── pages/
+│   ├── playground/
 │   ├── router/
 │   ├── App.vue
 │   └── main.ts
@@ -74,14 +76,15 @@ application to its HTML container.
 
 Application modules have the following responsibilities:
 
-| Directory      | Responsibility                            |
-| -------------- | ----------------------------------------- |
-| `components/`  | Website-specific interface components     |
-| `composables/` | Application-specific reactive behavior    |
-| `content/`     | Documentation and release note content    |
-| `layouts/`     | Route-specific structural composition     |
-| `pages/`       | Route-specific content and presentation   |
-| `router/`      | Route definitions and navigation behavior |
+| Directory      | Responsibility                                |
+| -------------- | --------------------------------------------- |
+| `components/`  | Website-specific interface components         |
+| `composables/` | Application-specific reactive behavior        |
+| `content/`     | Documentation and release note content        |
+| `layouts/`     | Route-specific structural composition         |
+| `pages/`       | Route-specific content and presentation       |
+| `playground/`  | Virtual workspaces and analysis orchestration |
+| `router/`      | Route definitions and navigation behavior     |
 
 Reusable generic interface components belong to `@deansu/ui`
 rather than the website.
@@ -98,7 +101,7 @@ allowing routing behavior to be tested independently of browser history.
 | `/`             | Home page             |
 | `/docs`         | Documentation         |
 | `/docs/*`       | Documentation article |
-| `/sandbox`      | Sandbox               |
+| `/playground`   | Playground            |
 | `/changelog`    | Changelog             |
 | Unmatched paths | Not-found page        |
 
@@ -217,6 +220,56 @@ The design foundations are documented in
 
 The reusable component architecture is documented in
 [UI component architecture](./ui.md).
+
+## Interactive playground
+
+The playground runs HTML and CSS analysis locally in the browser.
+It starts with empty, protected `index.html` and `index.css` files.
+The Buttons, Alerts, and Theme examples use the same virtual workspace
+model as user-created projects.
+
+Source files have stable identities independent of their names. Additional
+CSS files can be created, renamed inline, and removed using file tabs.
+Editor state is retained per file. Example drafts remain in memory
+while switching between examples; resets restore the original workspace.
+No source files are uploaded or persisted across page reloads.
+
+The `index.css` entry point controls stylesheet inclusion and order through
+local `@import` statements. Moving between tabs does not change the cascade.
+Renaming or removing a file does not rewrite authored imports.
+
+Preview and analysis share the core stylesheet import resolution.
+Every workspace document is indexed, while cascade ranking uses the
+resolved stylesheet order. Missing, cyclic, and unsupported imports
+produce diagnostics rather than triggering network requests.
+
+The preview renders sanitized HTML in a sandboxed iframe using a
+restrictive content security policy. Scripts, remote resources, inline
+styles, and embedded styles are excluded from the preview.
+
+The analysis interface exposes class and custom property definitions
+and references, inferred cascade priorities, and potential diagnostics.
+Source locations navigate to the corresponding editor and authored range.
+Static findings are not runtime computed styles. Only color currently
+includes inheritance tracing.
+
+### Homepage example
+
+The homepage analyzes the original Alerts workspace through the same
+browser analysis pipeline and presents a compact color cascade report.
+The report reuses the playground presentation with non-interactive source
+locations. The homepage does not initialize the source editor or preview
+iframe.
+
+The browser analysis adapters are loaded on demand for the example.
+
+### Application icon
+
+The website favicon is a standalone SVG based on the geometric symbol
+in `LogoIcon.vue`. Its accent colors adapt to the system color scheme.
+It is served from the public directory and linked in the HTML entry point.
+
+The favicon geometry should remain consistent with the brand symbol.
 
 ## Documentation content
 
@@ -448,6 +501,10 @@ The website test suite verifies:
 - Theme selection through the rendered application.
 - Behavior when browser storage is unavailable.
 - Application initialization using browser history.
+- Virtual workspace operations, local stylesheet resolution, and preview isolation.
+- Static cascade, definition, reference, and diagnostic findings.
+- Cross-file source navigation and editor state.
+- The homepage cascade report generated from the Alerts example.
 
 Coverage is collected alongside the existing analysis packages.
 
@@ -498,24 +555,38 @@ remains a separate responsibility.
 
 ## Current limitations
 
-The website establishes the visual identity, reusable interface
-components, theme preferences, primary navigation, documentation,
-local documentation search, and release note presentation.
+The playground supports HTML fragments and CSS workspaces. Additional
+framework and language support, interactive style dependency visualization,
+and a complete model of browser computed styles remain future work.
 
-It does not yet include:
+Only unconditional, unlayered local stylesheet imports are resolved.
+Conditional and unsupported selectors or declarations remain inferred
+findings; they must not be presented as confirmed runtime behavior.
 
-- Interactive project analysis.
-- Interactive style dependency visualization.
-- Analysis engine integration with the browser.
-- Production hosting configuration.
-
-The homepage cascade example is a static illustration rather than
-live analysis output.
-
-The sandbox currently establishes an entry point for future
-interactive analysis functionality.
+The preview deliberately does not execute application scripts or load
+remote resources.
 
 Public documentation will continue to evolve alongside the supported
 analysis capabilities.
 
-These limitations will be addressed through subsequent implementation work.
+## Production loading strategy
+
+The website uses route-level lazy loading to keep route-specific dependencies
+out of the initial application bundle.
+
+- The application shell and shared navigation are loaded eagerly.
+- Page components and the documentation layout are loaded on demand.
+- The playground loads its editor and analysis dependencies when visited.
+- The homepage loads its analysis example asynchronously without loading the
+  playground editor.
+- Documentation routes do not require the playground analysis engine.
+
+The homepage and playground share the same analysis implementation. The
+homepage does not maintain a separate or hardcoded cascade report.
+
+Route-level loading boundaries should be preserved when introducing new
+features. Shared application components should avoid eager imports of
+route-specific dependencies.
+
+Production builds and browser network inspection are used to verify these
+loading boundaries.

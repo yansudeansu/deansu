@@ -18,9 +18,14 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@deansu/adapter-css": "workspace:^",
+    "@deansu/adapter-html": "workspace:^",
+    "@deansu/contracts": "workspace:^",
+    "@deansu/core": "workspace:^",
     "@deansu/ui": "workspace:^",
     "highlight.js": "11.13.0",
     "markdown-it": "^15.2.0",
+    "parse5": "8.1.1",
     "vue": "3.5.48",
     "vue-router": "5.7.6",
     "yaml": "2.9.1"
