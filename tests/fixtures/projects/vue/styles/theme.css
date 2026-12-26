@@ -1,0 +1,12 @@
+:root {
+  --color-text: #202124;
+  --color-border: #d1d5db;
+  --color-success: #15803d;
+  --color-muted: #6b7280;
+  --color-surface: #ffffff;
+}
+
+.surface {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}

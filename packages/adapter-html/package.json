@@ -37,9 +37,9 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@deansu/adapter-utils": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
-    "entities": "9.0.0",
     "parse5": "8.1.1"
   },
   "publishConfig": {

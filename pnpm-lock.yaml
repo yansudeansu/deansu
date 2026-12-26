@@ -356,18 +356,42 @@ importers:
 
   packages/adapter-html:
     dependencies:
+      '@deansu/adapter-utils':
+        specifier: workspace:^
+        version: link:../adapter-utils
       '@deansu/contracts':
         specifier: workspace:^
         version: link:../contracts
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
-      entities:
-        specifier: 9.0.0
-        version: 9.0.0
       parse5:
         specifier: 8.1.1
         version: 8.1.1
+
+  packages/adapter-utils:
+    dependencies:
+      entities:
+        specifier: 9.0.0
+        version: 9.0.0
+
+  packages/adapter-vue:
+    dependencies:
+      '@deansu/adapter-utils':
+        specifier: workspace:^
+        version: link:../adapter-utils
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+      '@deansu/core':
+        specifier: workspace:^
+        version: link:../core
+      '@vue/compiler-dom':
+        specifier: 3.5.48
+        version: 3.5.48
+      '@vue/compiler-sfc':
+        specifier: 3.5.48
+        version: 3.5.48
 
   packages/cli:
     dependencies:

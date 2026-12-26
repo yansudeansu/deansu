@@ -1,0 +1,7 @@
+$badge-radius: 0.25rem;
+$badge-spacing: 0.5rem;
+
+.badge {
+  border-radius: $badge-radius;
+  padding-inline: $badge-spacing;
+}

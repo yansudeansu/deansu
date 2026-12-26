@@ -1,0 +1,132 @@
+import type {
+  AnalysisDiagnostic,
+  FrameworkAdapter,
+  FrameworkAnalysisResult,
+  SourceDocument,
+} from '@deansu/contracts'
+import { normalizeElements } from './element.js'
+import { parseVueDocument } from './parser.js'
+import { extractClassReferences } from './reference.js'
+import { createVueSource } from './source.js'
+import { discoverStyles } from './style-block.js'
+
+function failedResult(
+  document: SourceDocument,
+  diagnostics: readonly AnalysisDiagnostic[],
+): FrameworkAnalysisResult {
+  return {
+    documentUri: document.uri,
+    status: 'failed',
+    diagnostics,
+    classReferences: [],
+    styleBlocks: [],
+  }
+}
+
+/**
+ * Creates a framework adapter for Vue single-file components.
+ */
+export function createVueAdapter(): FrameworkAdapter {
+  return {
+    id: 'vue',
+    kind: 'framework',
+    supportedLanguageIds: ['vue'],
+    analyze(document): FrameworkAnalysisResult {
+      if (document.languageId !== 'vue') {
+        return failedResult(document, [
+          {
+            code: 'vue-unsupported-language',
+            severity: 'error',
+            message: `Unsupported language: ${document.languageId}`,
+            source: 'vue',
+          },
+        ])
+      }
+
+      const parsed = parseVueDocument(document)
+
+      if (!parsed.descriptor || !parsed.root) {
+        return failedResult(document, parsed.diagnostics)
+      }
+
+      const { descriptor, root } = parsed
+
+      if (
+        parsed.diagnostics.length > 0 &&
+        !descriptor.template &&
+        !descriptor.script &&
+        !descriptor.scriptSetup &&
+        descriptor.styles.length === 0
+      ) {
+        return failedResult(document, parsed.diagnostics)
+      }
+
+      try {
+        const source = createVueSource(document)
+        const diagnostics = [...parsed.diagnostics]
+        const template = descriptor.template
+        const styles = discoverStyles(descriptor, root, source)
+
+        if (template && Object.hasOwn(template.attrs, 'src')) {
+          diagnostics.push({
+            code: 'vue-external-template-unsupported',
+            severity: 'warning',
+            message: 'External Vue templates are not analyzed',
+            source: 'vue',
+            location: source.location(template.loc.start.offset, template.loc.end.offset),
+          })
+        } else if (template?.lang && template.lang !== 'html') {
+          diagnostics.push({
+            code: 'vue-template-language-unsupported',
+            severity: 'warning',
+            message: `Unsupported template language: ${template.lang}`,
+            source: 'vue',
+            location: source.location(template.loc.start.offset, template.loc.end.offset),
+          })
+        } else if (template && !template.ast) {
+          diagnostics.push({
+            code: 'vue-template-structure-unavailable',
+            severity: 'warning',
+            message: 'Unable to discover the Vue template structure',
+            source: 'vue',
+            location: source.location(template.loc.start.offset, template.loc.end.offset),
+          })
+        }
+
+        const elements = !template
+          ? []
+          : Object.hasOwn(template.attrs, 'src') ||
+              (template.lang && template.lang !== 'html') ||
+              !template.ast
+            ? undefined
+            : normalizeElements(template.ast.children, source)
+
+        const references = extractClassReferences(elements ?? [], source)
+
+        diagnostics.push(...references.diagnostics, ...styles.diagnostics)
+
+        return {
+          documentUri: document.uri,
+          status: diagnostics.length === 0 ? 'complete' : 'partial',
+          diagnostics,
+          ...(elements !== undefined ? { elements } : {}),
+          classReferences: references.classReferences,
+          styleBlocks: styles.styleBlocks,
+          externalStyleReferences: styles.externalStyleReferences,
+        }
+      } catch (error) {
+        return failedResult(document, [
+          ...parsed.diagnostics,
+          {
+            code: 'vue-analysis-failed',
+            severity: 'error',
+            message: error instanceof Error ? error.message : String(error),
+            source: 'vue',
+          },
+        ])
+      }
+    },
+  }
+}
+
+export const vueAdapter = createVueAdapter()

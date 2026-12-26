@@ -1,5 +1,13 @@
 # @deansu/contracts
 
+## Unreleased
+
+### Minor Changes
+
+- Introduce external stylesheet reference contracts with authored
+  resource specifiers, optional language identifiers, original source
+  locations and styling scopes.
+
 ## 0.2.0
 
 ### Minor Changes

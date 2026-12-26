@@ -3,6 +3,7 @@ import installation from './installation.md?raw'
 import analyzingAProject from './analyzing-a-project.md?raw'
 import commandReference from './command-reference.md?raw'
 import readingResults from './reading-results.md?raw'
+import vue from './vue.md?raw'
 import classUsages from './class-usages.md?raw'
 import customProperties from './custom-properties.md?raw'
 import styleConflicts from './style-conflicts.md?raw'
@@ -45,6 +46,10 @@ export const documentationGroups: readonly DocumentationGroup[] = [
       createDocumentationArticle('documentation-cli-commands', 'cli/commands', commandReference),
       createDocumentationArticle('documentation-cli-results', 'cli/results', readingResults),
     ],
+  },
+  {
+    label: 'Frameworks',
+    articles: [createDocumentationArticle('documentation-frameworks-vue', 'frameworks/vue', vue)],
   },
   {
     label: 'Guides',

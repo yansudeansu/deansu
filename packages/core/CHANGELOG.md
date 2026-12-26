@@ -1,5 +1,12 @@
 # @deansu/core
 
+## Unreleased
+
+### Minor Changes
+
+- Preserve external stylesheet references in immutable framework
+  analysis snapshots, including source locations and styling scopes.
+
 ## 0.2.0
 
 ### Minor Changes

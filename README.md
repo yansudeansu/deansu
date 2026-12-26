@@ -31,6 +31,8 @@ The shared design system is documented through
 
 Further architecture documentation:
 
+- [Adapter architecture](docs/architecture/adapters.md)
+- [Vue adapter](docs/architecture/vue-adapter.md)
 - [Static cascade analysis](docs/architecture/cascade-analysis.md)
 - [Stylesheet resolution](docs/architecture/stylesheet-resolution.md)
 - [Shared analysis findings](docs/architecture/analysis-findings.md)

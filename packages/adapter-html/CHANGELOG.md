@@ -1,5 +1,12 @@
 # @deansu/adapter-html
 
+## Unreleased
+
+### Patch Changes
+
+- Reuse shared attribute value source mapping from
+  `@deansu/adapter-utils` while preserving existing HTML analysis behavior.
+
 ## 0.2.0
 
 ### Patch Changes

@@ -12,6 +12,7 @@ keywords:
   - CSS debugging
   - HTML
   - CSS
+  - Vue
 ---
 
 Deansu is an open-source CSS intelligence toolkit that helps you understand
@@ -33,6 +34,10 @@ JSON output for use in other tools.
 ## Supported languages
 
 The current CLI supports HTML and CSS source files.
+
+The analysis packages also support [Vue single-file components](/docs/frameworks/vue)
+through the programmatic API. Vue analysis is not yet available through
+the CLI or interactive playground.
 
 Support for additional frameworks, styling technologies and editor
 integrations will be introduced as Deansu develops.

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-
 import { mapAttributeValue } from '../src/attribute-value.js'
 
 describe('mapAttributeValue', () => {

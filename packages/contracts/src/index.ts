@@ -13,6 +13,7 @@ export type { AnalysisDiagnostic, DiagnosticSeverity } from './diagnostic.js'
 export type { AnalysisEvidence } from './evidence.js'
 export type {
   EmbeddedStyleBlock,
+  ExternalStyleReference,
   FrameworkAdapter,
   FrameworkAnalysisResult,
 } from './framework-adapter.js'

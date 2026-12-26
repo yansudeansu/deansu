@@ -4,8 +4,7 @@ import type {
   MarkupAttribute,
   MarkupElement,
 } from '@deansu/contracts'
-
-import { mapAttributeValue } from './attribute-value.js'
+import { mapAttributeValue } from '@deansu/adapter-utils'
 import { visitElements } from './element.js'
 import type { HtmlSourceReader } from './source.js'
 
