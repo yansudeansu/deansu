@@ -29,6 +29,9 @@ Pull requests must satisfy the required checks:
 - Quality and security
 - Storybook
 
+These checks aggregate the underlying validation jobs.
+See [Continuous integration](./continuous-integration.md).
+
 Branches must be up to date with their target branch, and review
 conversations must be resolved before merging.
 

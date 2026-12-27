@@ -192,6 +192,7 @@ Shared build cache inputs include:
 - The canonical root license.
 - The license generator.
 - The workspace dependency lockfile.
+- The root package metadata and workspace configuration.
 
 Changes to these inputs therefore invalidate the relevant build cache.
 
@@ -199,8 +200,8 @@ Generated license files are included in the cached distribution output.
 
 ## Continuous integration
 
-The repository CI workflow runs the license consistency check before
-building the workspace.
+The repository CI workflow runs the license consistency check as part
+of static validation, independently of the workspace build.
 
 After building, CI verifies that each bundled distribution contains:
 
@@ -221,7 +222,8 @@ The public website uses Vercel's independent Git integration.
 Its build includes license generation, but the GitHub Actions
 verification job is not a separate Vercel deployment gate.
 
-See [Website architecture](./website.md).
+See [Continuous integration](../development/continuous-integration.md)
+and [Website architecture](./website.md).
 
 ## Public access to notices
 
