@@ -9,7 +9,9 @@
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/LICENSE",
         "$TURBO_ROOT$/scripts/generate-licenses.mjs",
-        "$TURBO_ROOT$/pnpm-lock.yaml"
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/pnpm-workspace.yaml"
       ]
     },
     "dev": {
@@ -37,11 +39,13 @@
         "$TURBO_ROOT$/eslint.config.mjs",
         "$TURBO_ROOT$/.htmlvalidate.json",
         "$TURBO_ROOT$/htmlvalidate.elements.mjs"
-      ]
+      ],
+      "cache": false
     },
     "typecheck": {
       "dependsOn": ["^build", "^typecheck"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "cache": false
     }
   }
 }

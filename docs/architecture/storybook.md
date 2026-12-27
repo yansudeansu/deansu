@@ -226,8 +226,13 @@ See [Licensing](./licensing.md).
 
 The CI workflow builds Storybook alongside the other workspace projects.
 
-A separate Storybook CI job installs Chromium, Firefox, and WebKit
-and runs the configured browser test projects.
+Storybook CI uses independent jobs for Chromium, Firefox, and WebKit.
+Each job installs its assigned browser and runs the configured test
+projects for that browser.
+
+Local test execution uses all configured browsers by default.
+The `STORYBOOK_BROWSER` environment variable selects an individual
+browser when needed.
 
 The Storybook check is required for pull requests targeting
 `master` and `develop`.
@@ -241,7 +246,8 @@ represents the stable release.
 Development Storybook deployments and change-aware pull request
 previews are tracked separately.
 
-See the [development and release workflow](../development/release-workflow.md).
+See [Continuous integration](../development/continuous-integration.md)
+and the [development and release workflow](../development/release-workflow.md).
 
 The Pages artifact contains:
 

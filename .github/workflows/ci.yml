@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Quality and security
+  static-checks:
+    name: Static checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
@@ -30,27 +30,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.22.1'
-          package-manager-cache: false
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          run_install: false
-          cache: false
-
-      - name: Verify toolchain
-        run: |
-          node --version
-          pnpm --version
-          test "$(node --version)" = "v24.22.1"
-          test "pnpm@$(pnpm --version)" = "$(node -p "require('./package.json').packageManager")"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Check peer dependencies
         run: pnpm peers check
@@ -67,11 +48,35 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Type check
-        run: pnpm typecheck
+  build:
+    name: Build and typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Restore build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/ci-build
+          key: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '.github/actions/setup-workspace/action.yml', 'turbo.json', '**/turbo.json') }}-workspace-${{ github.sha }}
+          restore-keys: |
+            turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '.github/actions/setup-workspace/action.yml', 'turbo.json', '**/turbo.json') }}-workspace-
 
       - name: Build
-        run: pnpm build
+        run: pnpm build --cache-dir=.turbo/ci-build --cache=local:rw
+
+      - name: Type check
+        run: |
+          pnpm exec turbo run typecheck --cache-dir=.turbo/ci-build --cache=local:rw
+          pnpm exec tsc -p tsconfig.test.json
 
       - name: Verify distribution licenses
         run: |
@@ -85,22 +90,6 @@ jobs:
             test -s "$directory/THIRD-PARTY-LICENSES.txt"
             test -s "$directory/bundled-licenses.json"
           done
-
-      - name: Test
-        run: |
-          pnpm exec turbo run test --filter='!@deansu/storybook'
-          pnpm test:integration
-
-      - name: Generate coverage
-        run: pnpm test:coverage
-
-      - name: Upload coverage report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage
-          path: coverage/
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Prepare Pages artifact
         if: github.ref == 'refs/heads/master'
@@ -144,10 +133,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/deansu-pages
 
-  storybook:
-    name: Storybook
+  test:
+    name: Repository tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -155,33 +148,150 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.22.1'
-          package-manager-cache: false
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Restore build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          run_install: false
-          cache: false
+          path: .turbo/ci-build
+          key: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '.github/actions/setup-workspace/action.yml', 'turbo.json', '**/turbo.json') }}-test-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: |
+            turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '.github/actions/setup-workspace/action.yml', 'turbo.json', '**/turbo.json') }}-test-${{ matrix.shard }}-
 
-      - name: Verify toolchain
+      - name: Build test dependencies
+        run: pnpm exec turbo run build --filter='./packages/*' --cache-dir=.turbo/ci-build --cache=local:rw
+
+      - name: Run test shard
         run: |
-          node --version
-          pnpm --version
-          test "$(node --version)" = "v24.22.1"
-          test "pnpm@$(pnpm --version)" = "$(node -p "require('./package.json').packageManager")"
+          pnpm test:ci \
+            --shard=${{ matrix.shard }}/2 \
+            --outputFile.blob=.vitest/ci-reports/shard-${{ matrix.shard }}.json
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Upload shard report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-shard-${{ matrix.shard }}
+          path: .vitest/ci-reports/shard-${{ matrix.shard }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Install Playwright browsers
-        run: pnpm --filter @deansu/storybook exec playwright install --with-deps chromium firefox webkit
+  coverage:
+    name: Merge coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: [test]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Download shard reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-shard-*
+          path: .vitest/ci-reports
+          merge-multiple: true
+
+      - name: Verify shard reports
+        run: |
+          test -s .vitest/ci-reports/shard-1.json
+          test -s .vitest/ci-reports/shard-2.json
+          test "$(find .vitest/ci-reports -type f | wc -l)" -eq 2
+
+      - name: Merge coverage reports
+        run: pnpm test:ci:merge
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: error
+          retention-days: 7
+
+  storybook-tests:
+    name: Storybook (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+
+    env:
+      STORYBOOK_BROWSER: ${{ matrix.browser }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Restore build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/ci-build
+          key: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '.github/actions/setup-workspace/action.yml', 'turbo.json', '**/turbo.json') }}-storybook-${{ matrix.browser }}-${{ github.sha }}
+          restore-keys: |
+            turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '.github/actions/setup-workspace/action.yml', 'turbo.json', '**/turbo.json') }}-storybook-${{ matrix.browser }}-
+
+      - name: Build Storybook dependencies
+        run: pnpm exec turbo run build --filter='@deansu/storybook^...' --cache-dir=.turbo/ci-build --cache=local:rw
+
+      - name: Install Playwright browser
+        run: pnpm --filter @deansu/storybook exec playwright install --with-deps "${{ matrix.browser }}"
 
       - name: Test stories
-        run: pnpm exec turbo run test --filter=@deansu/storybook
+        run: pnpm --filter @deansu/storybook test
+
+  quality:
+    name: Quality and security
+    if: always()
+    needs: [static-checks, build, test, coverage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify quality results
+        env:
+          STATIC_CHECKS: ${{ needs.static-checks.result }}
+          BUILD: ${{ needs.build.result }}
+          TEST: ${{ needs.test.result }}
+          COVERAGE: ${{ needs.coverage.result }}
+        run: |
+          echo "Static checks: $STATIC_CHECKS"
+          echo "Build: $BUILD"
+          echo "Tests: $TEST"
+          echo "Coverage: $COVERAGE"
+          test "$STATIC_CHECKS" = success
+          test "$BUILD" = success
+          test "$TEST" = success
+          test "$COVERAGE" = success
+
+  storybook:
+    name: Storybook
+    if: always()
+    needs: [storybook-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify Storybook results
+        env:
+          STORYBOOK: ${{ needs.storybook-tests.result }}
+        run: |
+          echo "Storybook tests: $STORYBOOK"
+          test "$STORYBOOK" = success
 
   deploy-storybook:
     name: Deploy Storybook
