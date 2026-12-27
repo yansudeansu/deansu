@@ -87,6 +87,18 @@ function snapshotSelector(
           ),
         }
       : {}),
+    ...(selector.combinators !== undefined
+      ? {
+          combinators: Object.freeze(
+            selector.combinators.map((combinator) =>
+              Object.freeze({
+                name: combinator.name,
+                location: mapSnapshotLocation(combinator.location, mapLocation),
+              }),
+            ),
+          ),
+        }
+      : {}),
     provenance: snapshotProvenance(selector.provenance, mapLocation),
     ...(selector.specificity
       ? {

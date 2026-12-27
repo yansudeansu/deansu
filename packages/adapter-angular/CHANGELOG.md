@@ -4,6 +4,21 @@
 
 ### Minor Changes
 
+- Resolve statically recognizable Angular view encapsulation metadata
+  for embedded and external component stylesheets.
+  - Represent default and explicit emulated encapsulation through
+    component scopes.
+  - Represent unencapsulated styling through global scopes and
+    supported Shadow DOM modes through shadow-root scopes.
+  - Preserve unknown scopes and report unresolved encapsulation.
+  - Preserve authored component ownership independently of scope.
+- Expose Angular-specific selector boundary interpretation through
+  `analyzeAngularStyleBoundaries`.
+  - Discover supported host, host-context and legacy deep syntax
+    within the associated component styling context.
+  - Preserve original selector, boundary and argument locations
+    without transforming authored selectors.
+
 - Introduce static analysis of Angular TypeScript component documents
   using the shared framework adapter contracts.
   - Discover recognizable component declarations and supported

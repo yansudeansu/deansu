@@ -35,6 +35,7 @@ export type { StyleLayer, StyleNestingContext, StyleRule } from './rule.js'
 export type {
   SelectorArgument,
   SelectorAttribute,
+  SelectorCombinator,
   SelectorCompound,
   SelectorPseudo,
   SelectorSpecificity,

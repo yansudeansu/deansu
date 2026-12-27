@@ -7,6 +7,7 @@ import type {
 } from '@deansu/contracts'
 import { resolveComponentMetadata } from './component-metadata.js'
 import type { AngularComponent } from './component.js'
+import { resolveEncapsulation } from './encapsulation.js'
 import { resolveExternalStyleSource } from './external-style-source.js'
 import { extractExternalStyles } from './external-styles.js'
 import { extractExternalTemplate } from './external-template.js'
@@ -52,12 +53,29 @@ export function analyzeComponent(
   const externalStyleSource = resolveExternalStyleSource(metadata, source, owner)
   const externalStyles = extractExternalStyles(externalStyleSource, source, owner)
 
+  const hasStyles =
+    inlineStyles.styleBlocks.length > 0 || externalStyles.externalStyleReferences.length > 0
+
+  const encapsulation = hasStyles
+    ? resolveEncapsulation(metadata, component.imports, source, owner)
+    : undefined
+
   return {
     declaration,
     ...(inlineTemplate.template !== undefined ? { inlineTemplate: inlineTemplate.template } : {}),
     externalTemplateReferences: externalTemplate.externalTemplateReferences,
-    styleBlocks: inlineStyles.styleBlocks,
-    externalStyleReferences: externalStyles.externalStyleReferences,
+    styleBlocks: encapsulation
+      ? inlineStyles.styleBlocks.map((block) => ({
+          ...block,
+          scopes: encapsulation.scopes,
+        }))
+      : inlineStyles.styleBlocks,
+    externalStyleReferences: encapsulation
+      ? externalStyles.externalStyleReferences.map((reference) => ({
+          ...reference,
+          scopes: encapsulation.scopes,
+        }))
+      : externalStyles.externalStyleReferences,
     diagnostics: [
       ...diagnostics,
       ...templateSource.diagnostics,
@@ -66,6 +84,7 @@ export function analyzeComponent(
       ...inlineStyles.diagnostics,
       ...externalStyleSource.diagnostics,
       ...externalStyles.diagnostics,
+      ...(encapsulation?.diagnostics ?? []),
     ],
   }
 }

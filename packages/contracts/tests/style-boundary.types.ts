@@ -9,7 +9,9 @@ import { expectTypeOf } from 'vitest'
 
 type InferredEvidence = Extract<AnalysisEvidence, { readonly kind: 'inferred' }>
 
-expectTypeOf<SelectorBoundary['kind']>().toEqualTypeOf<'deep' | 'global' | 'slotted'>()
+expectTypeOf<SelectorBoundary['kind']>().toEqualTypeOf<
+  'deep' | 'global' | 'slotted' | 'host' | 'host-context'
+>()
 
 expectTypeOf<SelectorBoundary['framework']>().toEqualTypeOf<string>()
 expectTypeOf<SelectorBoundary['owner']>().toEqualTypeOf<SourceLocation>()

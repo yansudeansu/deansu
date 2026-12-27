@@ -1,15 +1,17 @@
-import type { SelectorAttribute, SelectorPseudo } from '@deansu/contracts'
+import type { SelectorAttribute, SelectorCombinator, SelectorPseudo } from '@deansu/contracts'
 import { ident, walk, type Selector } from 'css-tree'
 import type { CssSourceReader } from './source.js'
 
 export interface SelectorSyntax {
   readonly pseudos: readonly SelectorPseudo[]
   readonly attributes: readonly SelectorAttribute[]
+  readonly combinators: readonly SelectorCombinator[]
 }
 
 export function extractSelectorSyntax(selector: Selector, source: CssSourceReader): SelectorSyntax {
   const pseudos: SelectorPseudo[] = []
   const attributes: SelectorAttribute[] = []
+  const combinators: SelectorCombinator[] = []
 
   walk(selector, (node) => {
     if (node.type === 'PseudoClassSelector' || node.type === 'PseudoElementSelector') {
@@ -21,7 +23,7 @@ export function extractSelectorSyntax(selector: Selector, source: CssSourceReade
         kind: node.type === 'PseudoClassSelector' ? 'pseudo-class' : 'pseudo-element',
         name: ident.decode(node.name).toLowerCase(),
         location,
-        ...(node.children !== null && text[argumentStart] === '(' && text.endsWith(')')
+        ...(text[argumentStart] === '(' && text.endsWith(')')
           ? {
               argument: {
                 text: text.slice(argumentStart + 1, -1),
@@ -32,6 +34,13 @@ export function extractSelectorSyntax(selector: Selector, source: CssSourceReade
               },
             }
           : {}),
+      })
+    }
+
+    if (node.type === 'Combinator' && node.loc) {
+      combinators.push({
+        name: node.name,
+        location: source.read(node).location,
       })
     }
 
@@ -46,5 +55,5 @@ export function extractSelectorSyntax(selector: Selector, source: CssSourceReade
     }
   })
 
-  return { pseudos, attributes }
+  return { pseudos, attributes, combinators }
 }

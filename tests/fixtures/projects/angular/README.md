@@ -37,6 +37,8 @@ The fixture supports regression testing of:
 - Singular and plural external stylesheet metadata.
 - Transitive stylesheet imports and shared dependencies.
 - Independent resource relationships and originating component contexts.
+- Default emulated encapsulation and component scope propagation
+  across embedded, external and imported stylesheets.
 - Contextual template interpretation replacing standalone HTML findings.
 - Unsupported stylesheet languages and partial project analysis.
 - Deduplication of equivalent styling evidence while retaining distinct scopes.
@@ -127,7 +129,12 @@ The two imports of `styles/tokens.css` associated with `StatusCard`
 originate from different external stylesheets. Their import chains
 and originating contexts remain independent.
 
-Angular component stylesheet scopes are represented as `unknown`.
+All three components use Angular's default emulated encapsulation.
+
+Their embedded and external stylesheet resources retain `component`
+scopes associated with their respective component declarations.
+Supported stylesheet imports preserve the originating component scope.
+
 Standalone CSS analysis retains its global scope metadata, which
 does not establish global applicability within an Angular application.
 
@@ -139,12 +146,12 @@ than missing.
 
 | Finding                     | Base | Contextual |
 | --------------------------- | ---: | ---------: |
-| Style rules                 |   11 |         20 |
+| Style rules                 |   11 |         28 |
 | Embedded stylesheet blocks  |    2 |          2 |
-| Class definitions           |   10 |         18 |
+| Class definitions           |   10 |         26 |
 | Class references            |   19 |         19 |
-| Custom property definitions |    3 |          6 |
-| Custom property references  |    4 |          7 |
+| Custom property definitions |    3 |         12 |
+| Custom property references  |    4 |         10 |
 
 Contextual findings include external and imported stylesheet analysis.
 Equivalent styling evidence is deduplicated while evidence with
@@ -164,8 +171,8 @@ Component property initializers are not used to determine runtime
 class binding values. Conditional class references remain possible,
 and unsupported class expressions remain unresolved.
 
-Component ownership does not establish Angular view encapsulation
-behavior or runtime stylesheet applicability.
+Component ownership and configured encapsulation describe authored
+styling context rather than runtime stylesheet applicability.
 
 The root component source intentionally throws if executed.
 The fixture is analyzed as source code and is not executed as an

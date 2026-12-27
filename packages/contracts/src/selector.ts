@@ -75,6 +75,14 @@ export interface SelectorAttribute {
 }
 
 /**
+ * Authored combinator syntax, independent of selector matching support.
+ */
+export interface SelectorCombinator {
+  readonly name: string
+  readonly location: SourceLocation
+}
+
+/**
  * An individual CSS selector within a source document.
  */
 export interface StyleSelector {
@@ -90,6 +98,9 @@ export interface StyleSelector {
 
   /** Discovered attribute selector syntax, when available. */
   readonly attributes?: readonly SelectorAttribute[]
+
+  /** Discovered combinator syntax with available source locations. */
+  readonly combinators?: readonly SelectorCombinator[]
 
   readonly provenance: StyleProvenance
 }

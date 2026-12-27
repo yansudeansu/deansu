@@ -126,6 +126,8 @@ are available, Deansu can:
 - Resolve supported local external templates and stylesheets.
 - Analyze external templates in their referencing component context.
 - Follow supported stylesheet imports.
+- Preserve component styling scopes across embedded, external
+  and imported stylesheets.
 - Preserve original source locations and component ownership.
 - Collect class relationships, custom property dependencies,
   and potential style conflicts across documents.
@@ -133,6 +135,14 @@ are available, Deansu can:
 For example, an Angular component can reference an external HTML
 template and a CSS stylesheet. Deansu can analyze these resources
 while preserving their referencing component ownership.
+
+When multiple components reference the same stylesheet, their
+contextual analyses retain the associated encapsulation scopes.
+Equivalent styling findings can be deduplicated without merging
+distinct styling contexts.
+
+Standalone stylesheet analysis remains available independently
+of these component-specific interpretations.
 
 Available contextual template analysis takes precedence over
 standalone HTML interpretation in the aggregated project findings.
@@ -142,8 +152,7 @@ project analysis results without discarding other available
 framework and styling findings.
 
 Project analysis does not execute component scripts, compile
-preprocessors, interpret Angular view encapsulation or render
-the application.
+preprocessors, transform Angular stylesheets or render the application.
 
 See [programmatic project analysis](/docs/programmatic/projects)
 for adapter registration, document providers and resource resolution.

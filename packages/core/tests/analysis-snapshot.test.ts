@@ -42,6 +42,12 @@ function createStylingResult() {
         tests: [{ kind: 'class', name: 'button' }] as SelectorTest[],
       },
     ],
+    combinators: [
+      {
+        name: '>',
+        location: createLocation(cssUri, 26, 27),
+      },
+    ],
     pseudos: [
       {
         kind: 'pseudo-class' as const,

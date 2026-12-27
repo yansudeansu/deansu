@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Preserve selector combinator evidence in immutable styling snapshots
+  and source location projection.
+- Exclude host and host-context boundary findings from potential
+  cross-component styling relationship inference.
+
 - Introduce source location mapping for decoded source fragments
   using explicit authored source offset ranges.
 - Analyze decoded embedded stylesheet content while preserving

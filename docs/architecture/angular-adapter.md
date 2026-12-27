@@ -51,6 +51,8 @@ The package exports:
 
 - `createAngularAdapter`: creates an Angular framework adapter.
 - `angularAdapter`: provides a reusable Angular framework adapter instance.
+- `analyzeAngularStyleBoundaries`: interprets Angular-specific selector
+  boundaries from normalized stylesheet rules and styling scopes.
 
 The adapter identifier is `angular`.
 
@@ -97,21 +99,23 @@ The implementation separates parser integration, component discovery,
 metadata extraction, template interpretation, source mapping, and
 normalized result construction.
 
-| Module group                                                                                      | Responsibility                                              |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `adapter.ts`, `analysis-diagnostic.ts`                                                            | Public adapter orchestration and failure handling.          |
-| `parser.ts`, `source.ts`, `node-source.ts`                                                        | TypeScript parsing and original source locations.           |
-| `component*.ts`, `module-bindings.ts`                                                             | Component discovery, metadata, and ownership.               |
-| `metadata-*.ts`, `static-string.ts`                                                               | Static metadata property and string extraction.             |
-| `inline-template.ts`, `external-template.ts`, `template-source.ts`                                | Component template source discovery.                        |
-| `inline-styles.ts`, `external-style*.ts`, `stylesheet-language.ts`                                | Component stylesheet discovery.                             |
-| `document-analysis.ts`, `external-template-analysis.ts`                                           | Standalone and contextual analysis orchestration.           |
-| `template-parser.ts`, `template-diagnostic.ts`, `template-analysis.ts`                            | Template parsing, diagnostics, and analysis.                |
-| `binding-*.ts`, `attribute-resolution.ts`, `attribute-kind.ts`                                    | Authored attribute and transformed binding correlation.     |
-| `markup.ts`, `authored-traversal.ts`, `element*.ts`, `attribute.ts`, `name.ts`, `non-bindable.ts` | Authored markup discovery and normalization.                |
-| Class reference and expression modules                                                            | Static, possible, and unresolved class reference discovery. |
-| Template and attribute source mapping modules                                                     | Decoded content mapping to original source locations.       |
-| `index.ts`                                                                                        | Public package exports.                                     |
+| Module group                                                                                      | Responsibility                                               |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `adapter.ts`, `analysis-diagnostic.ts`                                                            | Public adapter orchestration and failure handling.           |
+| `parser.ts`, `source.ts`, `node-source.ts`                                                        | TypeScript parsing and original source locations.            |
+| `component*.ts`, `module-bindings.ts`                                                             | Component discovery, metadata, and ownership.                |
+| `metadata-*.ts`, `static-string.ts`                                                               | Static metadata property and string extraction.              |
+| `inline-template.ts`, `external-template.ts`, `template-source.ts`                                | Component template source discovery.                         |
+| `inline-styles.ts`, `external-style*.ts`, `stylesheet-language.ts`                                | Component stylesheet discovery.                              |
+| `document-analysis.ts`, `external-template-analysis.ts`                                           | Standalone and contextual analysis orchestration.            |
+| `template-parser.ts`, `template-diagnostic.ts`, `template-analysis.ts`                            | Template parsing, diagnostics, and analysis.                 |
+| `binding-*.ts`, `attribute-resolution.ts`, `attribute-kind.ts`                                    | Authored attribute and transformed binding correlation.      |
+| `markup.ts`, `authored-traversal.ts`, `element*.ts`, `attribute.ts`, `name.ts`, `non-bindable.ts` | Authored markup discovery and normalization.                 |
+| Class reference and expression modules                                                            | Static, possible, and unresolved class reference discovery.  |
+| Template and attribute source mapping modules                                                     | Decoded content mapping to original source locations.        |
+| `encapsulation.ts`                                                                                | Static view encapsulation resolution and scope construction. |
+| `style-boundary.ts`                                                                               | Angular-specific selector boundary interpretation.           |
+| `index.ts`                                                                                        | Public package exports.                                      |
 
 Angular-specific syntax interpretation remains within the adapter.
 
@@ -172,13 +176,14 @@ with exactly one authored object literal argument.
 
 Supported styling-related properties are:
 
-| Property      | Supported value                 |
-| ------------- | ------------------------------- |
-| `template`    | Static string.                  |
-| `templateUrl` | Static string.                  |
-| `styles`      | Static string or array literal. |
-| `styleUrl`    | Static string.                  |
-| `styleUrls`   | Array literal.                  |
+| Property        | Supported value                            |
+| --------------- | ------------------------------------------ |
+| `template`      | Static string.                             |
+| `templateUrl`   | Static string.                             |
+| `styles`        | Static string or array literal.            |
+| `styleUrl`      | Static string.                             |
+| `styleUrls`     | Array literal.                             |
+| `encapsulation` | Recognized enum member or numeric literal. |
 
 Static strings include string literals and template literals without
 substitutions.
@@ -528,13 +533,98 @@ preprocessors, or evaluate Angular build configuration.
 
 ### Styling scopes
 
-Embedded and external component stylesheets currently use unknown
-styling scopes.
+Embedded and external component stylesheets receive styling scopes
+derived from the component's `encapsulation` metadata property.
 
-Component ownership is preserved independently of styling scope.
+Encapsulation resolution occurs during component analysis after
+stylesheet discovery. Components without discovered stylesheet
+resources do not require encapsulation resolution.
 
-The adapter does not infer Angular view encapsulation behavior,
-generate encapsulation attributes, or transform CSS selectors.
+The resolver uses the existing metadata property resolution mechanism
+and recognizes `ViewEncapsulation` imports from `@angular/core`,
+including aliased named imports and namespace imports.
+
+Supported enum members and their corresponding numeric literals
+are interpreted as follows:
+
+| Encapsulation                   | Numeric value | Styling scope |
+| ------------------------------- | ------------: | ------------- |
+| `Emulated`                      |             0 | `component`   |
+| `None`                          |             2 | `global`      |
+| `ShadowDom`                     |             3 | `shadow-root` |
+| `ExperimentalIsolatedShadowDom` |             4 | `shadow-root` |
+
+When the metadata property is known to be absent, the resolver uses
+Angular's default emulated encapsulation.
+
+Unsupported values, dynamic expressions and ambiguous metadata
+retain an `unknown` scope rather than falling back to the default
+or global styling.
+
+Component and Shadow DOM scopes retain the original component
+declaration location as their owner. Component ownership on
+stylesheet blocks and references is preserved independently,
+including for global and unknown scopes.
+
+The scope representation describes configured encapsulation.
+Compiler optimizations that can change effective encapsulation
+are not simulated. Both Shadow DOM modes share the same scope
+representation without modeling their isolation differences.
+
+### Selector boundaries
+
+The `analyzeAngularStyleBoundaries` helper interprets normalized
+stylesheet rules within their associated styling scopes.
+
+Supported syntax includes:
+
+| Syntax                | Boundary kind  | Required scope               |
+| --------------------- | -------------- | ---------------------------- |
+| `:host`, `:host(...)` | `host`         | `component` or `shadow-root` |
+| `:host-context(...)`  | `host-context` | `component` or `shadow-root` |
+| `::ng-deep`           | `deep`         | `component`                  |
+| `/deep/`, `>>>`       | `deep`         | `component`                  |
+
+The helper requires an identifiable scope owner. Global and
+unknown scopes do not establish Angular-specific boundaries.
+
+Pseudo-selector interpretation uses normalized pseudo-selector
+evidence. Legacy deep combinator interpretation uses shared
+`SelectorCombinator` evidence with original source locations.
+
+The `>>>` form requires exactly three adjacent greater-than
+combinators. Whitespace-separated combinators, longer runs,
+and syntax nested within pseudo-selector arguments are not
+interpreted as top-level deep boundaries.
+
+Inherited selector rules are excluded from boundary discovery
+to avoid repeating evidence from their originating rules.
+
+Boundary findings preserve:
+
+- The original selector location.
+- The authored boundary syntax location.
+- The associated component owner.
+- The argument location when supported and available.
+- Inferred analysis evidence.
+
+Deep combinator findings do not manufacture an argument location
+from the remainder of the selector.
+
+The helper returns `StyleBoundaryFindings` with an empty
+scope attribute candidate collection.
+
+Host and host-context findings are excluded from the core
+cross-component boundary relationship inference. Their arguments
+do not establish relationships with other component owners.
+
+Boundary interpretation is separate from CSS specificity,
+selector pattern extraction and selector matching. The CSS adapter
+can retain legacy deep combinator evidence while reporting
+unsupported specificity.
+
+Angular-specific interpretation does not rewrite authored selectors
+or generate compiler-specific scope attributes.
 
 ## Source locations
 
@@ -611,6 +701,15 @@ adapter's supported capabilities. It does not imply that dynamic
 expressions, runtime styling behavior, or Angular compilation
 requirements have been resolved.
 
+Unresolved encapsulation metadata produces a warning when discovered
+stylesheet resources require a styling scope. Unsupported encapsulation
+values use the `angular-unresolved-encapsulation` diagnostic code.
+Ambiguous metadata retains the corresponding metadata property diagnostic.
+
+CSS analysis of legacy deep combinators can produce
+`css-unsupported-specificity` warnings. These warnings do not prevent
+interpretation of available Angular boundary evidence.
+
 Parser and metadata diagnostics are not equivalent to comprehensive
 Angular or TypeScript validation.
 
@@ -644,8 +743,21 @@ available standalone findings.
 Independent component resource relationships are preserved even
 when multiple components reference the same resource.
 
+Embedded and external stylesheet analysis projects the component's
+styling scopes onto normalized styling findings.
+
+Supported stylesheet imports retain the originating stylesheet
+context across the import chain.
+
+Shared stylesheet sources can retain multiple contextual
+interpretations without requiring duplicate standalone source analysis.
+
 Equivalent aggregate styling findings can be deduplicated without
 discarding distinct styling scopes or authored resource relationships.
+
+Angular boundary interpretation operates on contextual styling
+results through the exported boundary analysis helper. The shared
+project analyzer does not require Angular-specific selector logic.
 
 Resource acquisition remains a consumer responsibility.
 
@@ -655,6 +767,10 @@ Adapter tests cover TypeScript parsing, component discovery, metadata
 extraction, authored markup normalization, class expression analysis,
 template and stylesheet references, source mapping, malformed input,
 and failure handling.
+
+Encapsulation and boundary tests cover default and explicit modes,
+recognized imports and numeric values, unresolved metadata,
+supported selector syntax and unsupported boundary patterns.
 
 Core tests cover shared source mapping, immutable analysis snapshots,
 contextual template interpretation, and stylesheet resource analysis.
@@ -667,6 +783,11 @@ imports, and unsupported SCSS resources.
 Integration tests exercise component ownership, shared external
 templates, stylesheet analysis, resource relationships, original
 source locations, and filesystem and in-memory provider equivalence.
+
+Additional integration tests cover shared stylesheets referenced
+under different encapsulation modes, scope propagation across
+imports, boundary interpretation, and original selector locations
+across decoded TypeScript stylesheet content.
 
 The fixture is analyzed as source code and is not executed.
 
@@ -686,7 +807,9 @@ The current adapter does not provide:
 - Component selector resolution or component reference findings.
 - Runtime component hierarchy or DOM inspection.
 - Inline style attribute findings.
-- Angular view encapsulation interpretation.
+- Resolution of dynamic or unsupported encapsulation expressions.
+- CSS specificity calculation for legacy deep combinators.
+- Distinct scope representations for the two Shadow DOM modes.
 - Angular compiler-generated selector or attribute transformations.
 - Stylesheet preprocessor compilation.
 - Angular build configuration interpretation.

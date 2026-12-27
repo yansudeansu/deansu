@@ -128,7 +128,7 @@ describe('Angular project orchestration', () => {
             specifier: './card.css',
             languageId: 'css',
             component: component.location,
-            scopes: [{ kind: 'unknown' }],
+            scopes: [{ kind: 'component', owner: component.location }],
           },
         },
         target: {
@@ -144,7 +144,7 @@ describe('Angular project orchestration', () => {
         adapterId: 'css',
         reference: {
           component: component.location,
-          scopes: [{ kind: 'unknown' }],
+          scopes: [{ kind: 'component', owner: component.location }],
         },
         result: { status: 'complete' },
       },
@@ -657,7 +657,7 @@ describe('Angular representative project', () => {
       expect(block.languageId).toBe('css')
       expect(block.component).toEqual(app.location)
       expect(block.location.uri).toBe(app.location.uri)
-      expect(block.scopes).toEqual([{ kind: 'unknown' }])
+      expect(block.scopes).toEqual([{ kind: 'component', owner: app.location }])
       expect(analysis.documentUri).toBe(app.location.uri)
       expect(analysis.status).toBe('complete')
       expect(analysis.diagnostics).toEqual([])
@@ -712,7 +712,7 @@ describe('Angular representative project', () => {
     for (const rule of analysis.rules) {
       expect(rule.location.uri).toBe(embedded.block.location.uri)
       expect(rule.location.range.start.line).toBe(embedded.block.location.range.start.line)
-      expect(rule.scopes).toEqual([{ kind: 'unknown' }])
+      expect(rule.scopes).toEqual(embedded.block.scopes)
     }
 
     if (!analysis.customProperties) {
@@ -763,7 +763,7 @@ describe('Angular representative project', () => {
         specifier,
         languageId,
         component: component.location,
-        scopes: [{ kind: 'unknown' }],
+        scopes: [{ kind: 'component', owner: component.location }],
       })
 
       expect(reference.location.uri).toBe(component.location.uri)
@@ -802,7 +802,7 @@ describe('Angular representative project', () => {
         adapterId: 'css',
         reference: {
           component: component.location,
-          scopes: [{ kind: 'unknown' }],
+          scopes: [{ kind: 'component', owner: component.location }],
         },
         result: {
           documentUri: targetUri,
@@ -816,7 +816,7 @@ describe('Angular representative project', () => {
 
       for (const rule of external.result.rules) {
         expect(rule.location.uri).toBe(targetUri)
-        expect(rule.scopes).toEqual([{ kind: 'unknown' }])
+        expect(rule.scopes).toEqual(external.reference.scopes)
 
         for (const selector of rule.selectors) {
           expect(readFixtureLocation(angularFixture, selector.location)).toBe(selector.text)
@@ -825,7 +825,7 @@ describe('Angular representative project', () => {
 
       for (const definition of external.result.classDefinitions) {
         expect(definition.location.uri).toBe(targetUri)
-        expect(definition.scopes).toEqual([{ kind: 'unknown' }])
+        expect(definition.scopes).toEqual(external.reference.scopes)
       }
     }
   })
@@ -860,7 +860,7 @@ describe('Angular representative project', () => {
         imported.origin.kind === 'embedded' ? imported.origin.block : imported.origin.reference
 
       expect(origin.component).toEqual(component.location)
-      expect(origin.scopes).toEqual([{ kind: 'unknown' }])
+      expect(origin.scopes).toEqual([{ kind: 'component', owner: component.location }])
 
       expect(imported.importChain.map(({ targetUri }) => targetUri)).toEqual(
         chain.map((filename) => `${rootUri}styles/${filename}`),
@@ -876,7 +876,7 @@ describe('Angular representative project', () => {
 
       for (const rule of imported.result.rules) {
         expect(rule.location.uri).toBe(imported.targetUri)
-        expect(rule.scopes).toEqual([{ kind: 'unknown' }])
+        expect(rule.scopes).toEqual(origin.scopes)
       }
     }
 
@@ -934,6 +934,19 @@ describe('Angular representative project', () => {
     const result = await analyzeProject()
     const rootUri = 'file:///tests/fixtures/projects/angular/'
 
+    const { declarations } = result.findings.components
+    const app = declarations.find(({ name }) => name === 'App')
+    const card = declarations.find(({ name }) => name === 'StatusCard')
+    const summary = declarations.find(({ name }) => name === 'StatusSummary')
+
+    if (!app || !card || !summary) {
+      throw new Error('Expected all Angular component declarations')
+    }
+
+    const appScope = { kind: 'component' as const, owner: app.location }
+    const cardScope = { kind: 'component' as const, owner: card.location }
+    const summaryScope = { kind: 'component' as const, owner: summary.location }
+
     const standaloneRules = [
       ['styles/card.css', '.card'],
       ['styles/card.css', '.card-title'],
@@ -955,22 +968,31 @@ describe('Angular representative project', () => {
       {
         source: 'App.ts',
         selectors: ['.dashboard'],
-        scopes: [{ kind: 'unknown' }],
+        scopes: [appScope],
       },
       {
         source: 'App.ts',
         selectors: ['.surface'],
-        scopes: [{ kind: 'unknown' }],
+        scopes: [appScope],
       },
     ]
 
     const contextualRules = [
       ...baseRules,
-      ...standaloneRules.map(([source, selector]) => ({
-        source,
-        selectors: [selector],
-        scopes: [{ kind: 'unknown' }],
-      })),
+      ...standaloneRules.flatMap(([source, selector]) => {
+        const scopes =
+          source === 'styles/card.css'
+            ? [cardScope, summaryScope]
+            : source === 'styles/shared.css'
+              ? [appScope, cardScope]
+              : [appScope, cardScope, summaryScope]
+
+        return scopes.map((scope) => ({
+          source,
+          selectors: [selector],
+          scopes: [scope],
+        }))
+      }),
     ]
 
     for (const [findings, expected] of [
@@ -997,6 +1019,19 @@ describe('Angular representative project', () => {
     const result = await analyzeProject()
     const rootUri = 'file:///tests/fixtures/projects/angular/'
 
+    const { declarations } = result.findings.components
+    const app = declarations.find(({ name }) => name === 'App')
+    const card = declarations.find(({ name }) => name === 'StatusCard')
+    const summary = declarations.find(({ name }) => name === 'StatusSummary')
+
+    if (!app || !card || !summary) {
+      throw new Error('Expected all Angular component declarations')
+    }
+
+    const appScope = { kind: 'component' as const, owner: app.location }
+    const cardScope = { kind: 'component' as const, owner: card.location }
+    const summaryScope = { kind: 'component' as const, owner: summary.location }
+
     const standaloneDefinitions = [
       ['styles/card.css', 'card'],
       ['styles/card.css', 'card-title'],
@@ -1017,22 +1052,31 @@ describe('Angular representative project', () => {
       {
         source: 'App.ts',
         name: 'dashboard',
-        scopes: [{ kind: 'unknown' }],
+        scopes: [appScope],
       },
       {
         source: 'App.ts',
         name: 'surface',
-        scopes: [{ kind: 'unknown' }],
+        scopes: [appScope],
       },
     ]
 
     const contextualDefinitions = [
       ...baseDefinitions,
-      ...standaloneDefinitions.map(([source, name]) => ({
-        source,
-        name,
-        scopes: [{ kind: 'unknown' }],
-      })),
+      ...standaloneDefinitions.flatMap(([source, name]) => {
+        const scopes =
+          source === 'styles/card.css'
+            ? [cardScope, summaryScope]
+            : source === 'styles/shared.css'
+              ? [appScope, cardScope]
+              : [appScope, cardScope, summaryScope]
+
+        return scopes.map((scope) => ({
+          source,
+          name,
+          scopes: [scope],
+        }))
+      }),
     ]
 
     for (const [findings, expected] of [
@@ -1054,6 +1098,19 @@ describe('Angular representative project', () => {
     const result = await analyzeProject()
     const rootUri = 'file:///tests/fixtures/projects/angular/'
 
+    const { declarations } = result.findings.components
+    const app = declarations.find(({ name }) => name === 'App')
+    const card = declarations.find(({ name }) => name === 'StatusCard')
+    const summary = declarations.find(({ name }) => name === 'StatusSummary')
+
+    if (!app || !card || !summary) {
+      throw new Error('Expected all Angular component declarations')
+    }
+
+    const appScope = { kind: 'component' as const, owner: app.location }
+    const cardScope = { kind: 'component' as const, owner: card.location }
+    const summaryScope = { kind: 'component' as const, owner: summary.location }
+
     const standaloneDefinitions = ['--spacing', '--text-color', '--surface-color']
 
     const standaloneReferences = [
@@ -1062,30 +1119,42 @@ describe('Angular representative project', () => {
       ['styles/shared.css', '--surface-color'],
     ] as const
 
-    for (const [findings, scopes] of [
-      [result.findings, ['global']],
-      [result.contextualFindings, ['global', 'unknown']],
+    const globalScope = { kind: 'global' as const }
+
+    for (const [findings, contextual] of [
+      [result.findings, false],
+      [result.contextualFindings, true],
     ] as const) {
-      const expectedDefinitions = scopes.flatMap((kind) =>
+      const definitionScopes = contextual
+        ? [globalScope, appScope, cardScope, summaryScope]
+        : [globalScope]
+
+      const expectedDefinitions = definitionScopes.flatMap((scope) =>
         standaloneDefinitions.map((name) => ({
           source: 'styles/tokens.css',
           name,
-          scopes: [{ kind }],
+          scopes: [scope],
         })),
       )
 
       const expectedReferences = [
-        ...scopes.flatMap((kind) =>
-          standaloneReferences.map(([source, name]) => ({
+        ...standaloneReferences.flatMap(([source, name]) => {
+          const scopes = !contextual
+            ? [globalScope]
+            : source === 'styles/card.css'
+              ? [globalScope, cardScope, summaryScope]
+              : [globalScope, appScope, cardScope]
+
+          return scopes.map((scope) => ({
             source,
             name,
-            scopes: [{ kind }],
-          })),
-        ),
+            scopes: [scope],
+          }))
+        }),
         {
           source: 'App.ts',
           name: '--text-color',
-          scopes: [{ kind: 'unknown' }],
+          scopes: [appScope],
         },
       ]
 
@@ -1400,7 +1469,7 @@ describe('Angular project failure handling', () => {
         adapterId: 'css',
         reference: {
           component: available.location,
-          scopes: [{ kind: 'unknown' }],
+          scopes: [{ kind: 'component', owner: available.location }],
         },
         result: { status: 'complete', diagnostics: [] },
       },
@@ -1602,7 +1671,7 @@ describe('Angular project failure handling', () => {
         adapterId: 'css',
         block: {
           component: owner.location,
-          scopes: [{ kind: 'unknown' }],
+          scopes: [{ kind: 'component', owner: owner.location }],
         },
         result: {
           documentUri: uri,
@@ -1860,7 +1929,7 @@ describe('Angular project failure handling', () => {
         adapterId: 'css',
         reference: {
           component: component.location,
-          scopes: [{ kind: 'unknown' }],
+          scopes: [{ kind: 'component', owner: component.location }],
         },
         result: {
           documentUri: stylesheetUri,
@@ -1899,7 +1968,7 @@ describe('Angular project failure handling', () => {
       {
         name: 'card',
         location: { uri: stylesheetUri },
-        scopes: [{ kind: 'unknown' }],
+        scopes: [{ kind: 'component', owner: component.location }],
       },
     ])
 
@@ -1908,5 +1977,180 @@ describe('Angular project failure handling', () => {
         readFixtureLocation(project, location),
       ),
     ).toEqual(['.card', '.card'])
+  })
+})
+
+describe('Angular mixed encapsulation project', () => {
+  it('preserves distinct styling contexts across shared stylesheets and imports', async () => {
+    const rootUri = 'file:///tests/fixtures/projects/angular-encapsulation/'
+    const componentUri = `${rootUri}Components.ts`
+    const stylesheetUri = `${rootUri}shared.css`
+    const importedUri = `${rootUri}tokens.css`
+
+    const configurations = [
+      ['DefaultComponent', '', 'component'],
+      ['EmulatedComponent', 'ViewEncapsulation.Emulated', 'component'],
+      ['GlobalComponent', 'ViewEncapsulation.None', 'global'],
+      ['OtherGlobalComponent', '2', 'global'],
+      ['ShadowComponent', 'ViewEncapsulation.ShadowDom', 'shadow-root'],
+      ['UnknownComponent', 'dynamicMode', 'unknown'],
+    ] as const
+
+    const project = {
+      name: 'angular-encapsulation',
+      documents: [
+        {
+          uri: componentUri,
+          languageId: 'typescript',
+          content: [
+            "import { Component, ViewEncapsulation } from '@angular/core'",
+            ...configurations.map(
+              ([name, expression]) => `
+                @Component({
+                  template: '<div class="shared"></div>',
+                  styles: '.inline {}',
+                  styleUrl: './shared.css',
+                  ${expression ? `encapsulation: ${expression},` : ''}
+                })
+                class ${name} {}
+              `,
+            ),
+          ].join('\n'),
+        },
+        {
+          uri: stylesheetUri,
+          languageId: 'css',
+          content: '@import "./tokens.css"; .shared { color: var(--color); }',
+        },
+        {
+          uri: importedUri,
+          languageId: 'css',
+          content: ':root { --color: red; } .token {}',
+        },
+      ],
+    }
+
+    const { analyzer } = createFixtureProjectAnalyzer(project)
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    const result = update.result
+    const { declarations } = result.findings.components
+
+    expect(result.status).toBe('partial')
+    expect(result.diagnostics).toHaveLength(1)
+    expect(result.diagnostics[0]?.code).toBe('angular-unresolved-encapsulation')
+    expect(declarations).toHaveLength(6)
+    expect(result.embeddedStyles).toHaveLength(6)
+    expect(result.externalStyles).toHaveLength(6)
+    expect(result.importedStyles).toHaveLength(6)
+
+    const diagnosticLocation = result.diagnostics[0]?.location
+
+    if (!diagnosticLocation) {
+      throw new Error('Expected encapsulation diagnostic location')
+    }
+
+    expect(readFixtureLocation(project, diagnosticLocation)).toBe('dynamicMode')
+
+    const expectedScopes = configurations.map(([name, , kind]) => {
+      const component = declarations.find((declaration) => declaration.name === name)
+
+      if (!component) {
+        throw new Error(`Expected component declaration for ${name}`)
+      }
+
+      const scope =
+        kind === 'component' || kind === 'shadow-root'
+          ? { kind, owner: component.location }
+          : { kind }
+
+      const embedded = result.embeddedStyles.find(
+        ({ block }) =>
+          block.component?.range.start.offset === component.location.range.start.offset,
+      )
+
+      const external = result.externalStyles.find(
+        ({ reference }) =>
+          reference.component?.range.start.offset === component.location.range.start.offset,
+      )
+
+      const imported = result.importedStyles.find(
+        ({ origin }) =>
+          origin.kind === 'external' &&
+          origin.reference.component?.range.start.offset === component.location.range.start.offset,
+      )
+
+      if (!embedded || !external || !imported) {
+        throw new Error(`Expected stylesheet interpretations for ${name}`)
+      }
+
+      expect(embedded.block.component).toEqual(component.location)
+      expect(external.reference.component).toEqual(component.location)
+
+      expect(embedded.block.scopes).toEqual([scope])
+      expect(external.reference.scopes).toEqual([scope])
+
+      expect(external.targetUri).toBe(stylesheetUri)
+      expect(imported.targetUri).toBe(importedUri)
+      expect(imported.importChain).toHaveLength(1)
+
+      for (const analysis of [embedded.result, external.result, imported.result]) {
+        expect(analysis.status).toBe('complete')
+        expect(analysis.diagnostics).toEqual([])
+
+        for (const rule of analysis.rules) {
+          expect(rule.scopes).toEqual([scope])
+
+          for (const selector of rule.selectors) {
+            expect(readFixtureLocation(project, selector.location)).toBe(selector.text)
+          }
+        }
+
+        for (const definition of analysis.classDefinitions) {
+          expect(definition.scopes).toEqual([scope])
+          expect(readFixtureLocation(project, definition.location)).toBe(`.${definition.name}`)
+        }
+      }
+
+      return scope
+    })
+
+    const distinctScopes = expectedScopes.filter(
+      (scope, index) => scope.kind !== 'global' || index === 2,
+    )
+
+    expect(distinctScopes).toHaveLength(5)
+
+    for (const [uri, name] of [
+      [stylesheetUri, 'shared'],
+      [importedUri, 'token'],
+    ] as const) {
+      const base = result.findings.classes.definitions.filter(
+        (definition) => definition.location.uri === uri && definition.name === name,
+      )
+
+      const contextual = result.contextualFindings.classes.definitions.filter(
+        (definition) => definition.location.uri === uri && definition.name === name,
+      )
+
+      expect(base).toHaveLength(1)
+      expect(base[0]?.scopes).toEqual([{ kind: 'global' }])
+
+      expect(contextual).toHaveLength(5)
+      expect(contextual.map(({ scopes }) => scopes)).toEqual(
+        expect.arrayContaining(distinctScopes.map((scope) => [scope])),
+      )
+
+      for (const definition of contextual) {
+        expect(definition.location).toEqual(base[0]?.location)
+      }
+    }
+
+    expect(result.contextualFindings.components).toEqual(result.findings.components)
+    expect(result.contextualFindings.classes.references).toEqual(result.findings.classes.references)
   })
 })

@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Discover selector combinator syntax with available original source
+  locations independently of supported selector patterns.
+- Preserve empty functional pseudo-selector arguments as authored
+  syntax evidence.
+
 - Expose stylesheet import discovery through the shared styling
   adapter capability contracts.
 - Discover pseudo-selector and attribute selector syntax with

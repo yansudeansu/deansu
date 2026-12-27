@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Introduce the `SelectorCombinator` contract and optional combinator
+  syntax evidence on normalized style selectors.
+- Extend selector boundary kinds with `host` and `host-context`
+  for framework-specific styling boundary interpretation.
+
 - Introduce decoded source content and relative source offset
   range contracts for mapping decoded UTF-16 code units to
   their original authored source ranges.

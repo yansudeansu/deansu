@@ -38,6 +38,50 @@ describe('selector syntax', () => {
     expect(selector.attributes).toEqual([])
   })
 
+  it('preserves empty combinator collections', () => {
+    expect(analyzeSelector('.card').combinators).toEqual([])
+  })
+
+  it.each([
+    ['.parent > .child', ['>']],
+    ['.parent + .child', ['+']],
+    ['.parent ~ .child', ['~']],
+    ['.parent /deep/ .child', ['/deep/']],
+    ['.parent >>> .child', ['>', '>', '>']],
+    ['.parent > > > .child', ['>', '>', '>']],
+    [':is(.parent > .child)', ['>']],
+  ] as const)('preserves combinator syntax from %s', (content, names) => {
+    const selector = analyzeSelector(content)
+
+    expect(selector.combinators?.map(({ name }) => name)).toEqual(names)
+    expect(selector.combinators?.map(({ location }) => readLocation(content, location))).toEqual(
+      names,
+    )
+  })
+
+  it('omits implicit descendant combinators without source locations', () => {
+    expect(analyzeSelector('.parent .child').combinators).toEqual([])
+    expect(analyzeSelector('.parent\n  .child').combinators).toEqual([])
+  })
+
+  it('does not interpret combinator-like attribute values as combinators', () => {
+    expect(analyzeSelector('[data-value=">>> /deep/"]').combinators).toEqual([])
+  })
+
+  it('does not interpret raw pseudo arguments as combinators', () => {
+    expect(analyzeSelector(':custom(.parent >>> .child)').combinators).toEqual([])
+  })
+
+  it('preserves empty functional pseudo arguments', () => {
+    const content = ':host()'
+    const selector = analyzeSelector(content)
+    const argument = selector.pseudos?.[0]?.argument
+
+    expect(argument?.text).toBe('')
+    expect(argument?.location.range.start.offset).toBe(6)
+    expect(argument?.location.range.end.offset).toBe(6)
+  })
+
   it.each([
     [':hover', 'pseudo-class', 'hover'],
     ['::before', 'pseudo-element', 'before'],

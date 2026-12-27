@@ -32,9 +32,14 @@ The styling model provides shared representations of styling information across 
 | `SelectorPseudo`      | Authored pseudo-class or pseudo-element syntax.          |
 | `SelectorArgument`    | Authored functional selector argument.                   |
 | `SelectorAttribute`   | Authored attribute selector syntax.                      |
+| `SelectorCombinator`  | Discovered combinator syntax and source location.        |
 
 Normalized selectors can contain optional specificity,
-subject, pattern, pseudo-selector and attribute information.
+subject, pattern, pseudo-selector, attribute and combinator information.
+
+Combinator syntax evidence preserves discovered combinator names
+and available original source locations independently of supported
+selector patterns.
 
 The availability of this information depends on the adapter
 and its supported syntax.
