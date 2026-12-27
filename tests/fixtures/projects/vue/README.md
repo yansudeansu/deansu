@@ -42,9 +42,15 @@ Cross-component relationships are inferred from authored class
 occurrences and known component owners. They do not establish
 runtime selector matches, component hierarchy or slot relationships.
 
-Dynamic class expressions, complete project analysis orchestration,
-compiled scoped selector semantics and SCSS interpretation are
-reserved for subsequent features.
+Dynamic class expressions, compiled scoped selector semantics and
+SCSS interpretation are reserved for subsequent features.
+
+This fixture focuses on framework discovery and explicit styling
+boundary interpretation.
+
+The separate [Vue project fixture](../vue-project/README.md) exercises
+shared project orchestration, contextual external templates,
+embedded and external stylesheets, and transitive imports.
 
 Stylesheet references do not imply automatic resource loading or compilation.
 The fixture is analyzed as source code and is not executed as an application.

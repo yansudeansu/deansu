@@ -9,15 +9,20 @@ import type {
   DiagnosticSeverity,
   EmbeddedStyleBlock,
   ExternalStyleReference,
+  ExternalTemplateAnalysisResult,
+  ExternalTemplateAnalyzer,
+  ExternalTemplateReference,
   FrameworkAdapter,
   FrameworkAnalysisResult,
   LanguageId,
+  MarkupElement,
   SourceDocument,
   SourceLocation,
   StyleRule,
   StyleScope,
   StylingAdapter,
   StylingAnalysisResult,
+  StylesheetImport,
 } from '../src/index.js'
 
 // Language identification
@@ -68,3 +73,40 @@ expectTypeOf<ExternalStyleReference['languageId']>().toEqualTypeOf<LanguageId | 
 expectTypeOf<ExternalStyleReference['location']>().toEqualTypeOf<SourceLocation>()
 expectTypeOf<ExternalStyleReference['specifierLocation']>().toEqualTypeOf<SourceLocation>()
 expectTypeOf<ExternalStyleReference['scopes']>().toEqualTypeOf<readonly StyleScope[]>()
+
+// External template references
+expectTypeOf<FrameworkAnalysisResult['externalTemplateReferences']>().toEqualTypeOf<
+  readonly ExternalTemplateReference[] | undefined
+>()
+expectTypeOf<ExternalTemplateReference['specifier']>().toEqualTypeOf<string>()
+expectTypeOf<ExternalTemplateReference['languageId']>().toEqualTypeOf<LanguageId | undefined>()
+expectTypeOf<ExternalTemplateReference['location']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<ExternalTemplateReference['specifierLocation']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<ExternalTemplateReference['component']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<ExternalTemplateReference>().toEqualTypeOf<Readonly<ExternalTemplateReference>>()
+
+// External template analysis
+expectTypeOf<FrameworkAdapter['externalTemplates']>().toEqualTypeOf<
+  ExternalTemplateAnalyzer | undefined
+>()
+expectTypeOf<ExternalTemplateAnalyzer['supportedLanguageIds']>().toEqualTypeOf<
+  readonly LanguageId[]
+>()
+expectTypeOf<Parameters<ExternalTemplateAnalyzer['analyze']>>().toEqualTypeOf<
+  [document: SourceDocument, reference: ExternalTemplateReference]
+>()
+expectTypeOf<ReturnType<ExternalTemplateAnalyzer['analyze']>>().toEqualTypeOf<
+  ExternalTemplateAnalysisResult | Promise<ExternalTemplateAnalysisResult>
+>()
+expectTypeOf<ExternalTemplateAnalysisResult['classReferences']>().toEqualTypeOf<
+  readonly ClassReference[]
+>()
+expectTypeOf<ExternalTemplateAnalysisResult['elements']>().toEqualTypeOf<
+  readonly MarkupElement[] | undefined
+>()
+expectTypeOf<ExternalTemplateAnalysisResult>().toExtend<AdapterAnalysisResult>()
+
+// Stylesheet imports
+expectTypeOf<StylingAnalysisResult['imports']>().toEqualTypeOf<
+  readonly StylesheetImport[] | undefined
+>()

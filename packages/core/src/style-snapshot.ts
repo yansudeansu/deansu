@@ -4,23 +4,38 @@ import type {
   StyleRule,
   StyleSelector,
 } from '@deansu/contracts'
-import { snapshotLocation, snapshotProvenance, snapshotScope } from './snapshot.js'
+import {
+  mapSnapshotLocation,
+  snapshotProvenance,
+  snapshotScope,
+  type SourceLocationMapper,
+} from './snapshot.js'
 
-export function snapshotDeclaration(declaration: StyleDeclaration): StyleDeclaration {
+export function snapshotDeclaration(
+  declaration: StyleDeclaration,
+  mapLocation?: SourceLocationMapper,
+): StyleDeclaration {
   return Object.freeze({
     ...declaration,
-    location: snapshotLocation(declaration.location),
+    location: mapSnapshotLocation(declaration.location, mapLocation),
     ...(declaration.propertyLocation
-      ? { propertyLocation: snapshotLocation(declaration.propertyLocation) }
+      ? {
+          propertyLocation: mapSnapshotLocation(declaration.propertyLocation, mapLocation),
+        }
       : {}),
     ...(declaration.valueLocation
-      ? { valueLocation: snapshotLocation(declaration.valueLocation) }
+      ? {
+          valueLocation: mapSnapshotLocation(declaration.valueLocation, mapLocation),
+        }
       : {}),
-    provenance: snapshotProvenance(declaration.provenance),
+    provenance: snapshotProvenance(declaration.provenance, mapLocation),
   })
 }
 
-function snapshotSelector(selector: StyleSelector): StyleSelector {
+function snapshotSelector(
+  selector: StyleSelector,
+  mapLocation?: SourceLocationMapper,
+): StyleSelector {
   return Object.freeze({
     ...selector,
     ...(selector.pattern
@@ -35,7 +50,7 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
           ),
         }
       : {}),
-    location: snapshotLocation(selector.location),
+    location: mapSnapshotLocation(selector.location, mapLocation),
     ...(selector.pseudos !== undefined
       ? {
           pseudos: Object.freeze(
@@ -43,12 +58,12 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
               Object.freeze({
                 kind: pseudo.kind,
                 name: pseudo.name,
-                location: snapshotLocation(pseudo.location),
+                location: mapSnapshotLocation(pseudo.location, mapLocation),
                 ...(pseudo.argument !== undefined
                   ? {
                       argument: Object.freeze({
                         text: pseudo.argument.text,
-                        location: snapshotLocation(pseudo.argument.location),
+                        location: mapSnapshotLocation(pseudo.argument.location, mapLocation),
                       }),
                     }
                   : {}),
@@ -63,7 +78,7 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
             selector.attributes.map((attribute) =>
               Object.freeze({
                 name: attribute.name,
-                location: snapshotLocation(attribute.location),
+                location: mapSnapshotLocation(attribute.location, mapLocation),
                 matcher: attribute.matcher,
                 value: attribute.value,
                 flags: attribute.flags,
@@ -72,7 +87,7 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
           ),
         }
       : {}),
-    provenance: snapshotProvenance(selector.provenance),
+    provenance: snapshotProvenance(selector.provenance, mapLocation),
     ...(selector.specificity
       ? {
           specificity: Object.freeze([
@@ -86,27 +101,32 @@ function snapshotSelector(selector: StyleSelector): StyleSelector {
   })
 }
 
-export function snapshotStyleContext(context: CustomPropertyContext): CustomPropertyContext {
+export function snapshotStyleContext(
+  context: CustomPropertyContext,
+  mapLocation?: SourceLocationMapper,
+): CustomPropertyContext {
   return Object.freeze({
     ...context,
-    selectors: Object.freeze(context.selectors.map(snapshotSelector)),
+    selectors: Object.freeze(
+      context.selectors.map((selector) => snapshotSelector(selector, mapLocation)),
+    ),
     conditions: Object.freeze(
       context.conditions.map((condition) =>
         Object.freeze({
           ...condition,
-          location: snapshotLocation(condition.location),
+          location: mapSnapshotLocation(condition.location, mapLocation),
         }),
       ),
     ),
-    scopes: Object.freeze(context.scopes.map(snapshotScope)),
-    location: snapshotLocation(context.location),
+    scopes: Object.freeze(context.scopes.map((scope) => snapshotScope(scope, mapLocation))),
+    location: mapSnapshotLocation(context.location, mapLocation),
     ...(context.layers
       ? {
           layers: Object.freeze(
             context.layers.map((layer) =>
               Object.freeze({
                 ...layer,
-                location: snapshotLocation(layer.location),
+                location: mapSnapshotLocation(layer.location, mapLocation),
               }),
             ),
           ),
@@ -117,8 +137,10 @@ export function snapshotStyleContext(context: CustomPropertyContext): CustomProp
           nesting: Object.freeze(
             context.nesting.map((nesting) =>
               Object.freeze({
-                selectors: Object.freeze(nesting.selectors.map(snapshotSelector)),
-                location: snapshotLocation(nesting.location),
+                selectors: Object.freeze(
+                  nesting.selectors.map((selector) => snapshotSelector(selector, mapLocation)),
+                ),
+                location: mapSnapshotLocation(nesting.location, mapLocation),
               }),
             ),
           ),
@@ -127,10 +149,12 @@ export function snapshotStyleContext(context: CustomPropertyContext): CustomProp
   })
 }
 
-export function snapshotStyleRule(rule: StyleRule): StyleRule {
+export function snapshotStyleRule(rule: StyleRule, mapLocation?: SourceLocationMapper): StyleRule {
   return Object.freeze({
-    ...snapshotStyleContext(rule),
-    declarations: Object.freeze(rule.declarations.map(snapshotDeclaration)),
-    provenance: snapshotProvenance(rule.provenance),
+    ...snapshotStyleContext(rule, mapLocation),
+    declarations: Object.freeze(
+      rule.declarations.map((declaration) => snapshotDeclaration(declaration, mapLocation)),
+    ),
+    provenance: snapshotProvenance(rule.provenance, mapLocation),
   })
 }

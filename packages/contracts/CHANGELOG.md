@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Introduce document provider contracts for environment-independent
+  project analysis.
+- Extend styling adapters with stylesheet import discovery capabilities.
+- Extend framework adapters with external template references and
+  contextual template analysis capabilities.
 - Introduce optional selector syntax metadata for pseudo-selectors,
   selector arguments and attribute selectors.
 - Introduce shared styling boundary and scope attribute candidate

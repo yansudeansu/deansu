@@ -1,0 +1,5 @@
+.card {
+  --card-spacing: 1rem;
+  --card-color: #243047;
+  --card-background: #f5f7fa;
+}

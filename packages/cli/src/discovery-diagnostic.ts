@@ -1,5 +1,13 @@
-import type { AnalysisDiagnostic } from '@deansu/contracts'
+import type { ProjectDiscoveryDiagnostic } from '@deansu/node'
 
-export interface ProjectDiscoveryDiagnostic extends AnalysisDiagnostic {
-  readonly uri: string
+export type { ProjectDiscoveryDiagnostic } from '@deansu/node'
+
+export function toCliDiscoveryDiagnostic(
+  diagnostic: ProjectDiscoveryDiagnostic,
+): ProjectDiscoveryDiagnostic {
+  return {
+    ...diagnostic,
+    code: diagnostic.code.replace(/^node-/, 'cli-'),
+    source: 'cli',
+  }
 }

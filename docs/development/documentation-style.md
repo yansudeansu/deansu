@@ -142,6 +142,87 @@ rendering problems.
 Verify presentation in light and dark themes and at narrow viewport
 widths when changing shared documentation rendering.
 
+## Diagrams
+
+Use diagrams when relationships, execution order, or state transitions
+are easier to understand visually than through prose alone.
+
+Architecture documentation uses Mermaid diagrams in Markdown.
+
+Choose the diagram type according to its purpose:
+
+| Diagram type | Purpose                                      |
+| ------------ | -------------------------------------------- |
+| Flowchart    | Analysis pipelines and decision paths.       |
+| Sequence     | Interactions between packages or operations. |
+| State        | Lifecycle and state transitions.             |
+| Dependency   | Package boundaries and dependency direction. |
+
+Follow these conventions:
+
+- Use concise, descriptive labels in sentence case.
+- Prefer top-to-bottom layouts for sequential workflows.
+- Use left-to-right layouts for compact dependency relationships.
+- Explain the meaning of arrows when it is not obvious.
+- Keep diagrams focused on a single architectural concern.
+- Split complex workflows into smaller diagrams.
+- Prefer default theme-aware styling over hardcoded colors.
+- Accompany diagrams with explanatory text.
+- Distinguish implemented behavior from planned capabilities.
+- Update diagrams alongside the implementation they describe.
+
+Diagrams must not be the only source of essential information.
+
+Public website diagrams serve a different purpose from architecture
+diagrams. They should explain user-facing concepts, analysis evidence,
+and practical workflows without exposing unnecessary implementation
+details.
+
+Reusable website diagram components follow the existing atomic design
+architecture, accessibility requirements, and semantic design tokens.
+
+Architecture diagrams do not require a Mermaid runtime in the public
+website.
+
+## Package documentation
+
+Every workspace package should provide an identifiable documentation
+entry point through its README.
+
+Package READMEs should describe:
+
+- Package purpose and responsibilities.
+- Public API and representative usage, where applicable.
+- Environment requirements and package dependencies.
+- Relevant analysis limitations.
+- Links to detailed architecture documentation.
+
+Keep detailed technical explanations in the architecture documentation
+rather than duplicating them across package READMEs.
+
+UI component documentation belongs primarily in Storybook, with the
+package README providing an entry point to the design system and
+component architecture.
+
+## Diagram validation
+
+Validate new and modified Mermaid diagrams before completing a change.
+
+- Check Mermaid syntax using a compatible renderer.
+- Inspect the rendered diagrams for readability and clipping.
+- Verify that arrows and relationships reflect the implementation.
+- Check light and dark theme readability.
+- Preserve explanatory text for environments without Mermaid support.
+
+Prefer small, focused diagrams over comprehensive architecture maps.
+
+Consider diagrams when documenting package dependencies, analysis
+pipelines, resource relationships, incremental lifecycles, and
+dependency traversal.
+
+Introduce diagrams alongside relevant implementation or documentation
+changes rather than adding them solely for visual consistency.
+
 ## Maintenance
 
 Update documentation alongside the implementation it describes.

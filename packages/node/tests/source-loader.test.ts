@@ -4,10 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-
 import {
   defaultMaxFileBytes,
-  getSourceLanguageId,
   loadSourceDocument,
   validateMaxFileBytes,
 } from '../src/source-loader.js'
@@ -34,25 +32,6 @@ async function createFile(name: string, content: string): Promise<string> {
 afterEach(async () => {
   await Promise.all(
     directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  )
-})
-
-describe('getSourceLanguageId', () => {
-  it.each([
-    ['styles.css', 'css'],
-    ['styles.CSS', 'css'],
-    ['index.html', 'html'],
-    ['index.HTML', 'html'],
-    ['src/components/button.css', 'css'],
-  ])('recognizes %s as %s', (filePath, expected) => {
-    expect(getSourceLanguageId(filePath)).toBe(expected)
-  })
-
-  it.each(['styles.scss', 'component.vue', 'index.js', 'styles.css.map', 'README'])(
-    'does not recognize unsupported file %s',
-    (filePath) => {
-      expect(getSourceLanguageId(filePath)).toBeUndefined()
-    },
   )
 })
 
@@ -144,10 +123,10 @@ describe('loadSourceDocument', () => {
       kind: 'skipped',
       diagnostic: {
         uri: pathToFileURL(filePath).href,
-        code: 'cli-file-too-large',
+        code: 'node-file-too-large',
         message: 'Source file exceeds the maximum size of 3 bytes',
         severity: 'warning',
-        source: 'cli',
+        source: 'node',
       },
     })
   })
@@ -160,10 +139,10 @@ describe('loadSourceDocument', () => {
       kind: 'skipped',
       diagnostic: {
         uri: pathToFileURL(filePath).href,
-        code: 'cli-unreadable-file',
+        code: 'node-unreadable-file',
         message: 'Unable to read source file',
         severity: 'warning',
-        source: 'cli',
+        source: 'node',
       },
     })
   })
@@ -176,7 +155,7 @@ describe('loadSourceDocument', () => {
 
     expect(await loadSourceDocument(filePath, 'css')).toMatchObject({
       kind: 'skipped',
-      diagnostic: { code: 'cli-not-regular-file' },
+      diagnostic: { code: 'node-not-regular-file' },
     })
   })
 
@@ -189,7 +168,7 @@ describe('loadSourceDocument', () => {
 
     expect(await loadSourceDocument(filePath, 'css')).toMatchObject({
       kind: 'skipped',
-      diagnostic: { code: 'cli-not-regular-file' },
+      diagnostic: { code: 'node-not-regular-file' },
     })
   })
 

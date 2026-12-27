@@ -320,3 +320,133 @@ describe('createCustomPropertyIndex', () => {
     expect(second.findDefinitions('--primary')).toEqual([])
   })
 })
+
+describe('Contextual custom property indexing', () => {
+  const cardContext = {
+    ...createContext(stylesUri),
+    scopes: [
+      {
+        kind: 'component' as const,
+        owner: createLocation('file:///Card.vue', 0, 4),
+      },
+    ],
+  }
+
+  const badgeContext = {
+    ...createContext(stylesUri),
+    scopes: [
+      {
+        kind: 'component' as const,
+        owner: createLocation('file:///Badge.vue', 0, 4),
+      },
+    ],
+  }
+
+  const card = createDefinition(stylesUri, '--accent', 'var(--primary)', 0, cardContext)
+
+  const badge = createDefinition(stylesUri, '--accent', 'var(--primary)', 0, badgeContext)
+
+  const cardReference = createReference('--primary', card.declaration, {
+    context: cardContext,
+  })
+
+  const badgeReference = createReference('--primary', badge.declaration, {
+    context: badgeContext,
+  })
+
+  function createFixture() {
+    const index = createCustomPropertyIndex()
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [card, badge],
+      references: [cardReference, badgeReference],
+    })
+
+    return index
+  }
+
+  it('retains all contextual references in source-based lookup', () => {
+    const index = createFixture()
+
+    expect(index.findReferencesInDeclaration(card.declaration)).toEqual([
+      cardReference,
+      badgeReference,
+    ])
+  })
+
+  it('restricts declaration lookup to the supplied scopes', () => {
+    const index = createFixture()
+
+    expect(index.findReferencesInDeclaration(card.declaration, cardContext.scopes)).toEqual([
+      cardReference,
+    ])
+
+    expect(index.findReferencesInDeclaration(badge.declaration, badgeContext.scopes)).toEqual([
+      badgeReference,
+    ])
+  })
+
+  it('finds references within the contextual definition', () => {
+    const index = createFixture()
+
+    expect(index.findReferencesInDefinition(card)).toEqual([cardReference])
+    expect(index.findReferencesInDefinition(badge)).toEqual([badgeReference])
+  })
+
+  it('distinguishes empty scopes from omitted scopes', () => {
+    const index = createFixture()
+
+    expect(index.findReferencesInDeclaration(card.declaration, [])).toEqual([])
+    expect(index.findReferencesInDeclaration(card.declaration)).toHaveLength(2)
+  })
+
+  it('matches equivalent scope locations independently of object identity', () => {
+    const index = createFixture()
+
+    expect(
+      index.findReferencesInDeclaration(card.declaration, [
+        {
+          kind: 'component',
+          owner: createLocation('file:///Card.vue', 0, 4),
+        },
+      ]),
+    ).toEqual([cardReference])
+  })
+
+  it('preserves independent contextual definitions as potential candidates', () => {
+    const index = createFixture()
+
+    const consumer = createReference(
+      '--accent',
+      createDeclaration(themeUri, 'color', 'var(--accent)'),
+    )
+
+    expect(
+      index.findDependenciesForReference(consumer).map(({ definition }) => definition),
+    ).toEqual([card, badge])
+  })
+
+  it('removes stale contextual references after document replacement', () => {
+    const index = createFixture()
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [badge],
+      references: [badgeReference],
+    })
+
+    expect(index.findReferencesInDefinition(card)).toEqual([])
+    expect(index.findReferencesInDefinition(badge)).toEqual([badgeReference])
+    expect(index.findReferencesInDeclaration(card.declaration)).toEqual([badgeReference])
+  })
+
+  it('removes all contextual references when the source document is removed', () => {
+    const index = createFixture()
+
+    expect(index.remove(stylesUri)).toBe(true)
+    expect(index.findReferencesInDefinition(card)).toEqual([])
+    expect(index.findReferencesInDefinition(badge)).toEqual([])
+    expect(index.findReferencesInDeclaration(card.declaration)).toEqual([])
+  })
+})

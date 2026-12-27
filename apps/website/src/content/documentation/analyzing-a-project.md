@@ -1,5 +1,6 @@
 ---
-title: Analyzing a project
+title: Command-line interface
+label: Overview
 description: Run CSS analysis against a local project and generate an analysis report.
 keywords:
   - CLI

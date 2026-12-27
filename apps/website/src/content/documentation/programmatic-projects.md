@@ -1,0 +1,290 @@
+---
+title: Programmatic project analysis
+label: Analyzing projects
+description: Connect source documents, framework components, embedded stylesheets and external resources using the shared project analyzer.
+keywords:
+  - project analyzer
+  - project analysis
+  - document provider
+  - adapter registry
+  - resource resolution
+  - filesystem
+  - embedded stylesheets
+  - external templates
+  - stylesheet imports
+  - contextual findings
+---
+
+The shared project analyzer coordinates multiple analysis adapters
+and connects findings across source documents.
+
+Unlike individual document analysis, project analysis can connect
+framework templates, embedded stylesheets, external stylesheets,
+and supported stylesheet imports.
+
+## Create a project analyzer
+
+A project analyzer requires two things:
+
+- An adapter registry containing the supported analysis adapters.
+- A document provider containing the available source documents.
+
+A resource specifier resolver can also be supplied to connect
+documents through authored resource references.
+
+The analyzer does not automatically discover adapters or acquire
+source files.
+
+## Analyze an in-memory project
+
+The source document index provides an in-memory document collection
+that can be used in Node.js, browser applications, and other
+integrations.
+
+The following example connects a Vue component with an external
+HTML template, an embedded scoped stylesheet, and an imported
+CSS stylesheet.
+
+```typescript
+import { cssAdapter } from '@deansu/adapter-css'
+import { htmlAdapter } from '@deansu/adapter-html'
+import { vueAdapter } from '@deansu/adapter-vue'
+import {
+  createAdapterRegistry,
+  createLocalResourceResolver,
+  createProjectAnalyzer,
+  createSourceDocumentIndex,
+} from '@deansu/core'
+
+const provider = createSourceDocumentIndex()
+
+provider.register({
+  uri: 'file:///project/Card.vue',
+  languageId: 'vue',
+  content: `
+    <template src="./card.html" />
+
+    <style scoped>
+      @import "./tokens.css";
+
+      .card {
+        color: var(--brand);
+      }
+    </style>
+  `,
+})
+
+provider.register({
+  uri: 'file:///project/card.html',
+  languageId: 'html',
+  content: '<article class="card">Available</article>',
+})
+
+provider.register({
+  uri: 'file:///project/tokens.css',
+  languageId: 'css',
+  content: '.card { --brand: #2457a7; }',
+})
+
+const resolveSpecifier = createLocalResourceResolver({
+  rootUri: 'file:///project/',
+  normalizeUri: (specifier, baseUri) => {
+    try {
+      return new URL(specifier, baseUri).href
+    } catch {
+      return undefined
+    }
+  },
+})
+
+const analyzer = createProjectAnalyzer({
+  registry: createAdapterRegistry([cssAdapter, htmlAdapter, vueAdapter]),
+  provider,
+  resolveSpecifier,
+})
+
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  console.log(update.result.status)
+  console.log(update.result.resourceRelationships)
+  console.log(update.result.contextualFindings)
+  console.log(update.result.diagnostics)
+}
+```
+
+The file URIs in this example identify virtual documents.
+No filesystem access is performed.
+
+The analyzer connects the external template to its owning Vue
+component, analyzes the embedded stylesheet, and follows the
+supported stylesheet import.
+
+Findings retain their original source locations and relevant
+styling contexts.
+
+## Analyze a local directory
+
+Node.js integrations can use `@deansu/node` to acquire source
+documents from a local directory.
+
+```typescript
+import { extname } from 'node:path'
+import { cssAdapter } from '@deansu/adapter-css'
+import { htmlAdapter } from '@deansu/adapter-html'
+import { vueAdapter } from '@deansu/adapter-vue'
+import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
+import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
+
+const snapshot = await createFilesystemDocumentProvider('./project', {
+  selectLanguageId: (relativePath) => {
+    switch (extname(relativePath).toLowerCase()) {
+      case '.css':
+        return 'css'
+      case '.html':
+        return 'html'
+      case '.vue':
+        return 'vue'
+      default:
+        return undefined
+    }
+  },
+})
+
+const analyzer = createProjectAnalyzer({
+  registry: createAdapterRegistry([cssAdapter, htmlAdapter, vueAdapter]),
+  provider: snapshot.provider,
+  resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
+})
+
+console.log(snapshot.diagnostics)
+
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  console.log(update.result.status)
+  console.log(update.result.findings)
+  console.log(update.result.contextualFindings)
+  console.log(update.result.diagnostics)
+}
+```
+
+The language selector determines which files are acquired and
+how their source language is identified.
+
+Filesystem discovery supports exclusions and configurable file
+size limits. Symbolic links are skipped during traversal.
+
+A filesystem snapshot does not automatically reflect subsequent
+file changes. Acquire a new snapshot when updated filesystem
+content is required.
+
+Inspect both filesystem acquisition diagnostics and project
+analysis diagnostics. They describe different stages of analysis.
+
+Filesystem acquisition is not an atomic filesystem transaction
+or a security sandbox.
+
+## Understand resource relationships
+
+Resource relationships connect authored references with their
+available targets.
+
+| Target kind    | Meaning                                                |
+| -------------- | ------------------------------------------------------ |
+| `resolved`     | A compatible target is available.                      |
+| `missing`      | The resolved document URI is absent from the provider. |
+| `unsupported`  | The resource specifier cannot be resolved.             |
+| `incompatible` | The target does not satisfy the reference.             |
+| `unavailable`  | Required target analysis is unavailable.               |
+
+Resource relationships preserve authored reference information
+even when the target cannot be analyzed.
+
+The analyzer also detects resource dependency cycles.
+
+Resource resolution does not automatically load missing files,
+fetch remote resources, or evaluate bundler configuration.
+
+## Understand contextual analysis
+
+A stylesheet can participate in multiple component scopes or
+stylesheet import chains.
+
+For example, two Vue components can import the same stylesheet
+from their respective scoped style blocks.
+
+The imported stylesheet retains its original source identity,
+while its contextual interpretations retain the relevant
+component scopes.
+
+External templates can also be interpreted in the context of
+their owning framework components.
+
+Successful or partial contextual template analysis takes
+precedence over standalone framework findings for the same
+template document. Failed contextual analysis does not suppress
+available standalone findings.
+
+## Choose a finding collection
+
+The project analysis result provides two aggregate collections.
+
+| Collection           | Purpose                                                                   |
+| -------------------- | ------------------------------------------------------------------------- |
+| `findings`           | Source-level effective document findings.                                 |
+| `contextualFindings` | Findings that additionally include contextual stylesheet interpretations. |
+
+Both collections include effective framework findings, embedded
+stylesheet findings, and available contextual template findings.
+
+Use `findings` when investigating authored source relationships.
+
+Use `contextualFindings` when investigating additional component
+scopes and contextual stylesheet interpretations.
+
+Contextual findings can contain distinct interpretations at the
+same source location. Equivalent contextual styling findings
+are deduplicated.
+
+Neither collection represents a complete set of styles applied
+at runtime.
+
+## Inspect individual analysis results
+
+The project result also exposes individual analysis collections.
+
+| Property                | Contents                                                   |
+| ----------------------- | ---------------------------------------------------------- |
+| `documents`             | Standalone document analysis results.                      |
+| `embeddedStyles`        | Embedded stylesheet analysis results.                      |
+| `externalTemplates`     | Contextual external template results.                      |
+| `externalStyles`        | Contextual external stylesheet results.                    |
+| `importedStyles`        | Contextual stylesheet import occurrences.                  |
+| `resourceRelationships` | Discovered resource relationships and target states.       |
+| `unsupportedDocuments`  | Documents without an available effective analysis adapter. |
+| `diagnostics`           | Project analysis diagnostics.                              |
+
+These collections provide additional evidence when investigating
+individual findings or building custom analysis tools.
+
+## Current limitations
+
+Project analysis does not currently provide:
+
+- Automatic adapter discovery.
+- Automatic filesystem watching.
+- Remote resource acquisition.
+- Bundler aliases or package import resolution.
+- Recursive contextual template resource discovery.
+- Preprocessor compilation or transformed source mapping.
+- Complete runtime component hierarchy or scope applicability.
+- Complete CSS cascade resolution.
+- Application execution or runtime style inspection.
+
+The shared project analyzer is available through the programmatic
+API. The CLI and interactive playground do not yet expose all
+of its capabilities.
+
+See [Vue single-file components](/docs/frameworks/vue) for
+framework-specific analysis behavior.

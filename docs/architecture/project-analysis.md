@@ -1,0 +1,485 @@
+# Project analysis
+
+## Overview
+
+Deansu coordinates static analysis across source documents, framework
+components, embedded stylesheets, external templates, and stylesheet
+dependencies through a shared project analyzer.
+
+The analyzer is implemented in `@deansu/core` and remains independent
+of concrete parsers and resource acquisition environments.
+
+## Design principles
+
+- Environment-independent analysis orchestration.
+- Explicit adapter registration and language selection.
+- Separation of resource acquisition and resolution.
+- Preservation of original source locations.
+- Preservation of component ownership and styling scopes.
+- Incremental reuse of document analysis results.
+- Explicit representation of unsupported or unavailable resources.
+- No execution of application code.
+
+## Package architecture
+
+```mermaid
+flowchart LR
+    Consumer[Consumer] --> Core["@deansu/core"]
+    Consumer --> Adapters[Concrete adapters]
+    Consumer --> Node["@deansu/node"]
+    Node --> Core
+    Node --> Contracts["@deansu/contracts"]
+    Core --> Contracts
+    Adapters --> Contracts
+    Adapters --> Core
+```
+
+Arrows indicate package dependencies. The dashed arrow represents
+adapters that use shared core utilities.
+
+Node.js consumers can use the filesystem utilities in `@deansu/node`.
+Browser consumers can supply virtual documents without importing
+the Node.js package.
+
+The core does not discover or instantiate concrete adapters.
+
+## Document providers
+
+The `DocumentProvider` contract exposes read-only access to
+available source documents through `get()` and `list()`.
+
+Document identities are compared using their exact URIs.
+
+Consumers remain responsible for acquiring, updating, and removing
+source documents.
+
+| Provider              | Responsibility                           |
+| --------------------- | ---------------------------------------- |
+| Source document index | Mutable in-memory document collection.   |
+| Filesystem snapshot   | Read-only collection of acquired files.  |
+| Custom provider       | Consumer-defined source document access. |
+
+See [source document indexing](./source-document-index.md) for
+in-memory document storage.
+
+## Adapter registration
+
+The `createAdapterRegistry` factory registers explicitly supplied
+framework and styling adapters.
+
+Adapters declare their supported language identifiers through
+the shared adapter contracts.
+
+The registry rejects duplicate adapter identifiers and conflicting
+language registrations within the same adapter category.
+
+When a language is supported by both adapter categories, selection
+requires an explicit category to avoid ambiguity.
+
+Project analysis selects standalone adapters by language identifier.
+Contextual styling analysis can use consumer-supplied adapter
+selectors for embedded, external, and imported stylesheets.
+
+When a contextual selector does not provide an adapter, the analyzer
+uses the registered styling adapter for the corresponding language.
+
+See [adapter architecture](./adapters.md) for adapter responsibilities.
+
+## Analysis workflow
+
+```mermaid
+flowchart TD
+    Provider[Document provider] --> Snapshot[Source document snapshot]
+    Registry[Adapter registry] --> Selection[Adapter selection]
+    Snapshot --> Selection
+    Selection --> Index[Incremental document analysis]
+    Index --> Embedded[Embedded stylesheet results]
+    Index --> Resources[Resource discovery and resolution]
+    Embedded --> Resources
+    Resources --> Templates[Contextual external template analysis]
+    Templates --> Interpretation[Effective document interpretation]
+    Interpretation --> Relationships[Resource relationship selection]
+    Relationships --> External[Contextual external stylesheet analysis]
+    External --> Imports[Contextual stylesheet import analysis]
+    Embedded --> Imports
+    Imports --> Aggregate[Findings and diagnostics]
+    Aggregate --> Result[Project analysis result]
+```
+
+Each analysis run captures the available source documents and selects
+their standalone adapters.
+
+The incremental document analysis index coordinates standalone
+analysis and embedded stylesheet analysis.
+
+Resource relationships are discovered and resolved against the
+captured documents.
+
+External templates are analyzed before selecting effective document
+interpretations. Contextual external stylesheets and their imports
+are then analyzed using those interpretations.
+
+The analyzer collects findings, resource relationships, and diagnostics
+into a project analysis result.
+
+## Embedded stylesheets
+
+Framework adapters identify embedded stylesheet content, language
+identifiers, source locations, and surrounding styling scopes.
+
+The analyzer extracts the unchanged source fragment and selects an
+appropriate styling adapter.
+
+Styling findings are translated back to the original source document.
+Additional component scopes are propagated to normalized rules,
+class definitions, and custom property findings.
+
+Synthetic fragment identities are used internally for adapter
+execution and do not replace original source locations in the
+project findings.
+
+This translation supports unchanged, contiguous source fragments.
+It does not interpret compiler-generated source maps.
+
+## Resource resolution
+
+Resource discovery preserves authored references without acquiring
+their targets.
+
+The analyzer accepts a `ResourceSpecifierResolver` that translates
+resource specifiers into document URIs.
+
+Targets must already be available through the document provider.
+
+The local resource resolver supports conservative project-relative
+resolution through a consumer-supplied URI normalizer.
+
+The filesystem resource resolver provides the corresponding
+file URI normalization for Node.js consumers.
+
+Resource relationships distinguish between:
+
+| Target kind    | Meaning                                    |
+| -------------- | ------------------------------------------ |
+| `resolved`     | A compatible target is available.          |
+| `missing`      | The resolved URI is not in the provider.   |
+| `unsupported`  | The resource specifier cannot be resolved. |
+| `incompatible` | The target does not satisfy the reference. |
+| `unavailable`  | Required target analysis is unavailable.   |
+
+Unresolved relationships retain their authored reference information
+and produce analysis diagnostics.
+
+Resolved relationships are inspected for dependency cycles.
+
+Resource resolution does not fetch remote resources, load missing
+files, execute application code, or evaluate project configuration.
+
+## Contextual resource analysis
+
+A source document can participate in multiple analysis contexts.
+
+For example, a Vue component can reference an external template,
+contain an embedded stylesheet, and reference an external stylesheet.
+Both stylesheets can import a shared stylesheet.
+
+```mermaid
+flowchart TD
+    Component[Card.vue] -->|External template| Template[card.html]
+    Component -->|Embedded scoped style| Embedded[Embedded CSS]
+    Component -->|External scoped style| External[card.css]
+    Embedded -->|Import| Shared[shared.css]
+    External -->|Import| Tokens[tokens.css]
+    Shared -->|Import| Tokens
+```
+
+Arrows represent authored resource relationships. The embedded
+stylesheet remains part of its original component document.
+
+The same stylesheet can participate in different component scopes
+or import chains without acquiring a new source document identity.
+
+### External templates
+
+Framework adapters can optionally provide contextual external
+template analysis.
+
+The owning framework adapter interprets the referenced template
+using its supported template languages.
+
+Complete and partial contextual template results take precedence
+over standalone framework interpretations of the same target.
+
+Failed contextual template analysis does not suppress the
+standalone interpretation.
+
+Standalone discovery results remain available in the project
+result even when their findings are superseded.
+
+External template relationships are retained as discovery evidence.
+Stylesheet relationships originating from superseded standalone
+interpretations are excluded from the effective relationship set.
+
+### External and imported stylesheets
+
+External stylesheets can be interpreted using the styling context
+established by their owning component.
+
+Stylesheet imports are traversed from embedded and external
+stylesheet interpretations.
+
+Each contextual import occurrence retains its origin, import chain,
+target URI, adapter identity, and normalized styling result.
+
+Contextual scopes are propagated without replacing original
+source locations.
+
+Traversal detects active import cycles and limits the number of
+resolved, noncyclic contextual import occurrences.
+
+Import traversal order does not establish CSS cascade precedence.
+
+## Project findings
+
+The project result exposes two aggregate finding collections.
+
+| Collection           | Interpretation                             |
+| -------------------- | ------------------------------------------ |
+| `findings`           | Source-level effective document findings.  |
+| `contextualFindings` | Findings including contextual stylesheets. |
+
+Both collections include effective framework findings, embedded
+stylesheet findings, and available contextual template findings.
+
+Contextual findings additionally include external and imported
+stylesheet interpretations.
+
+Equivalent contextual styling findings are deduplicated when their
+normalized finding collections match.
+
+Distinct styling contexts can retain separate findings at the same
+original source location.
+
+Contextual findings are inclusive analysis evidence. They do not
+represent an exclusive set of styles applied at runtime.
+
+Class relationships, custom property dependencies, and potential
+style conflicts remain conservative static analysis findings.
+
+See [shared analysis findings](./analysis-findings.md) for the
+available aggregate finding categories.
+
+## Incremental analysis
+
+A project analyzer retains its document analysis index between runs.
+
+```mermaid
+sequenceDiagram
+    participant Consumer
+    participant Analyzer as Project analyzer
+    participant Provider as Document provider
+    participant Index as Document analysis index
+
+    Consumer->>Analyzer: Analyze
+    Analyzer->>Provider: List documents
+    Provider-->>Analyzer: Available source documents
+    Analyzer->>Index: Remove absent documents
+    loop Available supported documents
+        Analyzer->>Index: Update document
+        alt Unchanged analysis without failures
+            Index-->>Analyzer: Existing analysis
+        else New, modified, or failed analysis
+            Index-->>Analyzer: New analysis
+        end
+    end
+    Analyzer->>Analyzer: Resolve resources and collect findings
+    Analyzer-->>Consumer: Project analysis result
+```
+
+Unchanged successful document analyses can be reused across runs.
+Removed documents are removed from the retained analysis index.
+
+Contextual resource relationships and aggregate project findings
+are recalculated for each run.
+
+External and imported stylesheet analysis can share a contextual
+analysis cache within the same run.
+
+Newer analysis requests supersede older pending requests.
+Superseded requests do not return a completed project result.
+
+Superseding an analysis does not necessarily cancel underlying
+adapter execution.
+
+See [incremental document indexing](./incremental-document-indexing.md)
+for document cache identity and invalidation behavior.
+
+## Programmatic analysis
+
+```typescript
+import { cssAdapter } from '@deansu/adapter-css'
+import { htmlAdapter } from '@deansu/adapter-html'
+import { vueAdapter } from '@deansu/adapter-vue'
+import {
+  createAdapterRegistry,
+  createProjectAnalyzer,
+  createSourceDocumentIndex,
+} from '@deansu/core'
+
+const provider = createSourceDocumentIndex()
+
+provider.register({
+  uri: 'file:///project/Card.vue',
+  languageId: 'vue',
+  content: `
+    <template>
+      <article class="card">Service status</article>
+    </template>
+
+    <style scoped>
+      .card { color: red; }
+    </style>
+  `,
+})
+
+const analyzer = createProjectAnalyzer({
+  registry: createAdapterRegistry([cssAdapter, htmlAdapter, vueAdapter]),
+  provider,
+})
+
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  const { findings, diagnostics } = update.result
+
+  console.log(findings.classes)
+  console.log(diagnostics)
+}
+```
+
+The example analyzes a Vue component and its embedded stylesheet
+without executing application code.
+
+Consumers can register, replace, or remove documents and call
+`analyze()` again using the same analyzer.
+
+A resource specifier resolver can be supplied when the project
+contains external resource references.
+
+## Filesystem analysis
+
+The `@deansu/node` package provides local filesystem discovery,
+bounded source loading, exclusion matching, document snapshots,
+and filesystem resource resolution.
+
+```typescript
+import { cssAdapter } from '@deansu/adapter-css'
+import { htmlAdapter } from '@deansu/adapter-html'
+import { vueAdapter } from '@deansu/adapter-vue'
+import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
+import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
+
+const snapshot = await createFilesystemDocumentProvider('./project', {
+  selectLanguageId: (relativePath) => {
+    const extension = relativePath.split('.').at(-1)?.toLowerCase()
+
+    switch (extension) {
+      case 'css':
+      case 'html':
+      case 'vue':
+        return extension
+      default:
+        return undefined
+    }
+  },
+})
+
+const analyzer = createProjectAnalyzer({
+  registry: createAdapterRegistry([cssAdapter, htmlAdapter, vueAdapter]),
+  provider: snapshot.provider,
+  resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
+})
+
+const update = await analyzer.analyze()
+
+console.log(snapshot.diagnostics)
+
+if (update.kind === 'updated') {
+  console.log(update.result.diagnostics)
+  console.log(update.result.contextualFindings)
+}
+```
+
+The consumer determines which source languages are acquired.
+
+Filesystem discovery supports exclusions and configurable file size
+limits. Symbolic links and nonregular directory entries are skipped
+during traversal.
+
+Filesystem snapshots do not automatically reflect subsequent changes.
+Consumers must acquire a new snapshot to observe modified, added,
+or removed files.
+
+Filesystem acquisition diagnostics remain separate from project
+analysis diagnostics. Consumers should inspect both collections.
+
+Filesystem discovery is not an atomic filesystem transaction or a
+security sandbox against concurrent filesystem changes.
+
+## Analysis status
+
+Project analysis status summarizes effective analysis results.
+
+| Status     | Meaning                                    |
+| ---------- | ------------------------------------------ |
+| `complete` | Supported analysis completed successfully. |
+| `partial`  | Available analysis is incomplete.          |
+| `failed`   | All considered analysis results failed.    |
+
+Unresolved resources and contextual import diagnostics can downgrade
+an otherwise complete result to partial.
+
+An empty document collection can produce a complete analysis result.
+Consumers must also inspect acquisition diagnostics when using
+filesystem snapshots.
+
+A complete result does not establish complete runtime behavior.
+
+## Validation
+
+Unit tests cover adapter registration, resource resolution, embedded
+source location translation, contextual scope propagation, resource
+cycles, incremental updates, and aggregate findings.
+
+Cross-package integration tests exercise real CSS, HTML, and Vue
+adapters using in-memory and filesystem-backed document providers.
+
+Integration fixtures verify original source locations, contextual
+ownership, transitive stylesheet imports, and missing resources.
+
+## Current limitations
+
+Project analysis does not currently provide:
+
+- Automatic adapter discovery or project configuration evaluation.
+- Filesystem watching or automatic snapshot refresh.
+- Remote resource acquisition.
+- Bundler aliases or package import resolution.
+- Recursive contextual template resource discovery.
+- Preprocessor compilation or transformed source mapping.
+- Complete runtime component hierarchy or scope applicability.
+- Complete CSS cascade resolution.
+- Application execution or runtime style inspection.
+
+Contextual resource analysis is available through the programmatic
+API. Migration of the CLI and interactive playground to the shared
+project analyzer is separate integration work.
+
+## Related analysis architecture
+
+- [Adapter architecture](./adapters.md)
+- [Vue adapter](./vue-adapter.md)
+- [Source document index](./source-document-index.md)
+- [Incremental document indexing](./incremental-document-indexing.md)
+- [Stylesheet resolution](./stylesheet-resolution.md)
+- [Shared analysis findings](./analysis-findings.md)

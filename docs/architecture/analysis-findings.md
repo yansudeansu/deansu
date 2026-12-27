@@ -64,6 +64,23 @@ The shared operation provides a consistent foundation for
 class relationship discovery, custom property dependency
 analysis and potential style conflict detection.
 
+## Project analysis integration
+
+The [project analyzer](./project-analysis.md) builds on shared
+findings collection to provide source-level and contextual findings.
+
+Effective external template interpretations replace superseded
+standalone framework findings.
+
+Contextual stylesheet findings preserve original source locations
+and additional styling scopes.
+
+Equivalent contextual styling findings are deduplicated without
+discarding distinct normalized interpretations.
+
+These aggregate collections do not establish runtime stylesheet
+participation, selector matching, or scope applicability.
+
 ## Consumer responsibilities
 
 Consuming applications remain responsible for:

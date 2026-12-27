@@ -57,7 +57,7 @@ describe('searchDocumentation', () => {
     },
     {
       query: 'file size limit',
-      title: 'Analyzing a project',
+      title: 'Command-line interface',
     },
   ])('matches developer terminology: $query', ({ query, title }) => {
     expect(searchDocumentation(query)[0]?.title).toBe(title)
@@ -95,7 +95,7 @@ describe('searchDocumentation', () => {
   it('includes multiple matching articles', () => {
     const titles = searchDocumentation('--json').map((result) => result.title)
 
-    expect(titles).toContain('Analyzing a project')
+    expect(titles).toContain('Command-line interface')
     expect(titles).toContain('Command reference')
     expect(titles).toContain('Reading analysis results')
   })
@@ -110,5 +110,19 @@ describe('searchDocumentation', () => {
 
   it('returns the correct URL for the documentation introduction', () => {
     expect(searchDocumentation('introduction')[0]?.href).toBe('/docs')
+  })
+
+  it('distinguishes package-specific file size queries', () => {
+    expect(searchDocumentation('CLI file size limit')[0]?.title).toBe('Command-line interface')
+    expect(searchDocumentation('Node.js file size limit')[0]?.title).toBe(
+      'Individual source loading',
+    )
+  })
+
+  it('includes both CLI and filesystem documentation for file size limits', () => {
+    const titles = searchDocumentation('file size limit').map((result) => result.title)
+
+    expect(titles).toContain('Command-line interface')
+    expect(titles).toContain('Individual source loading')
   })
 })

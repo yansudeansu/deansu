@@ -31,10 +31,15 @@ export interface AnalysisFindings {
   readonly potentialStyleConflicts: readonly PotentialStyleConflict[]
 }
 
+type AnalysisFindingsSource = Pick<
+  DocumentAnalysisIndex,
+  'classIndex' | 'customPropertyIndex' | 'list' | 'listStyleRules'
+>
+
 /**
- * Collects normalized static analysis findings from the current document index.
+ * Collects normalized static analysis findings from a read-only analysis source.
  */
-export function collectAnalysisFindings(index: DocumentAnalysisIndex): AnalysisFindings {
+export function collectAnalysisFindings(index: AnalysisFindingsSource): AnalysisFindings {
   const classDocuments = index.classIndex.list()
   const customPropertyDocuments = index.customPropertyIndex.list()
   const classReferences = classDocuments.flatMap(({ classReferences }) => classReferences)

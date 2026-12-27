@@ -1,3 +1,4 @@
+export { createAdapterRegistry, type AdapterRegistry } from './adapter-registry.js'
 export {
   collectAnalysisFindings,
   type AnalysisClassFindings,
@@ -26,8 +27,47 @@ export type { DocumentAnalysis, DocumentAnalysisAdapter } from './document-analy
 export {
   createDocumentAnalysisIndex,
   type DocumentAnalysisIndex,
+  type DocumentAnalysisIndexOptions,
   type DocumentAnalysisUpdate,
 } from './document-analysis-index.js'
+export type {
+  EmbeddedStyleAnalysis,
+  EmbeddedStyleAnalysisOptions,
+  EmbeddedStylingAdapterSelector,
+} from './embedded-style-analysis.js'
+export type {
+  ExternalStyleAnalysis,
+  ExternalStylingAdapterSelector,
+} from './external-style-analysis.js'
+export type { ExternalTemplateAnalysis } from './external-template-analysis.js'
+export type {
+  ImportedStyleAnalysis,
+  ImportedStyleOrigin,
+  ImportedStylingAdapterSelector,
+  StylesheetImportOccurrence,
+} from './imported-style-analysis.js'
+export {
+  createLocalResourceResolver,
+  type LocalResourceResolverOptions,
+  type ResourceUriNormalizer,
+} from './local-resource-resolution.js'
+export {
+  createProjectAnalyzer,
+  type ProjectAnalyzer,
+  type ProjectAnalyzerOptions,
+  type ProjectAnalysisResult,
+  type ProjectAnalysisUpdate,
+} from './project-analysis.js'
+export type {
+  ProjectResourceReference,
+  ProjectResourceRelationship,
+  ProjectResourceTarget,
+} from './project-resources.js'
+export {
+  resolveResource,
+  type ResourceResolution,
+  type ResourceSpecifierResolver,
+} from './resource-resolution.js'
 export { matchSelectorPattern, type SelectorMatch } from './selector-match.js'
 export { createSourceDocumentIndex, type SourceDocumentIndex } from './source-document-index.js'
 export {

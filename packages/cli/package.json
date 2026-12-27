@@ -43,7 +43,8 @@
     "@deansu/adapter-css": "workspace:^",
     "@deansu/adapter-html": "workspace:^",
     "@deansu/contracts": "workspace:^",
-    "@deansu/core": "workspace:^"
+    "@deansu/core": "workspace:^",
+    "@deansu/node": "workspace:^"
   },
   "publishConfig": {
     "access": "public"

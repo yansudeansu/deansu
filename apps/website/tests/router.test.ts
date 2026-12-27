@@ -142,4 +142,75 @@ describe('createWebsiteRouter', () => {
 
     expect(await router.options.scrollBehavior?.(to, from, savedPosition)).toEqual(savedPosition)
   })
+
+  it('focuses a documentation section when navigating to its anchor', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+    const container = document.createElement('article')
+    const heading = document.createElement('h2')
+
+    container.className = 'documentation'
+    heading.id = 'getting-started'
+    heading.className = 'ui-heading-anchor'
+    heading.tabIndex = -1
+    container.append(heading)
+    document.body.append(container)
+
+    try {
+      await router.push('/docs/frameworks/vue')
+      const from = router.currentRoute.value
+      await router.push('/docs/frameworks/vue#getting-started')
+      const to = router.currentRoute.value
+
+      expect(await router.options.scrollBehavior?.(to, from, null)).toEqual({
+        el: heading,
+      })
+      expect(document.activeElement).toBe(heading)
+    } finally {
+      container.remove()
+    }
+  })
+
+  it('preserves scroll when changing query parameters with an unchanged anchor', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+    await router.push('/docs/frameworks/vue#getting-started')
+    const from = router.currentRoute.value
+    await router.push('/docs/frameworks/vue?example=1#getting-started')
+    const to = router.currentRoute.value
+
+    expect(await router.options.scrollBehavior?.(to, from, null)).toBe(false)
+  })
+
+  it('preserves scroll for an unknown anchor on the current article', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+    await router.push('/docs/frameworks/vue')
+    const from = router.currentRoute.value
+    await router.push('/docs/frameworks/vue#unknown-section')
+    const to = router.currentRoute.value
+
+    expect(await router.options.scrollBehavior?.(to, from, null)).toBe(false)
+  })
+
+  it('resets scroll for an unknown anchor on a different article', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+    await router.push('/docs')
+    const from = router.currentRoute.value
+    await router.push('/docs/frameworks/vue#unknown-section')
+    const to = router.currentRoute.value
+
+    expect(await router.options.scrollBehavior?.(to, from, null)).toEqual({
+      top: 0,
+      left: 0,
+    })
+  })
+
+  it('prioritizes saved scroll positions over documentation anchors', async () => {
+    const router = createWebsiteRouter(createMemoryHistory())
+    await router.push('/docs')
+    const from = router.currentRoute.value
+    await router.push('/docs/frameworks/vue#getting-started')
+    const to = router.currentRoute.value
+    const savedPosition = { top: 480, left: 0 }
+
+    expect(await router.options.scrollBehavior?.(to, from, savedPosition)).toEqual(savedPosition)
+  })
 })

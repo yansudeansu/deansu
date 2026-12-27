@@ -1,12 +1,10 @@
-import type { SourceDocument } from '@deansu/contracts'
+import type { DocumentProvider, SourceDocument } from '@deansu/contracts'
 
-export interface SourceDocumentIndex {
+export interface SourceDocumentIndex extends DocumentProvider {
   readonly size: number
   readonly register: (document: SourceDocument) => void
-  readonly get: (uri: string) => SourceDocument | undefined
   readonly has: (uri: string) => boolean
   readonly remove: (uri: string) => boolean
-  readonly list: () => readonly SourceDocument[]
 }
 
 export function createSourceDocumentIndex(): SourceDocumentIndex {

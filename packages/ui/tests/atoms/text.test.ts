@@ -40,4 +40,24 @@ describe('UiText', () => {
       app.unmount()
     }
   })
+
+  it('supports inherited typography for inline content', () => {
+    const container = document.createElement('div')
+    const app = createApp({
+      render: () => h(UiText, { as: 'span', variant: 'inherit' }, () => 'Inherited content'),
+    })
+
+    app.mount(container)
+
+    try {
+      const text = container.querySelector('span')
+
+      expect(text?.textContent).toBe('Inherited content')
+      expect(text?.classList.contains('ui-text--inherit')).toBe(true)
+      expect(text?.classList.contains('ui-text--body')).toBe(false)
+      expect(text?.classList.contains('ui-text--default')).toBe(true)
+    } finally {
+      app.unmount()
+    }
+  })
 })

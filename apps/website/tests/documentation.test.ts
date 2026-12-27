@@ -72,4 +72,111 @@ describe('website documentation', () => {
       document.documentElement.removeAttribute('data-theme')
     }
   })
+
+  it('opens the active sidebar group for a direct section URL', async () => {
+    const container = document.createElement('div')
+    const router = createWebsiteRouter(createMemoryHistory())
+    const app = createApp(App)
+
+    document.body.append(container)
+    app.use(router)
+
+    await router.push('/docs/frameworks/vue#getting-started')
+    await router.isReady()
+
+    app.mount(container)
+
+    try {
+      const activeLink = container.querySelector(
+        'nav[aria-label="Documentation navigation"] a[aria-current="page"]',
+      )
+      const group = activeLink?.closest('details')
+      const heading = container.querySelector('main article h2#getting-started')
+
+      expect(activeLink?.getAttribute('href')).toBe('/docs/frameworks/vue')
+      expect(group?.open).toBe(true)
+      expect(heading).not.toBeNull()
+      expect(router.currentRoute.value.hash).toBe('#getting-started')
+    } finally {
+      app.unmount()
+      container.remove()
+      window.localStorage.removeItem('deansu-theme')
+      document.documentElement.removeAttribute('data-theme')
+    }
+  })
+
+  it('navigates through heading text while preserving query parameters', async () => {
+    const container = document.createElement('div')
+    const router = createWebsiteRouter(createMemoryHistory())
+    const app = createApp(App)
+
+    document.body.append(container)
+    app.use(router)
+
+    await router.push('/docs/frameworks/vue?example=1')
+    await router.isReady()
+
+    app.mount(container)
+
+    try {
+      const heading = container.querySelector('main article h2#getting-started')
+      const link = heading?.querySelector<HTMLAnchorElement>('a')
+
+      expect(link?.textContent?.trim()).toBe('Getting started')
+      expect(link?.getAttribute('href')).toBe('/docs/frameworks/vue?example=1#getting-started')
+
+      link?.click()
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.fullPath).toBe(
+          '/docs/frameworks/vue?example=1#getting-started',
+        )
+        expect(document.activeElement).toBe(heading)
+      })
+    } finally {
+      app.unmount()
+      container.remove()
+      window.localStorage.removeItem('deansu-theme')
+      document.documentElement.removeAttribute('data-theme')
+    }
+  })
+
+  it('navigates through the article title while preserving query parameters', async () => {
+    const container = document.createElement('div')
+    const router = createWebsiteRouter(createMemoryHistory())
+    const app = createApp(App)
+
+    document.body.append(container)
+    app.use(router)
+
+    await router.push('/docs/styling/css/rules?example=1')
+    await router.isReady()
+
+    app.mount(container)
+
+    try {
+      const heading = container.querySelector('main article h1#rules-and-styling-contexts')
+      const link = heading?.querySelector<HTMLAnchorElement>('a')
+
+      expect(container.querySelectorAll('main article h1')).toHaveLength(1)
+      expect(link?.textContent?.trim()).toBe('Rules and styling contexts')
+      expect(link?.getAttribute('href')).toBe(
+        '/docs/styling/css/rules?example=1#rules-and-styling-contexts',
+      )
+
+      link?.click()
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.fullPath).toBe(
+          '/docs/styling/css/rules?example=1#rules-and-styling-contexts',
+        )
+        expect(document.activeElement).toBe(heading)
+      })
+    } finally {
+      app.unmount()
+      container.remove()
+      window.localStorage.removeItem('deansu-theme')
+      document.documentElement.removeAttribute('data-theme')
+    }
+  })
 })

@@ -2,7 +2,6 @@ import { appendFile, mkdtemp, open, rm, writeFile, type FileHandle } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { loadSourceDocument } from '../src/source-loader.js'
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -55,7 +54,7 @@ describe('source loading failures', () => {
 
     expect(await loadSourceDocument(filePath, 'css')).toMatchObject({
       kind: 'skipped',
-      diagnostic: { code: 'cli-unreadable-file' },
+      diagnostic: { code: 'node-unreadable-file' },
     })
   })
 
@@ -74,7 +73,7 @@ describe('source loading failures', () => {
 
     expect(await loadSourceDocument(filePath, 'css')).toMatchObject({
       kind: 'skipped',
-      diagnostic: { code: 'cli-file-changed' },
+      diagnostic: { code: 'node-file-changed' },
     })
   })
 
@@ -95,7 +94,7 @@ describe('source loading failures', () => {
 
       expect(await loadSourceDocument(filePath, 'css')).toMatchObject({
         kind: 'skipped',
-        diagnostic: { code: 'cli-file-changed' },
+        diagnostic: { code: 'node-file-changed' },
       })
     },
   )
@@ -115,7 +114,7 @@ describe('source loading failures', () => {
 
     expect(await loadSourceDocument(filePath, 'css', 4)).toMatchObject({
       kind: 'skipped',
-      diagnostic: { code: 'cli-file-too-large' },
+      diagnostic: { code: 'node-file-too-large' },
     })
   })
 
@@ -137,7 +136,7 @@ describe('source loading failures', () => {
 
     expect(await loadSourceDocument(filePath, 'css')).toMatchObject({
       kind: 'skipped',
-      diagnostic: { code: 'cli-unreadable-file' },
+      diagnostic: { code: 'node-unreadable-file' },
     })
 
     expect(onClose).toHaveBeenCalledExactlyOnceWith()

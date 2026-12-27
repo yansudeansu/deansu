@@ -74,6 +74,18 @@ function validateDocumentUri(result: AdapterAnalysisResult, document: SourceDocu
 /**
  * Executes an adapter against a source document snapshot.
  */
+export function analyzeDocument(
+  document: SourceDocument,
+  adapter: StylingAdapter,
+): Promise<Extract<DocumentAnalysis, { readonly kind: 'styling' }>>
+export function analyzeDocument(
+  document: SourceDocument,
+  adapter: FrameworkAdapter,
+): Promise<Extract<DocumentAnalysis, { readonly kind: 'framework' }>>
+export function analyzeDocument(
+  document: SourceDocument,
+  adapter: DocumentAnalysisAdapter,
+): Promise<DocumentAnalysis>
 export async function analyzeDocument(
   document: SourceDocument,
   adapter: DocumentAnalysisAdapter,

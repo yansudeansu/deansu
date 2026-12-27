@@ -61,16 +61,19 @@ that may not be included in a production distribution.
 License handling depends on how workspace projects are built and
 distributed.
 
-| Workspace package      | Distribution method          |
-| ---------------------- | ---------------------------- |
-| `@deansu/website`      | Bundled static application   |
-| `@deansu/storybook`    | Bundled static documentation |
-| `@deansu/ui`           | Bundled component library    |
-| `@deansu/adapter-css`  | TypeScript compilation       |
-| `@deansu/adapter-html` | TypeScript compilation       |
-| `@deansu/cli`          | TypeScript compilation       |
-| `@deansu/contracts`    | TypeScript compilation       |
-| `@deansu/core`         | TypeScript compilation       |
+| Workspace package       | Distribution method          |
+| ----------------------- | ---------------------------- |
+| `@deansu/website`       | Bundled static application   |
+| `@deansu/storybook`     | Bundled static documentation |
+| `@deansu/ui`            | Bundled component library    |
+| `@deansu/adapter-css`   | TypeScript compilation       |
+| `@deansu/adapter-html`  | TypeScript compilation       |
+| `@deansu/adapter-utils` | TypeScript compilation       |
+| `@deansu/adapter-vue`   | TypeScript compilation       |
+| `@deansu/cli`           | TypeScript compilation       |
+| `@deansu/contracts`     | TypeScript compilation       |
+| `@deansu/core`          | TypeScript compilation       |
+| `@deansu/node`          | TypeScript compilation       |
 
 The TypeScript-only packages currently compile their own source files
 without bundling installed dependency implementations.

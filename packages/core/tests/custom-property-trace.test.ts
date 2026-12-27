@@ -451,3 +451,243 @@ describe('custom property dependency analysis', () => {
     expect(trace.potentiallyUnresolvedReferences).toEqual([])
   })
 })
+
+describe('Contextual custom property dependency tracing', () => {
+  function componentContext(name: string) {
+    return {
+      ...createContext(stylesUri),
+      scopes: [
+        {
+          kind: 'component' as const,
+          owner: createLocation(`file:///${name}.vue`, 0, 4),
+        },
+      ],
+    }
+  }
+
+  const cardContext = componentContext('Card')
+  const badgeContext = componentContext('Badge')
+
+  it('retains independent contextual dependency candidates', () => {
+    const index = createCustomPropertyIndex()
+
+    const card = createDefinition(stylesUri, '--accent', 'red', 0, cardContext)
+
+    const badge = createDefinition(stylesUri, '--accent', 'red', 0, badgeContext)
+
+    const consumer = createReference(
+      '--accent',
+      createDeclaration(componentUri, 'color', 'var(--accent)'),
+    )
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [card, badge],
+      references: [],
+    })
+
+    const trace = traceCustomPropertyDependencies(index, consumer)
+
+    expect(trace.dependencies.map(({ definition }) => definition)).toEqual([card, badge])
+    expect(trace.potentialCycles).toEqual([])
+  })
+
+  it('traverses independent contextual instances of the same declaration', () => {
+    const index = createCustomPropertyIndex()
+
+    const primary = createDefinition(themeUri, '--primary')
+
+    const card = createDefinition(stylesUri, '--accent', 'var(--primary)', 0, cardContext)
+
+    const badge = createDefinition(stylesUri, '--accent', 'var(--primary)', 0, badgeContext)
+
+    const cardReference = createReference('--primary', card.declaration, {
+      context: cardContext,
+    })
+
+    const badgeReference = createReference('--primary', badge.declaration, {
+      context: badgeContext,
+    })
+
+    const consumer = createReference(
+      '--accent',
+      createDeclaration(componentUri, 'color', 'var(--accent)'),
+    )
+
+    index.register({
+      documentUri: themeUri,
+      definitions: [primary],
+      references: [],
+    })
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [card, badge],
+      references: [cardReference, badgeReference],
+    })
+
+    const trace = traceCustomPropertyDependencies(index, consumer)
+
+    expect(trace.dependencies.map(({ definition }) => definition)).toEqual([
+      card,
+      primary,
+      badge,
+      primary,
+    ])
+
+    expect(trace.dependencies.map(({ reference }) => reference)).toEqual([
+      consumer,
+      cardReference,
+      consumer,
+      badgeReference,
+    ])
+
+    expect(trace.potentialCycles).toEqual([])
+    expect(trace.potentiallyUnresolvedReferences).toEqual([])
+  })
+
+  it('preserves independent unresolved contextual references', () => {
+    const index = createCustomPropertyIndex()
+
+    const declaration = createDeclaration(stylesUri, 'color', 'var(--missing)')
+
+    const card = createReference('--missing', declaration, {
+      context: cardContext,
+    })
+
+    const badge = createReference('--missing', declaration, {
+      context: badgeContext,
+    })
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [],
+      references: [card, badge],
+    })
+
+    const analysis = analyzeCustomPropertyDependencies(index)
+
+    expect(analysis.potentiallyUnresolvedReferences).toEqual([card, badge])
+    expect(analysis.dependencies).toEqual([])
+    expect(analysis.potentialCycles).toEqual([])
+  })
+
+  it('traces nested fallbacks only within the reference context', () => {
+    const index = createCustomPropertyIndex()
+    const value = 'var(--missing, var(--fallback))'
+    const declaration = createDeclaration(stylesUri, 'color', value)
+
+    const card = createReference('--missing', declaration, {
+      context: cardContext,
+      fallback: ' var(--fallback)',
+    })
+
+    const cardFallback = createReference('--fallback', declaration, {
+      context: cardContext,
+      valueOffset: value.indexOf('var(--fallback)'),
+    })
+
+    const badgeFallback = createReference('--fallback', declaration, {
+      context: badgeContext,
+      valueOffset: value.indexOf('var(--fallback)'),
+    })
+
+    const definition = createDefinition(themeUri, '--fallback')
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [],
+      references: [card, cardFallback, badgeFallback],
+    })
+
+    index.register({
+      documentUri: themeUri,
+      definitions: [definition],
+      references: [],
+    })
+
+    const trace = traceCustomPropertyDependencies(index, card)
+
+    expect(trace.dependencies).toHaveLength(1)
+    expect(trace.dependencies[0]?.reference).toEqual(cardFallback)
+    expect(trace.dependencies[0]?.definition).toEqual(definition)
+    expect(trace.potentiallyUnresolvedReferences).toEqual([card])
+    expect(trace.potentialCycles).toEqual([])
+  })
+
+  it('does not traverse fallback references from another context', () => {
+    const index = createCustomPropertyIndex()
+    const value = 'var(--missing, var(--fallback))'
+    const declaration = createDeclaration(stylesUri, 'color', value)
+
+    const card = createReference('--missing', declaration, {
+      context: cardContext,
+      fallback: ' var(--fallback)',
+    })
+
+    const badgeFallback = createReference('--fallback', declaration, {
+      context: badgeContext,
+      valueOffset: value.indexOf('var(--fallback)'),
+    })
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [],
+      references: [card, badgeFallback],
+    })
+
+    index.register({
+      documentUri: themeUri,
+      definitions: [createDefinition(themeUri, '--fallback')],
+      references: [],
+    })
+
+    const trace = traceCustomPropertyDependencies(index, card)
+
+    expect(trace.dependencies).toEqual([])
+    expect(trace.potentiallyUnresolvedReferences).toEqual([card])
+  })
+
+  it('preserves contextual identities in potential cycle witnesses', () => {
+    const index = createCustomPropertyIndex()
+
+    const card = createDefinition(stylesUri, '--self', 'var(--self)', 0, cardContext)
+
+    const badge = createDefinition(stylesUri, '--self', 'var(--self)', 0, badgeContext)
+
+    const cardReference = createReference('--self', card.declaration, {
+      context: cardContext,
+    })
+
+    const badgeReference = createReference('--self', badge.declaration, {
+      context: badgeContext,
+    })
+
+    index.register({
+      documentUri: stylesUri,
+      definitions: [card, badge],
+      references: [cardReference, badgeReference],
+    })
+
+    const analysis = analyzeCustomPropertyDependencies(index)
+
+    expect(analysis.dependencies).toHaveLength(4)
+
+    expect(
+      analysis.potentialCycles.some(
+        ({ definitions }) =>
+          definitions.length === 2 &&
+          definitions.some(
+            (definition) =>
+              definition.context.scopes[0]?.kind === 'component' &&
+              definition.context.scopes[0].owner.uri === 'file:///Card.vue',
+          ) &&
+          definitions.some(
+            (definition) =>
+              definition.context.scopes[0]?.kind === 'component' &&
+              definition.context.scopes[0].owner.uri === 'file:///Badge.vue',
+          ),
+      ),
+    ).toBe(true)
+  })
+})

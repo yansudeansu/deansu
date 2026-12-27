@@ -4,6 +4,20 @@
 
 ### Minor Changes
 
+- Introduce a shared project analyzer with configurable adapter
+  registration, document providers and resource resolution.
+- Support incremental project analysis with superseded update handling.
+- Analyze embedded stylesheets while preserving original source
+  locations and styling scopes.
+- Discover project resource relationships and report unresolved
+  resources and cyclic dependencies.
+- Analyze external templates, external stylesheets and transitive
+  stylesheet imports in their component contexts.
+- Preserve standalone document analysis alongside effective
+  contextual interpretations.
+- Expose contextual aggregate findings with scope-aware custom
+  property indexing and dependency tracing.
+- Provide environment-independent local resource resolution.
 - Introduce embedded source location mapping for unchanged,
   contiguous source fragments.
 - Introduce potential cross-component styling relationships based

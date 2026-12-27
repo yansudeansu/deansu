@@ -1,7 +1,7 @@
 import type { SourceDocument } from '@deansu/contracts'
-import { describe, expect, it } from 'vitest'
-
-import { cssAdapter } from '../src/index.js'
+import { describe, expect, it, vi } from 'vitest'
+import { createCssAdapter, cssAdapter, extractCssImports } from '../src/index.js'
+import * as parser from '../src/parser.js'
 
 function createDocument(content: string, languageId = 'css'): SourceDocument {
   return {
@@ -65,11 +65,104 @@ describe('cssAdapter', () => {
       diagnostics: [],
       rules: [],
       classDefinitions: [],
+      imports: [],
       customProperties: {
         definitions: [],
         references: [],
       },
     })
+  })
+
+  it('exposes normalized stylesheet imports', async () => {
+    const document = createDocument(`
+      @import './tokens.css';
+      @import url('./theme.css') layer(theme);
+      .button { color: red; }
+      @import './late.css';
+    `)
+
+    const result = await cssAdapter.analyze(document)
+
+    expect(result.imports).toEqual(extractCssImports(document).imports)
+    expect(result.imports).toMatchObject([
+      { specifier: './tokens.css', placement: 'leading' },
+      {
+        specifier: './theme.css',
+        placement: 'leading',
+        modifiers: 'layer(theme)',
+      },
+      { specifier: './late.css', placement: 'late' },
+    ])
+    expect(result.classDefinitions.map(({ name }) => name)).toEqual(['button'])
+  })
+
+  it('preserves imports after recoverable syntax errors', async () => {
+    const document = createDocument("@import './tokens.css'; .broken { color red; height: 1px; }")
+
+    const result = await cssAdapter.analyze(document)
+
+    expect(result.status).toBe('partial')
+    expect(result.imports).toEqual(extractCssImports(document).imports)
+    expect(result.imports).toHaveLength(1)
+    expect(result.diagnostics.map(({ code }) => code)).toEqual(['css-syntax-error'])
+  })
+
+  it('discovers imports without parsing the stylesheet twice', async () => {
+    const parse = vi.spyOn(parser, 'parseCssDocument')
+
+    try {
+      const result = await cssAdapter.analyze(createDocument("@import './tokens.css'; .button {}"))
+
+      expect(result.imports).toHaveLength(1)
+      expect(parse).toHaveBeenCalledTimes(1)
+    } finally {
+      parse.mockRestore()
+    }
+  })
+
+  it('discovers imports with additional selector argument grammars', async () => {
+    const adapter = createCssAdapter({
+      selectorArgumentPseudos: ['deep'],
+    })
+
+    const result = await adapter.analyze(
+      createDocument("@import './theme.css'; .card :deep(.label) {}"),
+    )
+
+    expect(result.status).toBe('partial')
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'css-unsupported-specificity',
+        severity: 'warning',
+        source: 'css',
+      },
+    ])
+    expect(result.imports).toMatchObject([{ specifier: './theme.css', placement: 'leading' }])
+    expect(result.classDefinitions.map(({ name }) => name)).toContain('label')
+  })
+
+  it('leaves import discovery unavailable when parsing fails', async () => {
+    const parse = vi.spyOn(parser, 'parseCssDocument').mockReturnValueOnce({
+      stylesheet: undefined,
+      diagnostics: [
+        {
+          code: 'css-parse-failed',
+          severity: 'error',
+          message: 'Parser failed',
+          source: 'css',
+        },
+      ],
+    })
+
+    try {
+      const result = await cssAdapter.analyze(createDocument("@import './tokens.css';"))
+
+      expect(result.status).toBe('failed')
+      expect(result).not.toHaveProperty('imports')
+      expect(result.diagnostics).toHaveLength(1)
+    } finally {
+      parse.mockRestore()
+    }
   })
 
   it('exposes custom property definitions and references', async () => {

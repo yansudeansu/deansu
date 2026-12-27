@@ -125,14 +125,20 @@ describe('traceColorInheritance', () => {
     expect(traceColorInheritance([], description).at(-1)?.kind).toBe('initial')
   })
 
-  it.each(['revert', 'revert-layer', 'var(--ink)', 'inherit /* note */'])(
-    'leaves %s unresolved',
-    (value) => {
-      const trace = traceColorInheritance([base, rule('p', value)], status)
+  it.each([
+    '',
+    'revert',
+    'revert-layer',
+    'var(--ink)',
+    'env(ink)',
+    'attr(data-color)',
+    'inherit /* note */',
+    'r\\65 d',
+  ])('leaves %s unresolved', (value) => {
+    const trace = traceColorInheritance([base, rule('p', value)], status)
 
-      expect(trace.map((step) => step.kind)).toEqual(['unresolved'])
-    },
-  )
+    expect(trace.map((step) => step.kind)).toEqual(['unresolved'])
+  })
 
   it('keeps hover conditional even when a base color exists', () => {
     const hover = rule('p', 'red')

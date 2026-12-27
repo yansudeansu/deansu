@@ -1,5 +1,12 @@
 # @deansu/cli
 
+## Unreleased
+
+### Patch Changes
+
+- Reuse shared filesystem discovery and source loading from
+  `@deansu/node` while preserving existing command-line behavior.
+
 ## 0.2.0
 
 ### Minor Changes

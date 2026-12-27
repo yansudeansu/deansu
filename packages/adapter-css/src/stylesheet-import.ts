@@ -1,29 +1,22 @@
 import type { AnalysisDiagnostic, SourceDocument, StylesheetImport } from '@deansu/contracts'
-import { ident } from 'css-tree'
-
+import { ident, type StyleSheet } from 'css-tree'
 import { parseCssDocument } from './parser.js'
-import { createCssSourceReader } from './source.js'
+import { createCssSourceReader, type CssSourceReader } from './source.js'
 
 export interface CssImportExtractionResult {
   readonly imports: readonly StylesheetImport[]
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
-/**
- * Extracts top-level CSS imports without resolving or loading resources.
- */
-export function extractCssImports(document: SourceDocument): CssImportExtractionResult {
-  const parsed = parseCssDocument(document)
+export function discoverStylesheetImports(
+  stylesheet: StyleSheet,
+  document: SourceDocument,
+  source: CssSourceReader,
+): readonly StylesheetImport[] {
   const imports: StylesheetImport[] = []
-
-  if (!parsed.stylesheet) {
-    return { imports, diagnostics: parsed.diagnostics }
-  }
-
-  const source = createCssSourceReader(document)
   let leading = true
 
-  for (const node of parsed.stylesheet.children.toArray()) {
+  for (const node of stylesheet.children.toArray()) {
     if (node.type !== 'Atrule') {
       leading = false
       continue
@@ -68,8 +61,19 @@ export function extractCssImports(document: SourceDocument): CssImportExtraction
     })
   }
 
+  return imports
+}
+
+/**
+ * Extracts top-level CSS imports without resolving or loading resources.
+ */
+export function extractCssImports(document: SourceDocument): CssImportExtractionResult {
+  const parsed = parseCssDocument(document)
+
   return {
-    imports,
+    imports: parsed.stylesheet
+      ? discoverStylesheetImports(parsed.stylesheet, document, createCssSourceReader(document))
+      : [],
     diagnostics: parsed.diagnostics,
   }
 }

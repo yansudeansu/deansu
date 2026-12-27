@@ -8,6 +8,7 @@ import { extractCustomProperties } from './custom-property.js'
 import { parseCssDocument } from './parser.js'
 import { createCssParser } from './selector-grammar.js'
 import { createCssSourceReader } from './source.js'
+import { discoverStylesheetImports } from './stylesheet-import.js'
 import { normalizeStylesheet } from './stylesheet.js'
 
 function failedResult(
@@ -76,6 +77,7 @@ export function createCssAdapter({
           diagnostics,
           rules: normalized.rules,
           classDefinitions: normalized.classDefinitions,
+          imports: discoverStylesheetImports(parsed.stylesheet, document, source),
           customProperties: extractCustomProperties(normalized.rules, source),
         }
       } catch (error) {

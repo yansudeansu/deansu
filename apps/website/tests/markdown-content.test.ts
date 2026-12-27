@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createApp } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import MarkdownContent from '../src/components/MarkdownContent.vue'
 import { markdown } from '../src/content/markdown.js'
 
@@ -20,6 +21,34 @@ function mountMarkdown(source: string) {
 }
 
 describe('MarkdownContent', () => {
+  it('provides an accessible permalink for an empty heading', async () => {
+    const container = document.createElement('div')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: MarkdownContent }],
+    })
+    const app = createApp(MarkdownContent, { source: '##', anchors: true })
+
+    app.use(router)
+    await router.push('/')
+    await router.isReady()
+
+    document.body.append(container)
+    app.mount(container)
+
+    try {
+      const heading = container.querySelector('h2#section')
+      const link = heading?.querySelector('a')
+
+      expect(heading).not.toBeNull()
+      expect(link?.getAttribute('href')).toBe('/#section')
+      expect(link?.getAttribute('aria-label')).toBe('Link to section')
+    } finally {
+      app.unmount()
+      container.remove()
+    }
+  })
+
   it('renders highlighted code without interpreting it as HTML', () => {
     const source = [
       '```html',

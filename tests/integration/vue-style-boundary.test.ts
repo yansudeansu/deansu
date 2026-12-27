@@ -4,16 +4,12 @@ import {
   analyzeVueStyleBoundaries,
   vueSelectorArgumentPseudos,
 } from '../../packages/adapter-vue/src/index.js'
-import type {
-  ClassDefinition,
-  SourceDocument,
-  StyleRule,
-} from '../../packages/contracts/src/index.js'
+import type { SourceDocument } from '../../packages/contracts/src/index.js'
 import {
   createClassIndex,
-  createEmbeddedSourceLocationMapper,
   findPotentialBoundaryRelationships,
 } from '../../packages/core/src/index.js'
+import { projectEmbeddedStylingResult } from '../../packages/core/src/embedded-style-projection.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { analyzeFixtureProject, vueFixture } from './helpers/fixture-project.js'
 
@@ -47,48 +43,9 @@ async function analyzeBoundaries() {
     throw new Error('Embedded CSS analysis failed')
   }
 
-  const map = createEmbeddedSourceLocationMapper(app.document, fragment, block.location)
-
-  const rules: readonly StyleRule[] = result.rules.map((rule) => ({
-    ...rule,
-    location: map(rule.location),
-    scopes: block.scopes,
-    selectors: rule.selectors.map((selector) => ({
-      ...selector,
-      location: map(selector.location),
-      ...(selector.pseudos !== undefined
-        ? {
-            pseudos: selector.pseudos.map((pseudo) => ({
-              ...pseudo,
-              location: map(pseudo.location),
-              ...(pseudo.argument
-                ? {
-                    argument: {
-                      ...pseudo.argument,
-                      location: map(pseudo.argument.location),
-                    },
-                  }
-                : {}),
-            })),
-          }
-        : {}),
-      ...(selector.attributes !== undefined
-        ? {
-            attributes: selector.attributes.map((attribute) => ({
-              ...attribute,
-              location: map(attribute.location),
-            })),
-          }
-        : {}),
-    })),
-  }))
-
-  const definitions: readonly ClassDefinition[] = result.classDefinitions.map((definition) => ({
-    ...definition,
-    location: map(definition.location),
-    selectorLocation: map(definition.selectorLocation),
-    scopes: block.scopes,
-  }))
+  const projected = projectEmbeddedStylingResult(app.document, fragment, block, result)
+  const rules = projected.rules
+  const definitions = projected.classDefinitions
 
   const findings = analyzeVueStyleBoundaries(rules, block.scopes)
   const classes = createClassIndex()

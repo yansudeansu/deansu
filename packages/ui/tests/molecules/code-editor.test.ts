@@ -87,6 +87,27 @@ describe('UiCodeEditor', () => {
     }
   })
 
+  it('focuses the editor programmatically without changing source or selection', () => {
+    const { instance, view, onUpdate, unmount } = mountEditor()
+
+    try {
+      const selection = view.state.selection
+
+      expect(view.hasFocus).toBe(false)
+
+      instance.focus()
+
+      expect(view.hasFocus).toBe(true)
+      expect(document.activeElement).toBe(view.contentDOM)
+      expect(view.state.selection).toEqual(selection)
+      expect(view.state.doc.toString()).toBe('body {}')
+      expect(onUpdate).not.toHaveBeenCalled()
+      expect(undo(view)).toBe(false)
+    } finally {
+      unmount()
+    }
+  })
+
   it('selects source without editing it or adding undo history', () => {
     const { instance, view, onUpdate, unmount } = mountEditor()
 

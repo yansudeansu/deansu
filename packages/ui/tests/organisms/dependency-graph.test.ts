@@ -324,6 +324,33 @@ describe('UiDependencyGraph', () => {
     expect(getButton('Zoom out').disabled).toBe(false)
   })
 
+  it('centers external selection after the canvas becomes measurable', async () => {
+    bounds = new DOMRect(0, 0, 0, 0)
+
+    const { props, getButton, getNode, getTransform } = mountGraph()
+
+    await settleUpdates()
+
+    props.value = {
+      ...props.value,
+      modelValue: 'reference',
+    }
+
+    await settleUpdates()
+
+    expect(getButton('Zoom in').disabled).toBe(true)
+    expect(getNode('.button, Class reference').getAttribute('aria-pressed')).toBe('true')
+    expect(getTransform()).toBe('translate(0px, 0px) scale(1)')
+
+    bounds = new DOMRect(0, 0, 640, 480)
+    resizeCallback?.()
+
+    await settleUpdates()
+
+    expect(getButton('Zoom in').disabled).toBe(false)
+    expect(getTransform()).toBe('translate(-64px, 188px) scale(1)')
+  })
+
   it('zooms in and out through the graph controls', async () => {
     const { getButton, getScale, getTransform } = mountGraph()
 

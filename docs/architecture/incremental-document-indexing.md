@@ -75,7 +75,11 @@ const references = index.classIndex.findReferences('button')
 
 The adapter is supplied explicitly for each document update.
 
-The core does not select or instantiate concrete parsers.
+The document analysis index does not select standalone adapters
+or instantiate concrete parsers.
+
+The [project analyzer](./project-analysis.md) coordinates adapter
+selection and project-wide analysis using this index.
 
 ## Document analysis
 
@@ -95,15 +99,16 @@ Consumers can narrow the result using its adapter category.
 
 Available document analysis index operations include:
 
-| Operation          | Responsibility                               |
-| ------------------ | -------------------------------------------- |
-| `size`             | Returns the number of committed analyses.    |
-| `update()`         | Analyzes or reuses a document analysis.      |
-| `get()`            | Retrieves an analysis by document URI.       |
-| `has()`            | Checks whether a committed analysis exists.  |
-| `remove()`         | Removes a document and its indexed findings. |
-| `list()`           | Returns committed document analyses.         |
-| `listStyleRules()` | Returns available normalized styling rules.  |
+| Operation              | Responsibility                               |
+| ---------------------- | -------------------------------------------- |
+| `size`                 | Returns the number of committed analyses.    |
+| `update()`             | Analyzes or reuses a document analysis.      |
+| `get()`                | Retrieves an analysis by document URI.       |
+| `has()`                | Checks whether a committed analysis exists.  |
+| `remove()`             | Removes a document and its indexed findings. |
+| `list()`               | Returns committed document analyses.         |
+| `listStyleRules()`     | Returns available normalized styling rules.  |
+| `listEmbeddedStyles()` | Returns embedded stylesheet analyses.        |
 
 Document URIs are compared exactly.
 
@@ -385,13 +390,11 @@ reanalysis of the same source documents.
 
 Incremental document indexing does not currently perform:
 
-- Automatic adapter discovery or selection.
+- Automatic adapter discovery or standalone adapter selection.
 - Project-wide analysis orchestration.
 - Filesystem watching.
 - External configuration dependency tracking.
 - Stylesheet import resolution.
-- Automatic embedded stylesheet analysis.
-- Embedded stylesheet source location translation.
 - Persistent caching between analysis sessions.
 - Cancellation of underlying adapter execution.
 - Coalescing identical pending analysis requests.
@@ -399,10 +402,14 @@ Incremental document indexing does not currently perform:
 - Complete CSS cascade resolution.
 - Runtime style inspection.
 
-The current implementation provides an in-memory foundation for
-future project-level analysis and developer tooling.
+The index supports embedded stylesheet analysis and original source
+location translation when configured with an adapter registry.
+
+It provides the incremental analysis foundation for shared project
+analysis and developer tooling.
 
 ## Related analysis architecture
 
+- [Project analysis](./project-analysis.md)
 - [Shared analysis findings](./analysis-findings.md)
 - [Stylesheet resolution](./stylesheet-resolution.md)

@@ -3,6 +3,7 @@ import type {
   CustomPropertyDependency,
   CustomPropertyReference,
   StyleDeclaration,
+  StyleScope,
 } from '@deansu/contracts'
 
 import {
@@ -10,6 +11,7 @@ import {
   type CustomPropertyDocumentFindings,
 } from './custom-property-findings.js'
 import { findByName, replaceNameIndex, type NameIndex } from './name-index.js'
+import { getDeclarationSourceKey, getStyleScopesKey } from './style-identity.js'
 
 export interface CustomPropertyIndex {
   readonly size: number
@@ -25,13 +27,17 @@ export interface CustomPropertyIndex {
 
   /**
    * Finds references occurring within a declaration value.
+   *
+   * When scopes are supplied, only references from that styling context
+   * are returned. Otherwise, all source-level occurrences are returned.
    */
   readonly findReferencesInDeclaration: (
     declaration: StyleDeclaration,
+    scopes?: readonly StyleScope[],
   ) => readonly CustomPropertyReference[]
 
   /**
-   * Finds references occurring within the definition's declaration value.
+   * Finds references occurring within the definition's contextual declaration value.
    */
   readonly findReferencesInDefinition: (
     definition: CustomPropertyDefinition,
@@ -57,9 +63,7 @@ export interface CustomPropertyIndex {
 }
 
 export function getDeclarationKey(declaration: StyleDeclaration): string {
-  const { uri, range } = declaration.location
-
-  return JSON.stringify([uri, range.start.offset, range.end.offset, declaration.property])
+  return getDeclarationSourceKey(declaration)
 }
 
 function createDependency(
@@ -97,8 +101,17 @@ export function createCustomPropertyIndex(): CustomPropertyIndex {
 
   function findReferencesInDeclaration(
     declaration: StyleDeclaration,
+    scopes?: readonly StyleScope[],
   ): readonly CustomPropertyReference[] {
-    return findByName(referencesByDeclaration, getDeclarationKey(declaration))
+    const matches = findByName(referencesByDeclaration, getDeclarationKey(declaration))
+
+    if (scopes === undefined) {
+      return matches
+    }
+
+    const scopeKey = getStyleScopesKey(scopes)
+
+    return matches.filter((reference) => getStyleScopesKey(reference.context.scopes) === scopeKey)
   }
 
   return {
@@ -147,7 +160,8 @@ export function createCustomPropertyIndex(): CustomPropertyIndex {
 
     findReferencesInDeclaration,
 
-    findReferencesInDefinition: (definition) => findReferencesInDeclaration(definition.declaration),
+    findReferencesInDefinition: (definition) =>
+      findReferencesInDeclaration(definition.declaration, definition.context.scopes),
 
     findDependenciesForReference: (reference) =>
       findByName(definitions, reference.name).map((definition) =>
