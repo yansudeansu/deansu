@@ -21,36 +21,43 @@ developer-facing tools.
 
 ## Data model
 
-| Contract                        | Responsibility                                             |
-| ------------------------------- | ---------------------------------------------------------- |
-| `SourceDocument`                | Represents a document provided for analysis.               |
-| `SourcePosition`                | Represents a position within a document.                   |
-| `SourceRange`                   | Represents a range within a document.                      |
-| `SourceLocation`                | Identifies a range within a specific document.             |
-| `StyleSelector`                 | Represents an individual style selector.                   |
-| `SelectorSpecificity`           | Represents CSS selector specificity.                       |
-| `SelectorSubject`               | Represents explicit selector subject constraints.          |
-| `StyleDeclaration`              | Represents a CSS property and its value.                   |
-| `StyleRule`                     | Represents a style rule or contextual declaration group.   |
-| `StyleCondition`                | Represents conditional styling contexts.                   |
-| `StyleScope`                    | Represents the scope in which styling applies.             |
-| `StyleLayer`                    | Represents cascade layer information.                      |
-| `StyleNestingContext`           | Represents an enclosing style rule.                        |
-| `StyleProvenance`               | Describes the origin of styling information.               |
-| `ClassDefinition`               | Represents an individual class selector occurrence.        |
-| `ClassReference`                | Represents a class referenced within source code.          |
-| `ClassReferenceRelationship`    | Connects a class definition to a reference.                |
-| `CustomPropertyContext`         | Represents styling context surrounding an occurrence.      |
-| `CustomPropertyDefinition`      | Represents a custom property declaration.                  |
-| `CustomPropertyReference`       | Represents a reference within a declaration value.         |
-| `CustomPropertyFallback`        | Represents the authored fallback of a `var()` expression.  |
-| `CustomPropertyDependency`      | Connects a reference to a potential definition.            |
-| `CustomPropertyFindings`        | Groups discovered custom property occurrences.             |
-| `StyleConflictCandidate`        | Represents a selector and declaration within a rule.       |
-| `StyleConflictComparison`       | Represents an individual conflict comparison result.       |
-| `StyleConflictConditionOverlap` | Describes the conditional relationship between candidates. |
-| `PotentialStyleConflict`        | Represents potentially competing style declarations.       |
-| `AnalysisEvidence`              | Describes the basis of an analysis finding.                |
+| Contract                        | Responsibility                                                 |
+| ------------------------------- | -------------------------------------------------------------- |
+| `SourceDocument`                | Represents a document provided for analysis.                   |
+| `SourcePosition`                | Represents a position within a document.                       |
+| `SourceRange`                   | Represents a range within a document.                          |
+| `SourceLocation`                | Identifies a range within a specific document.                 |
+| `StyleSelector`                 | Represents an individual style selector.                       |
+| `SelectorSpecificity`           | Represents CSS selector specificity.                           |
+| `SelectorSubject`               | Represents explicit selector subject constraints.              |
+| `StyleDeclaration`              | Represents a CSS property and its value.                       |
+| `StyleRule`                     | Represents a style rule or contextual declaration group.       |
+| `StyleCondition`                | Represents conditional styling contexts.                       |
+| `StyleScope`                    | Represents the scope in which styling applies.                 |
+| `StyleLayer`                    | Represents cascade layer information.                          |
+| `StyleNestingContext`           | Represents an enclosing style rule.                            |
+| `StyleProvenance`               | Describes the origin of styling information.                   |
+| `ClassDefinition`               | Represents an individual class selector occurrence.            |
+| `ClassReference`                | Represents a class referenced within source code.              |
+| `MarkupElement`                 | Represents an element in normalized markup.                    |
+| `MarkupDynamicAttribute`        | Represents an authored attribute expression or spread.         |
+| `ComponentDeclaration`          | Represents a recognizable source-level component declaration.  |
+| `ComponentReference`            | Represents an authored reference to a potential component.     |
+| `InlineStyleFinding`            | Represents authored inline styling associated with an element. |
+| `InlineStyleProperty`           | Represents a named inline style property.                      |
+| `UnresolvedInlineStyle`         | Represents an unresolved inline style expression or member.    |
+| `ClassReferenceRelationship`    | Connects a class definition to a reference.                    |
+| `CustomPropertyContext`         | Represents styling context surrounding an occurrence.          |
+| `CustomPropertyDefinition`      | Represents a custom property declaration.                      |
+| `CustomPropertyReference`       | Represents a reference within a declaration value.             |
+| `CustomPropertyFallback`        | Represents the authored fallback of a `var()` expression.      |
+| `CustomPropertyDependency`      | Connects a reference to a potential definition.                |
+| `CustomPropertyFindings`        | Groups discovered custom property occurrences.                 |
+| `StyleConflictCandidate`        | Represents a selector and declaration within a rule.           |
+| `StyleConflictComparison`       | Represents an individual conflict comparison result.           |
+| `StyleConflictConditionOverlap` | Describes the conditional relationship between candidates.     |
+| `PotentialStyleConflict`        | Represents potentially competing style declarations.           |
+| `AnalysisEvidence`              | Describes the basis of an analysis finding.                    |
 
 ## Source locations
 
@@ -239,6 +246,53 @@ at runtime.
 
 See [class discovery](./class-discovery.md) for indexing and
 relationship analysis.
+
+## Authored markup and component ownership
+
+Normalized markup can distinguish parsed document structure from
+authored template structure.
+
+Dynamic attributes preserve authored expressions and spreads
+without establishing their runtime values.
+
+A component declaration represents a statically recognizable
+source-level implementation. It preserves its location, optional
+name information, and analysis evidence.
+
+A component reference represents an authored reference to a
+potential component. It does not establish a connection to a
+resolved component declaration.
+
+Markup elements, class references, component references, and
+inline style findings may identify their owning component through
+a source location.
+
+A source document can contain multiple component declarations.
+Component ownership does not imply runtime hierarchy, stylesheet
+scope, or component instantiation.
+
+Unavailable ownership remains undefined.
+
+## Inline styles
+
+An inline style finding associates authored styling information
+with a markup element and, where available, its source component.
+
+Entries preserve authored order and distinguish between:
+
+- Static properties with supported literal values.
+- Named properties with unresolved value expressions.
+- Unresolved expressions or members without a statically known property.
+
+Static values retain their source-level types: string, number,
+boolean, or null.
+
+Named properties preserve their property and value locations.
+Unresolved expressions preserve their authored text and location.
+
+Inline style findings remain distinct from normalized stylesheet
+declarations. They do not establish serialized CSS values,
+computed styles, or final runtime declaration priority.
 
 ## Custom properties
 

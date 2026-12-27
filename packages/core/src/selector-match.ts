@@ -6,6 +6,23 @@ function asciiLowercase(value: string): string {
   return value.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
 }
 
+/**
+ * Identifies paths eligible for standards-mode HTML document analysis.
+ *
+ * Authored template structures do not establish rendered document paths.
+ */
+export function isSupportedDocumentPath(path: readonly MarkupElement[]): boolean {
+  return (
+    path[0] !== undefined &&
+    asciiLowercase(path[0].tagName) === 'html' &&
+    path.every(
+      (element) =>
+        element.structure !== 'template' &&
+        (element.namespace === undefined || element.namespace === 'http://www.w3.org/1999/xhtml'),
+    )
+  )
+}
+
 function attribute(element: MarkupElement, name: string): string | undefined {
   return element.attributes.find((item) => item.namespace === undefined && item.name === name)
     ?.value
@@ -47,12 +64,7 @@ export function matchSelectorPattern(
 ): SelectorMatch {
   if (
     !pattern?.length ||
-    !path[0] ||
-    asciiLowercase(path[0].tagName) !== 'html' ||
-    path.some(
-      (element) =>
-        element.namespace !== undefined && element.namespace !== 'http://www.w3.org/1999/xhtml',
-    ) ||
+    !isSupportedDocumentPath(path) ||
     pattern.some(
       ({ combinator, tests }, index) =>
         tests.length === 0 || (combinator === null) !== (index === 0),

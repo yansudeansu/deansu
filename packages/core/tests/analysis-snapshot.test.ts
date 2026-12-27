@@ -823,3 +823,235 @@ describe('location-aware styling snapshots', () => {
     expectDeepFrozen(snapshot)
   })
 })
+
+describe('Framework discovery snapshots', () => {
+  function createDiscoveryResult() {
+    const uri = 'file:///Component.tsx'
+    const location = (start: number, end: number) => createLocation(uri, start, end)
+
+    const component = location(0, 120)
+    const element = location(30, 115)
+
+    return {
+      documentUri: uri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [],
+      elements: [
+        {
+          origin: 'authored',
+          structure: 'template',
+          tagName: 'StatusCard',
+          location: element,
+          component,
+          attributes: [],
+          dynamicAttributes: [
+            {
+              kind: 'expression',
+              name: 'active',
+              expression: 'enabled',
+              location: location(42, 58),
+              nameLocation: location(42, 48),
+              expressionLocation: location(50, 57),
+            },
+            {
+              kind: 'spread',
+              expression: 'props',
+              location: location(59, 69),
+              expressionLocation: location(63, 68),
+            },
+          ],
+          children: [],
+        },
+      ],
+      componentDeclarations: [
+        {
+          name: 'Component',
+          location: component,
+          nameLocation: location(9, 18),
+          evidence: {
+            kind: 'inferred',
+            reason: 'Authored JSX return expression',
+            locations: [element],
+          },
+        },
+        {
+          location: location(121, 160),
+          evidence: {
+            kind: 'inferred',
+            reason: 'Anonymous component declaration',
+            locations: [location(140, 155)],
+          },
+        },
+      ],
+      componentReferences: [
+        {
+          name: 'StatusCard',
+          location: element,
+          nameLocation: location(31, 41),
+          component,
+          evidence: {
+            kind: 'source',
+            reason: 'Authored component reference',
+            locations: [location(31, 41)],
+          },
+        },
+        {
+          name: 'Other',
+          location: location(161, 170),
+          nameLocation: location(162, 167),
+          evidence: {
+            kind: 'source',
+            reason: 'Unowned component reference',
+            locations: [location(162, 167)],
+          },
+        },
+      ],
+      inlineStyles: [
+        {
+          location: location(70, 110),
+          element,
+          component,
+          entries: [
+            {
+              kind: 'static',
+              property: 'color',
+              value: 'red',
+              location: location(78, 90),
+              propertyLocation: location(78, 83),
+              valueLocation: location(85, 90),
+            },
+            {
+              kind: 'unresolved',
+              property: 'opacity',
+              expression: 'active',
+              location: location(91, 106),
+              propertyLocation: location(91, 98),
+              valueLocation: location(100, 106),
+            },
+            {
+              kind: 'unresolved',
+              expression: '...styles',
+              location: location(107, 116),
+            },
+          ],
+        },
+        {
+          location: location(180, 190),
+          element: location(171, 195),
+          entries: [],
+        },
+      ],
+    } satisfies FrameworkAnalysisResult
+  }
+
+  it('preserves and deeply freezes framework discovery findings', () => {
+    const result = createDiscoveryResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toBe(result)
+    expect(snapshot.elements).not.toBe(result.elements)
+    expect(snapshot.componentDeclarations).not.toBe(result.componentDeclarations)
+    expect(snapshot.componentReferences).not.toBe(result.componentReferences)
+    expect(snapshot.inlineStyles).not.toBe(result.inlineStyles)
+
+    expectDeepFrozen(snapshot)
+
+    expect(snapshot.componentDeclarations?.[1]).not.toHaveProperty('name')
+    expect(snapshot.componentDeclarations?.[1]).not.toHaveProperty('nameLocation')
+    expect(snapshot.componentReferences?.[1]).not.toHaveProperty('component')
+    expect(snapshot.inlineStyles?.[1]).not.toHaveProperty('component')
+  })
+
+  it('isolates discovery snapshots from subsequent adapter mutations', () => {
+    const result = createDiscoveryResult()
+    const expected = createDiscoveryResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    const element = result.elements[0]
+    const declaration = result.componentDeclarations[0]
+    const reference = result.componentReferences[0]
+    const finding = result.inlineStyles[0]
+
+    if (!element || !declaration || !reference || !finding) {
+      throw new Error('Expected framework discovery findings')
+    }
+
+    expect(Object.isFrozen(element)).toBe(false)
+    expect(Object.isFrozen(declaration.evidence)).toBe(false)
+    expect(Object.isFrozen(finding.entries)).toBe(false)
+
+    for (const attribute of element.dynamicAttributes) {
+      attribute.expression = 'changed'
+      attribute.expressionLocation = createLocation(result.documentUri, 0, 1)
+    }
+
+    for (const entry of finding.entries) {
+      entry.location = createLocation(result.documentUri, 0, 1)
+
+      if ('property' in entry) {
+        entry.property = 'changed'
+        entry.propertyLocation = createLocation(result.documentUri, 0, 1)
+        entry.valueLocation = createLocation(result.documentUri, 0, 1)
+      }
+    }
+
+    declaration.evidence.reason = 'Changed declaration evidence'
+    declaration.evidence.locations.length = 0
+
+    reference.name = 'Changed'
+    reference.evidence.locations.length = 0
+
+    element.dynamicAttributes.length = 0
+    finding.entries.length = 0
+
+    result.elements.length = 0
+    result.componentDeclarations.length = 0
+    result.componentReferences.length = 0
+    result.inlineStyles.length = 0
+
+    expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves absent optional discovery findings', () => {
+    const result = {
+      documentUri: 'file:///Component.tsx',
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [],
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toHaveProperty('componentDeclarations')
+    expect(snapshot).not.toHaveProperty('componentReferences')
+    expect(snapshot).not.toHaveProperty('inlineStyles')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves explicitly empty discovery findings', () => {
+    const result = {
+      documentUri: 'file:///Component.tsx',
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [],
+      componentDeclarations: [],
+      componentReferences: [],
+      inlineStyles: [],
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.componentDeclarations).not.toBe(result.componentDeclarations)
+    expect(snapshot.componentReferences).not.toBe(result.componentReferences)
+    expect(snapshot.inlineStyles).not.toBe(result.inlineStyles)
+    expectDeepFrozen(snapshot)
+  })
+})

@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { cssAdapter } from '../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../packages/adapter-html/src/index.js'
+import { reactAdapter } from '../../packages/adapter-react/src/index.js'
 import { vueAdapter } from '../../packages/adapter-vue/src/index.js'
 import { createAdapterRegistry, createProjectAnalyzer } from '../../packages/core/src/index.js'
 import {
@@ -12,6 +13,7 @@ import {
   createFilesystemResourceResolver,
   type ProjectDiscoveryOptions,
 } from '../../packages/node/src/index.js'
+import { createFixtureProjectAnalyzer, reactFixture } from './helpers/fixture-project.js'
 
 const directory = fileURLToPath(new URL('../fixtures/projects/vue-project/', import.meta.url))
 
@@ -27,7 +29,12 @@ async function analyzeProject(
         case 'css':
         case 'html':
         case 'vue':
+        case 'scss':
           return extension
+        case 'jsx':
+          return 'javascriptreact'
+        case 'tsx':
+          return 'typescriptreact'
         default:
           return undefined
       }
@@ -36,7 +43,7 @@ async function analyzeProject(
   })
 
   const analyzer = createProjectAnalyzer({
-    registry: createAdapterRegistry([cssAdapter, htmlAdapter, vueAdapter]),
+    registry: createAdapterRegistry([cssAdapter, htmlAdapter, reactAdapter, vueAdapter]),
     provider: snapshot.provider,
     resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
   })
@@ -234,5 +241,250 @@ describe('Filesystem project failure handling', () => {
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
+  })
+})
+
+describe('React filesystem project orchestration', () => {
+  const reactDirectory = fileURLToPath(new URL('../fixtures/projects/react/', import.meta.url))
+
+  it('discovers JSX, TSX and authored stylesheet documents', async () => {
+    const { snapshot, result } = await analyzeProject(reactDirectory)
+
+    expect(snapshot.diagnostics).toEqual([])
+    expect(snapshot.provider.list()).toHaveLength(6)
+
+    expect(
+      snapshot.provider
+        .list()
+        .map(({ languageId }) => languageId)
+        .sort(),
+    ).toEqual(['css', 'css', 'javascriptreact', 'scss', 'typescriptreact', 'typescriptreact'])
+
+    expect(result.status).toBe('partial')
+    expect(result.documents).toHaveLength(5)
+
+    expect(result.documents.map(({ adapterId }) => adapterId).sort()).toEqual([
+      'css',
+      'css',
+      'react',
+      'react',
+      'react',
+    ])
+
+    expect(result.documents.every(({ result }) => result.status === 'complete')).toBe(true)
+
+    expect(result.unsupportedDocuments).toHaveLength(1)
+    expect(result.unsupportedDocuments[0]?.languageId).toBe('scss')
+
+    expect(result.embeddedStyles).toEqual([])
+    expect(result.externalTemplates).toEqual([])
+    expect(result.importedStyles).toEqual([])
+  })
+
+  it('resolves stylesheet resources without interpreting unsupported languages', async () => {
+    const { snapshot, result } = await analyzeProject(reactDirectory)
+
+    expect(result.resourceRelationships).toHaveLength(3)
+    expect(result.externalStyles).toHaveLength(2)
+
+    const relationships = result.resourceRelationships.map(({ resource, target }) => ({
+      specifier: resource.reference.specifier,
+      kind: target.kind,
+    }))
+
+    expect(relationships).toEqual(
+      expect.arrayContaining([
+        {
+          specifier: './styles/theme.css',
+          kind: 'resolved',
+        },
+        {
+          specifier: '../styles/Card.module.css',
+          kind: 'resolved',
+        },
+        {
+          specifier: './styles/tokens.scss',
+          kind: 'unavailable',
+        },
+      ]),
+    )
+
+    for (const { target } of result.resourceRelationships) {
+      if (target.kind !== 'resolved' && target.kind !== 'unavailable') {
+        throw new Error('Expected an acquired stylesheet resource')
+      }
+
+      expect(snapshot.provider.get(target.uri)).toBeDefined()
+    }
+
+    expect(result.diagnostics.map(({ code }) => code).sort()).toEqual([
+      'core-resource-unavailable',
+      'core-unsupported-project-language',
+    ])
+
+    expect(
+      result.externalStyles.map(({ targetUri, reference }) => ({
+        filename: targetUri.split('/').at(-1),
+        scopes: reference.scopes,
+      })),
+    ).toEqual(
+      expect.arrayContaining([
+        {
+          filename: 'theme.css',
+          scopes: [{ kind: 'global' }],
+        },
+        {
+          filename: 'Card.module.css',
+          scopes: [{ kind: 'unknown' }],
+        },
+      ]),
+    )
+  })
+
+  it('preserves original source locations in acquired React documents', async () => {
+    const { snapshot, result } = await analyzeProject(reactDirectory)
+
+    const { components, classes, inlineStyles } = result.findings
+
+    expect(components.declarations).toHaveLength(4)
+    expect(components.references).toHaveLength(2)
+    expect(classes.references).toHaveLength(15)
+    expect(inlineStyles).toHaveLength(2)
+
+    for (const declaration of components.declarations) {
+      if (!declaration.nameLocation) {
+        throw new Error('Expected a named component declaration')
+      }
+
+      const { uri, range } = declaration.nameLocation
+      const document = snapshot.provider.get(uri)
+
+      expect(document).toBeDefined()
+      expect(document?.content.slice(range.start.offset, range.end.offset)).toBe(declaration.name)
+    }
+
+    for (const reference of classes.references) {
+      const { uri, range } = reference.location
+      const document = snapshot.provider.get(uri)
+
+      expect(document).toBeDefined()
+      expect(document?.content.slice(range.start.offset, range.end.offset)).toBe(
+        reference.kind === 'unresolved' ? reference.expression : reference.name,
+      )
+    }
+
+    for (const finding of inlineStyles) {
+      const { uri, range } = finding.location
+      const document = snapshot.provider.get(uri)
+
+      expect(document).toBeDefined()
+      expect(document?.content.slice(range.start.offset, range.end.offset)).toMatch(/^style=\{\{/)
+    }
+
+    for (const { resource } of result.resourceRelationships) {
+      const { uri, range } = resource.reference.specifierLocation
+      const document = snapshot.provider.get(uri)
+
+      expect(document).toBeDefined()
+      expect(document?.content.slice(range.start.offset, range.end.offset)).toBe(
+        resource.reference.specifier,
+      )
+    }
+  })
+
+  it('preserves discovery findings across contextual stylesheet analysis', async () => {
+    const { result } = await analyzeProject(reactDirectory)
+
+    expect(result.contextualFindings.components).toEqual(result.findings.components)
+    expect(result.contextualFindings.classes.references).toEqual(result.findings.classes.references)
+    expect(result.contextualFindings.inlineStyles).toEqual(result.findings.inlineStyles)
+
+    expect(result.findings.components.declarations.map(({ name }) => name).sort()).toEqual([
+      'App',
+      'CardFooter',
+      'StatusBadge',
+      'StatusCard',
+    ])
+
+    expect(result.contextualFindings.classes.definitions.some(({ name }) => name === 'panel')).toBe(
+      false,
+    )
+  })
+})
+
+describe('React project provider equivalence', () => {
+  it('produces equivalent document analyses and resource relationships across providers', async () => {
+    const reactDirectory = fileURLToPath(new URL('../fixtures/projects/react/', import.meta.url))
+
+    const { snapshot, result: filesystem } = await analyzeProject(reactDirectory)
+
+    const { analyzer } = createFixtureProjectAnalyzer(reactFixture)
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed in-memory project analysis')
+    }
+
+    const memory = update.result
+    const filesystemRoot = snapshot.rootUri.endsWith('/')
+      ? snapshot.rootUri
+      : `${snapshot.rootUri}/`
+    const memoryRoot = 'file:///tests/fixtures/projects/react/'
+
+    function normalize(value: unknown, rootUri: string): unknown {
+      if (typeof value === 'string') {
+        return value.startsWith(rootUri) ? `project:///${value.slice(rootUri.length)}` : value
+      }
+
+      if (Array.isArray(value)) {
+        return value.map((item) => normalize(item, rootUri))
+      }
+
+      if (typeof value === 'object' && value !== null) {
+        return Object.fromEntries(
+          Object.entries(value).map(([key, item]) => [key, normalize(item, rootUri)]),
+        )
+      }
+
+      return value
+    }
+
+    expect(filesystem.status).toBe(memory.status)
+    expect(filesystem.documents).toHaveLength(memory.documents.length)
+
+    for (const analysis of filesystem.documents) {
+      const relativePath = analysis.document.uri.slice(filesystemRoot.length)
+
+      const counterpart = memory.documents.find(
+        ({ document }) => document.uri === `${memoryRoot}${relativePath}`,
+      )
+
+      expect(analysis.document.uri.startsWith(filesystemRoot)).toBe(true)
+      expect(counterpart, `Expected counterpart for ${relativePath}`).toBeDefined()
+
+      expect(normalize(analysis, filesystemRoot)).toEqual(normalize(counterpart, memoryRoot))
+    }
+
+    expect(filesystem.resourceRelationships).toHaveLength(memory.resourceRelationships.length)
+
+    expect(normalize(filesystem.resourceRelationships, filesystemRoot)).toEqual(
+      expect.arrayContaining(
+        memory.resourceRelationships.map((relationship) => normalize(relationship, memoryRoot)),
+      ),
+    )
+
+    expect(filesystem.unsupportedDocuments).toHaveLength(memory.unsupportedDocuments.length)
+
+    expect(normalize(filesystem.unsupportedDocuments, filesystemRoot)).toEqual(
+      normalize(memory.unsupportedDocuments, memoryRoot),
+    )
+
+    expect(filesystem.diagnostics).toHaveLength(memory.diagnostics.length)
+
+    expect(normalize(filesystem.diagnostics, filesystemRoot)).toEqual(
+      expect.arrayContaining(
+        memory.diagnostics.map((diagnostic) => normalize(diagnostic, memoryRoot)),
+      ),
+    )
   })
 })

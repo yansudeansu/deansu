@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Introduce React JSX and TSX documentation covering the programmatic
+  API, markup and class references, component analysis, inline styles
+  and external stylesheet references.
+- Extend shared programmatic analysis and contract documentation with
+  component findings, dynamic attributes and inline style findings.
+- Organize documentation source files by package and topic while
+  preserving public article routes.
+
 - Extend Vue documentation with styling boundaries, component
   ownership, scope attribute candidates and potential cross-component
   styling relationships.

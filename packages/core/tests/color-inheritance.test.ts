@@ -177,3 +177,58 @@ describe('traceColorInheritance', () => {
     expect(trace.at(-1)?.ranking.unsupported).toHaveLength(1)
   })
 })
+
+describe('Template color inheritance boundaries', () => {
+  it.each([0, 1, 2])(
+    'rejects a template structure at path position %i without stylesheet rules',
+    (position) => {
+      const templatePath = status.map((item, index): MarkupElement =>
+        index === position ? { ...item, structure: 'template' } : item,
+      )
+
+      expect(traceColorInheritance([], templatePath)).toEqual([])
+    },
+  )
+
+  it('rejects template paths even when stylesheet declarations are available', () => {
+    const templatePath = status.map((item): MarkupElement => ({
+      ...item,
+      structure: 'template',
+    }))
+
+    expect(traceColorInheritance([base, rule('.status-message', 'red')], templatePath)).toEqual([])
+  })
+
+  it('rejects non-HTML namespaces independently of stylesheet availability', () => {
+    const foreignPath: readonly MarkupElement[] = [
+      root,
+      body,
+      {
+        ...element('svg'),
+        namespace: 'http://www.w3.org/2000/svg',
+      },
+    ]
+
+    expect(traceColorInheritance([], foreignPath)).toEqual([])
+    expect(traceColorInheritance([base, rule('svg', 'red')], foreignPath)).toEqual([])
+  })
+
+  it('preserves inheritance for explicitly identified HTML document structures', () => {
+    const documentPath = status.map((item): MarkupElement => ({
+      ...item,
+      structure: 'document',
+      namespace: 'http://www.w3.org/1999/xhtml',
+    }))
+
+    expect(traceColorInheritance([base], documentPath).map(({ kind }) => kind)).toEqual([
+      'inherit',
+      'declaration',
+    ])
+
+    expect(traceColorInheritance([], documentPath).map(({ kind }) => kind)).toEqual([
+      'inherit',
+      'inherit',
+      'initial',
+    ])
+  })
+})

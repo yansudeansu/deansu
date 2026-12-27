@@ -84,6 +84,23 @@ describe('searchDocumentation', () => {
     expect(searchDocumentation(query)[0]?.title).toBe(title)
   })
 
+  it.each([
+    { query: 'React JSX TSX', href: '/docs/frameworks/react' },
+    { query: 'React className', href: '/docs/frameworks/react/elements' },
+    { query: 'React component declarations', href: '/docs/frameworks/react/components' },
+    { query: 'React inline styles', href: '/docs/frameworks/react/styles' },
+    { query: 'React CSS Modules', href: '/docs/frameworks/react/resources' },
+  ])('discovers React documentation: $query', ({ query, href }) => {
+    expect(searchDocumentation(query)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          group: '@deansu/adapter-react',
+          href,
+        }),
+      ]),
+    )
+  })
+
   it('searches the Markdown body', () => {
     expect(searchDocumentation('one-based line')[0]?.title).toBe('Reading analysis results')
   })

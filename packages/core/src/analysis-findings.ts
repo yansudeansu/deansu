@@ -2,8 +2,11 @@ import type {
   ClassDefinition,
   ClassReference,
   ClassReferenceRelationship,
+  ComponentDeclaration,
+  ComponentReference,
   CustomPropertyFindings,
   EmbeddedStyleBlock,
+  InlineStyleFinding,
   PotentialStyleConflict,
   StyleRule,
 } from '@deansu/contracts'
@@ -20,6 +23,11 @@ export interface AnalysisClassFindings {
   readonly relationships: readonly ClassReferenceRelationship[]
 }
 
+export interface AnalysisComponentFindings {
+  readonly declarations: readonly ComponentDeclaration[]
+  readonly references: readonly ComponentReference[]
+}
+
 export interface AnalysisCustomPropertyFindings
   extends CustomPropertyFindings, CustomPropertyDependencyAnalysis {}
 
@@ -27,6 +35,8 @@ export interface AnalysisFindings {
   readonly styleRules: readonly StyleRule[]
   readonly embeddedStyleBlocks: readonly EmbeddedStyleBlock[]
   readonly classes: AnalysisClassFindings
+  readonly components: AnalysisComponentFindings
+  readonly inlineStyles: readonly InlineStyleFinding[]
   readonly customProperties: AnalysisCustomPropertyFindings
   readonly potentialStyleConflicts: readonly PotentialStyleConflict[]
 }
@@ -44,17 +54,25 @@ export function collectAnalysisFindings(index: AnalysisFindingsSource): Analysis
   const customPropertyDocuments = index.customPropertyIndex.list()
   const classReferences = classDocuments.flatMap(({ classReferences }) => classReferences)
   const styleRules = index.listStyleRules()
+  const frameworkResults = index
+    .list()
+    .flatMap((analysis) =>
+      analysis.kind === 'framework' && analysis.result.status !== 'failed' ? [analysis.result] : [],
+    )
 
   return {
     styleRules,
 
-    embeddedStyleBlocks: index
-      .list()
-      .flatMap((analysis) =>
-        analysis.kind === 'framework' && analysis.result.status !== 'failed'
-          ? analysis.result.styleBlocks
-          : [],
+    embeddedStyleBlocks: frameworkResults.flatMap(({ styleBlocks }) => styleBlocks),
+
+    components: {
+      declarations: frameworkResults.flatMap(
+        ({ componentDeclarations }) => componentDeclarations ?? [],
       ),
+      references: frameworkResults.flatMap(({ componentReferences }) => componentReferences ?? []),
+    },
+
+    inlineStyles: frameworkResults.flatMap(({ inlineStyles }) => inlineStyles ?? []),
 
     classes: {
       definitions: classDocuments.flatMap(({ classDefinitions }) => classDefinitions),

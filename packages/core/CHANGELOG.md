@@ -4,6 +4,15 @@
 
 ### Minor Changes
 
+- Aggregate component declarations, component references and inline
+  style findings across analyzed framework documents.
+- Preserve component findings, inline styles, dynamic attributes and
+  component ownership in immutable analysis snapshots.
+- Account for authored template structure and unresolved attributes
+  when evaluating supported selector patterns.
+- Preserve uncertainty when tracing color inheritance through authored
+  template relationships.
+
 - Introduce a shared project analyzer with configurable adapter
   registration, document providers and resource resolution.
 - Support incremental project analysis with superseded update handling.

@@ -113,6 +113,11 @@ describe('collectAnalysisFindings', () => {
     expect(collectAnalysisFindings(createDocumentAnalysisIndex())).toEqual({
       styleRules: [],
       embeddedStyleBlocks: [],
+      components: {
+        declarations: [],
+        references: [],
+      },
+      inlineStyles: [],
       classes: {
         definitions: [],
         references: [],
@@ -219,5 +224,179 @@ describe('collectAnalysisFindings', () => {
     expect(previous.embeddedStyleBlocks).toEqual([embeddedBlock(htmlDocument)])
     expect(previous.styleRules).toHaveLength(1)
     expect(previous.classes.relationships).toHaveLength(1)
+  })
+})
+
+describe('Framework discovery findings aggregation', () => {
+  function createDiscoveryResult(
+    document: SourceDocument,
+    status: FrameworkAnalysisResult['status'],
+  ) {
+    const location = embeddedBlock(document).location
+
+    return {
+      ...createFrameworkResult(document),
+      status,
+      componentDeclarations: [
+        {
+          name: 'Example',
+          location,
+          evidence: {
+            kind: 'inferred',
+            reason: 'Component declaration evidence',
+            locations: [location],
+          },
+        },
+      ],
+      componentReferences: [
+        {
+          name: 'Child',
+          location,
+          nameLocation: location,
+          component: location,
+          evidence: {
+            kind: 'source',
+            reason: 'Authored component reference',
+            locations: [location],
+          },
+        },
+      ],
+      inlineStyles: [
+        {
+          location,
+          element: location,
+          component: location,
+          entries: [
+            {
+              kind: 'static',
+              property: 'color',
+              value: 'red',
+              location,
+              propertyLocation: location,
+              valueLocation: location,
+            },
+          ],
+        },
+      ],
+    } satisfies FrameworkAnalysisResult
+  }
+
+  function createDiscoveryAdapter(status: FrameworkAnalysisResult['status']): FrameworkAdapter {
+    return {
+      ...createFrameworkAdapter(status),
+      analyze(document) {
+        return createDiscoveryResult(document, status)
+      },
+    }
+  }
+
+  it('collects discovery findings from complete and partial framework analyses', async () => {
+    const index = createDocumentAnalysisIndex()
+
+    const secondDocument = {
+      ...htmlDocument,
+      uri: 'file:///second.html',
+    }
+
+    await index.update(htmlDocument, createDiscoveryAdapter('complete'))
+    await index.update(secondDocument, createDiscoveryAdapter('partial'))
+
+    const complete = createDiscoveryResult(htmlDocument, 'complete')
+    const partial = createDiscoveryResult(secondDocument, 'partial')
+
+    const findings = collectAnalysisFindings(index)
+
+    expect(findings.components.declarations).toEqual([
+      ...complete.componentDeclarations,
+      ...partial.componentDeclarations,
+    ])
+
+    expect(findings.components.references).toEqual([
+      ...complete.componentReferences,
+      ...partial.componentReferences,
+    ])
+
+    expect(findings.inlineStyles).toEqual([...complete.inlineStyles, ...partial.inlineStyles])
+  })
+
+  it('preserves compatibility with adapters without discovery findings', async () => {
+    const index = createDocumentAnalysisIndex()
+
+    await index.update(htmlDocument, createFrameworkAdapter('complete'))
+
+    const findings = collectAnalysisFindings(index)
+
+    expect(findings.components).toEqual({
+      declarations: [],
+      references: [],
+    })
+
+    expect(findings.inlineStyles).toEqual([])
+    expect(findings.embeddedStyleBlocks).toEqual([embeddedBlock(htmlDocument)])
+    expect(findings.classes.references).toEqual(createFrameworkResult(htmlDocument).classReferences)
+  })
+
+  it('excludes discovery findings from failed analyses', async () => {
+    const index = createDocumentAnalysisIndex()
+
+    await index.update(htmlDocument, createDiscoveryAdapter('complete'))
+
+    const previous = collectAnalysisFindings(index)
+
+    await index.update(htmlDocument, createDiscoveryAdapter('failed'))
+
+    expect(index.get(htmlDocument.uri)?.result.status).toBe('failed')
+
+    const findings = collectAnalysisFindings(index)
+
+    expect(findings.components).toEqual({
+      declarations: [],
+      references: [],
+    })
+
+    expect(findings.inlineStyles).toEqual([])
+
+    const expected = createDiscoveryResult(htmlDocument, 'complete')
+
+    expect(previous.components.declarations).toEqual(expected.componentDeclarations)
+
+    expect(previous.components.references).toEqual(expected.componentReferences)
+
+    expect(previous.inlineStyles).toEqual(expected.inlineStyles)
+  })
+
+  it('removes discovery findings when their source document is removed', async () => {
+    const index = createDocumentAnalysisIndex()
+
+    const secondDocument = {
+      ...htmlDocument,
+      uri: 'file:///second.html',
+    }
+
+    await index.update(htmlDocument, createDiscoveryAdapter('complete'))
+    await index.update(secondDocument, createDiscoveryAdapter('complete'))
+
+    const previous = collectAnalysisFindings(index)
+
+    expect(index.remove(htmlDocument.uri)).toBe(true)
+
+    const findings = collectAnalysisFindings(index)
+    const expected = createDiscoveryResult(secondDocument, 'complete')
+
+    expect(findings.components.declarations).toEqual(expected.componentDeclarations)
+
+    expect(findings.components.references).toEqual(expected.componentReferences)
+
+    expect(findings.inlineStyles).toEqual(expected.inlineStyles)
+
+    expect(previous.components.declarations).toHaveLength(2)
+    expect(previous.components.references).toHaveLength(2)
+    expect(previous.inlineStyles).toHaveLength(2)
+
+    expect(index.remove(secondDocument.uri)).toBe(true)
+
+    expect(collectAnalysisFindings(index)).toEqual(
+      collectAnalysisFindings(createDocumentAnalysisIndex()),
+    )
   })
 })

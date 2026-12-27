@@ -24,12 +24,19 @@ describe('website documentation', () => {
       const installationLink = navigation?.querySelector<HTMLAnchorElement>(
         'a[href="/docs/installation"]',
       )
+      const reactLink = navigation?.querySelector<HTMLAnchorElement>(
+        'a[href="/docs/frameworks/react"]',
+      )
       const vueLink = navigation?.querySelector<HTMLAnchorElement>('a[href="/docs/frameworks/vue"]')
 
       expect(navigation).not.toBeNull()
       expect(navigation?.querySelector('a[aria-current="page"]')?.textContent).toBe('Introduction')
       expect(container.querySelector('main article h1')?.textContent).toBe('Documentation')
       expect(installationLink).not.toBeNull()
+      expect(reactLink).not.toBeNull()
+      expect(
+        container.querySelector('main article a[href="/docs/frameworks/react"]'),
+      ).not.toBeNull()
       expect(vueLink).not.toBeNull()
       expect(container.querySelector('main article a[href="/docs/frameworks/vue"]')).not.toBeNull()
 
@@ -44,6 +51,29 @@ describe('website documentation', () => {
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(container.querySelector('main article pre code')?.textContent).toContain('git clone')
 
+      reactLink?.click()
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.name).toBe('documentation-frameworks-react')
+        expect(container.querySelector('main article h1')?.textContent).toBe('React JSX and TSX')
+        expect(reactLink?.getAttribute('aria-current')).toBe('page')
+      })
+
+      expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
+
+      expect(
+        Array.from(container.querySelectorAll('main article pre code')).some((example) =>
+          example.textContent?.includes('@deansu/adapter-react'),
+        ),
+      ).toBe(true)
+
+      for (const section of ['elements', 'components', 'styles', 'resources']) {
+        const href = `/docs/frameworks/react/${section}`
+
+        expect(navigation?.querySelector(`a[href="${href}"]`)).not.toBeNull()
+        expect(container.querySelector(`main article a[href="${href}"]`)).not.toBeNull()
+      }
+
       vueLink?.click()
 
       await vi.waitFor(() => {
@@ -56,6 +86,7 @@ describe('website documentation', () => {
 
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(installationLink?.hasAttribute('aria-current')).toBe(false)
+      expect(reactLink?.hasAttribute('aria-current')).toBe(false)
       expect(container.querySelector('main article')?.textContent).toContain(
         'Vue analysis is not yet available',
       )
@@ -73,37 +104,40 @@ describe('website documentation', () => {
     }
   })
 
-  it('opens the active sidebar group for a direct section URL', async () => {
-    const container = document.createElement('div')
-    const router = createWebsiteRouter(createMemoryHistory())
-    const app = createApp(App)
+  it.each(['/docs/frameworks/react', '/docs/frameworks/vue'])(
+    'opens the active sidebar group for a direct section URL: %s',
+    async (path) => {
+      const container = document.createElement('div')
+      const router = createWebsiteRouter(createMemoryHistory())
+      const app = createApp(App)
 
-    document.body.append(container)
-    app.use(router)
+      document.body.append(container)
+      app.use(router)
 
-    await router.push('/docs/frameworks/vue#getting-started')
-    await router.isReady()
+      await router.push(`${path}#getting-started`)
+      await router.isReady()
 
-    app.mount(container)
+      app.mount(container)
 
-    try {
-      const activeLink = container.querySelector(
-        'nav[aria-label="Documentation navigation"] a[aria-current="page"]',
-      )
-      const group = activeLink?.closest('details')
-      const heading = container.querySelector('main article h2#getting-started')
+      try {
+        const activeLink = container.querySelector(
+          'nav[aria-label="Documentation navigation"] a[aria-current="page"]',
+        )
+        const group = activeLink?.closest('details')
+        const heading = container.querySelector('main article h2#getting-started')
 
-      expect(activeLink?.getAttribute('href')).toBe('/docs/frameworks/vue')
-      expect(group?.open).toBe(true)
-      expect(heading).not.toBeNull()
-      expect(router.currentRoute.value.hash).toBe('#getting-started')
-    } finally {
-      app.unmount()
-      container.remove()
-      window.localStorage.removeItem('deansu-theme')
-      document.documentElement.removeAttribute('data-theme')
-    }
-  })
+        expect(activeLink?.getAttribute('href')).toBe(path)
+        expect(group?.open).toBe(true)
+        expect(heading).not.toBeNull()
+        expect(router.currentRoute.value.hash).toBe('#getting-started')
+      } finally {
+        app.unmount()
+        container.remove()
+        window.localStorage.removeItem('deansu-theme')
+        document.documentElement.removeAttribute('data-theme')
+      }
+    },
+  )
 
   it('navigates through heading text while preserving query parameters', async () => {
     const container = document.createElement('div')

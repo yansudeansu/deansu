@@ -37,6 +37,7 @@ Further architecture documentation:
 - [Adapter utilities](docs/architecture/adapter-utils.md)
 - [Project analysis](docs/architecture/project-analysis.md)
 - [Node.js filesystem integration](docs/architecture/node.md)
+- [React adapter](docs/architecture/react-adapter.md)
 - [Vue adapter](docs/architecture/vue-adapter.md)
 - [Static cascade analysis](docs/architecture/cascade-analysis.md)
 - [Stylesheet resolution](docs/architecture/stylesheet-resolution.md)
@@ -58,6 +59,7 @@ Further architecture documentation:
 | [@deansu/adapter-css](packages/adapter-css/README.md)     | CSS analysis.                          |
 | [@deansu/adapter-html](packages/adapter-html/README.md)   | HTML analysis.                         |
 | [@deansu/adapter-vue](packages/adapter-vue/README.md)     | Vue component analysis.                |
+| [@deansu/adapter-react](packages/adapter-react/README.md) | React JSX and TSX analysis.            |
 | [@deansu/cli](packages/cli/README.md)                     | Command-line interface.                |
 | [@deansu/ui](packages/ui/README.md)                       | Shared design system and components.   |
 

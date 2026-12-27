@@ -68,6 +68,7 @@ distributed.
 | `@deansu/ui`            | Bundled component library    |
 | `@deansu/adapter-css`   | TypeScript compilation       |
 | `@deansu/adapter-html`  | TypeScript compilation       |
+| `@deansu/adapter-react` | TypeScript compilation       |
 | `@deansu/adapter-utils` | TypeScript compilation       |
 | `@deansu/adapter-vue`   | TypeScript compilation       |
 | `@deansu/cli`           | TypeScript compilation       |
