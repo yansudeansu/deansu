@@ -289,13 +289,14 @@ analysis source, such as a document analysis index.
 
 The returned `AnalysisFindings` contains:
 
-| Property                  | Contents                                          |
-| ------------------------- | ------------------------------------------------- |
-| `styleRules`              | Available normalized style rules.                 |
-| `embeddedStyleBlocks`     | Discovered embedded stylesheet blocks.            |
-| `classes`                 | Class definitions, references and relationships.  |
-| `customProperties`        | Custom property findings and dependency analysis. |
-| `potentialStyleConflicts` | Potentially competing declarations.               |
+| Property                  | Contents                                                      |
+| ------------------------- | ------------------------------------------------------------- |
+| `styleRules`              | Available normalized style rules.                             |
+| `embeddedStyleBlocks`     | Discovered embedded stylesheet blocks.                        |
+| `classes`                 | Class definitions, references and relationships.              |
+| `components`              | Component declarations, references and inline style findings. |
+| `customProperties`        | Custom property findings and dependency analysis.             |
+| `potentialStyleConflicts` | Potentially competing declarations.                           |
 
 The `AnalysisClassFindings` and
 `AnalysisCustomPropertyFindings` types describe their
@@ -690,12 +691,13 @@ analysis performed by the project analyzer.
 
 ## Source location utilities
 
-| Export                                                             | Purpose                                           |
-| ------------------------------------------------------------------ | ------------------------------------------------- |
-| `offsetToPosition(content, offset)`                                | Convert an offset to a source position.           |
-| `createSourcePositionResolver(content)`                            | Create a reusable offset-to-position resolver.    |
-| `createSourceLocationResolver(document)`                           | Create a reusable source range resolver.          |
-| `createEmbeddedSourceLocationMapper(document, fragment, location)` | Map fragment locations into an original document. |
+| Export                                                             | Purpose                                                   |
+| ------------------------------------------------------------------ | --------------------------------------------------------- |
+| `offsetToPosition(content, offset)`                                | Convert an offset to a source position.                   |
+| `createSourcePositionResolver(content)`                            | Create a reusable offset-to-position resolver.            |
+| `createSourceLocationResolver(document)`                           | Create a reusable source range resolver.                  |
+| `createEmbeddedSourceLocationMapper(document, fragment, location)` | Map fragment locations into an original document.         |
+| `createMappedSourceLocationMapper`                                 | Map decoded fragment locations into an original document. |
 
 ```typescript
 import { createSourceLocationResolver } from '@deansu/core'
@@ -721,8 +723,11 @@ Invalid offsets and ranges are rejected.
 Embedded source mapping requires a fragment corresponding
 to the supplied original source range.
 
-It is not a general transformed-source or source map
-implementation.
+Decoded source mapping uses explicit source ranges to map
+decoded content back to its original authored representation.
+
+These utilities are not general transformed-source or source map
+implementations.
 
 ## Current limitations
 

@@ -36,16 +36,17 @@ The analysis engine does not require your application to run.
 
 ## Available packages
 
-| Package                 | Purpose                                                                    |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `@deansu/contracts`     | Shared TypeScript types and analysis contracts.                            |
-| `@deansu/core`          | Document indexing, project analysis, and styling relationships.            |
-| `@deansu/node`          | Node.js filesystem discovery and resource resolution.                      |
-| `@deansu/adapter-css`   | CSS stylesheet analysis.                                                   |
-| `@deansu/adapter-html`  | HTML markup analysis.                                                      |
-| `@deansu/adapter-react` | React JSX and TSX analysis.                                                |
-| `@deansu/adapter-vue`   | Vue single-file component analysis.                                        |
-| `@deansu/adapter-utils` | Shared normalization and source mapping utilities for adapter development. |
+| Package                   | Purpose                                                                    |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `@deansu/contracts`       | Shared TypeScript types and analysis contracts.                            |
+| `@deansu/core`            | Document indexing, project analysis, and styling relationships.            |
+| `@deansu/node`            | Node.js filesystem discovery and resource resolution.                      |
+| `@deansu/adapter-css`     | CSS stylesheet analysis.                                                   |
+| `@deansu/adapter-html`    | HTML markup analysis.                                                      |
+| `@deansu/adapter-react`   | React JSX and TSX analysis.                                                |
+| `@deansu/adapter-vue`     | Vue single-file component analysis.                                        |
+| `@deansu/adapter-angular` | Angular component and template analysis.                                   |
+| `@deansu/adapter-utils`   | Shared normalization and source mapping utilities for adapter development. |
 
 Most integrations use the core engine and the adapters appropriate
 for their source languages.
@@ -135,6 +136,7 @@ capabilities depends on the selected adapters.
 The programmatic API may provide capabilities that are not yet
 available through the CLI or interactive playground.
 
-See [React JSX and TSX](/docs/frameworks/react) and
-[Vue single-file components](/docs/frameworks/vue) for
+See [React JSX and TSX](/docs/frameworks/react),
+[Vue single-file components](/docs/frameworks/vue) and
+[Angular components and templates](/docs/frameworks/angular) for
 framework-specific capabilities and limitations.

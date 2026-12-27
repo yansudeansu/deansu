@@ -45,6 +45,8 @@ Their responsibilities include:
 - Preserving authored component ownership where available.
 - Interpreting framework-specific styling boundaries.
 - Discovering embedded stylesheets.
+- Discovering external template references.
+- Analyzing external templates in their component context.
 - Discovering external stylesheet references.
 - Preserving original source locations.
 - Representing component-related styling scopes.
@@ -59,7 +61,11 @@ Vue single-file components.
 The [React adapter](./react-adapter.md) extends framework analysis to
 JavaScript and TypeScript documents containing JSX.
 
-Future implementations may include Angular and Svelte adapters.
+The [Angular adapter](./angular-adapter.md) extends framework analysis
+to TypeScript component declarations and their inline and external
+templates.
+
+Future implementations may include a Svelte adapter.
 
 ### Styling adapters
 
@@ -144,24 +150,67 @@ An embedded stylesheet identifies:
 
 - Its language.
 - Its location within the original source document.
+- Optional decoded content and corresponding source ranges.
+- Optional authored component ownership.
 - Additional scopes established by the surrounding component.
 
 The source location identifies the stylesheet content without
 including surrounding markup or delimiters.
 
-The content can therefore be extracted from the original document
-without storing a duplicate copy.
+Unchanged content can be extracted directly from the original
+document without storing a duplicate copy.
 
-The core engine provides `createEmbeddedSourceLocationMapper`
-for translating locations from unchanged, contiguous source fragments
-back to their original documents.
+When decoding changes the content, the block can provide
+`MappedSourceContent` through its optional `mappedContent` property.
 
-The mapper validates document identity, fragment content, and source
-ranges. It does not interpret transformed source or compiler-generated
+The core engine provides two source location mappers:
+
+| Mapper                               | Responsibility                                     |
+| ------------------------------------ | -------------------------------------------------- |
+| `createEmbeddedSourceLocationMapper` | Maps unchanged, contiguous source fragments.       |
+| `createMappedSourceLocationMapper`   | Maps decoded content using explicit source ranges. |
+
+Both mappers translate fragment locations back to the original
+source document and validate their mapping inputs.
+
+Mapped content associates each decoded UTF-16 code unit with a
+range relative to the original embedded content.
+
+These mappers do not interpret arbitrary compiler-generated
 source maps.
+
+See [adapter utilities](./adapter-utils.md) for shared string
+decoding and relative source mapping operations.
 
 The [project analyzer](./project-analysis.md) coordinates complete
 styling result translation and scope propagation.
+
+## External template references
+
+Framework adapters can discover authored external template references
+through `FrameworkAnalysisResult.externalTemplateReferences`.
+
+Each `ExternalTemplateReference` preserves the resource specifier,
+available language information, original source locations, and
+authored component ownership where provided.
+
+Framework adapters can expose contextual template analysis through
+their optional `externalTemplates` capability.
+
+Contextual template analysis interprets an acquired template document
+using the referencing component's context.
+
+The same template document can be analyzed independently for multiple
+component references.
+
+Template findings retain locations in the template document while
+component ownership identifies the referencing declaration.
+
+Resource discovery and contextual template interpretation remain
+separate from resource acquisition.
+
+The shared project analyzer coordinates resource resolution,
+contextual analysis, and effective project findings.
 
 ## External stylesheet references
 
@@ -170,7 +219,7 @@ through `FrameworkAnalysisResult.externalStyleReferences`.
 
 Each `ExternalStyleReference` preserves the resource specifier,
 its optional language identifier, original source locations,
-and additional styling scopes.
+optional authored component ownership, and additional styling scopes.
 
 External stylesheet discovery is optional:
 
@@ -218,9 +267,14 @@ authored component references.
 
 A source document can contain multiple component implementations.
 
-Markup elements, class references, component references, and
-inline style findings can retain their authored component owners
-where supported.
+Markup elements, class references, component references,
+inline style findings, embedded stylesheet blocks, and external
+template and stylesheet references can retain their authored
+component owners where supported.
+
+Component ownership and styling scope are independent.
+A stylesheet can retain its component owner even when its
+effective styling scope is unknown.
 
 Component ownership identifies an original source location rather
 than a verified runtime component or element relationship.
@@ -421,8 +475,8 @@ malformed input, and failure handling.
 
 ## Current limitations
 
-The CSS, HTML, React, and Vue adapters provide concrete implementations
-of the shared adapter contracts.
+The CSS, HTML, React, Vue, and Angular adapters provide concrete
+implementations of the shared adapter contracts.
 
 The following capabilities belong to subsequent implementation work:
 

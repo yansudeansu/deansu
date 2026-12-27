@@ -14,6 +14,7 @@ keywords:
   - CSS
   - React
   - Vue
+  - Angular
 ---
 
 Deansu is an open-source CSS intelligence toolkit that helps you understand
@@ -36,11 +37,12 @@ JSON output for use in other tools.
 
 The current CLI supports HTML and CSS source files.
 
-The analysis packages also support [React JSX and TSX](/docs/frameworks/react)
-and [Vue single-file components](/docs/frameworks/vue) through the
+The analysis packages also support [React JSX and TSX](/docs/frameworks/react),
+[Vue single-file components](/docs/frameworks/vue) and
+[Angular components and templates](/docs/frameworks/angular) through the
 programmatic API.
 
-React and Vue analysis are not yet available through the CLI
+React, Vue and Angular analysis are not yet available through the CLI
 or interactive playground.
 
 Support for additional frameworks, styling technologies and editor

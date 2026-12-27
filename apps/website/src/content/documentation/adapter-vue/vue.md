@@ -63,10 +63,10 @@ The Vue adapter can discover:
 
 - Authored template elements and their relationships.
 - Static attributes and class references.
-- Authored component ownership.
+- Authored component ownership of class references.
 - Embedded stylesheet content.
 - External template and stylesheet references.
-- Global and component styling scopes.
+- Global, component and unknown styling scopes.
 - Original source locations.
 
 When combined with styling analysis and the core engine, Deansu
@@ -134,7 +134,9 @@ for the normalized framework result model.
 
 Deansu does not currently resolve:
 
-- Dynamic class bindings.
+- Dynamic class bindings and attribute expressions.
+- Component declarations and authored component references.
+- Inline style properties.
 - Compiled scoped selectors or their effective specificity.
 - Verified scope attribute ownership.
 - Component imports, runtime hierarchy or slot relationships.

@@ -5,8 +5,13 @@
 The `@deansu/adapter-utils` package provides reusable utilities
 for framework and styling adapters.
 
-It currently provides HTML attribute value decoding and source
-mapping shared by the HTML and Vue adapters.
+It currently provides HTML attribute value decoding, JavaScript
+string decoding, and reusable relative source mapping utilities.
+
+HTML attribute value mapping is shared by the HTML, Vue, and
+Angular adapters.
+
+JavaScript string mapping is shared by the React and Angular adapters.
 
 The package depends on `entities` for HTML character reference
 decoding and remains independent of concrete framework parsers.
@@ -17,7 +22,10 @@ decoding and remains independent of concrete framework parsers.
 flowchart LR
     HTML["@deansu/adapter-html"] --> Utils["@deansu/adapter-utils"]
     Vue["@deansu/adapter-vue"] --> Utils
+    React["@deansu/adapter-react"] --> Utils
+    Angular["@deansu/adapter-angular"] --> Utils
     Utils --> Entities["entities"]
+    Utils --> Contracts["@deansu/contracts"]
 ```
 
 Arrows indicate package dependencies.
@@ -45,6 +53,60 @@ The operation supports:
 - Source range preservation for decoded characters.
 - Multiple UTF-16 code units originating from one character reference.
 
+## JavaScript string mapping
+
+The `mapJavaScriptString` operation accepts authored string content,
+an expected decoded value, and a string kind.
+
+Supported string kinds are `string` and `template`.
+
+The operation supports:
+
+- Common character escape sequences.
+- Hexadecimal and Unicode escape sequences.
+- Unicode code point escapes.
+- Escaped delimiters and backslashes.
+- Escaped line continuations.
+- CRLF and CR normalization within template literals.
+
+Unsupported escape sequences or inconsistent decoded values
+produce an undefined result.
+
+The operation maps string content rather than parsing complete
+JavaScript expressions or template literal substitutions.
+
+The expected decoded value allows adapters to validate the mapping
+against their parser-provided string value.
+
+## Shared string mapping
+
+The `createStringMapping` operation provides a reusable builder
+for decoded content and relative source ranges.
+
+The builder provides:
+
+| Operation       | Responsibility                                               |
+| --------------- | ------------------------------------------------------------ |
+| `append`        | Associates decoded content with an authored source range.    |
+| `appendLiteral` | Associates unchanged content with consecutive source ranges. |
+| `finish`        | Validates the decoded value and corresponding range count.   |
+
+Each decoded UTF-16 code unit retains a corresponding source range.
+
+Multiple decoded code units can share the same authored range.
+Removed characters, such as escaped line continuations, do not
+produce decoded code units or corresponding ranges.
+
+The exported `MappedString` and `StringSourceRange` types are
+aliases of `MappedSourceContent` and `SourceOffsetRange` from
+`@deansu/contracts`.
+
+The utilities produce relative source ranges rather than complete
+document source locations.
+
+Adapters and the core engine translate these ranges into original
+document locations where required.
+
 ## Programmatic analysis
 
 ```typescript
@@ -69,9 +131,32 @@ reference range.
 Adapters can translate these relative offsets into document source
 locations using the original attribute value position.
 
+JavaScript string mapping follows the same relative source range
+conventions.
+
+```typescript
+import { mapJavaScriptString } from '@deansu/adapter-utils'
+
+const mapped = mapJavaScriptString(String.raw`c\u0061rd`, 'card', 'string')
+
+console.log(mapped?.value)
+// card
+
+console.log(mapped?.ranges)
+// [
+//   { startOffset: 0, endOffset: 1 },
+//   { startOffset: 1, endOffset: 7 },
+//   { startOffset: 7, endOffset: 8 },
+//   { startOffset: 8, endOffset: 9 },
+// ]
+```
+
+The decoded character `a` retains the complete authored Unicode
+escape range.
+
 ## Current limitations
 
-Attribute value mapping does not perform:
+String and attribute value mapping do not perform:
 
 - Markup parsing.
 - Attribute discovery.
@@ -86,5 +171,7 @@ analysis modules.
 
 - [Adapter architecture](./adapters.md)
 - [HTML adapter](./html-adapter.md)
+- [React adapter](./react-adapter.md)
 - [Vue adapter](./vue-adapter.md)
+- [Angular adapter](./angular-adapter.md)
 - [Unified style analysis model](./style-model.md)

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { angularAdapter } from '../../packages/adapter-angular/src/index.js'
 import { cssAdapter } from '../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../packages/adapter-react/src/index.js'
@@ -13,7 +14,11 @@ import {
   createFilesystemResourceResolver,
   type ProjectDiscoveryOptions,
 } from '../../packages/node/src/index.js'
-import { createFixtureProjectAnalyzer, reactFixture } from './helpers/fixture-project.js'
+import {
+  angularFixture,
+  createFixtureProjectAnalyzer,
+  reactFixture,
+} from './helpers/fixture-project.js'
 
 const directory = fileURLToPath(new URL('../fixtures/projects/vue-project/', import.meta.url))
 
@@ -35,6 +40,8 @@ async function analyzeProject(
           return 'javascriptreact'
         case 'tsx':
           return 'typescriptreact'
+        case 'ts':
+          return 'typescript'
         default:
           return undefined
       }
@@ -43,7 +50,13 @@ async function analyzeProject(
   })
 
   const analyzer = createProjectAnalyzer({
-    registry: createAdapterRegistry([cssAdapter, htmlAdapter, reactAdapter, vueAdapter]),
+    registry: createAdapterRegistry([
+      cssAdapter,
+      htmlAdapter,
+      reactAdapter,
+      vueAdapter,
+      angularAdapter,
+    ]),
     provider: snapshot.provider,
     resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
   })
@@ -485,6 +498,358 @@ describe('React project provider equivalence', () => {
       expect.arrayContaining(
         memory.diagnostics.map((diagnostic) => normalize(diagnostic, memoryRoot)),
       ),
+    )
+  })
+})
+
+describe('Angular filesystem project orchestration', () => {
+  const angularDirectory = fileURLToPath(new URL('../fixtures/projects/angular/', import.meta.url))
+
+  it('discovers Angular source and resolves authored component resources', async () => {
+    const { snapshot, result } = await analyzeProject(angularDirectory)
+
+    const rootUri = snapshot.rootUri.endsWith('/') ? snapshot.rootUri : `${snapshot.rootUri}/`
+
+    expect(snapshot.diagnostics).toEqual([])
+
+    expect(
+      snapshot.provider
+        .list()
+        .map(({ uri, languageId }) => ({
+          path: uri.slice(rootUri.length),
+          languageId,
+        }))
+        .sort((left, right) => left.path.localeCompare(right.path)),
+    ).toEqual([
+      { path: 'App.ts', languageId: 'typescript' },
+      { path: 'components/StatusCard.ts', languageId: 'typescript' },
+      { path: 'styles/card.css', languageId: 'css' },
+      { path: 'styles/shared.css', languageId: 'css' },
+      { path: 'styles/tokens.css', languageId: 'css' },
+      { path: 'styles/tokens.scss', languageId: 'scss' },
+      { path: 'templates/card.html', languageId: 'html' },
+    ])
+
+    expect(result.status).toBe('partial')
+    expect(result.documents).toHaveLength(6)
+
+    expect(result.documents.map(({ adapterId }) => adapterId).sort()).toEqual([
+      'angular',
+      'angular',
+      'css',
+      'css',
+      'css',
+      'html',
+    ])
+
+    const unsupportedUri = `${rootUri}styles/tokens.scss`
+    const unsupported = snapshot.provider.get(unsupportedUri)
+
+    expect(unsupported).toBeDefined()
+    expect(result.unsupportedDocuments).toEqual([unsupported])
+
+    expect(result.resourceRelationships).toHaveLength(9)
+
+    expect(
+      result.resourceRelationships.filter(({ target }) => target.kind === 'resolved'),
+    ).toHaveLength(8)
+
+    expect(
+      result.resourceRelationships.filter(({ target }) => target.kind === 'unavailable'),
+    ).toMatchObject([
+      {
+        importerUri: `${rootUri}App.ts`,
+        resource: {
+          kind: 'external-style',
+          reference: {
+            specifier: './styles/tokens.scss',
+            languageId: 'scss',
+          },
+        },
+        target: {
+          kind: 'unavailable',
+          uri: unsupportedUri,
+        },
+      },
+    ])
+
+    for (const { importerUri, target } of result.resourceRelationships) {
+      expect(snapshot.provider.get(importerUri)).toBeDefined()
+
+      if (target.kind !== 'resolved' && target.kind !== 'unavailable') {
+        throw new Error('Expected acquired Angular resource')
+      }
+
+      expect(snapshot.provider.get(target.uri)).toBeDefined()
+    }
+
+    expect(result.diagnostics.map(({ code }) => code).sort()).toEqual([
+      'core-resource-unavailable',
+      'core-unsupported-project-language',
+    ])
+
+    expect(result.embeddedStyles).toHaveLength(2)
+    expect(result.externalTemplates).toHaveLength(2)
+    expect(result.externalStyles).toHaveLength(3)
+    expect(result.importedStyles).toHaveLength(5)
+
+    for (const { result: analysis } of [
+      ...result.embeddedStyles,
+      ...result.externalTemplates,
+      ...result.externalStyles,
+      ...result.importedStyles,
+    ]) {
+      expect(analysis.status).toBe('complete')
+      expect(analysis.diagnostics).toEqual([])
+    }
+
+    for (const findings of [result.findings, result.contextualFindings]) {
+      expect(findings.components.declarations).toHaveLength(3)
+      expect(findings.classes.references).toHaveLength(19)
+
+      expect(findings.styleRules.some(({ location }) => location.uri === unsupportedUri)).toBe(
+        false,
+      )
+
+      expect(findings.classes.definitions.some(({ name }) => name === 'preprocessor-only')).toBe(
+        false,
+      )
+    }
+  })
+
+  it('preserves original authored locations in acquired Angular documents', async () => {
+    const { snapshot, result } = await analyzeProject(angularDirectory)
+
+    const rootUri = snapshot.rootUri.endsWith('/') ? snapshot.rootUri : `${snapshot.rootUri}/`
+
+    const appUri = `${rootUri}App.ts`
+    const templateUri = `${rootUri}templates/card.html`
+
+    function readLocation(location: {
+      readonly uri: string
+      readonly range: {
+        readonly start: { readonly offset: number }
+        readonly end: { readonly offset: number }
+      }
+    }): string {
+      const document = snapshot.provider.get(location.uri)
+
+      if (!document) {
+        throw new Error(`Expected acquired document for ${location.uri}`)
+      }
+
+      return document.content.slice(location.range.start.offset, location.range.end.offset)
+    }
+
+    const { components, classes } = result.findings
+
+    expect(components.declarations).toHaveLength(3)
+
+    expect(components.declarations.map(({ name }) => name).sort()).toEqual([
+      'App',
+      'StatusCard',
+      'StatusSummary',
+    ])
+
+    for (const declaration of components.declarations) {
+      if (!declaration.nameLocation) {
+        throw new Error('Expected named Angular component declaration')
+      }
+
+      expect(readLocation(declaration.nameLocation)).toBe(declaration.name)
+    }
+
+    expect(classes.references).toHaveLength(19)
+
+    for (const reference of classes.references) {
+      const { location, component } = reference
+
+      expect(component).toBeDefined()
+
+      expect(
+        components.declarations.some(
+          ({ location: owner }) =>
+            owner.uri === component?.uri &&
+            owner.range.start.offset === component.range.start.offset &&
+            owner.range.end.offset === component.range.end.offset,
+        ),
+      ).toBe(true)
+
+      if (reference.kind === 'unresolved') {
+        expect(readLocation(location)).toBe(reference.expression)
+      } else if (location.uri === appUri && reference.name === 'surface') {
+        expect(readLocation(location)).toBe(String.raw`surf\u0061ce`)
+      } else if (location.uri === templateUri && reference.name === 'card') {
+        expect(readLocation(location)).toBe('c&#97;rd')
+      } else {
+        expect(readLocation(location)).toBe(reference.name)
+      }
+    }
+
+    expect(
+      classes.references.filter(
+        (reference) =>
+          reference.kind === 'static' &&
+          reference.name === 'surface' &&
+          reference.location.uri === appUri,
+      ),
+    ).toHaveLength(1)
+
+    expect(
+      classes.references.filter(
+        (reference) =>
+          reference.kind === 'static' &&
+          reference.name === 'card' &&
+          reference.location.uri === templateUri,
+      ),
+    ).toHaveLength(2)
+
+    expect(classes.references.filter(({ kind }) => kind === 'unresolved')).toHaveLength(3)
+
+    expect(result.contextualFindings.classes.definitions).toHaveLength(18)
+
+    for (const definition of result.contextualFindings.classes.definitions) {
+      const { name, location } = definition
+
+      const expected =
+        location.uri === appUri && name === 'dashboard' ? String.raw`.dashb\u006fard` : `.${name}`
+
+      expect(readLocation(location)).toBe(expected)
+    }
+
+    expect(
+      result.contextualFindings.classes.definitions.filter(
+        ({ name, location }) => name === 'dashboard' && location.uri === appUri,
+      ),
+    ).toHaveLength(1)
+
+    expect(result.embeddedStyles).toHaveLength(2)
+
+    expect(result.embeddedStyles.map(({ block }) => readLocation(block.location))).toEqual([
+      '@import "./styles/shared.css";',
+      String.raw`.dashb\u006fard { color: var(--text-color); }\n.surface { padding: 1rem; }`,
+    ])
+
+    expect(result.contextualFindings.classes.references).toEqual(classes.references)
+    expect(result.contextualFindings.components).toEqual(components)
+  })
+})
+
+describe('Angular project provider equivalence', () => {
+  it('produces equivalent project analysis across filesystem and in-memory providers', async () => {
+    const angularDirectory = fileURLToPath(
+      new URL('../fixtures/projects/angular/', import.meta.url),
+    )
+
+    const { snapshot, result: filesystem } = await analyzeProject(angularDirectory)
+
+    const { analyzer, provider } = createFixtureProjectAnalyzer(angularFixture)
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed in-memory project analysis')
+    }
+
+    const memory = update.result
+    const filesystemRoot = snapshot.rootUri.endsWith('/')
+      ? snapshot.rootUri
+      : `${snapshot.rootUri}/`
+    const memoryRoot = 'file:///tests/fixtures/projects/angular/'
+
+    function normalize(value: unknown, rootUri: string): unknown {
+      if (typeof value === 'string') {
+        return value.startsWith(rootUri) ? `project:///${value.slice(rootUri.length)}` : value
+      }
+
+      if (Array.isArray(value)) {
+        return value.map((item) => normalize(item, rootUri))
+      }
+
+      if (typeof value === 'object' && value !== null) {
+        return Object.fromEntries(
+          Object.entries(value).map(([key, item]) => [key, normalize(item, rootUri)]),
+        )
+      }
+
+      return value
+    }
+
+    function expectEquivalent(label: string, actual: unknown, expected: unknown): void {
+      expect(normalize(actual, filesystemRoot), label).toEqual(normalize(expected, memoryRoot))
+    }
+
+    expect(snapshot.diagnostics).toEqual([])
+    expect(filesystem.status).toBe('partial')
+    expect(filesystem.status).toBe(memory.status)
+
+    const filesystemDocuments = [...snapshot.provider.list()].sort((left, right) =>
+      left.uri.localeCompare(right.uri),
+    )
+    const memoryDocuments = [...provider.list()].sort((left, right) =>
+      left.uri.localeCompare(right.uri),
+    )
+
+    expect(filesystemDocuments).toHaveLength(7)
+    expect(memoryDocuments).toHaveLength(7)
+
+    expectEquivalent('Acquired source documents', filesystemDocuments, memoryDocuments)
+
+    const filesystemAnalyses = [...filesystem.documents].sort((left, right) =>
+      left.document.uri.localeCompare(right.document.uri),
+    )
+    const memoryAnalyses = [...memory.documents].sort((left, right) =>
+      left.document.uri.localeCompare(right.document.uri),
+    )
+
+    expect(filesystemAnalyses).toHaveLength(6)
+    expect(memoryAnalyses).toHaveLength(6)
+
+    expectEquivalent('Standalone document analyses', filesystemAnalyses, memoryAnalyses)
+
+    expectEquivalent('Project diagnostics', filesystem.diagnostics, memory.diagnostics)
+
+    expectEquivalent(
+      'Unsupported documents',
+      filesystem.unsupportedDocuments,
+      memory.unsupportedDocuments,
+    )
+
+    expectEquivalent(
+      'Resource relationships',
+      filesystem.resourceRelationships,
+      memory.resourceRelationships,
+    )
+
+    expectEquivalent(
+      'Embedded stylesheet analyses',
+      filesystem.embeddedStyles,
+      memory.embeddedStyles,
+    )
+
+    expectEquivalent(
+      'External template analyses',
+      filesystem.externalTemplates,
+      memory.externalTemplates,
+    )
+
+    expectEquivalent(
+      'External stylesheet analyses',
+      filesystem.externalStyles,
+      memory.externalStyles,
+    )
+
+    expectEquivalent(
+      'Imported stylesheet analyses',
+      filesystem.importedStyles,
+      memory.importedStyles,
+    )
+
+    expectEquivalent('Base project findings', filesystem.findings, memory.findings)
+
+    expectEquivalent(
+      'Contextual project findings',
+      filesystem.contextualFindings,
+      memory.contextualFindings,
     )
   })
 })

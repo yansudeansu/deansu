@@ -33,6 +33,10 @@ known class name.
 Consumers can distinguish these cases through the reference
 kind.
 
+Class references can retain available component ownership.
+The component declaration can reside in a different source
+document from the reference.
+
 A class relationship does not establish a complete selector
 match or runtime style applicability.
 

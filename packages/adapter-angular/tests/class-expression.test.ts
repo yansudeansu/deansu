@@ -1,0 +1,994 @@
+import { Binary, Conditional, LiteralArray, LiteralMap } from '@angular/compiler'
+import type { SourceDocument, SourceLocation } from '@deansu/contracts'
+import { describe, expect, it } from 'vitest'
+import { createAttributeValueSource } from '../src/attribute-value-mapping.js'
+import { collectAuthoredElements } from '../src/authored-traversal.js'
+import { correlateBinding } from '../src/binding-correlation.js'
+import { createBindingIndex } from '../src/binding-index.js'
+import { extractClassExpression } from '../src/class-expression.js'
+import { analyzeComponent } from '../src/component-analysis.js'
+import { discoverComponents } from '../src/component.js'
+import { parseAngularDocument } from '../src/parser.js'
+import { createAngularSource } from '../src/source.js'
+import { parseAngularTemplate } from '../src/template-parser.js'
+import {
+  createExternalTemplateSource,
+  createInlineTemplateSource,
+  type AngularTemplateSource,
+} from '../src/template-source-mapping.js'
+
+function requireValue<T>(value: T | null | undefined): T {
+  if (value == null) {
+    throw new Error('Expected a value')
+  }
+
+  return value
+}
+
+function resolveExpression(source: AngularTemplateSource) {
+  const parsed = parseAngularTemplate(source)
+
+  expect(parsed.diagnostics).toEqual([])
+
+  const authored = requireValue(parsed.authored)
+  const transformed = requireValue(parsed.transformed)
+  const elements = collectAuthoredElements(authored.rootNodes)
+
+  expect(elements).toHaveLength(1)
+
+  const element = requireValue(elements[0]).element
+
+  expect(element.attrs).toHaveLength(1)
+
+  const attribute = requireValue(element.attrs[0])
+  const correlation = correlateBinding(attribute, createBindingIndex(transformed.nodes))
+
+  if (correlation.status !== 'resolved') {
+    throw new Error('Expected resolved Angular binding')
+  }
+
+  return {
+    expression: correlation.expression.ast,
+    valueSource: requireValue(createAttributeValueSource(attribute, source)),
+  }
+}
+
+function external(expression: string) {
+  const document: SourceDocument = {
+    uri: 'file:///card.component.html',
+    languageId: 'html',
+    content: `<div [class]="${expression}"></div>`,
+  }
+
+  const source = createExternalTemplateSource(document)
+
+  return {
+    document,
+    source,
+    ...resolveExpression(source),
+  }
+}
+
+function inline(expression: string) {
+  const document: SourceDocument = {
+    uri: 'file:///card.component.ts',
+    languageId: 'typescript',
+    content: [
+      "import { Component } from '@angular/core'",
+      `@Component({ template: ${expression} })`,
+      'class CardComponent {}',
+    ].join('\n'),
+  }
+
+  const parsed = parseAngularDocument(document)
+
+  expect(parsed.diagnostics).toEqual([])
+
+  const angularSource = createAngularSource(document)
+  const components = discoverComponents(requireValue(parsed.ast), angularSource)
+
+  expect(components).toHaveLength(1)
+
+  const analysis = analyzeComponent(requireValue(components[0]), angularSource)
+
+  expect(analysis.diagnostics).toEqual([])
+
+  const source = createInlineTemplateSource(document, requireValue(analysis.inlineTemplate))
+
+  return {
+    document,
+    source,
+    component: analysis.declaration.location,
+    ...resolveExpression(source),
+  }
+}
+
+type ExpectedReference = readonly [
+  kind: 'static' | 'possible' | 'unresolved',
+  value: string,
+  authored: string,
+]
+
+function expectReferences(
+  result: ReturnType<typeof external>,
+  expected: readonly ExpectedReference[],
+  component?: SourceLocation,
+  allowCollections = false,
+): void {
+  const references = requireValue(
+    extractClassExpression(result.expression, result.valueSource, component, allowCollections),
+  )
+
+  expect(references).toHaveLength(expected.length)
+
+  let previousEnd = 0
+
+  for (const [index, [kind, value, authored]] of expected.entries()) {
+    const reference = requireValue(references[index])
+
+    expect(reference.kind).toBe(kind)
+
+    if (reference.kind === 'unresolved') {
+      expect(reference.expression).toBe(value)
+    } else {
+      expect(reference.name).toBe(value)
+    }
+
+    expect(reference.location.uri).toBe(result.document.uri)
+
+    const { start, end } = reference.location.range
+
+    expect(result.document.content.slice(start.offset, end.offset)).toBe(authored)
+
+    expect(start.offset).toBeGreaterThanOrEqual(previousEnd)
+
+    previousEnd = end.offset
+
+    if (component === undefined) {
+      expect(reference).not.toHaveProperty('component')
+    } else {
+      expect(reference.component).toEqual(component)
+    }
+  }
+}
+
+describe('extractClassExpression', () => {
+  describe('static string literals', () => {
+    it.each([
+      ["'card'", 'card', 'card'],
+      ['&quot;card&quot;', 'card', 'card'],
+      ["  'card'  ", 'card', 'card'],
+      ["('card')", 'card', 'card'],
+      ["(( 'card' ))", 'card', 'card'],
+      [String.raw`'c\u0061rd'`, 'card', String.raw`c\u0061rd`],
+      ["'🎨'", '🎨', '🎨'],
+      ["'日本語'", '日本語', '日本語'],
+      ["'a&amp;b'", 'a&b', 'a&amp;b'],
+    ])('extracts %j', (expression, name, authored) => {
+      expectReferences(external(expression), [['static', name, authored]])
+    })
+
+    it.each(["''", "' '", "'   '", String.raw`'\t\n'`])(
+      'omits empty class tokens in %j',
+      (expression) => {
+        expectReferences(external(expression), [])
+      },
+    )
+
+    it.each([
+      "'card surface'",
+      "'card&#32;surface'",
+      String.raw`'card\nsurface'`,
+      String.raw`'card\tsurface'`,
+      "'  card   surface  '",
+    ])('extracts multiple tokens from %j', (expression) => {
+      expectReferences(external(expression), [
+        ['static', 'card', 'card'],
+        ['static', 'surface', 'surface'],
+      ])
+    })
+
+    it('preserves duplicate tokens and their distinct locations', () => {
+      const result = external("'card card'")
+
+      expect(extractClassExpression(result.expression, result.valueSource)).toEqual([
+        {
+          kind: 'static',
+          name: 'card',
+          location: result.source.location(15, 19),
+        },
+        {
+          kind: 'static',
+          name: 'card',
+          location: result.source.location(20, 24),
+        },
+      ])
+    })
+  })
+
+  describe('template literals', () => {
+    it.each(['`card`', '(`card`)', '((`card`))', '  `card`  '])(
+      'extracts a static template literal %j',
+      (expression) => {
+        expectReferences(external(expression), [['static', 'card', 'card']])
+      },
+    )
+
+    it.each(['``', '` `', '`   `'])('omits empty template literal tokens in %j', (expression) => {
+      expectReferences(external(expression), [])
+    })
+
+    it.each(['`card surface`', '`card&#32;surface`', '`card\\nsurface`', '`card\\tsurface`'])(
+      'extracts multiple template tokens from %j',
+      (expression) => {
+        expectReferences(external(expression), [
+          ['static', 'card', 'card'],
+          ['static', 'surface', 'surface'],
+        ])
+      },
+    )
+
+    it('maps escaped template literal characters', () => {
+      expectReferences(external('`c\\u0061rd`'), [['static', 'card', String.raw`c\u0061rd`]])
+    })
+
+    it.each([
+      '`card-${variant}`',
+      '`${classes}`',
+      '`${first} ${second}`',
+      "`${'card'}`",
+      '`card ${variant}`',
+    ])('preserves substitutions as unresolved in %j', (expression) => {
+      expectReferences(external(expression), [['unresolved', expression, expression]])
+    })
+  })
+
+  describe('conditional expressions', () => {
+    it.each([
+      "enabled ? 'card' : 'surface'",
+      "true ? 'card' : 'surface'",
+      "false ? 'card' : 'surface'",
+      "(enabled ? 'card' : 'surface')",
+      "enabled ? ('card') : (`surface`)",
+    ])('preserves both branches as possible in %j', (expression) => {
+      expectReferences(external(expression), [
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+      ])
+    })
+
+    it('preserves an unresolved false branch', () => {
+      expectReferences(external("enabled ? 'card' : fallback"), [
+        ['possible', 'card', 'card'],
+        ['unresolved', 'fallback', 'fallback'],
+      ])
+    })
+
+    it('preserves an unresolved true branch', () => {
+      expectReferences(external("enabled ? getClasses() : 'card'"), [
+        ['unresolved', 'getClasses()', 'getClasses()'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it('supports an empty branch', () => {
+      expectReferences(external("enabled ? '' : 'card'"), [['possible', 'card', 'card']])
+    })
+
+    it('supports two empty branches', () => {
+      expectReferences(external("enabled ? '' : ' '"), [])
+    })
+
+    it('propagates certainty through nested conditionals', () => {
+      expectReferences(external("enabled ? (ready ? 'card' : 'surface') : 'hidden'"), [
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+        ['possible', 'hidden', 'hidden'],
+      ])
+    })
+
+    it('does not extract literals from the condition', () => {
+      expectReferences(external("variant === 'ignored' ? 'card' : 'surface'"), [
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+      ])
+    })
+  })
+
+  describe('logical expressions', () => {
+    it.each([
+      "enabled && 'card'",
+      "enabled &amp;&amp; 'card'",
+      "enabled && ('card')",
+      'enabled && `card`',
+    ])('preserves the left operand in %j', (expression) => {
+      expectReferences(external(expression), [
+        ['unresolved', 'enabled', 'enabled'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it('preserves authored entities in the left operand', () => {
+      expectReferences(external("state&#46;active &amp;&amp; 'card'"), [
+        ['unresolved', 'state&#46;active', 'state&#46;active'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it('does not evaluate a literal left operand', () => {
+      expectReferences(external("false && 'card'"), [
+        ['unresolved', 'false', 'false'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it('does not extract the left operand as a class literal', () => {
+      expectReferences(external("'ignored' && 'card'"), [
+        ['unresolved', "'ignored'", "'ignored'"],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it.each(['||', '??'])('preserves both literal operands of %s as possible', (operator) => {
+      expectReferences(external(`'card' ${operator} 'surface'`), [
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+      ])
+    })
+
+    it.each(['||', '??'])('preserves an unresolved left operand of %s', (operator) => {
+      expectReferences(external(`classes ${operator} 'card'`), [
+        ['unresolved', 'classes', 'classes'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it.each(['||', '??'])('preserves an unresolved right operand of %s', (operator) => {
+      expectReferences(external(`'card' ${operator} classes`), [
+        ['possible', 'card', 'card'],
+        ['unresolved', 'classes', 'classes'],
+      ])
+    })
+
+    it('propagates certainty through nested logical expressions', () => {
+      expectReferences(external("enabled && ('card' || 'surface')"), [
+        ['unresolved', 'enabled', 'enabled'],
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+      ])
+    })
+  })
+
+  describe('unsupported expressions', () => {
+    it.each([
+      'classes',
+      'getClasses()',
+      'state.active',
+      'state?.active',
+      'classes | transform',
+      '$any(classes)',
+      'true',
+      'false',
+      'null',
+      'undefined',
+      '0',
+      '42',
+      '-1',
+      '!enabled',
+      'count &gt; 0',
+      'first === second',
+      "'card-' + variant",
+      "['card', 'surface']",
+      '{ active: true }',
+      String.raw`'c\x61rd'`,
+      String.raw`'card\0surface'`,
+    ])('preserves %j as unresolved', (expression) => {
+      expectReferences(external(expression), [['unresolved', expression, expression]])
+    })
+
+    it('unwraps parentheses around an unsupported expression', () => {
+      expectReferences(external('((classes))'), [['unresolved', 'classes', 'classes']])
+    })
+  })
+
+  describe('inline templates and component ownership', () => {
+    it('maps static tokens through all three decoding layers', () => {
+      const result = inline(
+        String.raw`'<div [class]="&quot;c\\u0061rd&#32;sur\u0066ace&quot;"></div>'`,
+      )
+
+      expectReferences(
+        result,
+        [
+          ['static', 'card', String.raw`c\\u0061rd`],
+          ['static', 'surface', String.raw`sur\u0066ace`],
+        ],
+        result.component,
+      )
+    })
+
+    it('maps template literals through all three decoding layers', () => {
+      const result = inline(
+        String.raw`'<div [class]="&#96;c\\u0061rd&#32;sur\u0066ace&#96;"></div>'`,
+      )
+
+      expectReferences(
+        result,
+        [
+          ['static', 'card', String.raw`c\\u0061rd`],
+          ['static', 'surface', String.raw`sur\u0066ace`],
+        ],
+        result.component,
+      )
+    })
+
+    it('preserves ownership for possible and unresolved references', () => {
+      const result = inline(
+        String.raw`'<div [class]="st\u0061te&#46;active &amp;&amp; &quot;card&quot;"></div>'`,
+      )
+
+      expectReferences(
+        result,
+        [
+          ['unresolved', 'state&#46;active', String.raw`st\u0061te&#46;active`],
+          ['possible', 'card', 'card'],
+        ],
+        result.component,
+      )
+    })
+  })
+
+  describe('invalid expression mappings', () => {
+    it.each([
+      [-1, 3],
+      [0, 8],
+      [3, 2],
+      [0, 0],
+      [0.5, 3],
+      [0, 3.5],
+      [Number.NaN, 3],
+      [0, Number.POSITIVE_INFINITY],
+    ])('rejects invalid spans [%s, %s]', (start, end) => {
+      const result = external('classes')
+
+      Object.assign(result.expression.span, { start, end })
+
+      expect(extractClassExpression(result.expression, result.valueSource)).toBeUndefined()
+    })
+
+    it('rejects an empty expression', () => {
+      const result = external('')
+
+      expect(extractClassExpression(result.expression, result.valueSource)).toBeUndefined()
+    })
+
+    it('rejects an unmappable string literal span', () => {
+      const result = external("'card'")
+
+      Object.assign(result.expression.span, { end: 100 })
+
+      expect(extractClassExpression(result.expression, result.valueSource)).toBeUndefined()
+    })
+
+    it('rejects an unmappable template literal span', () => {
+      const result = external('`card`')
+
+      Object.assign(result.expression.span, { end: 100 })
+
+      expect(extractClassExpression(result.expression, result.valueSource)).toBeUndefined()
+    })
+
+    it.each(['trueExp', 'falseExp'] as const)(
+      'propagates mapping failure from the conditional %s',
+      (branch) => {
+        const result = external("enabled ? 'card' : 'surface'")
+
+        if (!(result.expression instanceof Conditional)) {
+          throw new Error('Expected Angular conditional expression')
+        }
+
+        Object.assign(result.expression[branch].span, { end: 100 })
+
+        expect(extractClassExpression(result.expression, result.valueSource)).toBeUndefined()
+      },
+    )
+
+    it.each(['&&', '||', '??'])(
+      'propagates mapping failure from either operand of %s',
+      (operator) => {
+        for (const operand of ['left', 'right'] as const) {
+          const result = external(`classes ${operator} 'card'`)
+
+          if (!(result.expression instanceof Binary)) {
+            throw new Error('Expected Angular binary expression')
+          }
+
+          Object.assign(result.expression[operand].span, { end: 100 })
+
+          expect(extractClassExpression(result.expression, result.valueSource)).toBeUndefined()
+        }
+      },
+    )
+  })
+
+  describe('expression depth boundary', () => {
+    it.each([0, 1, 32, 63])('extracts a literal inside %i parentheses', (depth) => {
+      const expression = '('.repeat(depth) + "'card'" + ')'.repeat(depth)
+
+      expectReferences(external(expression), [['static', 'card', 'card']])
+    })
+
+    it.each([64, 65, 80])('preserves uncertainty at depth %i', (depth) => {
+      const expression = '('.repeat(depth) + "'card'" + ')'.repeat(depth)
+      const remaining = depth - 64
+      const unresolved = '('.repeat(remaining) + "'card'" + ')'.repeat(remaining)
+
+      expectReferences(external(expression), [['unresolved', unresolved, unresolved]])
+    })
+  })
+})
+
+describe('extractClassExpression with collections', () => {
+  function expectCollection(expression: string, expected: readonly ExpectedReference[]): void {
+    expectReferences(external(expression), expected, undefined, true)
+  }
+
+  describe('collection opt-in', () => {
+    it.each(['[]', '{}', "['card']", '{ active: true }'])(
+      'preserves %j as unresolved when disabled',
+      (expression) => {
+        expectReferences(
+          external(expression),
+          [['unresolved', expression, expression]],
+          undefined,
+          false,
+        )
+      },
+    )
+
+    it('retains string literal support when enabled', () => {
+      expectCollection("'card'", [['static', 'card', 'card']])
+    })
+
+    it('retains unresolved expression support when enabled', () => {
+      expectCollection('classes', [['unresolved', 'classes', 'classes']])
+    })
+  })
+
+  describe('arrays', () => {
+    it.each(['[]', "['']", "[' ', '']"])('omits empty class collections in %j', (expression) => {
+      expectCollection(expression, [])
+    })
+
+    it.each([
+      "['card', 'surface']",
+      "['card surface']",
+      "['card&#32;surface']",
+      "['card', `surface`]",
+      "(['card', 'surface'])",
+      "((['card', 'surface']))",
+      "['card', ('surface')]",
+    ])('extracts static tokens from %j', (expression) => {
+      expectCollection(expression, [
+        ['static', 'card', 'card'],
+        ['static', 'surface', 'surface'],
+      ])
+    })
+
+    it('preserves duplicate tokens', () => {
+      expectCollection("['card', 'card']", [
+        ['static', 'card', 'card'],
+        ['static', 'card', 'card'],
+      ])
+    })
+
+    it('maps escaped string entries', () => {
+      expectCollection(String.raw`['c\u0061rd']`, [['static', 'card', String.raw`c\u0061rd`]])
+    })
+
+    it('preserves dynamic entries', () => {
+      expectCollection("['card', variant, 'surface']", [
+        ['static', 'card', 'card'],
+        ['unresolved', 'variant', 'variant'],
+        ['static', 'surface', 'surface'],
+      ])
+    })
+
+    it('preserves spread entries', () => {
+      expectCollection("['card', ...classes]", [
+        ['static', 'card', 'card'],
+        ['unresolved', '...classes', '...classes'],
+      ])
+    })
+
+    it('does not evaluate literal spreads', () => {
+      expectCollection("[...['card']]", [['unresolved', "...['card']", "...['card']"]])
+    })
+
+    it.each([
+      'null',
+      'undefined',
+      'false',
+      'true',
+      '0',
+      '42',
+      'getClasses()',
+      'classes | transform',
+      '`card-${variant}`',
+    ])('preserves unsupported entry %j', (entry) => {
+      expectCollection(`['card', ${entry}]`, [
+        ['static', 'card', 'card'],
+        ['unresolved', entry, entry],
+      ])
+    })
+
+    it.each(["['surface']", '{ active: true }', '[]', '{}'])(
+      'does not traverse nested collection %j',
+      (entry) => {
+        expectCollection(`['card', ${entry}]`, [
+          ['static', 'card', 'card'],
+          ['unresolved', entry, entry],
+        ])
+      },
+    )
+
+    it('does not enable nested collections through parentheses', () => {
+      expectCollection("[(['card'])]", [['unresolved', "['card']", "['card']"]])
+    })
+
+    it('extracts possible tokens from conditional entries', () => {
+      expectCollection("['card', enabled ? 'active' : 'hidden']", [
+        ['static', 'card', 'card'],
+        ['possible', 'active', 'active'],
+        ['possible', 'hidden', 'hidden'],
+      ])
+    })
+
+    it('does not enable collections in conditional entries', () => {
+      expectCollection("[enabled ? ['card'] : { hidden: true }]", [
+        ['unresolved', "['card']", "['card']"],
+        ['unresolved', '{ hidden: true }', '{ hidden: true }'],
+      ])
+    })
+
+    it('does not enable collections in logical entries', () => {
+      expectCollection("[enabled && ['card']]", [
+        ['unresolved', 'enabled', 'enabled'],
+        ['unresolved', "['card']", "['card']"],
+      ])
+    })
+
+    it.each(['||', '??'])('does not enable collections through %s inside entries', (operator) => {
+      expectCollection(`[classes ${operator} ['card']]`, [
+        ['unresolved', 'classes', 'classes'],
+        ['unresolved', "['card']", "['card']"],
+      ])
+    })
+  })
+
+  describe('object maps', () => {
+    it.each(['{}', "{ '': true }", "{ '   ': true }"])(
+      'omits empty class keys in %j',
+      (expression) => {
+        expectCollection(expression, [])
+      },
+    )
+
+    it.each(['true', '1', '42', '0.5', "'enabled'", "'false'", '(true)', '((true))'])(
+      'extracts static keys for truthy value %j',
+      (value) => {
+        expectCollection(`{ active: ${value} }`, [['static', 'active', 'active']])
+      },
+    )
+
+    it.each(['false', 'null', 'undefined', '0', "''", '(false)', '((null))'])(
+      'omits keys for falsy value %j',
+      (value) => {
+        expectCollection(`{ active: ${value} }`, [])
+      },
+    )
+
+    it.each([
+      'enabled',
+      'state.active',
+      'isActive()',
+      '!enabled',
+      '!true',
+      '-1',
+      'true === true',
+      'enabled ? true : false',
+      '[]',
+      '{}',
+      '{ nested: true }',
+      "['ignored']",
+      '`enabled`',
+    ])('extracts possible keys for unknown value %j', (value) => {
+      expectCollection(`{ active: ${value} }`, [['possible', 'active', 'active']])
+    })
+
+    it('supports shorthand properties', () => {
+      expectCollection('{ active, hidden }', [
+        ['possible', 'active', 'active'],
+        ['possible', 'hidden', 'hidden'],
+      ])
+    })
+
+    it.each(["{ 'card': true }", '{ &quot;card&quot;: true }', "({ 'card': true })"])(
+      'extracts quoted property keys in %j',
+      (expression) => {
+        expectCollection(expression, [['static', 'card', 'card']])
+      },
+    )
+
+    it.each([
+      "{ 'card surface': enabled }",
+      "{ 'card&#32;surface': enabled }",
+      String.raw`{ 'card\tsurface': enabled }`,
+    ])('extracts multiple class tokens from %j', (expression) => {
+      expectCollection(expression, [
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+      ])
+    })
+
+    it('maps escaped property keys', () => {
+      expectCollection(String.raw`{ 'c\u0061rd': true }`, [
+        ['static', 'card', String.raw`c\u0061rd`],
+      ])
+    })
+
+    it('maps HTML entities inside property keys', () => {
+      expectCollection("{ 'a&amp;b': true }", [['static', 'a&b', 'a&amp;b']])
+    })
+
+    it('preserves mixed certainty and authored order', () => {
+      expectCollection('{ card: true, hidden: false, active: enabled, surface: true }', [
+        ['static', 'card', 'card'],
+        ['possible', 'active', 'active'],
+        ['static', 'surface', 'surface'],
+      ])
+    })
+
+    it('does not extract class names from property values', () => {
+      expectCollection("{ active: 'ignored' }", [['static', 'active', 'active']])
+    })
+  })
+
+  describe('ambiguous object maps', () => {
+    it.each([
+      '{ active: true, active: false }',
+      '{ active: false, active: true }',
+      '{ active: true, active: true }',
+      "{ active: true, 'active': false }",
+      String.raw`{ active: true, 'act\u0069ve': false }`,
+      '{ active: true, ...classes }',
+      '{ ...classes, active: true }',
+      '{ ...first, ...second }',
+      '{ ...{ active: true } }',
+    ])('preserves the entire object %j', (expression) => {
+      expectCollection(expression, [['unresolved', expression, expression]])
+    })
+
+    it('preserves an object containing an incompatible key escape', () => {
+      const expression = String.raw`{ card: true, 'c\x61rd': true }`
+
+      expectCollection(expression, [['unresolved', expression, expression]])
+    })
+  })
+
+  describe('certainty propagation', () => {
+    it('propagates possible certainty to conditional arrays', () => {
+      expectCollection("enabled ? ['card'] : ['surface']", [
+        ['possible', 'card', 'card'],
+        ['possible', 'surface', 'surface'],
+      ])
+    })
+
+    it('propagates possible certainty to conditional maps', () => {
+      expectCollection('enabled ? { active: true } : { hidden: true }', [
+        ['possible', 'active', 'active'],
+        ['possible', 'hidden', 'hidden'],
+      ])
+    })
+
+    it('supports different collection types in branches', () => {
+      expectCollection("enabled ? { active: true } : ['hidden']", [
+        ['possible', 'active', 'active'],
+        ['possible', 'hidden', 'hidden'],
+      ])
+    })
+
+    it('omits falsy map entries inside uncertain branches', () => {
+      expectCollection('enabled ? { active: false } : { hidden: true }', [
+        ['possible', 'hidden', 'hidden'],
+      ])
+    })
+
+    it('preserves unknown map values inside uncertain branches', () => {
+      expectCollection('enabled ? { active: ready } : {}', [['possible', 'active', 'active']])
+    })
+
+    it('supports collections in logical right operands', () => {
+      expectCollection("enabled && ['card']", [
+        ['unresolved', 'enabled', 'enabled'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+
+    it.each(['||', '??'])('propagates collection support through %s', (operator) => {
+      expectCollection(`['card'] ${operator} { active: true }`, [
+        ['possible', 'card', 'card'],
+        ['possible', 'active', 'active'],
+      ])
+    })
+
+    it('preserves ambiguous maps inside conditional branches', () => {
+      expectCollection("enabled ? { ...classes } : ['card']", [
+        ['unresolved', '{ ...classes }', '{ ...classes }'],
+        ['possible', 'card', 'card'],
+      ])
+    })
+  })
+
+  describe('inline templates and ownership', () => {
+    it('maps array entries through all three decoding layers', () => {
+      const result = inline(
+        String.raw`'<div [class]="[&quot;c\\u0061rd&#32;sur\u0066ace&quot;]"></div>'`,
+      )
+
+      expectReferences(
+        result,
+        [
+          ['static', 'card', String.raw`c\\u0061rd`],
+          ['static', 'surface', String.raw`sur\u0066ace`],
+        ],
+        result.component,
+        true,
+      )
+    })
+
+    it('maps object keys through all three decoding layers', () => {
+      const result = inline(
+        String.raw`'<div [class]="{ &quot;c\\u0061rd&#32;sur\u0066ace&quot;: enabled }"></div>'`,
+      )
+
+      expectReferences(
+        result,
+        [
+          ['possible', 'card', String.raw`c\\u0061rd`],
+          ['possible', 'surface', String.raw`sur\u0066ace`],
+        ],
+        result.component,
+        true,
+      )
+    })
+
+    it('preserves ownership of unresolved array entries', () => {
+      const result = inline(String.raw`'<div [class]="[&quot;card&quot;, ...cl\u0061sses]"></div>'`)
+
+      expectReferences(
+        result,
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', '...classes', String.raw`...cl\u0061sses`],
+        ],
+        result.component,
+        true,
+      )
+    })
+
+    it('preserves ownership of ambiguous maps', () => {
+      const result = inline(String.raw`'<div [class]="{ ...cl\u0061sses }"></div>'`)
+
+      expectReferences(
+        result,
+        [['unresolved', '{ ...classes }', String.raw`{ ...cl\u0061sses }`]],
+        result.component,
+        true,
+      )
+    })
+  })
+
+  describe('invalid collection mappings', () => {
+    it('propagates an invalid array entry mapping', () => {
+      const result = external("['card', variant]")
+
+      if (!(result.expression instanceof LiteralArray)) {
+        throw new Error('Expected Angular array expression')
+      }
+
+      const entry = requireValue(result.expression.expressions[1])
+
+      Object.assign(entry.span, { end: 100 })
+
+      expect(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      ).toBeUndefined()
+    })
+
+    it('preserves maps with mismatched key and value counts', () => {
+      const expression = '{ active: true }'
+      const result = external(expression)
+
+      if (!(result.expression instanceof LiteralMap)) {
+        throw new Error('Expected Angular map expression')
+      }
+
+      result.expression.values.pop()
+
+      expectReferences(result, [['unresolved', expression, expression]], undefined, true)
+    })
+
+    it('preserves maps with a missing value entry', () => {
+      const expression = '{ active: true }'
+      const result = external(expression)
+
+      if (!(result.expression instanceof LiteralMap)) {
+        throw new Error('Expected Angular map expression')
+      }
+
+      Reflect.deleteProperty(result.expression.values, '0')
+
+      expectReferences(result, [['unresolved', expression, expression]], undefined, true)
+    })
+
+    it('preserves maps with an invalid property span', () => {
+      const expression = '{ card: true, active: true }'
+      const result = external(expression)
+
+      if (!(result.expression instanceof LiteralMap)) {
+        throw new Error('Expected Angular map expression')
+      }
+
+      const key = requireValue(result.expression.keys[1])
+
+      Object.assign(key.span, { end: 100 })
+
+      expectReferences(result, [['unresolved', expression, expression]], undefined, true)
+    })
+
+    it('rejects an ambiguous map with an invalid expression span', () => {
+      const result = external('{ ...classes }')
+
+      Object.assign(result.expression.span, { end: 100 })
+
+      expect(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      ).toBeUndefined()
+    })
+  })
+
+  describe('collection depth boundary', () => {
+    it('extracts an array entry below the depth limit', () => {
+      const entry = '('.repeat(62) + "'card'" + ')'.repeat(62)
+
+      expectCollection(`[${entry}]`, [['static', 'card', 'card']])
+    })
+
+    it('counts array traversal towards the depth limit', () => {
+      const entry = '('.repeat(63) + "'card'" + ')'.repeat(63)
+
+      expectCollection(`[${entry}]`, [['unresolved', "'card'", "'card'"]])
+    })
+
+    it.each(["['card']", '{ active: true }'])(
+      'extracts collection %j below the depth limit',
+      (collection) => {
+        const expression = '('.repeat(62) + collection + ')'.repeat(62)
+
+        const name = collection.startsWith('[') ? 'card' : 'active'
+
+        expectCollection(expression, [['static', name, name]])
+      },
+    )
+
+    it.each(["['card']", '{ active: true }'])(
+      'preserves collection %j at the depth limit',
+      (collection) => {
+        const expression = '('.repeat(64) + collection + ')'.repeat(64)
+
+        expectCollection(expression, [['unresolved', collection, collection]])
+      },
+    )
+  })
+})

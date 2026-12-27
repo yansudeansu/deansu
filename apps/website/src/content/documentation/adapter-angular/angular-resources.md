@@ -1,0 +1,149 @@
+---
+title: 'Angular external resources'
+label: 'External resources'
+description: 'Discover external Angular templates and stylesheets and analyze them in their referencing component context.'
+keywords:
+  - 'Angular'
+  - 'external templates'
+  - 'external stylesheets'
+  - 'templateUrl'
+  - 'styleUrl'
+  - 'styleUrls'
+  - 'externalTemplates'
+  - 'externalTemplateReferences'
+  - 'externalStyleReferences'
+  - 'resource resolution'
+  - 'contextual analysis'
+---
+
+Angular components can reference templates and stylesheets
+stored in separate source documents.
+
+Resource discovery and resource acquisition are separate
+responsibilities.
+
+## External templates
+
+Angular components can reference external templates through
+the `templateUrl` metadata property:
+
+```typescript
+import { Component } from '@angular/core'
+
+@Component({
+  templateUrl: './templates/card.html',
+})
+class StatusCard {}
+```
+
+The adapter discovers the resource specifier, source locations,
+language identifier and owning component.
+
+These references are available through
+`result.externalTemplateReferences`.
+
+The adapter exposes contextual external template analysis through
+its `externalTemplates` capability.
+
+Currently, external template analysis supports the `html` language
+identifier and uses Angular template parsing rather than standalone
+HTML document interpretation.
+
+When analyzed through the shared project analyzer, class references
+retain their original external document locations and the referencing
+Angular component as their owner.
+
+Multiple components can reference the same external template.
+Each contextual analysis preserves its corresponding component
+ownership independently.
+
+Dynamic or ambiguous template metadata can produce diagnostics.
+When both `template` and `templateUrl` are declared, the adapter
+does not select either template source.
+
+## External stylesheets
+
+Angular components can reference a single external stylesheet:
+
+```typescript
+import { Component } from '@angular/core'
+
+@Component({
+  template: '<article class="card">Available</article>',
+  styleUrl: './card.css',
+})
+class StatusCard {}
+```
+
+Multiple external stylesheets can be declared through `styleUrls`:
+
+```typescript
+import { Component } from '@angular/core'
+
+@Component({
+  template: '<article class="card">Available</article>',
+  styleUrls: ['./card.css', './theme.scss'],
+})
+class StatusCard {}
+```
+
+External stylesheet references are available through
+`result.externalStyleReferences`.
+
+They preserve authored resource specifiers, source locations,
+available styling language identifiers, component ownership
+and associated styling scopes.
+
+Styling languages are identified from recognized stylesheet
+filename extensions.
+
+File extensions are recognized without case sensitivity.
+
+Query strings and fragments are ignored when identifying the
+stylesheet language but remain part of the authored resource
+specifier.
+
+Dynamic or unsupported stylesheet specifiers can produce
+diagnostics while preserving other available references.
+
+When both `styleUrl` and `styleUrls` are declared, the adapter
+does not select either external stylesheet source.
+
+The Angular adapter does not read the referenced files.
+
+See [Angular style analysis](/docs/frameworks/angular/styles)
+for stylesheet language and scope information.
+
+## Project analysis
+
+The programmatic project analysis API connects Angular components
+with their templates and stylesheets across source documents.
+
+When the appropriate language adapters and source documents
+are available, Deansu can:
+
+- Analyze embedded stylesheets.
+- Resolve supported local external templates and stylesheets.
+- Analyze external templates in their referencing component context.
+- Follow supported stylesheet imports.
+- Preserve original source locations and component ownership.
+- Collect class relationships, custom property dependencies,
+  and potential style conflicts across documents.
+
+For example, an Angular component can reference an external HTML
+template and a CSS stylesheet. Deansu can analyze these resources
+while preserving their referencing component ownership.
+
+Available contextual template analysis takes precedence over
+standalone HTML interpretation in the aggregated project findings.
+
+Missing resources and unsupported languages can produce partial
+project analysis results without discarding other available
+framework and styling findings.
+
+Project analysis does not execute component scripts, compile
+preprocessors, interpret Angular view encapsulation or render
+the application.
+
+See [programmatic project analysis](/docs/programmatic/projects)
+for adapter registration, document providers and resource resolution.

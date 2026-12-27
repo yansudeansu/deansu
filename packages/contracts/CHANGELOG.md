@@ -4,6 +4,15 @@
 
 ### Minor Changes
 
+- Introduce decoded source content and relative source offset
+  range contracts for mapping decoded UTF-16 code units to
+  their original authored source ranges.
+- Extend embedded stylesheet blocks with optional decoded
+  source content.
+- Extend embedded stylesheet blocks and external stylesheet
+  references with optional component ownership independent
+  of styling scopes.
+
 - Introduce shared component declaration and reference contracts with
   original source locations and analysis evidence.
 - Introduce inline style finding contracts for static property values,

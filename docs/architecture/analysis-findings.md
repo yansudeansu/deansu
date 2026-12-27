@@ -40,8 +40,15 @@ The shared findings model includes:
 Findings preserve the source information provided by the
 underlying document analysis results.
 
-Component and inline style findings retain their original source
-locations and available component ownership.
+Class references, component findings, inline style findings, and
+embedded stylesheet blocks retain their original source locations
+and available component ownership.
+
+Component ownership can identify a declaration in a different
+source document from the associated finding.
+
+Embedded stylesheet blocks can retain decoded content and
+corresponding authored source ranges.
 
 These collections aggregate authored findings without resolving
 component implementations, runtime hierarchy, or computed styles.
@@ -81,8 +88,19 @@ findings collection to provide source-level and contextual findings.
 Effective external template interpretations replace superseded
 standalone framework findings.
 
+Multiple contextual interpretations of a shared external template
+can retain distinct component owners at the same template source
+locations.
+
+Embedded stylesheet findings derived from decoded content retain
+locations in the original authored source document.
+
 Contextual stylesheet findings preserve original source locations
 and additional styling scopes.
+
+Component ownership and styling scope remain independent.
+An identified component owner does not establish stylesheet
+applicability.
 
 Equivalent contextual styling findings are deduplicated without
 discarding distinct normalized interpretations.

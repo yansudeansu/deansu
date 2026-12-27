@@ -76,12 +76,23 @@ and the analyzed source document.
 
 ## Resource references
 
-| Export                      | Purpose                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| `EmbeddedStyleBlock`        | Stylesheet language, original content location and scopes.      |
-| `ExternalStyleReference`    | Authored external stylesheet reference and styling scopes.      |
-| `ExternalTemplateReference` | Authored external template reference and component association. |
-| `StylesheetImport`          | Authored stylesheet import, placement and optional modifiers.   |
+| Export                      | Purpose                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `EmbeddedStyleBlock`        | Stylesheet language, content location, scopes and optional decoded content and ownership. |
+| `ExternalStyleReference`    | Authored external stylesheet reference, scopes and optional component ownership.          |
+| `ExternalTemplateReference` | Authored external template reference and component association.                           |
+| `StylesheetImport`          | Authored stylesheet import, placement and optional modifiers.                             |
+
+Embedded stylesheet blocks can expose decoded content through
+the optional `mappedContent` property.
+
+The mapping allows styling findings to retain original source
+locations even when the stylesheet contains escaped characters.
+
+Embedded blocks and external stylesheet references can expose
+component ownership through the optional `component` property.
+
+Component ownership is independent of styling scope.
 
 External resource references describe authored information.
 

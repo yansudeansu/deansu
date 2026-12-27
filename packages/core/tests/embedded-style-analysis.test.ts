@@ -368,3 +368,197 @@ describe('analyzeEmbeddedStyles', () => {
     expect(Object.isFrozen(results[0]?.result.classDefinitions)).toBe(true)
   })
 })
+
+describe('Decoded embedded stylesheet analysis', () => {
+  function createMappedFixture(
+    authored = String.raw`.c\u0061rd {}`,
+    mappedContent: NonNullable<EmbeddedStyleBlock['mappedContent']> = {
+      value: '.card {}',
+      ranges: [
+        { startOffset: 0, endOffset: 1 },
+        { startOffset: 1, endOffset: 2 },
+        { startOffset: 2, endOffset: 8 },
+        { startOffset: 8, endOffset: 9 },
+        { startOffset: 9, endOffset: 10 },
+        { startOffset: 10, endOffset: 11 },
+        { startOffset: 11, endOffset: 12 },
+        { startOffset: 12, endOffset: 13 },
+      ],
+    },
+  ) {
+    const prefix = '@Component({ styles: ["'
+    const document: SourceDocument = {
+      uri: 'file:///card.component.ts',
+      languageId: 'typescript',
+      content: prefix + authored + '"] })\nclass Card {}',
+    }
+
+    const resolve = createSourceLocationResolver(document)
+    const component = resolve(0, document.content.length)
+
+    const block: EmbeddedStyleBlock = {
+      languageId: 'css',
+      location: resolve(prefix.length, prefix.length + authored.length),
+      component,
+      mappedContent,
+      scopes: [{ kind: 'unknown' }],
+    }
+
+    const analysis: Extract<DocumentAnalysis, { kind: 'framework' }> = {
+      kind: 'framework',
+      adapterId: 'angular',
+      document,
+      result: {
+        documentUri: document.uri,
+        status: 'complete',
+        diagnostics: [],
+        classReferences: [],
+        styleBlocks: [block],
+      },
+    }
+
+    return {
+      document,
+      analysis,
+      block,
+      component,
+      original: (start: number, end: number) => resolve(prefix.length + start, prefix.length + end),
+    }
+  }
+
+  it('analyzes decoded content and projects findings into authored source', async () => {
+    const { analysis, document, original } = createMappedFixture()
+    const css = createAdapter()
+
+    const results = await analyzeEmbeddedStyles(analysis, {
+      registry: createAdapterRegistry([css]),
+    })
+
+    expect(css.analyze).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        languageId: 'css',
+        content: '.card {}',
+      }),
+    )
+
+    expect(results[0]?.result.status).toBe('complete')
+    expect(results[0]?.result.documentUri).toBe(document.uri)
+
+    const definition = results[0]?.result.classDefinitions[0]
+
+    expect(definition?.name).toBe('card')
+    expect(definition?.location).toEqual(original(0, 10))
+    expect(definition?.selectorLocation).toEqual(original(0, 10))
+
+    expect(
+      document.content.slice(
+        definition?.location.range.start.offset,
+        definition?.location.range.end.offset,
+      ),
+    ).toBe(String.raw`.c\u0061rd`)
+  })
+
+  it('preserves component ownership independently of styling scope', async () => {
+    const { analysis, component, block } = createMappedFixture()
+
+    const results = await analyzeEmbeddedStyles(analysis, {
+      registry: createAdapterRegistry([createAdapter()]),
+    })
+
+    expect(results[0]?.block.component).toEqual(component)
+    expect(results[0]?.block.mappedContent).toEqual(block.mappedContent)
+    expect(results[0]?.result.classDefinitions[0]?.scopes).toEqual([{ kind: 'unknown' }])
+  })
+
+  it('projects diagnostic locations and related locations', async () => {
+    const { analysis, original } = createMappedFixture()
+    const css = createAdapter()
+
+    css.analyze.mockImplementation((document) => {
+      const resolve = createSourceLocationResolver(document)
+
+      return {
+        documentUri: document.uri,
+        status: 'partial',
+        diagnostics: [
+          {
+            code: 'example-warning',
+            severity: 'warning',
+            message: 'Example warning',
+            source: 'css',
+            location: resolve(2, 3),
+            relatedLocations: [resolve(3, 5)],
+          },
+        ],
+        rules: [],
+        classDefinitions: [],
+      }
+    })
+
+    const results = await analyzeEmbeddedStyles(analysis, {
+      registry: createAdapterRegistry([css]),
+    })
+
+    expect(results[0]?.result.status).toBe('partial')
+    expect(results[0]?.result.diagnostics).toEqual([
+      {
+        code: 'example-warning',
+        severity: 'warning',
+        message: 'Example warning',
+        source: 'css',
+        location: original(2, 8),
+        relatedLocations: [original(8, 10)],
+      },
+    ])
+  })
+
+  it('passes empty decoded content to the styling adapter', async () => {
+    const { analysis } = createMappedFixture('\\\n', {
+      value: '',
+      ranges: [],
+    })
+
+    const css = createAdapter()
+
+    css.analyze.mockImplementation((document) => ({
+      documentUri: document.uri,
+      status: 'complete',
+      diagnostics: [],
+      rules: [],
+      classDefinitions: [],
+    }))
+
+    const results = await analyzeEmbeddedStyles(analysis, {
+      registry: createAdapterRegistry([css]),
+    })
+
+    expect(css.analyze).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ content: '' }))
+
+    expect(results[0]?.result.status).toBe('complete')
+    expect(results[0]?.result.classDefinitions).toEqual([])
+  })
+
+  it('reports malformed mappings without exposing incorrect findings', async () => {
+    const { analysis, block } = createMappedFixture('a', {
+      value: '.card {}',
+      ranges: [],
+    })
+
+    const results = await analyzeEmbeddedStyles(analysis, {
+      registry: createAdapterRegistry([createAdapter()]),
+    })
+
+    expect(results[0]?.result.status).toBe('failed')
+    expect(results[0]?.result.rules).toEqual([])
+    expect(results[0]?.result.classDefinitions).toEqual([])
+    expect(results[0]?.result.diagnostics).toEqual([
+      {
+        code: 'core-embedded-analysis-failed',
+        severity: 'error',
+        message: 'Decoded source mapping length does not match the fragment',
+        source: 'core',
+        location: block.location,
+      },
+    ])
+  })
+})

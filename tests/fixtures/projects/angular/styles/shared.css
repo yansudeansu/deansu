@@ -1,0 +1,13 @@
+@import './tokens.css';
+
+.surface {
+  background: var(--surface-color);
+}
+
+.title {
+  font-weight: 700;
+}
+
+.ready {
+  opacity: 1;
+}

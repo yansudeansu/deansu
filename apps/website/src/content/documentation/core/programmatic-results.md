@@ -127,7 +127,7 @@ if (update.kind === 'updated') {
   console.log(findings.embeddedStyleBlocks)
   console.log(findings.classes)
   console.log(findings.components)
-  console.log(findings.inlineStyles)
+  console.log(findings.components.inlineStyles)
   console.log(findings.customProperties)
   console.log(findings.potentialStyleConflicts)
 }
@@ -141,7 +141,7 @@ analysis information independently of concrete language parsers.
 | Style rules               | Normalized selectors, declarations, and styling contexts.          |
 | Embedded style blocks     | Stylesheet fragments discovered within framework documents.        |
 | Classes                   | Class definitions, references, and potential relationships.        |
-| Components                | Component declarations and authored references.                    |
+| Components                | Component declarations, authored references and inline styles.     |
 | Inline styles             | Authored inline style findings.                                    |
 | Custom properties         | Definitions, references, and dependency information.               |
 | Potential style conflicts | Declarations that may compete under supported analysis conditions. |
@@ -193,7 +193,13 @@ if (update.kind === 'updated') {
 Component findings retain original source locations and
 available analysis evidence.
 
-They do not establish resolved component references,
+Class references, markup elements and stylesheet resource
+information can retain available component ownership.
+
+The owning component declaration can reside in a different
+source document.
+
+These findings do not establish resolved component references,
 runtime instances or component hierarchy.
 
 ## Investigate inline styles
@@ -205,7 +211,7 @@ with markup elements.
 const update = await analyzer.analyze()
 
 if (update.kind === 'updated') {
-  console.log(update.result.findings.inlineStyles)
+  console.log(update.result.findings.components.inlineStyles)
 }
 ```
 
@@ -270,12 +276,20 @@ for guidance on declaration priority and runtime verification.
 The `contextualFindings` collection includes additional
 contextual stylesheet interpretations.
 
-These interpretations can preserve component ownership,
-styling scopes, and original source locations across
-external stylesheets and stylesheet imports.
+Contextual stylesheet interpretations preserve applicable
+styling scopes and original source locations.
+
+Inspect external stylesheet references and import origins for
+available component ownership.
+
+Component ownership is independent of styling scope.
 
 Multiple findings at the same source location can represent
 different styling contexts.
+
+Multiple components can also reference the same external template.
+Their class references can share source locations while retaining
+distinct component ownership.
 
 Do not deduplicate contextual findings solely by source location
 when their distinct contexts are relevant to your integration.
@@ -303,6 +317,12 @@ source ranges.
 
 Locations can refer to embedded source content or external
 resources without replacing their original document identity.
+
+Decoded template and stylesheet content can retain locations
+in its original escaped source representation.
+
+The length of a decoded class name or declaration value does
+not necessarily equal the length of its authored source range.
 
 Consumers are responsible for translating source positions
 into the conventions required by their own editor or interface.

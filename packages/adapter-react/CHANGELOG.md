@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Reuse shared JavaScript string source mapping utilities while
+  preserving existing class reference analysis and source locations.
+
 - Introduce static analysis of React JSX and TSX documents using
   the shared framework adapter contracts.
   - Discover authored elements, static attributes, dynamic attribute

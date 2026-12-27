@@ -46,6 +46,11 @@ import vueTemplates from './adapter-vue/vue-templates.md?raw'
 import vueStyles from './adapter-vue/vue-styles.md?raw'
 import vueResources from './adapter-vue/vue-resources.md?raw'
 import vueBoundaries from './adapter-vue/vue-boundaries.md?raw'
+import angular from './adapter-angular/angular.md?raw'
+import angularElements from './adapter-angular/angular-elements.md?raw'
+import angularComponents from './adapter-angular/angular-components.md?raw'
+import angularStyles from './adapter-angular/angular-styles.md?raw'
+import angularResources from './adapter-angular/angular-resources.md?raw'
 import adapterUtils from './adapter-utils/adapter-utils.md?raw'
 import adapterUtilsNormalization from './adapter-utils/adapter-utils-normalization.md?raw'
 import adapterUtilsSourceMapping from './adapter-utils/adapter-utils-source-mapping.md?raw'
@@ -304,6 +309,32 @@ export const documentationGroups: readonly DocumentationGroup[] = [
         'documentation-frameworks-vue-boundaries',
         'frameworks/vue/boundaries',
         vueBoundaries,
+      ),
+    ],
+  },
+  {
+    label: '@deansu/adapter-angular',
+    articles: [
+      createDocumentationArticle('documentation-frameworks-angular', 'frameworks/angular', angular),
+      createDocumentationArticle(
+        'documentation-frameworks-angular-elements',
+        'frameworks/angular/elements',
+        angularElements,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-angular-components',
+        'frameworks/angular/components',
+        angularComponents,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-angular-styles',
+        'frameworks/angular/styles',
+        angularStyles,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-angular-resources',
+        'frameworks/angular/resources',
+        angularResources,
       ),
     ],
   },

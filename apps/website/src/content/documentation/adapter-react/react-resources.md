@@ -114,7 +114,7 @@ are available, Deansu can:
 - Resolve supported local stylesheet references.
 - Analyze stylesheets using the corresponding styling adapter.
 - Follow supported stylesheet imports.
-- Preserve original source locations and available component ownership.
+- Preserve original source locations and applicable styling scopes.
 - Collect class relationships, custom property dependencies,
   and potential style conflicts across documents.
 

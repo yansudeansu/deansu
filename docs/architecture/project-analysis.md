@@ -89,6 +89,16 @@ React source documents use the language identifiers
 Consumers register the React adapter explicitly alongside
 the required styling adapters.
 
+Angular component source documents use the `typescript` language
+identifier.
+
+Consumers register the Angular adapter explicitly alongside
+the required styling adapters.
+
+Angular contextual external template analysis supports the `html`
+language identifier without replacing the standalone HTML adapter
+in the registry.
+
 See [adapter architecture](./adapters.md) for adapter responsibilities.
 
 ## Analysis workflow
@@ -131,10 +141,14 @@ into a project analysis result.
 ## Embedded stylesheets
 
 Framework adapters identify embedded stylesheet content, language
-identifiers, source locations, and surrounding styling scopes.
+identifiers, source locations, surrounding styling scopes, and
+available authored component ownership.
 
-The analyzer extracts the unchanged source fragment and selects an
-appropriate styling adapter.
+The analyzer extracts the original source fragment or uses the
+decoded content supplied through `mappedContent`.
+
+An appropriate styling adapter is selected for the stylesheet
+language.
 
 Styling findings are translated back to the original source document.
 Additional component scopes are propagated to normalized rules,
@@ -144,8 +158,14 @@ Synthetic fragment identities are used internally for adapter
 execution and do not replace original source locations in the
 project findings.
 
-This translation supports unchanged, contiguous source fragments.
-It does not interpret compiler-generated source maps.
+This translation supports unchanged, contiguous source fragments
+and decoded content with explicit source ranges.
+
+Decoded content mapping preserves original locations when string
+escapes or line continuations change the analyzed stylesheet text.
+
+The translation does not interpret arbitrary compiler-generated
+source maps.
 
 ## Resource resolution
 
@@ -213,6 +233,13 @@ template analysis.
 The owning framework adapter interprets the referenced template
 using its supported template languages.
 
+Multiple component references to the same template can produce
+independent contextual analyses with distinct component owners.
+
+For Angular, this allows a shared HTML template to retain its
+original source locations while its findings identify the
+referencing TypeScript component declaration.
+
 Complete and partial contextual template results take precedence
 over standalone framework interpretations of the same target.
 
@@ -236,6 +263,13 @@ ordinary React stylesheet imports use global scope.
 
 React CSS Modules references retain unknown scope without
 resolving imported class bindings.
+
+Angular embedded and external stylesheets retain their authored
+component ownership and unknown styling scopes.
+
+Angular view encapsulation interpretation is separate implementation
+work. Component ownership alone does not establish styling scope
+or runtime applicability.
 
 An external stylesheet reference does not automatically establish
 component-specific styling applicability.
@@ -471,11 +505,19 @@ source location translation, contextual scope propagation, resource
 cycles, incremental updates, and aggregate findings.
 
 Cross-package integration tests exercise real CSS, HTML, React,
-and Vue adapters using in-memory and filesystem-backed document
-providers.
+Vue, and Angular adapters using in-memory and filesystem-backed
+document providers.
 
 Integration fixtures verify original source locations, contextual
 ownership, transitive stylesheet imports, and missing resources.
+
+Angular integration coverage additionally verifies decoded inline
+content, shared external templates, independent component resource
+contexts, unsupported stylesheet languages, and recovered template
+findings.
+
+Provider equivalence tests compare project analysis results from
+in-memory and filesystem-backed source documents.
 
 ## Current limitations
 
@@ -486,7 +528,7 @@ Project analysis does not currently provide:
 - Remote resource acquisition.
 - Bundler aliases or package import resolution.
 - Recursive contextual template resource discovery.
-- Preprocessor compilation or transformed source mapping.
+- Preprocessor compilation or arbitrary compiler-generated source mapping.
 - Complete runtime component hierarchy or scope applicability.
 - Complete CSS cascade resolution.
 - Application execution or runtime style inspection.
@@ -500,6 +542,7 @@ project analyzer is separate integration work.
 - [Adapter architecture](./adapters.md)
 - [React adapter](./react-adapter.md)
 - [Vue adapter](./vue-adapter.md)
+- [Angular adapter](./angular-adapter.md)
 - [Source document index](./source-document-index.md)
 - [Incremental document indexing](./incremental-document-indexing.md)
 - [Stylesheet resolution](./stylesheet-resolution.md)

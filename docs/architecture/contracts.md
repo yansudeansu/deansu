@@ -45,6 +45,33 @@ filesystem access, browser APIs, and analysis implementations.
 | Diagnostics             | Analysis status and reported problems.                                   |
 | Evidence and provenance | The basis and origin of analysis findings.                               |
 
+## Decoded source content
+
+The `SourceOffsetRange` contract represents an inclusive start
+offset and exclusive end offset relative to an authored source
+fragment.
+
+The `MappedSourceContent` contract associates a decoded string
+value with its corresponding authored source ranges.
+
+Each UTF-16 code unit in the decoded value has one corresponding
+source range.
+
+Multiple decoded code units can share an authored range.
+Authored characters removed during decoding do not produce
+corresponding decoded ranges.
+
+An `EmbeddedStyleBlock` can optionally provide mapped content
+through its `mappedContent` property when the analyzed stylesheet
+differs from the original source fragment.
+
+These contracts preserve mapping information without introducing
+parser-specific representations or general compiler source maps.
+
+See [adapter utilities](./adapter-utils.md) for shared decoding
+operations and [adapter architecture](./adapters.md) for source
+location translation.
+
 ## Optional framework capabilities
 
 Framework analysis results may provide component declarations,
@@ -59,6 +86,14 @@ Adapters are not required to implement every discovery capability.
 
 Component ownership identifies an authored source location rather
 than a runtime component instance.
+
+Embedded stylesheet blocks and external stylesheet references
+can preserve their authored component owner through an optional
+`component` property.
+
+Component ownership remains independent of styling scope.
+An identified owner does not establish component-specific
+stylesheet applicability.
 
 ## Design principles
 

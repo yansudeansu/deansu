@@ -1,10 +1,12 @@
 ---
 title: 'Adapter utilities'
 label: 'Overview'
-description: 'Normalize HTML attribute values and preserve original source ranges using shared adapter utilities.'
+description: 'Normalize HTML attribute values, map JavaScript strings and preserve original source ranges using shared adapter utilities.'
 keywords:
   - 'adapter utilities'
   - 'mapAttributeValue'
+  - 'mapJavaScriptString'
+  - 'createStringMapping'
   - 'attribute values'
   - 'normalization'
   - 'source mapping'
@@ -13,8 +15,13 @@ keywords:
 The `@deansu/adapter-utils` package provides shared normalization
 and source mapping utilities for analysis adapters.
 
-Its current functionality is shared by the HTML and Vue adapters
-and operates independently of concrete framework parsers.
+HTML attribute normalization is shared by the HTML, Vue and
+Angular adapters.
+
+JavaScript string mapping is shared by the React and Angular
+adapters.
+
+These utilities operate independently of concrete framework parsers.
 
 ## Getting started
 
@@ -47,9 +54,13 @@ original source ranges.
 
 ## API reference
 
-| Export                        | Purpose                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| `mapAttributeValue(rawValue)` | Normalize an HTML attribute value while preserving original source ranges. |
+| Export                                          | Purpose                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| `mapAttributeValue(rawValue)`                   | Normalize an HTML attribute value while preserving original source ranges. |
+| `mapJavaScriptString(raw, expectedValue, kind)` | Map decoded JavaScript string or template literal content.                 |
+| `createStringMapping()`                         | Construct a decoded string and its original source ranges.                 |
+| `MappedString`                                  | Alias for the shared `MappedSourceContent` contract.                       |
+| `StringSourceRange`                             | Alias for the shared `SourceOffsetRange` contract.                         |
 
 ### `mapAttributeValue`
 
@@ -67,20 +78,43 @@ properties.
 The function is synchronous and does not expose configuration
 options.
 
-The result and range interfaces are not separately exported
-from the package.
+### `mapJavaScriptString`
 
-Consumers can derive the result type when necessary:
+Maps authored string content to its expected decoded value.
 
 ```typescript
-import { mapAttributeValue } from '@deansu/adapter-utils'
+import { mapJavaScriptString } from '@deansu/adapter-utils'
 
-type MappedValue = ReturnType<typeof mapAttributeValue>
+const mapped = mapJavaScriptString(String.raw`c\u0061rd`, 'card', 'string')
 ```
+
+Pass the original content without surrounding string delimiters.
+
+The `kind` argument accepts `string` or `template`.
+
+The function supports JavaScript escape sequences, line
+continuations and template literal newline normalization.
+
+It returns undefined when mapping is unsupported or the decoded
+content does not match the expected value.
+
+### `createStringMapping`
+
+Creates a builder for constructing decoded content and
+corresponding source ranges.
+
+| Method          | Purpose                                                               |
+| --------------- | --------------------------------------------------------------------- |
+| `append`        | Associate decoded content with an original source range.              |
+| `appendLiteral` | Append literal content with individual source ranges.                 |
+| `finish`        | Validate the expected decoded value and return the completed mapping. |
+
+The shared mapping types are available as `MappedString` and
+`StringSourceRange`.
 
 ## Current limitations
 
-The utility does not currently provide:
+The utilities do not currently provide:
 
 - Markup parsing or attribute discovery.
 - Dynamic expression evaluation.
@@ -88,5 +122,5 @@ The utility does not currently provide:
 - Document-level source location resolution.
 - General compiler source map interpretation.
 
-Consumers remain responsible for identifying the original
-attribute value and interpreting its normalized content.
+Consumers remain responsible for identifying original source
+fragments and interpreting their decoded content.

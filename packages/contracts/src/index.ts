@@ -42,7 +42,14 @@ export type {
   SelectorTest,
   StyleSelector,
 } from './selector.js'
-export type { SourceDocument, SourceLocation, SourcePosition, SourceRange } from './source.js'
+export type {
+  MappedSourceContent,
+  SourceDocument,
+  SourceLocation,
+  SourceOffsetRange,
+  SourcePosition,
+  SourceRange,
+} from './source.js'
 export type {
   ScopeAttributeCandidate,
   SelectorBoundary,

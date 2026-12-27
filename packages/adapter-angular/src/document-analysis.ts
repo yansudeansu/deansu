@@ -1,0 +1,86 @@
+import type {
+  AnalysisDiagnostic,
+  ClassReference,
+  ComponentDeclaration,
+  EmbeddedStyleBlock,
+  ExternalStyleReference,
+  ExternalTemplateReference,
+  FrameworkAnalysisResult,
+  MarkupElement,
+  SourceDocument,
+} from '@deansu/contracts'
+import { analyzeComponent } from './component-analysis.js'
+import { discoverComponents } from './component.js'
+import { parseAngularDocument } from './parser.js'
+import { createAngularSource } from './source.js'
+import { analyzeTemplate } from './template-analysis.js'
+import { createInlineTemplateSource } from './template-source-mapping.js'
+
+export function analyzeAngularDocument(document: SourceDocument): FrameworkAnalysisResult {
+  const parsed = parseAngularDocument(document)
+
+  if (parsed.ast === undefined) {
+    return {
+      documentUri: document.uri,
+      status: 'failed',
+      classReferences: [],
+      styleBlocks: [],
+      diagnostics: parsed.diagnostics,
+    }
+  }
+
+  const source = createAngularSource(document)
+  const components = discoverComponents(parsed.ast, source)
+
+  const componentDeclarations: ComponentDeclaration[] = []
+  const classReferences: ClassReference[] = []
+  const elements: MarkupElement[] = []
+  const styleBlocks: EmbeddedStyleBlock[] = []
+  const externalStyleReferences: ExternalStyleReference[] = []
+  const externalTemplateReferences: ExternalTemplateReference[] = []
+  const diagnostics: AnalysisDiagnostic[] = [...parsed.diagnostics]
+
+  let inlineTemplateCount = 0
+  let availableTemplateCount = 0
+
+  for (const component of components) {
+    const analysis = analyzeComponent(component, source)
+
+    componentDeclarations.push(analysis.declaration)
+    styleBlocks.push(...analysis.styleBlocks)
+    externalStyleReferences.push(...analysis.externalStyleReferences)
+    externalTemplateReferences.push(...analysis.externalTemplateReferences)
+    diagnostics.push(...analysis.diagnostics)
+
+    if (analysis.inlineTemplate === undefined) {
+      continue
+    }
+
+    inlineTemplateCount += 1
+
+    const templateSource = createInlineTemplateSource(document, analysis.inlineTemplate)
+    const template = analyzeTemplate(templateSource, analysis.declaration.location)
+
+    diagnostics.push(...template.diagnostics)
+
+    if (template.status === 'failed') {
+      continue
+    }
+
+    availableTemplateCount += 1
+    classReferences.push(...template.classReferences)
+    elements.push(...template.elements)
+  }
+
+  return {
+    documentUri: document.uri,
+    status: diagnostics.length === 0 ? 'complete' : 'partial',
+    classReferences,
+    componentDeclarations,
+    styleBlocks,
+    externalStyleReferences,
+    externalTemplateReferences,
+    ...(inlineTemplateCount === 0 || availableTemplateCount > 0 ? { elements } : {}),
+    diagnostics,
+  }
+}

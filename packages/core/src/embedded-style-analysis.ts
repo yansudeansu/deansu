@@ -93,7 +93,7 @@ async function analyzeBlock(
     const fragment: SourceDocument = Object.freeze({
       uri: `deansu-embedded:${encodeURIComponent(document.uri)}:${start.offset}:${end.offset}`,
       languageId: block.languageId,
-      content: document.content.slice(start.offset, end.offset),
+      content: block.mappedContent?.value ?? document.content.slice(start.offset, end.offset),
     })
 
     const embedded = await analyzeDocument(fragment, adapter)

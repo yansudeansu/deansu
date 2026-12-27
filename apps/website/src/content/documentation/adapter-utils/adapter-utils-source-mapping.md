@@ -10,8 +10,8 @@ keywords:
   - 'mapAttributeValue'
 ---
 
-The `mapAttributeValue` function preserves original source
-ranges alongside normalized attribute values.
+The `mapAttributeValue` and `mapJavaScriptString` functions
+preserve original source ranges alongside decoded values.
 
 This allows analysis adapters to interpret decoded content
 without losing its authored source positions.
@@ -21,8 +21,8 @@ without losing its authored source positions.
 Each UTF-16 code unit in the normalized value has a corresponding
 entry in the `ranges` collection.
 
-Ranges use zero-based offsets relative to the original attribute
-value, with inclusive starts and exclusive ends.
+Ranges use zero-based offsets relative to the original source
+fragment, with inclusive starts and exclusive ends.
 
 For the attribute value `a&amp;b`, the mapping is:
 
@@ -54,6 +54,32 @@ reference range.
 
 Source ranges are therefore not necessarily unique or
 non-overlapping.
+
+## Mapping JavaScript strings
+
+JavaScript string escapes can change the length of decoded content.
+
+```typescript
+import { mapJavaScriptString } from '@deansu/adapter-utils'
+
+const mapped = mapJavaScriptString(String.raw`c\u0061rd`, 'card', 'string')
+```
+
+The decoded value is `card`.
+
+| Decoded character | Start offset | End offset |
+| ----------------- | ------------ | ---------- |
+| `c`               | 0            | 1          |
+| `a`               | 1            | 7          |
+| `r`               | 7            | 8          |
+| `d`               | 8            | 9          |
+
+Removed characters, such as escaped line continuations, do not
+require mapping entries.
+
+Use `createMappedSourceLocationMapper` from
+[@deansu/core](/docs/packages/core) to map decoded fragment
+locations into their original source document.
 
 ## Mapping class references
 
