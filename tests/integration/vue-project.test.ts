@@ -45,7 +45,19 @@ describe('Vue project orchestration', () => {
         elements: [
           {
             tagName: 'article',
-            children: [{ tagName: 'h2' }, { tagName: 'status-badge' }],
+            children: [
+              { tagName: 'h2' },
+              {
+                tagName: 'status-badge',
+                dynamicAttributes: [
+                  {
+                    kind: 'expression',
+                    name: 'class',
+                    expression: '{ active: available }',
+                  },
+                ],
+              },
+            ],
           },
         ],
         classReferences: [
@@ -53,6 +65,7 @@ describe('Vue project orchestration', () => {
           { kind: 'static', name: 'surface' },
           { kind: 'static', name: 'card-title' },
           { kind: 'static', name: 'badge' },
+          { kind: 'possible', name: 'active' },
         ],
       },
     })
@@ -64,6 +77,16 @@ describe('Vue project orchestration', () => {
     expect(external.importerUri).toMatch(/\/Card\.vue$/)
     expect(external.targetUri).toMatch(/\/templates\/card\.html$/)
 
+    const owner = external.reference.component
+
+    expect(owner).toBeDefined()
+    expect(external.result.elements).toMatchObject([
+      {
+        component: owner,
+        children: [{ component: owner }, { component: owner }],
+      },
+    ])
+
     for (const reference of external.result.classReferences) {
       expect(reference.location.uri).toBe(external.targetUri)
       expect(reference.component).toEqual(external.reference.component)
@@ -73,7 +96,7 @@ describe('Vue project orchestration', () => {
       external.result.classReferences.map(({ location }) =>
         readFixtureLocation(vueProjectFixture, location),
       ),
-    ).toEqual(['card', 'surface', 'card-title', 'badge'])
+    ).toEqual(['card', 'surface', 'card-title', 'badge', 'active'])
   })
 
   it('preserves resolved resource relationships', async () => {
@@ -137,6 +160,28 @@ describe('Vue project contextual findings', () => {
     expect(result.contextualFindings.styleRules).toEqual(
       expect.arrayContaining([...result.findings.styleRules]),
     )
+
+    expect(result.contextualFindings.classes.references).toEqual(result.findings.classes.references)
+  })
+
+  it('preserves possible class findings from external templates in project aggregation', async () => {
+    const result = await analyzeProject()
+    const references = result.findings.classes.references.filter(
+      (reference) => reference.kind === 'possible',
+    )
+
+    expect(references).toMatchObject([
+      {
+        kind: 'possible',
+        name: 'active',
+        component: { uri: expect.stringMatching(/\/Card\.vue$/) },
+        location: { uri: expect.stringMatching(/\/templates\/card\.html$/) },
+      },
+    ])
+
+    expect(
+      references.map(({ location }) => readFixtureLocation(vueProjectFixture, location)),
+    ).toEqual(['active'])
 
     expect(result.contextualFindings.classes.references).toEqual(result.findings.classes.references)
   })

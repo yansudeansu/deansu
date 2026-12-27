@@ -40,9 +40,16 @@ Currently, external template analysis supports the `html` language
 identifier and uses Vue template parsing rather than standalone
 HTML document interpretation.
 
-When analyzed through the shared project analyzer, class references
-retain their original external document locations and the referencing
-Vue component as their owner.
+External template analysis supports the same normalized template
+elements, dynamic attributes and class binding analysis as embedded
+Vue templates.
+
+When analyzed through the shared project analyzer, template elements
+and class references retain their original external document
+locations and the referencing Vue component as their owner.
+
+Component reference findings are not currently exposed through
+external template analysis.
 
 ## External stylesheets
 
@@ -55,8 +62,8 @@ For example:
 External stylesheet references are available through
 `result.externalStyleReferences`.
 
-They preserve authored resource specifiers, source locations
-and associated styling scopes.
+They preserve authored resource specifiers, source locations,
+component ownership and associated styling scopes.
 
 An explicit language identifier is preserved when supplied.
 Otherwise, the consuming analysis engine selects the language.
@@ -77,7 +84,7 @@ are available, Deansu can:
 - Analyze embedded stylesheets.
 - Resolve supported local external templates and stylesheets.
 - Follow supported stylesheet imports.
-- Preserve original source locations, class reference ownership
+- Preserve original source locations, component ownership
   and applicable stylesheet scopes.
 - Collect class relationships, custom property dependencies,
   and potential style conflicts across documents.

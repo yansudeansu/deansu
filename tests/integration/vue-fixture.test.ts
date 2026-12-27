@@ -19,7 +19,7 @@ describe('Vue fixture', () => {
     expect(index.list().flatMap(({ result }) => result.diagnostics)).toEqual([])
   })
 
-  it('preserves static class references and original source locations', async () => {
+  it('preserves static and possible class references and original source locations', async () => {
     const index = await analyzeFixtureProject(vueFixture)
 
     const references = index
@@ -31,8 +31,11 @@ describe('Vue fixture', () => {
       { kind: 'static', name: 'dashboard-title' },
       { kind: 'static', name: 'card' },
       { kind: 'static', name: 'surface' },
+      { kind: 'possible', name: 'card-active' },
       { kind: 'static', name: 'card-title' },
       { kind: 'static', name: 'badge' },
+      { kind: 'possible', name: 'badge-active' },
+      { kind: 'possible', name: 'badge-inactive' },
     ])
 
     expect(references.map(({ location }) => readFixtureLocation(vueFixture, location))).toEqual([
@@ -40,8 +43,11 @@ describe('Vue fixture', () => {
       'dashboard-title',
       'card',
       'surface',
+      'card-active',
       'card-title',
       'badge',
+      'badge-active',
+      'badge-inactive',
     ])
   })
 
@@ -58,9 +64,62 @@ describe('Vue fixture', () => {
       {
         origin: 'authored',
         tagName: 'main',
-        children: [{ tagName: 'h1' }, { tagName: 'status-card' }, { tagName: 'status-card' }],
+        children: [
+          { tagName: 'h1' },
+          {
+            tagName: 'status-card',
+            dynamicAttributes: [{ kind: 'expression', name: 'active', expression: 'true' }],
+          },
+          {
+            tagName: 'status-card',
+            dynamicAttributes: [{ kind: 'expression', name: 'active', expression: 'false' }],
+          },
+        ],
       },
     ])
+  })
+
+  it('preserves component declarations, references and ownership through core indexing', async () => {
+    const index = await analyzeFixtureProject(vueFixture)
+    const names: string[] = []
+
+    for (const analysis of index.list()) {
+      if (analysis.kind !== 'framework') {
+        continue
+      }
+
+      const { result, document } = analysis
+      const owner = result.componentDeclarations?.[0]?.location
+
+      expect(result.componentDeclarations).toHaveLength(1)
+
+      if (!owner) {
+        throw new Error('Expected a Vue component declaration')
+      }
+
+      expect(owner.uri).toBe(document.uri)
+      expect(readFixtureLocation(vueFixture, owner)).toBe(document.content)
+      expect(result.componentDeclarations?.[0]).not.toHaveProperty('name')
+
+      for (const reference of result.componentReferences ?? []) {
+        names.push(reference.name)
+
+        expect(reference.component).toEqual(owner)
+        expect(readFixtureLocation(vueFixture, reference.nameLocation)).toBe(reference.name)
+        expect(reference.evidence.kind).toBe('source')
+      }
+
+      for (const finding of [
+        ...result.classReferences,
+        ...(result.elements ?? []),
+        ...result.styleBlocks,
+        ...(result.externalStyleReferences ?? []),
+      ]) {
+        expect(finding.component).toEqual(owner)
+      }
+    }
+
+    expect(names).toEqual(['status-card', 'status-card', 'status-badge'])
   })
 
   it('preserves embedded stylesheet languages and component scopes', async () => {
@@ -91,6 +150,7 @@ describe('Vue fixture', () => {
 
       const document = vueFixture.documents.find(({ uri }) => uri === block.location.uri)
 
+      expect(block.component).toEqual(scope.owner)
       expect(scope.owner.uri).toBe(block.location.uri)
       expect(readFixtureLocation(vueFixture, scope.owner)).toBe(document?.content)
     }
@@ -138,6 +198,16 @@ describe('Vue fixture', () => {
         classReferences: analysis.kind === 'framework' ? analysis.result.classReferences : [],
       })
     }
+
+    expect(classes.findReferences('card-active')).toMatchObject([
+      { kind: 'possible', name: 'card-active' },
+    ])
+    expect(classes.findReferences('badge-active')).toMatchObject([
+      { kind: 'possible', name: 'badge-active' },
+    ])
+    expect(classes.findReferences('badge-inactive')).toMatchObject([
+      { kind: 'possible', name: 'badge-inactive' },
+    ])
 
     const definitions = classes.findDefinitions('surface')
     const references = classes.findReferences('surface')

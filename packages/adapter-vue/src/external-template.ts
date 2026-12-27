@@ -48,7 +48,7 @@ export function createVueExternalTemplateAnalyzer(): ExternalTemplateAnalyzer {
 
       try {
         const source = createVueSource(document)
-        const elements = normalizeElements(parsed.root.children, source)
+        const elements = normalizeElements(parsed.root.children, source, reference.component)
         const references = extractClassReferences(elements, source)
         const diagnostics = [...parsed.diagnostics, ...references.diagnostics]
 

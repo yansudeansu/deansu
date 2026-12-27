@@ -33,6 +33,8 @@ const result = await vueAdapter.analyze({
 console.log(result.status)
 console.log(result.elements)
 console.log(result.classReferences)
+console.log(result.componentDeclarations)
+console.log(result.componentReferences)
 console.log(result.styleBlocks)
 console.log(result.externalStyleReferences)
 console.log(result.externalTemplateReferences)
@@ -62,8 +64,10 @@ styling adapter.
 The Vue adapter can discover:
 
 - Authored template elements and their relationships.
-- Static attributes and class references.
-- Authored component ownership of class references.
+- Static attributes and supported dynamic attribute bindings.
+- Static, possible and unresolved class references.
+- Authored component declarations and potential component references.
+- Component ownership of template elements, class references and stylesheets.
 - Embedded stylesheet content.
 - External template and stylesheet references.
 - Global, component and unknown styling scopes.
@@ -79,7 +83,7 @@ Consider a component named `StatusCard.vue`:
 
 ```vue
 <template>
-  <article class="card surface">
+  <article class="card surface" :class="{ active: available }">
     <span class="status">Available</span>
   </article>
 </template>
@@ -94,10 +98,13 @@ Consider a component named `StatusCard.vue`:
 ```
 
 Deansu discovers the static class references `card`, `surface`
-and `status`, together with their original source locations.
+and `status`, together with the possible class reference `active`.
 
-Each reference retains `StatusCard.vue` as its authored component
-owner.
+Each reference retains its original source location and
+`StatusCard.vue` as its authored component owner.
+
+The class binding is also preserved as a dynamic attribute
+on the authored `article` element.
 
 The embedded stylesheet is identified as CSS with component scope
 metadata.
@@ -107,7 +114,7 @@ The external stylesheet reference retains the authored specifier
 
 ## Documentation
 
-- [Template analysis](/docs/frameworks/vue/templates) — Inspect authored Vue template elements, static attributes, class references and component ownership.
+- [Template analysis](/docs/frameworks/vue/templates) — Inspect authored Vue template elements, dynamic attributes, class bindings and component ownership.
 - [Style analysis](/docs/frameworks/vue/styles) — Discover Vue stylesheet content, styling languages and global or component styling scopes.
 - [External resources](/docs/frameworks/vue/resources) — Discover external Vue templates and stylesheets and analyze them in their referencing component context.
 - [Styling boundaries](/docs/frameworks/vue/boundaries) — Interpret Vue-specific selector boundaries, potential scope attributes and cross-component styling relationships.
@@ -132,17 +139,25 @@ for the normalized framework result model.
 
 ## Current limitations
 
-Deansu does not currently resolve:
+The Vue adapter currently has the following limitations:
 
-- Dynamic class bindings and attribute expressions.
-- Component declarations and authored component references.
-- Inline style properties.
-- Compiled scoped selectors or their effective specificity.
-- Verified scope attribute ownership.
-- Component imports, runtime hierarchy or slot relationships.
-- Remote resources and unsupported resource specifiers.
-- Preprocessor and CSS Modules semantics.
-- Runtime styling behavior.
+- Class expressions requiring variable resolution or more advanced
+  expression analysis remain unresolved.
+- Dynamically named attributes and unsupported binding forms are
+  not represented as normalized dynamic attributes.
+- Object-wide bindings expose class findings from supported object
+  literals, but not from arbitrary attribute-producing expressions.
+- Inline style property findings are not yet supported.
+- Potential component references are not resolved to their target
+  component declarations.
+- External template analysis does not expose component reference findings.
+- Scope attribute candidates are not associated with verified
+  component identities.
+- Preprocessor and CSS Modules semantics are not currently interpreted.
+
+The adapter analyzes authored styling evidence without compiling
+or executing the application. Component ownership describes source
+relationships rather than the runtime component hierarchy.
 
 Nested boundary syntax and deprecated non-functional deep selectors
 are not currently interpreted as independent styling boundaries.

@@ -159,6 +159,98 @@ describe('normalizeElements', () => {
     expect(readLocation(attribute.valueLocation)).toBe(rawValue)
   })
 
+  it.each([
+    [':class="classes"', 'class', 'classes'],
+    ['v-bind:class="classes"', 'class', 'classes'],
+    [':class', 'class', 'class'],
+    ['v-bind:class', 'class', 'class'],
+    [':class=""', 'class', ''],
+    [':class="  classes  "', 'class', '  classes  '],
+    [':class="c&#97;rd"', 'class', 'c&#97;rd'],
+    [':class.prop="classes"', 'class', 'classes'],
+    [':class.attr="classes"', 'class', 'classes'],
+    [':id="identifier"', 'id', 'identifier'],
+    [':style="styles"', 'style', 'styles'],
+    [':data-state="state"', 'data-state', 'state'],
+    [':aria-hidden="hidden"', 'aria-hidden', 'hidden'],
+  ])('preserves authored dynamic attributes for %s', (binding, name, expression) => {
+    const content = `<template><div ${binding} /></template>`
+    const [element] = normalizeTemplate(content)
+    const attribute = element?.dynamicAttributes?.[0]
+
+    expect(element?.attributes).toEqual([])
+    expect(element?.dynamicAttributes).toHaveLength(1)
+    expect(attribute).toMatchObject({
+      kind: 'expression',
+      name,
+      expression,
+    })
+
+    if (attribute?.kind !== 'expression') {
+      throw new Error('Expected a named dynamic attribute')
+    }
+
+    const readLocation = (location: typeof attribute.location) =>
+      content.slice(location.range.start.offset, location.range.end.offset)
+
+    expect(readLocation(attribute.location)).toBe(binding)
+    expect(readLocation(attribute.nameLocation)).toBe(name)
+    expect(readLocation(attribute.expressionLocation)).toBe(expression)
+  })
+
+  it('preserves authored attribute object bindings', () => {
+    const content = '<template><div class="card" v-bind="attributes" /></template>'
+    const [element] = normalizeTemplate(content)
+    const attribute = element?.dynamicAttributes?.[0]
+
+    expect(element?.attributes).toMatchObject([{ name: 'class', value: 'card' }])
+    expect(element?.dynamicAttributes).toHaveLength(1)
+    expect(attribute).toMatchObject({
+      kind: 'spread',
+      expression: 'attributes',
+    })
+
+    if (attribute?.kind !== 'spread') {
+      throw new Error('Expected an attribute spread')
+    }
+
+    expect(
+      content.slice(attribute.location.range.start.offset, attribute.location.range.end.offset),
+    ).toBe('v-bind="attributes"')
+    expect(
+      content.slice(
+        attribute.expressionLocation.range.start.offset,
+        attribute.expressionLocation.range.end.offset,
+      ),
+    ).toBe('attributes')
+  })
+
+  it.each([
+    ':[name]="value"',
+    'v-bind',
+    ':data-state',
+    ':data-state.camel="state"',
+    '@click="select"',
+    'v-if="visible"',
+    'v-pre :class="classes"',
+  ])('does not misrepresent unsupported bindings for %s', (binding) => {
+    const [element] = normalizeTemplate(`<template><div ${binding} /></template>`)
+
+    expect(element).not.toHaveProperty('dynamicAttributes')
+  })
+
+  it('preserves dynamic attributes in authored order', () => {
+    const [element] = normalizeTemplate(
+      '<template><div :id="identifier" v-bind="attributes" :class="classes" /></template>',
+    )
+
+    expect(element?.dynamicAttributes).toMatchObject([
+      { kind: 'expression', name: 'id', expression: 'identifier' },
+      { kind: 'spread', expression: 'attributes' },
+      { kind: 'expression', name: 'class', expression: 'classes' },
+    ])
+  })
+
   it('supports empty templates', () => {
     expect(normalizeTemplate('<template></template>')).toEqual([])
   })

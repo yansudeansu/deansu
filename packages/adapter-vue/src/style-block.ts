@@ -2,6 +2,7 @@ import type {
   AnalysisDiagnostic,
   EmbeddedStyleBlock,
   ExternalStyleReference,
+  SourceLocation,
   StyleScope,
 } from '@deansu/contracts'
 import { NodeTypes } from '@vue/compiler-dom'
@@ -16,17 +17,13 @@ interface StyleDiscoveryResult {
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
-function createScopes(
-  block: SFCStyleBlock,
-  descriptor: SFCDescriptor,
-  source: VueSource,
-): readonly StyleScope[] {
+function createScopes(block: SFCStyleBlock, component: SourceLocation): readonly StyleScope[] {
   const scopes: StyleScope[] = []
 
   if (block.scoped) {
     scopes.push({
       kind: 'component',
-      owner: source.location(0, descriptor.source.length),
+      owner: component,
     })
   }
 
@@ -42,6 +39,7 @@ export function discoverStyles(
   root: RootNode,
   source: VueSource,
 ): StyleDiscoveryResult {
+  const component = source.location(0, descriptor.source.length)
   const styleBlocks: EmbeddedStyleBlock[] = []
   const externalStyleReferences: ExternalStyleReference[] = []
   const diagnostics: AnalysisDiagnostic[] = []
@@ -52,13 +50,14 @@ export function discoverStyles(
 
   for (const block of descriptor.styles) {
     const location = source.location(block.loc.start.offset, block.loc.end.offset)
-    const scopes = createScopes(block, descriptor, source)
+    const scopes = createScopes(block, component)
     const languageId = block.lang?.toLowerCase() || 'css'
 
     if (!Object.hasOwn(block.attrs, 'src')) {
       styleBlocks.push({
         languageId,
         location,
+        component,
         scopes,
       })
 
@@ -97,6 +96,7 @@ export function discoverStyles(
       ...(block.lang ? { languageId } : {}),
       location: attribute.location,
       specifierLocation: attribute.valueLocation,
+      component,
       scopes,
     })
   }

@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Extend Vue documentation with dynamic attributes, class binding
+  certainty, component declarations and potential component references.
+- Document component ownership across Vue markup, stylesheets
+  and contextual external template findings.
+
 - Extend Angular documentation with view encapsulation, component
   styling scopes, selector boundaries and boundary analysis usage.
 - Document contextual Angular stylesheet interpretation across

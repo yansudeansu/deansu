@@ -18,8 +18,11 @@ A synthetic service status dashboard composed of Vue single-file components.
 The fixture supports regression testing of:
 
 - Vue single-file component parsing.
-- Authored template structure and static class references.
-- Authored component ownership.
+- Authored template structure and dynamic attribute bindings.
+- Static and possible class references.
+- Object-based and conditional class bindings.
+- Authored component declarations and potential component references.
+- Component ownership across markup, class findings and stylesheets.
 - Original source locations.
 - Embedded stylesheet content ranges and language identifiers.
 - Unresolved external stylesheet references.
@@ -42,8 +45,11 @@ Cross-component relationships are inferred from authored class
 occurrences and known component owners. They do not establish
 runtime selector matches, component hierarchy or slot relationships.
 
-Dynamic class expressions, compiled scoped selector semantics and
-SCSS interpretation are reserved for subsequent features.
+The fixture exercises recognizable class binding expressions
+without resolving component state or executing expressions.
+
+SCSS blocks and references preserve language and ownership metadata
+without interpreting preprocessor semantics.
 
 This fixture focuses on framework discovery and explicit styling
 boundary interpretation.

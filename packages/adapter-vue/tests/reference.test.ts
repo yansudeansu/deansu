@@ -30,7 +30,11 @@ describe('extractClassReferences', () => {
     )
 
     expect(result.diagnostics).toEqual([])
-    expect(result.classReferences.map(({ name }) => name)).toEqual(['card', 'active', 'label'])
+    expect(
+      result.classReferences.map((reference) =>
+        reference.kind === 'unresolved' ? undefined : reference.name,
+      ),
+    ).toEqual(['card', 'active', 'label'])
     expect(result.classReferences.every(({ kind }) => kind === 'static')).toBe(true)
   })
 
@@ -49,7 +53,11 @@ describe('extractClassReferences', () => {
     const result = analyzeTemplate(content)
 
     expect(result.diagnostics).toEqual([])
-    expect(result.classReferences.map(({ name }) => name)).toEqual(names)
+    expect(
+      result.classReferences.map((reference) =>
+        reference.kind === 'unresolved' ? undefined : reference.name,
+      ),
+    ).toEqual(names)
     expect(
       result.classReferences.map(({ location }) =>
         content.slice(location.range.start.offset, location.range.end.offset),
@@ -74,12 +82,173 @@ describe('extractClassReferences', () => {
     expect(result.diagnostics).toEqual([])
   })
 
-  it('does not report dynamic class bindings as static references', () => {
+  it('distinguishes static and possible class binding references', () => {
     const result = analyzeTemplate(
       `<template><div class="card" :class="{ active: selected }" /><div v-bind:class="'label'" /></template>`,
     )
 
-    expect(result.classReferences.map(({ name }) => name)).toEqual(['card'])
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'card' },
+      { kind: 'possible', name: 'active' },
+      { kind: 'static', name: 'label' },
+    ])
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('preserves mixed class findings in authored order', () => {
+    const content = `<template><div class="surface" :class="['c&#97;r\\u0064', classes, { active: selected }]" /></template>`
+    const result = analyzeTemplate(content)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'surface' },
+      { kind: 'static', name: 'card' },
+      { kind: 'unresolved', expression: 'classes' },
+      { kind: 'possible', name: 'active' },
+    ])
+    expect(
+      result.classReferences.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(['surface', 'c&#97;r\\u0064', 'classes', 'active'])
+  })
+
+  it('preserves unresolved shorthand class bindings', () => {
+    const result = analyzeTemplate('<template><div :class /></template>')
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.classReferences).toMatchObject([{ kind: 'unresolved', expression: 'class' }])
+  })
+
+  it('preserves static findings alongside malformed class expressions', () => {
+    const result = analyzeTemplate('<template><div class="card" :class="selected ?" /></template>')
+
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'card' },
+      { kind: 'unresolved', expression: 'selected ?' },
+    ])
+    expect(result.diagnostics).toMatchObject([
+      { code: 'vue-class-expression-invalid', severity: 'warning' },
+    ])
+    expect(result.diagnostics[0]?.location).toEqual(result.classReferences[1]?.location)
+  })
+
+  it('ignores empty class bindings', () => {
+    const result = analyzeTemplate('<template><div :class="" /><div :class="   " /></template>')
+
+    expect(result.classReferences).toEqual([])
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('does not interpret unrelated dynamic attributes as class bindings', () => {
+    const result = analyzeTemplate(
+      `<template><div :id="'card'" :style="'active'" v-bind="attributes" /></template>`,
+    )
+
+    expect(result.classReferences).toEqual([])
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it.each([
+    ["{ class: 'card' }", [['static', 'card']]],
+    ["{ 'class': 'card' }", [['static', 'card']]],
+    ["{ class: 'card', id: identifier }", [['static', 'card']]],
+    [
+      "{ class: ['card', { active: selected }] }",
+      [
+        ['static', 'card'],
+        ['possible', 'active'],
+      ],
+    ],
+    ['{ class: classes }', [['unresolved', 'classes']]],
+    ["{ class: 'card', class: 'label' }", [['static', 'label']]],
+    ["{ class: 'card', 'class': false }", []],
+    ["{ class: 'card', ...attributes }", [['possible', 'card']]],
+    ["{ ...attributes, class: 'card' }", [['static', 'card']]],
+    ["{ class: 'card', [name]: value }", [['possible', 'card']]],
+    ["{ [name]: value, class: 'card' }", [['static', 'card']]],
+    ["{ class: 'card', ...attributes, class: 'label' }", [['static', 'label']]],
+    ["{ class: 'card', class() {} }", []],
+    ["{ id: 'card', title: 'active' }", []],
+    ["{ style: { color: 'red' } }", []],
+    ['attributes', []],
+    ['getAttributes()', []],
+    ['{}', []],
+    ['{', []],
+  ])('extracts recognizable class values from v-bind=%s', (expression, expected) => {
+    const result = analyzeTemplate(`<template><div v-bind="${expression}" /></template>`)
+
+    expect(
+      result.classReferences.map((reference) => [
+        reference.kind,
+        reference.kind === 'unresolved' ? reference.expression : reference.name,
+      ]),
+    ).toEqual(expected)
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('preserves authored class locations inside attribute objects', () => {
+    const content = `<template><div v-bind="{ class: ['c&#97;r\\u0064', { active: selected }] }" /></template>`
+    const result = analyzeTemplate(content)
+
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'card' },
+      { kind: 'possible', name: 'active' },
+    ])
+    expect(
+      result.classReferences.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(['c&#97;r\\u0064', 'active'])
+  })
+
+  it('combines authored class attributes and object-wide bindings', () => {
+    const result = analyzeTemplate(
+      `<template><div class="surface" v-bind="{ class: 'card' }" :class="{ active: selected }" /></template>`,
+    )
+
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'surface' },
+      { kind: 'static', name: 'card' },
+      { kind: 'possible', name: 'active' },
+    ])
+  })
+
+  it('preserves long-form shorthand class bindings', () => {
+    const result = analyzeTemplate('<template><div v-bind:class /></template>')
+
+    expect(result.classReferences).toMatchObject([{ kind: 'unresolved', expression: 'class' }])
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('distinguishes shorthand from an invalid explicit expression', () => {
+    const result = analyzeTemplate('<template><div :class="class" /></template>')
+
+    expect(result.classReferences).toMatchObject([{ kind: 'unresolved', expression: 'class' }])
+    expect(result.diagnostics).toMatchObject([
+      { code: 'vue-class-expression-invalid', severity: 'warning' },
+    ])
+  })
+
+  it('ignores numeric attribute keys without losing recognizable classes', () => {
+    const result = analyzeTemplate(
+      `<template><div v-bind="{ 123: 'ignored', class: 'card' }" /></template>`,
+    )
+
+    expect(result.classReferences).toMatchObject([{ kind: 'static', name: 'card' }])
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('preserves mixed class certainty when attribute spreads may override classes', () => {
+    const result = analyzeTemplate(
+      `<template><div v-bind="{ class: ['card', { active: selected }, classes], ...attributes }" /></template>`,
+    )
+
+    expect(result.classReferences).toMatchObject([
+      { kind: 'possible', name: 'card' },
+      { kind: 'possible', name: 'active' },
+      { kind: 'unresolved', expression: 'classes' },
+    ])
     expect(result.diagnostics).toEqual([])
   })
 
@@ -89,7 +258,11 @@ describe('extractClassReferences', () => {
 <script setup>const markup = '<div class="script" />'</script>`,
     )
 
-    expect(result.classReferences.map(({ name }) => name)).toEqual(['visible'])
+    expect(
+      result.classReferences.map((reference) =>
+        reference.kind === 'unresolved' ? undefined : reference.name,
+      ),
+    ).toEqual(['visible'])
     expect(result.diagnostics).toEqual([])
   })
 })

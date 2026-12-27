@@ -54,6 +54,7 @@ const selected = true
     expect(result.classReferences).toMatchObject([
       { kind: 'static', name: 'card' },
       { kind: 'static', name: 'label' },
+      { kind: 'possible', name: 'active' },
     ])
     expect(result.styleBlocks).toMatchObject([
       {

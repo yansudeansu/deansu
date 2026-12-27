@@ -19,16 +19,20 @@ The fixture supports regression testing of:
 
 - Project-level adapter selection.
 - External template interpretation using framework semantics.
+- Normalized dynamic attributes in external templates.
+- Static and possible class references.
+- Preservation of possible class findings in project aggregation.
 - Embedded and external stylesheet analysis.
 - Transitive stylesheet imports and shared dependencies.
 - Original source locations and component ownership.
 - Component styling scopes.
 - Static analysis without application code execution.
 
-## Current limitations
+## Analysis boundaries
 
-The fixture does not establish runtime component relationships,
-evaluate dynamic class expressions or verify browser cascade behavior.
+The fixture verifies authored class bindings and component ownership
+without resolving application state or establishing runtime component
+relationships and browser cascade behavior.
 
 The script intentionally throws if executed. Analysis must treat it
 as source code without executing it.

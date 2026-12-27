@@ -122,6 +122,24 @@ describe('searchDocumentation', () => {
     )
   })
 
+  it.each([
+    { query: 'Vue class bindings', href: '/docs/frameworks/vue/templates' },
+    { query: 'Vue dynamic attributes', href: '/docs/frameworks/vue/templates' },
+    { query: 'v-bind', href: '/docs/frameworks/vue/templates' },
+    { query: 'Vue component references', href: '/docs/frameworks/vue/templates' },
+    { query: 'Vue component ownership', href: '/docs/frameworks/vue/styles' },
+    { query: 'Vue external templates', href: '/docs/frameworks/vue/resources' },
+  ])('discovers Vue documentation: $query', ({ query, href }) => {
+    expect(searchDocumentation(query)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          group: '@deansu/adapter-vue',
+          href,
+        }),
+      ]),
+    )
+  })
+
   it('searches the Markdown body', () => {
     expect(searchDocumentation('one-based line')[0]?.title).toBe('Reading analysis results')
   })
