@@ -2,6 +2,7 @@ export { createAdapterRegistry, type AdapterRegistry } from './adapter-registry.
 export {
   collectAnalysisFindings,
   type AnalysisClassFindings,
+  type AnalysisComponentFindings,
   type AnalysisCustomPropertyFindings,
   type AnalysisFindings,
 } from './analysis-findings.js'

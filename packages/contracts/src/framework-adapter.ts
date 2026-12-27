@@ -1,5 +1,7 @@
 import type { AdapterAnalysisResult, AdapterMetadata } from './adapter.js'
+import type { ComponentDeclaration, ComponentReference } from './component.js'
 import type { StyleScope } from './context.js'
+import type { InlineStyleFinding } from './inline-style.js'
 import type { LanguageId } from './language.js'
 import type { ClassReference } from './reference.js'
 import type { SourceDocument, SourceLocation } from './source.js'
@@ -66,6 +68,15 @@ export interface ExternalTemplateReference {
 export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
   readonly classReferences: readonly ClassReference[]
   readonly styleBlocks: readonly EmbeddedStyleBlock[]
+
+  /** Undefined when component declaration discovery is unavailable. */
+  readonly componentDeclarations?: readonly ComponentDeclaration[]
+
+  /** Undefined when authored component reference discovery is unavailable. */
+  readonly componentReferences?: readonly ComponentReference[]
+
+  /** Undefined when inline style discovery is unavailable. */
+  readonly inlineStyles?: readonly InlineStyleFinding[]
 
   /** Undefined when external stylesheet discovery is unavailable. */
   readonly externalStyleReferences?: readonly ExternalStyleReference[]

@@ -4,6 +4,15 @@
 
 ### Minor Changes
 
+- Introduce shared component declaration and reference contracts with
+  original source locations and analysis evidence.
+- Introduce inline style finding contracts for static property values,
+  unresolved properties and unresolved expressions.
+- Extend framework analysis results with optional component declaration,
+  component reference and inline style findings.
+- Extend normalized markup with dynamic attributes, authored template
+  structure and optional component ownership.
+
 - Introduce document provider contracts for environment-independent
   project analysis.
 - Extend styling adapters with stylesheet import discovery capabilities.

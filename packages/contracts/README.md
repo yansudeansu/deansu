@@ -29,6 +29,9 @@ const document: SourceDocument = {
 | Document providers       | Read-only access to source documents.                            |
 | Adapter contracts        | Framework and styling analysis capabilities.                     |
 | Styling model            | Selectors, declarations, rules, and styling contexts.            |
+| Markup                   | Normalized elements, attributes, and template structure.         |
+| Components               | Component declarations, references, and source ownership.        |
+| Inline styles            | Authored inline style properties and unresolved expressions.     |
 | Resource references      | Embedded styles, external resources, and imports.                |
 | Analysis findings        | Class relationships, custom properties, and potential conflicts. |
 | Diagnostics and evidence | Analysis status, limitations, and supporting evidence.           |

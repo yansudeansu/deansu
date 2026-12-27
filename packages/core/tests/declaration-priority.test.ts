@@ -209,3 +209,51 @@ describe('rankPropertyDeclarations', () => {
     expect(ranking.lowerPriority).toEqual([])
   })
 })
+
+describe('Template declaration ranking boundaries', () => {
+  it('preserves stylesheet candidates without ranking authored template elements', () => {
+    const templatePath = path.map((item): MarkupElement => ({
+      ...item,
+      structure: 'template',
+    }))
+
+    const rules = [
+      rule('p', 'color', 'red'),
+      rule('.status-message', 'color', 'blue', true),
+      rule('p:hover', 'color', 'green'),
+      rule('.other', 'color', 'purple'),
+    ]
+
+    const ranking = rankPropertyDeclarations(
+      [...rules, rule('p', 'padding', '8px')],
+      templatePath,
+      'color',
+    )
+
+    expect(ranking.leading).toBeUndefined()
+    expect(ranking.lowerPriority).toEqual([])
+    expect(ranking.conditional).toEqual([])
+
+    expect(ranking.unsupported.map(({ rule }) => rule)).toEqual(rules)
+    expect(ranking.unsupported.map(({ declaration }) => declaration.value)).toEqual([
+      'red',
+      'blue',
+      'green',
+      'purple',
+    ])
+  })
+
+  it('does not establish declaration priority for templates without stylesheet rules', () => {
+    const templatePath = path.map((item): MarkupElement => ({
+      ...item,
+      structure: 'template',
+    }))
+
+    expect(rankPropertyDeclarations([], templatePath, 'color')).toEqual({
+      leading: undefined,
+      lowerPriority: [],
+      conditional: [],
+      unsupported: [],
+    })
+  })
+})

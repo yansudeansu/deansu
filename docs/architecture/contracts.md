@@ -35,13 +35,30 @@ filesystem access, browser APIs, and analysis implementations.
 | Source documents        | Document identity, content, positions, ranges, and locations.            |
 | Document providers      | Read-only access to available source documents.                          |
 | Adapter contracts       | Framework and styling analysis capabilities and results.                 |
-| Markup                  | Normalized elements and attributes.                                      |
+| Markup                  | Normalized elements, attributes, and authored template structure.        |
+| Components              | Component declarations, references, and source ownership.                |
+| Inline styles           | Authored inline style properties and unresolved expressions.             |
 | Styling                 | Selectors, declarations, rules, conditions, and scopes.                  |
 | Resource references     | Embedded styles, external templates, external styles, and imports.       |
 | Relationships           | Class references, custom property dependencies, and potential conflicts. |
 | Styling boundaries      | Framework-specific boundary and scope attribute findings.                |
 | Diagnostics             | Analysis status and reported problems.                                   |
 | Evidence and provenance | The basis and origin of analysis findings.                               |
+
+## Optional framework capabilities
+
+Framework analysis results may provide component declarations,
+component references, inline styles, external resource references,
+and normalized markup structure.
+
+Undefined optional findings indicate that the corresponding
+information is unavailable. An empty collection indicates that
+the capability was available but produced no findings.
+
+Adapters are not required to implement every discovery capability.
+
+Component ownership identifies an authored source location rather
+than a runtime component instance.
 
 ## Design principles
 

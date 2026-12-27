@@ -1,49 +1,54 @@
-import introduction from './introduction.md?raw'
-import installation from './installation.md?raw'
-import analyzingAProject from './analyzing-a-project.md?raw'
-import commandReference from './command-reference.md?raw'
-import readingResults from './reading-results.md?raw'
-import programmaticAnalysis from './programmatic-analysis.md?raw'
-import analyzingDocuments from './analyzing-documents.md?raw'
-import programmaticProjects from './programmatic-projects.md?raw'
-import incrementalAnalysis from './incremental-analysis.md?raw'
-import programmaticResults from './programmatic-results.md?raw'
-import classUsages from './class-usages.md?raw'
-import customProperties from './custom-properties.md?raw'
-import styleConflicts from './style-conflicts.md?raw'
-import core from './core.md?raw'
-import contracts from './contracts.md?raw'
-import contractsSource from './contracts-source.md?raw'
-import contractsAdapters from './contracts-adapters.md?raw'
-import contractsMarkup from './contracts-markup.md?raw'
-import contractsStyling from './contracts-styling.md?raw'
-import contractsFindings from './contracts-findings.md?raw'
-import contractsDiagnostics from './contracts-diagnostics.md?raw'
-import node from './node.md?raw'
-import nodeDiscovery from './node-discovery.md?raw'
-import nodeExclusions from './node-exclusions.md?raw'
-import nodeLoading from './node-loading.md?raw'
-import nodeProviders from './node-providers.md?raw'
-import nodeResolution from './node-resolution.md?raw'
-import nodeDiagnostics from './node-diagnostics.md?raw'
-import css from './css.md?raw'
-import cssRules from './css-rules.md?raw'
-import cssSelectors from './css-selectors.md?raw'
-import cssClasses from './css-classes.md?raw'
-import cssCustomProperties from './css-custom-properties.md?raw'
-import cssImports from './css-imports.md?raw'
-import html from './html.md?raw'
-import htmlDocuments from './html-documents.md?raw'
-import htmlElements from './html-elements.md?raw'
-import htmlStyles from './html-styles.md?raw'
-import vue from './vue.md?raw'
-import vueTemplates from './vue-templates.md?raw'
-import vueStyles from './vue-styles.md?raw'
-import vueResources from './vue-resources.md?raw'
-import vueBoundaries from './vue-boundaries.md?raw'
-import adapterUtils from './adapter-utils.md?raw'
-import adapterUtilsNormalization from './adapter-utils-normalization.md?raw'
-import adapterUtilsSourceMapping from './adapter-utils-source-mapping.md?raw'
+import introduction from './getting-started/introduction.md?raw'
+import installation from './getting-started/installation.md?raw'
+import analyzingAProject from './cli/analyzing-a-project.md?raw'
+import commandReference from './cli/command-reference.md?raw'
+import readingResults from './cli/reading-results.md?raw'
+import programmaticAnalysis from './core/programmatic-analysis.md?raw'
+import analyzingDocuments from './core/analyzing-documents.md?raw'
+import programmaticProjects from './core/programmatic-projects.md?raw'
+import incrementalAnalysis from './core/incremental-analysis.md?raw'
+import programmaticResults from './core/programmatic-results.md?raw'
+import classUsages from './core/class-usages.md?raw'
+import customProperties from './core/custom-properties.md?raw'
+import styleConflicts from './core/style-conflicts.md?raw'
+import core from './core/core.md?raw'
+import contracts from './contracts/contracts.md?raw'
+import contractsSource from './contracts/contracts-source.md?raw'
+import contractsAdapters from './contracts/contracts-adapters.md?raw'
+import contractsMarkup from './contracts/contracts-markup.md?raw'
+import contractsStyling from './contracts/contracts-styling.md?raw'
+import contractsFindings from './contracts/contracts-findings.md?raw'
+import contractsDiagnostics from './contracts/contracts-diagnostics.md?raw'
+import node from './node/node.md?raw'
+import nodeDiscovery from './node/node-discovery.md?raw'
+import nodeExclusions from './node/node-exclusions.md?raw'
+import nodeLoading from './node/node-loading.md?raw'
+import nodeProviders from './node/node-providers.md?raw'
+import nodeResolution from './node/node-resolution.md?raw'
+import nodeDiagnostics from './node/node-diagnostics.md?raw'
+import css from './adapter-css/css.md?raw'
+import cssRules from './adapter-css/css-rules.md?raw'
+import cssSelectors from './adapter-css/css-selectors.md?raw'
+import cssClasses from './adapter-css/css-classes.md?raw'
+import cssCustomProperties from './adapter-css/css-custom-properties.md?raw'
+import cssImports from './adapter-css/css-imports.md?raw'
+import html from './adapter-html/html.md?raw'
+import htmlDocuments from './adapter-html/html-documents.md?raw'
+import htmlElements from './adapter-html/html-elements.md?raw'
+import htmlStyles from './adapter-html/html-styles.md?raw'
+import react from './adapter-react/react.md?raw'
+import reactElements from './adapter-react/react-elements.md?raw'
+import reactComponents from './adapter-react/react-components.md?raw'
+import reactStyles from './adapter-react/react-styles.md?raw'
+import reactResources from './adapter-react/react-resources.md?raw'
+import vue from './adapter-vue/vue.md?raw'
+import vueTemplates from './adapter-vue/vue-templates.md?raw'
+import vueStyles from './adapter-vue/vue-styles.md?raw'
+import vueResources from './adapter-vue/vue-resources.md?raw'
+import vueBoundaries from './adapter-vue/vue-boundaries.md?raw'
+import adapterUtils from './adapter-utils/adapter-utils.md?raw'
+import adapterUtilsNormalization from './adapter-utils/adapter-utils-normalization.md?raw'
+import adapterUtilsSourceMapping from './adapter-utils/adapter-utils-source-mapping.md?raw'
 import { parseDocumentationContent, type DocumentationContent } from './frontmatter.js'
 
 export interface DocumentationArticle extends DocumentationContent {
@@ -247,6 +252,32 @@ export const documentationGroups: readonly DocumentationGroup[] = [
         'documentation-markup-html-styles',
         'markup/html/styles',
         htmlStyles,
+      ),
+    ],
+  },
+  {
+    label: '@deansu/adapter-react',
+    articles: [
+      createDocumentationArticle('documentation-frameworks-react', 'frameworks/react', react),
+      createDocumentationArticle(
+        'documentation-frameworks-react-elements',
+        'frameworks/react/elements',
+        reactElements,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-react-components',
+        'frameworks/react/components',
+        reactComponents,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-react-styles',
+        'frameworks/react/styles',
+        reactStyles,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-react-resources',
+        'frameworks/react/resources',
+        reactResources,
       ),
     ],
   },

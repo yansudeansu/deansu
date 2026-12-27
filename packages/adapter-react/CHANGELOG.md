@@ -1,0 +1,24 @@
+# @deansu/adapter-react
+
+## Unreleased
+
+### Minor Changes
+
+- Introduce static analysis of React JSX and TSX documents using
+  the shared framework adapter contracts.
+  - Discover authored elements, static attributes, dynamic attribute
+    expressions and spreads.
+  - Discover static, possible and unresolved class references with
+    original source locations.
+  - Discover source-level component declarations, authored component
+    references and identifiable component ownership.
+  - Discover inline style properties, static values and unresolved
+    expressions while preserving authored entry order.
+  - Discover external stylesheet references with language identifiers,
+    original source locations and available styling scope information.
+  - Distinguish ordinary stylesheet imports from CSS Module references
+    without resolving module bindings.
+  - Report recoverable parser diagnostics and failed analysis conditions.
+- Integrate React documents with shared project resource analysis
+  without executing application code or establishing runtime component
+  hierarchies.

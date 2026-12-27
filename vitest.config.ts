@@ -17,7 +17,7 @@ export default defineConfig({
           include: ['packages/*/tests/**/*.test.ts', 'tests/integration/**/*.test.ts'],
           exclude: [...configDefaults.exclude, 'packages/ui/tests/**/*.test.ts'],
           css: {
-            include: [/\/tests\/fixtures\/projects\/.*\.css(?:\?raw)?$/],
+            include: [/\/tests\/fixtures\/projects\/.*\.(?:css|scss)(?:\?raw)?$/],
           },
         },
       },

@@ -372,6 +372,21 @@ importers:
         specifier: 8.1.1
         version: 8.1.1
 
+  packages/adapter-react:
+    dependencies:
+      '@babel/parser':
+        specifier: 8.1.9
+        version: 8.1.9
+      '@babel/types':
+        specifier: 8.1.8
+        version: 8.1.8
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+      '@deansu/core':
+        specifier: workspace:^
+        version: link:../core
+
   packages/adapter-utils:
     dependencies:
       entities:

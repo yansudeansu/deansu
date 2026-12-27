@@ -1,5 +1,6 @@
 import { cssAdapter } from '../../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
+import { reactAdapter } from '../../../packages/adapter-react/src/index.js'
 import { vueAdapter } from '../../../packages/adapter-vue/src/index.js'
 import type { SourceDocument } from '../../../packages/contracts/src/index.js'
 import {
@@ -21,6 +22,12 @@ import editorialIndex from '../../fixtures/projects/editorial/index.html?raw'
 import editorialArticleStyles from '../../fixtures/projects/editorial/styles/article.css?raw'
 import editorialLayout from '../../fixtures/projects/editorial/styles/layout.css?raw'
 import editorialTokens from '../../fixtures/projects/editorial/styles/tokens.css?raw'
+import reactApp from '../../fixtures/projects/react/App.tsx?raw'
+import reactStatusBadge from '../../fixtures/projects/react/components/StatusBadge.jsx?raw'
+import reactStatusCard from '../../fixtures/projects/react/components/StatusCard.tsx?raw'
+import reactCardModule from '../../fixtures/projects/react/styles/Card.module.css?raw'
+import reactTheme from '../../fixtures/projects/react/styles/theme.css?raw'
+import reactTokens from '../../fixtures/projects/react/styles/tokens.scss?raw'
 import vueApp from '../../fixtures/projects/vue/App.vue?raw'
 import vueStatusBadge from '../../fixtures/projects/vue/components/StatusBadge.vue?raw'
 import vueStatusCard from '../../fixtures/projects/vue/components/StatusCard.vue?raw'
@@ -53,7 +60,12 @@ export interface FixtureProject {
   readonly documents: readonly SourceDocument[]
 }
 
-const adapters: readonly DocumentAnalysisAdapter[] = [cssAdapter, htmlAdapter, vueAdapter]
+const adapters: readonly DocumentAnalysisAdapter[] = [
+  cssAdapter,
+  htmlAdapter,
+  vueAdapter,
+  reactAdapter,
+]
 
 function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
   const extension = path.split('.').at(-1)
@@ -62,7 +74,12 @@ function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
     case 'css':
     case 'html':
     case 'vue':
+    case 'scss':
       return extension
+    case 'jsx':
+      return 'javascriptreact'
+    case 'tsx':
+      return 'typescriptreact'
     default:
       throw new Error(`Unsupported fixture source: ${path}`)
   }
@@ -111,6 +128,15 @@ export const vueProjectFixture = createFixtureProject('vue-project', [
   ['styles/card.css', vueProjectCardStyles],
   ['styles/shared.css', vueProjectSharedStyles],
   ['styles/tokens.css', vueProjectTokens],
+])
+
+export const reactFixture = createFixtureProject('react', [
+  ['App.tsx', reactApp],
+  ['components/StatusCard.tsx', reactStatusCard],
+  ['components/StatusBadge.jsx', reactStatusBadge],
+  ['styles/theme.css', reactTheme],
+  ['styles/Card.module.css', reactCardModule],
+  ['styles/tokens.scss', reactTokens],
 ])
 
 export async function analyzeFixtureProject(project: FixtureProject) {

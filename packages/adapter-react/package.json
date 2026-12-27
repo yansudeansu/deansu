@@ -1,0 +1,56 @@
+{
+  "name": "@deansu/adapter-react",
+  "version": "0.2.0",
+  "description": "React JSX and TSX parsing and normalized markup analysis for Deansu.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/adapter-react"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "deansu",
+    "react",
+    "jsx",
+    "tsx",
+    "css-intelligence",
+    "static-analysis",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@babel/parser": "8.1.9",
+    "@babel/types": "8.1.8",
+    "@deansu/contracts": "workspace:^",
+    "@deansu/core": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --root ../.. packages/adapter-react/tests",
+    "test:watch": "vitest --root ../.. packages/adapter-react/tests"
+  }
+}

@@ -30,12 +30,21 @@ The shared findings model includes:
 - Class definitions.
 - Class references.
 - Class reference relationships.
+- Component declarations.
+- Component references.
+- Inline style findings.
 - Custom property definitions and references.
 - Custom property dependency analysis.
 - Potential style conflicts.
 
 Findings preserve the source information provided by the
 underlying document analysis results.
+
+Component and inline style findings retain their original source
+locations and available component ownership.
+
+These collections aggregate authored findings without resolving
+component implementations, runtime hierarchy, or computed styles.
 
 ## Document analysis lifecycle
 

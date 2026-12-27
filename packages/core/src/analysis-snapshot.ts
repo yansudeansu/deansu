@@ -1,11 +1,18 @@
 import type {
   AnalysisDiagnostic,
+  AnalysisEvidence,
+  ComponentDeclaration,
+  ComponentReference,
   EmbeddedStyleBlock,
   ExternalStyleReference,
   ExternalTemplateAnalysisResult,
   ExternalTemplateReference,
   FrameworkAnalysisResult,
+  InlineStyleFinding,
+  InlineStyleProperty,
+  UnresolvedInlineStyle,
   MarkupAttribute,
+  MarkupDynamicAttribute,
   MarkupElement,
   StylingAnalysisResult,
   StylesheetImport,
@@ -52,9 +59,26 @@ function snapshotAttribute(attribute: MarkupAttribute): MarkupAttribute {
   })
 }
 
+function snapshotDynamicAttribute(attribute: MarkupDynamicAttribute): MarkupDynamicAttribute {
+  return Object.freeze({
+    ...attribute,
+    location: snapshotLocation(attribute.location),
+    expressionLocation: snapshotLocation(attribute.expressionLocation),
+    ...(attribute.kind === 'expression'
+      ? { nameLocation: snapshotLocation(attribute.nameLocation) }
+      : {}),
+  })
+}
+
 function snapshotElement(element: MarkupElement): MarkupElement {
   const structure = {
     attributes: Object.freeze(element.attributes.map(snapshotAttribute)),
+    ...(element.dynamicAttributes
+      ? {
+          dynamicAttributes: Object.freeze(element.dynamicAttributes.map(snapshotDynamicAttribute)),
+        }
+      : {}),
+    ...(element.component ? { component: snapshotLocation(element.component) } : {}),
     children: Object.freeze(element.children.map(snapshotElement)),
     ...(element.templateContent
       ? { templateContent: Object.freeze(element.templateContent.map(snapshotElement)) }
@@ -163,11 +187,86 @@ export function snapshotExternalTemplateResult(
   })
 }
 
+function snapshotEvidence(evidence: AnalysisEvidence): AnalysisEvidence {
+  return Object.freeze({
+    ...evidence,
+    locations: Object.freeze(evidence.locations.map(snapshotLocation)),
+  })
+}
+
+function snapshotComponentDeclaration(declaration: ComponentDeclaration): ComponentDeclaration {
+  return Object.freeze({
+    ...declaration,
+    location: snapshotLocation(declaration.location),
+    ...(declaration.nameLocation
+      ? { nameLocation: snapshotLocation(declaration.nameLocation) }
+      : {}),
+    evidence: snapshotEvidence(declaration.evidence),
+  })
+}
+
+function snapshotComponentReference(reference: ComponentReference): ComponentReference {
+  return Object.freeze({
+    ...reference,
+    location: snapshotLocation(reference.location),
+    nameLocation: snapshotLocation(reference.nameLocation),
+    ...(reference.component ? { component: snapshotLocation(reference.component) } : {}),
+    evidence: snapshotEvidence(reference.evidence),
+  })
+}
+
+function snapshotInlineStyleEntry(
+  entry: InlineStyleProperty | UnresolvedInlineStyle,
+): InlineStyleProperty | UnresolvedInlineStyle {
+  if ('property' in entry) {
+    return Object.freeze({
+      ...entry,
+      location: snapshotLocation(entry.location),
+      propertyLocation: snapshotLocation(entry.propertyLocation),
+      valueLocation: snapshotLocation(entry.valueLocation),
+    })
+  }
+
+  return Object.freeze({
+    ...entry,
+    location: snapshotLocation(entry.location),
+  })
+}
+
+function snapshotInlineStyle(finding: InlineStyleFinding): InlineStyleFinding {
+  return Object.freeze({
+    ...finding,
+    location: snapshotLocation(finding.location),
+    element: snapshotLocation(finding.element),
+    ...(finding.component ? { component: snapshotLocation(finding.component) } : {}),
+    entries: Object.freeze(finding.entries.map(snapshotInlineStyleEntry)),
+  })
+}
+
 export function snapshotFrameworkResult(result: FrameworkAnalysisResult): FrameworkAnalysisResult {
   return Object.freeze({
     ...result,
     ...snapshotTemplateFindings(result),
     styleBlocks: Object.freeze(result.styleBlocks.map(snapshotStyleBlock)),
+    ...(result.componentDeclarations
+      ? {
+          componentDeclarations: Object.freeze(
+            result.componentDeclarations.map(snapshotComponentDeclaration),
+          ),
+        }
+      : {}),
+    ...(result.componentReferences
+      ? {
+          componentReferences: Object.freeze(
+            result.componentReferences.map(snapshotComponentReference),
+          ),
+        }
+      : {}),
+    ...(result.inlineStyles
+      ? {
+          inlineStyles: Object.freeze(result.inlineStyles.map(snapshotInlineStyle)),
+        }
+      : {}),
     ...(result.externalStyleReferences
       ? {
           externalStyleReferences: Object.freeze(

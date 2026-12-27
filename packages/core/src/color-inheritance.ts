@@ -1,5 +1,6 @@
 import type { MarkupElement, StyleRule } from '@deansu/contracts'
 import { rankPropertyDeclarations, type PropertyRanking } from './declaration-priority.js'
+import { isSupportedDocumentPath } from './selector-match.js'
 
 export interface ColorTraceStep {
   readonly element: MarkupElement
@@ -50,7 +51,7 @@ export function traceColorInheritance(
   rules: readonly StyleRule[],
   path: readonly MarkupElement[],
 ): readonly ColorTraceStep[] {
-  if (path[0]?.tagName.toLowerCase() !== 'html') {
+  if (!isSupportedDocumentPath(path)) {
     return []
   }
 

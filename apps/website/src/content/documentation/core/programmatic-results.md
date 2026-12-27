@@ -1,0 +1,345 @@
+---
+title: Analysis results and diagnostics
+description: Interpret programmatic analysis results, inspect diagnostics, and use normalized findings in your own integrations.
+keywords:
+  - analysis results
+  - diagnostics
+  - analysis status
+  - findings
+  - source locations
+  - evidence
+  - partial analysis
+  - contextual findings
+  - error handling
+---
+
+Deansu returns structured analysis results that can be consumed
+by applications, development tools, and custom integrations.
+
+Results describe available static analysis evidence rather than
+confirmed runtime behavior.
+
+## Check the analysis status
+
+Analysis results expose a status describing the outcome of
+the supported analysis.
+
+| Status     | Meaning                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| `complete` | Supported analysis completed successfully.                            |
+| `partial`  | Some analysis information is available, but the result is incomplete. |
+| `failed`   | The analysis could not produce a successful result.                   |
+
+A complete result does not imply that every language feature,
+runtime condition, or styling relationship is understood.
+
+An empty project can also produce a complete result.
+
+Inspect diagnostics alongside the status to understand the
+available evidence and its limitations.
+
+## Handle project analysis updates
+
+Project analysis requests can be superseded by newer requests.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  console.log(update.result.status)
+  console.log(update.result.diagnostics)
+  console.log(update.result.findings)
+}
+```
+
+The example assumes an existing project analyzer.
+
+The update kind describes whether a completed project result
+is available. The analysis status describes the outcome of
+that result.
+
+A superseded update does not provide a completed project result.
+
+See [incremental analysis](/docs/programmatic/incremental) for
+overlapping requests and document updates.
+
+## Inspect diagnostics
+
+Diagnostics describe analysis problems, unsupported capabilities,
+and other relevant limitations.
+
+They can include information about the diagnostic source,
+severity, code, message, and associated source locations.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  for (const diagnostic of update.result.diagnostics) {
+    console.log(diagnostic.severity)
+    console.log(diagnostic.code)
+    console.log(diagnostic.message)
+  }
+}
+```
+
+Diagnostic severity helps consumers distinguish errors,
+warnings, and informational messages.
+
+Diagnostic codes can help integrations identify particular
+diagnostic categories without interpreting human-readable
+message text.
+
+Do not assume that every diagnostic has an associated source
+location.
+
+## Distinguish acquisition from analysis
+
+When using the Node.js filesystem integration, diagnostics
+are available at two separate stages.
+
+| Stage                  | Diagnostic collection       |
+| ---------------------- | --------------------------- |
+| Filesystem acquisition | `snapshot.diagnostics`      |
+| Project analysis       | `update.result.diagnostics` |
+
+Filesystem diagnostics can describe unavailable files,
+unsupported filesystem entries, and configured file size limits.
+
+Project analysis diagnostics can describe parser problems,
+unsupported analysis capabilities, and unresolved resources.
+
+Inspect both collections. A complete project analysis result
+does not guarantee that filesystem acquisition was complete.
+
+## Consume normalized findings
+
+Project analysis exposes normalized findings through the
+`findings` and `contextualFindings` collections.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  const { findings } = update.result
+
+  console.log(findings.styleRules)
+  console.log(findings.embeddedStyleBlocks)
+  console.log(findings.classes)
+  console.log(findings.components)
+  console.log(findings.inlineStyles)
+  console.log(findings.customProperties)
+  console.log(findings.potentialStyleConflicts)
+}
+```
+
+The shared finding categories allow integrations to consume
+analysis information independently of concrete language parsers.
+
+| Category                  | Purpose                                                            |
+| ------------------------- | ------------------------------------------------------------------ |
+| Style rules               | Normalized selectors, declarations, and styling contexts.          |
+| Embedded style blocks     | Stylesheet fragments discovered within framework documents.        |
+| Classes                   | Class definitions, references, and potential relationships.        |
+| Components                | Component declarations and authored references.                    |
+| Inline styles             | Authored inline style findings.                                    |
+| Custom properties         | Definitions, references, and dependency information.               |
+| Potential style conflicts | Declarations that may compete under supported analysis conditions. |
+
+## Investigate class relationships
+
+Class findings distinguish between authored definitions,
+authored references, and inferred relationships.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  const { classes } = update.result.findings
+
+  console.log(classes.definitions)
+  console.log(classes.references)
+  console.log(classes.relationships)
+}
+```
+
+A relationship between a class definition and reference does
+not establish that a complete CSS selector matches a rendered
+element.
+
+An unmatched reference does not necessarily indicate an error.
+Its definition may exist outside the available source documents
+or depend on unsupported analysis capabilities.
+
+See [finding class usages](/docs/guides/class-usages) for
+practical investigation guidance.
+
+## Investigate component findings
+
+Component findings describe recognizable source-level component
+declarations and authored component references.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  const { components } = update.result.findings
+
+  console.log(components.declarations)
+  console.log(components.references)
+}
+```
+
+Component findings retain original source locations and
+available analysis evidence.
+
+They do not establish resolved component references,
+runtime instances or component hierarchy.
+
+## Investigate inline styles
+
+Inline style findings describe authored styling associated
+with markup elements.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  console.log(update.result.findings.inlineStyles)
+}
+```
+
+Entries can contain static property values, unresolved property
+values or unresolved expressions.
+
+These findings do not establish effective runtime declarations
+or computed styles.
+
+Aggregate component and inline style collections contain the
+available findings from successful and partial framework analysis.
+
+An empty aggregate collection does not establish that every
+registered adapter supports the corresponding discovery capability.
+
+Inspect individual framework analysis results when this
+distinction is relevant.
+
+See [analysis finding contracts](/docs/packages/contracts/findings)
+for the shared finding types.
+
+## Investigate custom properties
+
+Custom property findings describe authored definitions,
+references, and potential dependencies.
+
+```typescript
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  const { customProperties } = update.result.findings
+
+  console.log(customProperties.definitions)
+  console.log(customProperties.references)
+}
+```
+
+Custom property relationships do not establish which definition
+provides the effective runtime value.
+
+Inheritance, cascade order, conditional declarations, and
+styling scopes can affect runtime resolution.
+
+See [tracing custom properties](/docs/guides/custom-properties)
+for practical investigation guidance.
+
+## Investigate potential style conflicts
+
+Potential style conflicts identify declarations that may
+compete under supported static analysis conditions.
+
+They are investigation candidates, not confirmed styling errors.
+
+Use the associated source information and styling contexts
+to investigate the relevant declarations.
+
+See [investigating style conflicts](/docs/guides/style-conflicts)
+for guidance on declaration priority and runtime verification.
+
+## Interpret contextual findings
+
+The `contextualFindings` collection includes additional
+contextual stylesheet interpretations.
+
+These interpretations can preserve component ownership,
+styling scopes, and original source locations across
+external stylesheets and stylesheet imports.
+
+Multiple findings at the same source location can represent
+different styling contexts.
+
+Do not deduplicate contextual findings solely by source location
+when their distinct contexts are relevant to your integration.
+
+See [programmatic project analysis](/docs/programmatic/projects)
+for the distinction between aggregate finding collections.
+
+## Navigate to source locations
+
+Source locations associate findings with their original
+document URI and source range.
+
+Source positions include offsets, lines, and columns.
+
+Offsets use zero-based UTF-16 code units. Lines and columns
+are also zero-based.
+
+Range starts are inclusive and range ends are exclusive.
+
+The CLI's human-readable output uses one-based line and column
+numbers for display.
+
+Use the original analyzed source text when interpreting
+source ranges.
+
+Locations can refer to embedded source content or external
+resources without replacing their original document identity.
+
+Consumers are responsible for translating source positions
+into the conventions required by their own editor or interface.
+
+## Understand analysis evidence
+
+Deansu distinguishes between information discovered directly
+in source documents, relationships inferred through static
+analysis, and information confirmed through runtime observation.
+
+The current analysis packages perform static source analysis.
+
+A discovered declaration, inferred dependency, or potential
+conflict does not establish a computed browser style.
+
+Present inferred findings as potential relationships rather
+than confirmed runtime behavior.
+
+## Handle failures
+
+Expected analysis problems can be represented through
+analysis status and diagnostics.
+
+Invalid API configuration or unexpected execution failures
+can also result in exceptions or rejected promises.
+
+Consumers should handle both structured analysis outcomes
+and exceptions at their integration boundary.
+
+Partial findings can remain useful when their limitations
+are clearly communicated.
+
+## Current limitations
+
+Analysis results do not currently provide complete runtime
+selector matching, component hierarchy, stylesheet
+applicability, or computed browser styles.
+
+Consumers should retain relevant diagnostics and contextual
+information when presenting findings to users.

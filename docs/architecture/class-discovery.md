@@ -18,12 +18,14 @@ filesystem access, or runtime inspection.
 
 ## Architecture
 
-| Package                | Responsibility                                          |
-| ---------------------- | ------------------------------------------------------- |
-| `@deansu/contracts`    | Defines class occurrences, relationships, and evidence. |
-| `@deansu/adapter-css`  | Extracts class definitions from CSS selectors.          |
-| `@deansu/adapter-html` | Extracts class references from HTML attributes.         |
-| `@deansu/core`         | Indexes findings and produces class relationships.      |
+| Package                 | Responsibility                                                           |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `@deansu/contracts`     | Defines class occurrences, relationships, and evidence.                  |
+| `@deansu/adapter-css`   | Extracts class definitions from CSS selectors.                           |
+| `@deansu/adapter-html`  | Extracts class references from HTML attributes.                          |
+| `@deansu/adapter-react` | Extracts class references from JSX attributes and supported expressions. |
+| `@deansu/adapter-vue`   | Extracts class references from Vue templates.                            |
+| `@deansu/core`          | Indexes findings and produces class relationships.                       |
 
 Concrete adapters remain independent of one another.
 
@@ -100,6 +102,26 @@ representations rather than the decoded string.
 
 See [HTML adapter](./html-adapter.md) for HTML reference extraction
 and its source mapping behavior.
+
+The React adapter discovers static class references from JSX
+`className` attributes and supported literal expressions.
+
+Supported conditional and logical expressions can produce
+possible class references. Unsupported expressions remain
+unresolved.
+
+JavaScript string escapes, JSX character references, and supported
+template literal line endings are mapped to their original source
+ranges.
+
+React class references can retain ownership of individual component
+implementations within the same document.
+
+See the [React adapter](./react-adapter.md) for supported expression
+patterns and analysis limitations.
+
+The [Vue adapter](./vue-adapter.md) discovers static class references
+from supported template attributes.
 
 ## Class index
 
@@ -332,6 +354,9 @@ Class discovery includes tests covering:
 
 - CSS class definition extraction.
 - HTML class reference discovery.
+- Vue template class reference discovery.
+- React JSX and TSX class reference discovery.
+- Supported conditional and logical class expressions.
 - Escaped identifiers and decoded character references.
 - Exact name comparison.
 - Original source location preservation.
@@ -363,7 +388,7 @@ Class discovery does not currently perform:
 - Stylesheet dependency resolution.
 - CSS Module name resolution.
 - Component visibility or scope resolution.
-- Framework-specific dynamic class expression analysis.
+- Complete framework-specific dynamic class expression analysis.
 - Cross-file expression evaluation.
 - Conditional style evaluation.
 - Complete cascade resolution.

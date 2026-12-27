@@ -40,6 +40,8 @@ Their responsibilities include:
 - Discovering markup elements and attributes.
 - Representing element relationships.
 - Discovering class references.
+- Discovering component declarations and references.
+- Discovering authored inline styles.
 - Preserving authored component ownership where available.
 - Interpreting framework-specific styling boundaries.
 - Discovering embedded stylesheets.
@@ -54,7 +56,10 @@ framework adapter implementation.
 The [Vue adapter](./vue-adapter.md) extends framework analysis to
 Vue single-file components.
 
-Future implementations include React, Angular, and Svelte adapters.
+The [React adapter](./react-adapter.md) extends framework analysis to
+JavaScript and TypeScript documents containing JSX.
+
+Future implementations may include Angular and Svelte adapters.
 
 ### Styling adapters
 
@@ -87,10 +92,11 @@ Framework adapters can provide a normalized markup structure through
 
 The shared markup contracts include:
 
-| Contract          | Responsibility                                    |
-| ----------------- | ------------------------------------------------- |
-| `MarkupElement`   | Represents an element within a markup structure.  |
-| `MarkupAttribute` | Represents an attribute and its normalized value. |
+| Contract                 | Responsibility                                         |
+| ------------------------ | ------------------------------------------------------ |
+| `MarkupElement`          | Represents an element within a markup structure.       |
+| `MarkupAttribute`        | Represents an attribute and its normalized value.      |
+| `MarkupDynamicAttribute` | Represents an authored attribute expression or spread. |
 
 Elements retain their tag names, attributes, available namespaces,
 and child element relationships.
@@ -114,6 +120,12 @@ Attributes retain normalized values and available source locations
 for the complete attribute, its name, and its value.
 
 Attribute value locations exclude surrounding quotation marks.
+
+Dynamic attributes preserve authored expressions and spreads
+without establishing their runtime values.
+
+Authored template relationships do not establish the structure
+of a rendered document.
 
 Markup structure is optional:
 
@@ -201,8 +213,14 @@ Selector syntax metadata is preserved in immutable analysis snapshots.
 
 ## Component ownership and styling boundaries
 
-Framework adapters can associate class references with their
-authored component owners.
+Framework adapters can discover component declarations and
+authored component references.
+
+A source document can contain multiple component implementations.
+
+Markup elements, class references, component references, and
+inline style findings can retain their authored component owners
+where supported.
 
 Component ownership identifies an original source location rather
 than a verified runtime component or element relationship.
@@ -232,6 +250,20 @@ responsibilities.
 
 See the [Vue adapter](./vue-adapter.md) for the initial framework
 boundary implementation.
+
+## Inline style findings
+
+Framework adapters can provide authored inline style findings
+through `FrameworkAnalysisResult.inlineStyles`.
+
+Entries distinguish supported literal property values, unresolved
+property values, and unresolved expressions or members.
+
+Inline style discovery does not establish generated CSS,
+computed styles, or runtime declaration priority.
+
+See the [unified style analysis model](./style-model.md) for
+the shared component and inline style contracts.
 
 ## Custom property findings
 
@@ -389,7 +421,7 @@ malformed input, and failure handling.
 
 ## Current limitations
 
-The CSS, HTML, and Vue adapters provide concrete implementations
+The CSS, HTML, React, and Vue adapters provide concrete implementations
 of the shared adapter contracts.
 
 The following capabilities belong to subsequent implementation work:

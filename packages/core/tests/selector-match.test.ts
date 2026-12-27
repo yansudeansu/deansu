@@ -126,3 +126,55 @@ describe('matchSelectorPattern', () => {
     )
   })
 })
+
+describe('Template structure boundaries', () => {
+  it('rejects authored template roots even when they resemble HTML documents', () => {
+    const template: MarkupElement = {
+      ...html,
+      structure: 'template',
+    }
+
+    expect(matchSelectorPattern([compound(null, { kind: 'root' })], [template])).toBe('unsupported')
+
+    expect(matchSelectorPattern([paragraph], [template, body, element('p')])).toBe('unsupported')
+  })
+
+  it('rejects template structures anywhere in the inspected element path', () => {
+    const templateAncestor: MarkupElement = {
+      ...card,
+      structure: 'template',
+    }
+
+    const templateTarget: MarkupElement = {
+      ...element('p'),
+      structure: 'template',
+    }
+
+    expect(
+      matchSelectorPattern([settings, descendant], [html, body, templateAncestor, element('p')]),
+    ).toBe('unsupported')
+
+    expect(matchSelectorPattern([paragraph], [html, body, templateTarget])).toBe('unsupported')
+
+    expect(
+      matchSelectorPattern([compound(null, { kind: 'universal' })], [html, body, templateTarget]),
+    ).toBe('unsupported')
+  })
+
+  it('continues matching explicitly identified document structures', () => {
+    const path = statusMessage.map((item): MarkupElement => ({
+      ...item,
+      structure: 'document',
+    }))
+
+    expect(matchSelectorPattern([paragraph], path)).toBe('match')
+    expect(matchSelectorPattern([statusMessageClass], path)).toBe('match')
+    expect(matchSelectorPattern([settings], path)).toBe('no-match')
+  })
+
+  it('preserves compatibility with existing unclassified HTML structures', () => {
+    expect(matchSelectorPattern([paragraph], statusMessage)).toBe('match')
+    expect(matchSelectorPattern([settings, descendant], preferences)).toBe('match')
+    expect(matchSelectorPattern([settings, descendant], statusMessage)).toBe('no-match')
+  })
+})

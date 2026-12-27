@@ -1,0 +1,42 @@
+:root {
+  --text-color: #1f2937;
+  --surface-color: #f8fafc;
+}
+
+.dashboard {
+  color: var(--text-color);
+}
+
+.surface {
+  background: var(--surface-color);
+}
+
+.card {
+  padding: 1rem;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.active,
+.online {
+  color: green;
+}
+
+.inactive,
+.offline {
+  color: gray;
+}
+
+.badge {
+  border-radius: 0.5rem;
+}
+
+.card-footer {
+  padding: 0.5rem;
+}
+
+.muted {
+  opacity: 0.75;
+}

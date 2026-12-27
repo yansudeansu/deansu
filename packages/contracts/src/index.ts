@@ -1,4 +1,5 @@
 export type { AdapterAnalysisResult, AdapterMetadata, AnalysisStatus } from './adapter.js'
+export type { ComponentDeclaration, ComponentReference } from './component.js'
 export type { StyleCondition, StyleScope } from './context.js'
 export type {
   CustomPropertyContext,
@@ -21,8 +22,13 @@ export type {
   FrameworkAdapter,
   FrameworkAnalysisResult,
 } from './framework-adapter.js'
+export type {
+  InlineStyleFinding,
+  InlineStyleProperty,
+  UnresolvedInlineStyle,
+} from './inline-style.js'
 export type { LanguageId } from './language.js'
-export type { MarkupAttribute, MarkupElement } from './markup.js'
+export type { MarkupAttribute, MarkupDynamicAttribute, MarkupElement } from './markup.js'
 export type { StyleProvenance } from './provenance.js'
 export type { ClassDefinition, ClassReference, ClassReferenceRelationship } from './reference.js'
 export type { StyleLayer, StyleNestingContext, StyleRule } from './rule.js'

@@ -15,6 +15,11 @@ const emptyFindings: ProjectAnalysisFindings = {
     references: [],
     relationships: [],
   },
+  components: {
+    declarations: [],
+    references: [],
+  },
+  inlineStyles: [],
   customProperties: {
     definitions: [],
     references: [],

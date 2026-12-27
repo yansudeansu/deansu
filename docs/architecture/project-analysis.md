@@ -83,6 +83,12 @@ selectors for embedded, external, and imported stylesheets.
 When a contextual selector does not provide an adapter, the analyzer
 uses the registered styling adapter for the corresponding language.
 
+React source documents use the language identifiers
+`javascriptreact` and `typescriptreact`.
+
+Consumers register the React adapter explicitly alongside
+the required styling adapters.
+
 See [adapter architecture](./adapters.md) for adapter responsibilities.
 
 ## Analysis workflow
@@ -223,7 +229,16 @@ interpretations are excluded from the effective relationship set.
 ### External and imported stylesheets
 
 External stylesheets can be interpreted using the styling context
-established by their owning component.
+established by their originating framework reference.
+
+Vue stylesheet references can establish component scopes, while
+ordinary React stylesheet imports use global scope.
+
+React CSS Modules references retain unknown scope without
+resolving imported class bindings.
+
+An external stylesheet reference does not automatically establish
+component-specific styling applicability.
 
 Stylesheet imports are traversed from embedded and external
 stylesheet interpretations.
@@ -253,6 +268,10 @@ stylesheet findings, and available contextual template findings.
 
 Contextual findings additionally include external and imported
 stylesheet interpretations.
+
+Both collections preserve discovered component declarations,
+component references, and inline style findings with their
+original source locations and available component ownership.
 
 Equivalent contextual styling findings are deduplicated when their
 normalized finding collections match.
@@ -451,8 +470,9 @@ Unit tests cover adapter registration, resource resolution, embedded
 source location translation, contextual scope propagation, resource
 cycles, incremental updates, and aggregate findings.
 
-Cross-package integration tests exercise real CSS, HTML, and Vue
-adapters using in-memory and filesystem-backed document providers.
+Cross-package integration tests exercise real CSS, HTML, React,
+and Vue adapters using in-memory and filesystem-backed document
+providers.
 
 Integration fixtures verify original source locations, contextual
 ownership, transitive stylesheet imports, and missing resources.
@@ -478,6 +498,7 @@ project analyzer is separate integration work.
 ## Related analysis architecture
 
 - [Adapter architecture](./adapters.md)
+- [React adapter](./react-adapter.md)
 - [Vue adapter](./vue-adapter.md)
 - [Source document index](./source-document-index.md)
 - [Incremental document indexing](./incremental-document-indexing.md)
