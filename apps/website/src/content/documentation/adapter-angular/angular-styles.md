@@ -12,6 +12,12 @@ keywords:
   - 'component ownership'
   - 'source mapping'
   - 'view encapsulation'
+  - 'ViewEncapsulation'
+  - 'selector boundaries'
+  - 'analyzeAngularStyleBoundaries'
+  - ':host'
+  - ':host-context'
+  - '::ng-deep'
 ---
 
 The Angular adapter discovers stylesheet content and its
@@ -110,23 +116,107 @@ responsibilities.
 
 ## Styling scopes
 
-The adapter represents styling scopes as follows:
+Angular component stylesheet scopes are derived from the
+`encapsulation` metadata property.
 
-| Stylesheet          | Scope representation |
-| ------------------- | -------------------- |
-| Embedded stylesheet | Unknown scope.       |
-| External stylesheet | Unknown scope.       |
+| Encapsulation                                     | Scope representation |
+| ------------------------------------------------- | -------------------- |
+| Default or `ViewEncapsulation.Emulated`           | `component`          |
+| `ViewEncapsulation.None`                          | `global`             |
+| `ViewEncapsulation.ShadowDom`                     | `shadow-root`        |
+| `ViewEncapsulation.ExperimentalIsolatedShadowDom` | `shadow-root`        |
+| Unresolved encapsulation                          | `unknown`            |
 
-Angular view encapsulation is not currently interpreted.
-Generated scope attributes and framework-specific selector
-boundaries are not resolved.
+The default applies when the metadata property is known to be absent.
 
-Embedded stylesheet blocks and external stylesheet references
-can retain the original location of their authored component
-owner independently of their styling scopes.
+For example:
 
-Component ownership does not establish whether a stylesheet
-participates in global or component-scoped styling at runtime.
+```typescript
+import { Component, ViewEncapsulation } from '@angular/core'
+
+@Component({
+  template: '<article class="card">Available</article>',
+  styles: [':host { display: block; }'],
+  styleUrl: './card.css',
+  encapsulation: ViewEncapsulation.ShadowDom,
+})
+class StatusCard {}
+```
+
+The embedded stylesheet and external stylesheet reference both
+retain a `shadow-root` scope associated with `StatusCard`.
+
+Named, aliased and namespace imports of `ViewEncapsulation` from
+`@angular/core` are supported, along with recognized numeric
+encapsulation values.
+
+Dynamic or ambiguous encapsulation metadata produces a diagnostic
+when associated stylesheets are discovered. Their scopes remain
+unknown.
+
+Scopes describe configured encapsulation rather than the effective
+behavior of a compiled Angular application. Both Shadow DOM modes
+use the shared `shadow-root` representation.
+
+Component ownership is preserved independently of styling scope,
+including when a component uses global styling.
+
+Shared project analysis preserves these scopes across supported
+stylesheet imports. A shared stylesheet can retain distinct
+interpretations for different referencing components.
+
+## Selector boundaries
+
+Angular-specific selector syntax can express styling relationships
+that differ from ordinary CSS selector relationships.
+
+| Selector syntax       | Boundary kind  | Supported encapsulation |
+| --------------------- | -------------- | ----------------------- |
+| `:host`, `:host(...)` | `host`         | Emulated, Shadow DOM    |
+| `:host-context(...)`  | `host-context` | Emulated, Shadow DOM    |
+| `::ng-deep`           | `deep`         | Emulated                |
+| `/deep/`, `>>>`       | `deep`         | Emulated                |
+
+These findings represent inferred boundary interpretations, not
+confirmed selector matches or runtime component relationships.
+
+Legacy deep syntax is recognized for analysis of existing source
+code. The CSS adapter reports unsupported specificity for
+`/deep/` and `>>>` while retaining available selector evidence.
+
+Boundary interpretation requires supported parsed selector syntax
+and an identifiable component or Shadow DOM scope. Global and
+unknown scopes do not produce Angular boundary findings.
+
+Generated Angular scope attributes are not synthesized, and
+authored selectors are not rewritten.
+
+## Boundary analysis
+
+Use `analyzeAngularStyleBoundaries` with normalized stylesheet rules
+and their associated styling scopes.
+
+For example, given an existing project analysis result:
+
+```typescript
+import { analyzeAngularStyleBoundaries } from '@deansu/adapter-angular'
+
+for (const embedded of result.embeddedStyles) {
+  const findings = analyzeAngularStyleBoundaries(embedded.result.rules, embedded.block.scopes)
+
+  console.log(findings.boundaries)
+}
+```
+
+The helper returns shared `StyleBoundaryFindings` containing
+recognized boundaries and an empty scope attribute candidate
+collection.
+
+Each boundary preserves its original selector location, boundary
+syntax location, component owner and available argument location.
+
+The helper interprets existing styling analysis results. It does
+not parse stylesheet source or acquire external resources.
 
 See [Angular component analysis](/docs/frameworks/angular/components)
 for component ownership and

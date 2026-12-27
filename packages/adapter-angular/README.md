@@ -18,6 +18,15 @@ and inline and external component stylesheets. Source locations
 preserve authored text across decoded TypeScript strings and
 HTML attribute values.
 
+Component stylesheet scopes reflect statically recognizable Angular
+view encapsulation, including default emulated encapsulation, global
+styling, and Shadow DOM boundaries. Unresolved encapsulation remains
+explicitly unknown.
+
+Normalized stylesheet rules can be interpreted for Angular-specific
+selector boundaries while preserving authored selector syntax and
+source locations.
+
 ## Usage
 
 ```typescript
@@ -53,10 +62,11 @@ supported external stylesheet resources.
 
 ## Public API
 
-| Export                 | Purpose                             |
-| ---------------------- | ----------------------------------- |
-| `angularAdapter`       | Default Angular analysis adapter.   |
-| `createAngularAdapter` | Create an Angular analysis adapter. |
+| Export                          | Purpose                                        |
+| ------------------------------- | ---------------------------------------------- |
+| `angularAdapter`                | Default Angular analysis adapter.              |
+| `createAngularAdapter`          | Create an Angular analysis adapter.            |
+| `analyzeAngularStyleBoundaries` | Interpret Angular-specific styling boundaries. |
 
 ## Requirements
 
@@ -89,9 +99,15 @@ Unsupported or indeterminate class expressions remain unresolved.
 
 Dynamic component metadata is not evaluated.
 
-Component stylesheet scopes are currently unknown. Angular view
-encapsulation, runtime stylesheet participation, and cascade order
-are not established.
+Encapsulation expressions that cannot be resolved statically retain
+unknown styling scopes.
+
+Legacy deep combinators can be discovered as Angular boundary syntax,
+but their CSS specificity remains unsupported.
+
+Styling scopes and selector boundaries describe authored styling
+context rather than confirmed runtime stylesheet participation
+or selector applicability.
 
 Component references and inline style attribute findings are not
 currently extracted.

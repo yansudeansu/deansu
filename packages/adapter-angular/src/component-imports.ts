@@ -4,13 +4,15 @@ import { findConflictingModuleBindings } from './module-bindings.js'
 
 type ComponentImport = ImportSpecifier | ImportNamespaceSpecifier
 
-interface ComponentImports {
+export interface ComponentImports {
   readonly named: ReadonlyMap<string, ImportSpecifier>
+  readonly encapsulation: ReadonlyMap<string, ImportSpecifier>
   readonly namespaces: ReadonlyMap<string, ImportNamespaceSpecifier>
 }
 
 export function discoverComponentImports(ast: File): ComponentImports {
   const named = new Map<string, ImportSpecifier>()
+  const encapsulation = new Map<string, ImportSpecifier>()
   const namespaces = new Map<string, ImportNamespaceSpecifier>()
   const conflicts = findConflictingModuleBindings(ast)
 
@@ -50,11 +52,13 @@ export function discoverComponentImports(ast: File): ComponentImports {
 
       if (imported === 'Component') {
         named.set(specifier.local.name, specifier)
+      } else if (imported === 'ViewEncapsulation') {
+        encapsulation.set(specifier.local.name, specifier)
       }
     }
   }
 
-  return { named, namespaces }
+  return { named, encapsulation, namespaces }
 }
 
 export function resolveComponentImport(

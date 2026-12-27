@@ -2,12 +2,14 @@ import type { File } from '@babel/parser'
 import type { CallExpression, ClassDeclaration } from '@babel/types'
 import type { ComponentDeclaration, SourceLocation } from '@deansu/contracts'
 import { discoverComponentImports, resolveComponentImport } from './component-imports.js'
+import type { ComponentImports } from './component-imports.js'
 import { getNodeLocation } from './node-source.js'
 import type { AngularSource } from './source.js'
 
 export interface AngularComponent {
   readonly declaration: ComponentDeclaration
   readonly decorators: readonly CallExpression[]
+  readonly imports: ComponentImports
 }
 
 export function discoverComponents(ast: File, source: AngularSource): readonly AngularComponent[] {
@@ -90,5 +92,6 @@ function discoverComponent(
       },
     },
     decorators,
+    imports,
   }
 }

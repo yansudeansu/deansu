@@ -706,7 +706,7 @@ describe('Angular filesystem project orchestration', () => {
 
     expect(classes.references.filter(({ kind }) => kind === 'unresolved')).toHaveLength(3)
 
-    expect(result.contextualFindings.classes.definitions).toHaveLength(18)
+    expect(result.contextualFindings.classes.definitions).toHaveLength(26)
 
     for (const definition of result.contextualFindings.classes.definitions) {
       const { name, location } = definition

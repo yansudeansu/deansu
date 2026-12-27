@@ -352,8 +352,16 @@ component-specific stylesheet scope.
 
 Angular embedded and external stylesheets retain their available
 component ownership independently of their styling scopes.
-Angular styling scopes remain unknown until view encapsulation
-analysis is supported.
+Angular styling scopes reflect statically recognizable view
+encapsulation, including default emulated encapsulation, global
+styling and Shadow DOM boundaries.
+
+Unresolved encapsulation retains unknown scopes. Supported
+stylesheet imports preserve the originating component's styling
+context.
+
+See [Angular style analysis](/docs/frameworks/angular/styles)
+for supported encapsulation modes and selector boundary interpretation.
 
 External templates can also be interpreted in the context of
 their owning framework components.

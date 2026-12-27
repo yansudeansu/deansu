@@ -158,7 +158,7 @@ describe('analyzeAngularDocument', () => {
 
       for (const resource of [...result.styleBlocks, ...(result.externalStyleReferences ?? [])]) {
         expect(resource.component).toEqual(component.location)
-        expect(resource.scopes).toEqual([{ kind: 'unknown' }])
+        expect(resource.scopes).toEqual([{ kind: 'component', owner: component.location }])
       }
     })
 

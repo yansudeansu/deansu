@@ -1,6 +1,7 @@
 import type {
   SelectorArgument,
   SelectorAttribute,
+  SelectorCombinator,
   SelectorPseudo,
   SourceLocation,
   StyleSelector,
@@ -25,4 +26,11 @@ expectTypeOf<StyleSelector['pseudos']>().toEqualTypeOf<readonly SelectorPseudo[]
 
 expectTypeOf<StyleSelector['attributes']>().toEqualTypeOf<
   readonly SelectorAttribute[] | undefined
+>()
+
+expectTypeOf<SelectorCombinator['name']>().toEqualTypeOf<string>()
+expectTypeOf<SelectorCombinator['location']>().toEqualTypeOf<SourceLocation>()
+
+expectTypeOf<StyleSelector['combinators']>().toEqualTypeOf<
+  readonly SelectorCombinator[] | undefined
 >()

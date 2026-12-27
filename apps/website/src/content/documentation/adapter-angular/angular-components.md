@@ -62,13 +62,14 @@ from `@angular/core` are supported.
 The adapter analyzes supported properties in component decorator
 object literals.
 
-| Property      | Available analysis                       |
-| ------------- | ---------------------------------------- |
-| `template`    | Inline template content.                 |
-| `templateUrl` | External template reference.             |
-| `styles`      | Embedded stylesheet content.             |
-| `styleUrl`    | External stylesheet reference.           |
-| `styleUrls`   | Multiple external stylesheet references. |
+| Property        | Available analysis                       |
+| --------------- | ---------------------------------------- |
+| `template`      | Inline template content.                 |
+| `templateUrl`   | External template reference.             |
+| `styles`        | Embedded stylesheet content.             |
+| `styleUrl`      | External stylesheet reference.           |
+| `styleUrls`     | Multiple external stylesheet references. |
+| `encapsulation` | Component stylesheet scope.              |
 
 Supported string literals and template literals without
 substitutions can provide statically analyzable content.
@@ -76,6 +77,13 @@ substitutions can provide statically analyzable content.
 Dynamic or ambiguous metadata can produce diagnostics without
 discarding the component declaration or unrelated available
 findings.
+
+The `encapsulation` property determines the styling scopes associated
+with discovered embedded and external stylesheets.
+
+When the property is absent, Deansu represents Angular's default
+emulated encapsulation. Unresolved encapsulation remains unknown
+rather than being treated as global styling.
 
 Component metadata is not evaluated through TypeScript execution
 or Angular compilation.

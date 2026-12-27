@@ -265,10 +265,19 @@ React CSS Modules references retain unknown scope without
 resolving imported class bindings.
 
 Angular embedded and external stylesheets retain their authored
-component ownership and unknown styling scopes.
+component ownership and scopes derived from statically recognizable
+view encapsulation.
 
-Angular view encapsulation interpretation is separate implementation
-work. Component ownership alone does not establish styling scope
+Default and explicit emulated encapsulation use component scopes,
+unencapsulated styling uses global scopes, and Shadow DOM modes
+use shadow-root scopes. Unresolved encapsulation retains unknown
+scopes.
+
+These scopes are preserved across supported stylesheet imports.
+Shared stylesheet sources can retain distinct contextual
+interpretations for different referencing components.
+
+Component ownership alone does not establish styling scope
 or runtime applicability.
 
 An external stylesheet reference does not automatically establish

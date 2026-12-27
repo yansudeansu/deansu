@@ -3,12 +3,12 @@ import type { SourceLocation } from './source.js'
 
 /**
  * A framework-specific interpretation of a selector's
- * potential reach beyond its enclosing styling context.
+ * relationship to its enclosing styling boundary.
  *
  * This does not establish a runtime selector match.
  */
 export interface SelectorBoundary {
-  readonly kind: 'deep' | 'global' | 'slotted'
+  readonly kind: 'deep' | 'global' | 'slotted' | 'host' | 'host-context'
   readonly framework: string
 
   /** Location of the complete authored selector. */

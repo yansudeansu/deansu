@@ -237,13 +237,14 @@ independently of available styling adapters.
 Styling adapters can preserve additional selector syntax through
 the shared `StyleSelector` contract.
 
-| Contract            | Responsibility                                      |
-| ------------------- | --------------------------------------------------- |
-| `SelectorPseudo`    | Represents a pseudo-class or pseudo-element.        |
-| `SelectorArgument`  | Preserves authored argument text and location.      |
-| `SelectorAttribute` | Represents attribute selector syntax and modifiers. |
+| Contract             | Responsibility                                                   |
+| -------------------- | ---------------------------------------------------------------- |
+| `SelectorPseudo`     | Represents a pseudo-class or pseudo-element.                     |
+| `SelectorArgument`   | Preserves authored argument text and location.                   |
+| `SelectorAttribute`  | Represents attribute selector syntax and modifiers.              |
+| `SelectorCombinator` | Represents discovered combinator syntax and its source location. |
 
-Pseudo-selector and attribute metadata are independently optional:
+Pseudo-selector, attribute and combinator metadata are independently optional:
 
 - Undefined: syntax discovery is unavailable.
 - Empty array: no corresponding occurrences were discovered.
@@ -290,6 +291,14 @@ through the shared styling boundary contracts:
 
 Boundary interpretation operates on normalized styling information
 and surrounding styling scopes.
+
+Discovered combinator syntax is independent of supported selector
+patterns. Combinators without available source locations are not
+included in the syntax evidence collection.
+
+Angular boundary interpretation uses pseudo-selector and combinator
+evidence to identify host, host-context and legacy deep syntax
+within supported encapsulation scopes.
 
 The core engine provides `findPotentialBoundaryRelationships`
 to connect interpreted boundaries with indexed class occurrences

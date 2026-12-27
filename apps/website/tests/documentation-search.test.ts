@@ -106,6 +106,10 @@ describe('searchDocumentation', () => {
     { query: 'Angular ngClass', href: '/docs/frameworks/angular/elements' },
     { query: 'Angular component metadata', href: '/docs/frameworks/angular/components' },
     { query: 'Angular embedded stylesheets', href: '/docs/frameworks/angular/styles' },
+    { query: 'Angular view encapsulation', href: '/docs/frameworks/angular/styles' },
+    { query: 'ViewEncapsulation', href: '/docs/frameworks/angular/styles' },
+    { query: 'analyzeAngularStyleBoundaries', href: '/docs/frameworks/angular/styles' },
+    { query: '::ng-deep', href: '/docs/frameworks/angular/styles' },
     { query: 'Angular external templates', href: '/docs/frameworks/angular/resources' },
   ])('discovers Angular documentation: $query', ({ query, href }) => {
     expect(searchDocumentation(query)).toEqual(

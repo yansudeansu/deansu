@@ -87,7 +87,7 @@ describe('Complete Angular component metadata analysis', () => {
 
     for (const resource of [...result.styleBlocks, ...result.externalStyleReferences]) {
       expect(resource.component).toEqual(result.declaration.location)
-      expect(resource.scopes).toEqual([{ kind: 'unknown' }])
+      expect(resource.scopes).toEqual([{ kind: 'component', owner: result.declaration.location }])
     }
   })
 
@@ -447,7 +447,8 @@ describe('Ambiguous Angular resource metadata', () => {
     expect(result).not.toHaveProperty('inlineTemplate')
     expect(result.externalTemplateReferences).toEqual([])
     expect(result.externalStyleReferences).toEqual([])
-    expect(result.diagnostics).toHaveLength(4)
+    expect(result.diagnostics).toHaveLength(5)
+    expect(result.styleBlocks[0]?.scopes).toEqual([{ kind: 'unknown' }])
   })
 })
 
@@ -562,6 +563,151 @@ class SecondComponent {}
 
     for (const result of results) {
       expect(result.diagnostics).toEqual([])
+    }
+  })
+})
+
+describe('Angular view encapsulation', () => {
+  function analyzeEncapsulation(imports: string, properties: string) {
+    const { results, read } = analyzeDocument(`
+import { Component } from '@angular/core'
+${imports}
+
+@Component({
+  styles: '.card {}',
+  styleUrl: './shared.css',
+  ${properties}
+})
+class CardComponent {}
+`)
+
+    const result = results[0]
+
+    if (!result) {
+      throw new Error('Expected an Angular component analysis')
+    }
+
+    expect(result.styleBlocks).toHaveLength(1)
+    expect(result.externalStyleReferences).toHaveLength(1)
+
+    const resources = [...result.styleBlocks, ...result.externalStyleReferences]
+
+    for (const resource of resources) {
+      expect(resource.component).toEqual(result.declaration.location)
+    }
+
+    return { result, resources, read }
+  }
+
+  it.each([
+    ['', 'component'],
+    ['encapsulation: 0', 'component'],
+    ['encapsulation: 2', 'global'],
+    ['encapsulation: 3', 'shadow-root'],
+    ['encapsulation: 4', 'shadow-root'],
+  ] as const)('resolves %s to %s', (properties, kind) => {
+    const { result, resources } = analyzeEncapsulation('', properties)
+
+    expect(result.diagnostics).toEqual([])
+
+    const scope = kind === 'global' ? { kind } : { kind, owner: result.declaration.location }
+
+    for (const resource of resources) {
+      expect(resource.scopes).toEqual([scope])
+    }
+  })
+
+  it.each([
+    ['Emulated', 'component'],
+    ['None', 'global'],
+    ['ShadowDom', 'shadow-root'],
+    ['ExperimentalIsolatedShadowDom', 'shadow-root'],
+  ] as const)('resolves the imported enum member %s', (member, kind) => {
+    const { result, resources } = analyzeEncapsulation(
+      "import { ViewEncapsulation } from '@angular/core'",
+      `encapsulation: ViewEncapsulation.${member}`,
+    )
+
+    expect(result.diagnostics).toEqual([])
+
+    for (const resource of resources) {
+      expect(resource.scopes).toEqual([
+        kind === 'global' ? { kind } : { kind, owner: result.declaration.location },
+      ])
+    }
+  })
+
+  it.each([
+    ["import { ViewEncapsulation as Encapsulation } from '@angular/core'", 'Encapsulation.None'],
+    ["import * as ng from '@angular/core'", 'ng.ViewEncapsulation.None'],
+    ['import { "ViewEncapsulation" as Encapsulation } from "@angular/core"', 'Encapsulation.None'],
+  ])('recognizes imported aliases: %s', (imports, expression) => {
+    const { result, resources } = analyzeEncapsulation(imports, `encapsulation: ${expression}`)
+
+    expect(result.diagnostics).toEqual([])
+
+    for (const resource of resources) {
+      expect(resource.scopes).toEqual([{ kind: 'global' }])
+    }
+  })
+
+  it.each([
+    ['', 'ViewEncapsulation.None'],
+    ['', 'dynamicEncapsulation'],
+    ['', 'getEncapsulation()'],
+    ['', '1'],
+    ['', '99'],
+    ['', "'None'"],
+    ['', 'null'],
+    ['', 'undefined'],
+    ["import { ViewEncapsulation } from './other'", 'ViewEncapsulation.None'],
+    ["import type { ViewEncapsulation } from '@angular/core'", 'ViewEncapsulation.None'],
+    ["import { type ViewEncapsulation } from '@angular/core'", 'ViewEncapsulation.None'],
+    ["import { ViewEncapsulation } from '@angular/core'", 'ViewEncapsulation.Unsupported'],
+    ["import { ViewEncapsulation } from '@angular/core'", 'ViewEncapsulation["None"]'],
+    ["import * as ng from './other'", 'ng.ViewEncapsulation.None'],
+  ])('preserves unresolved encapsulation: %s %s', (imports, expression) => {
+    const { result, resources, read } = analyzeEncapsulation(
+      imports,
+      `encapsulation: ${expression}`,
+    )
+
+    for (const resource of resources) {
+      expect(resource.scopes).toEqual([{ kind: 'unknown' }])
+    }
+
+    expect(result.diagnostics).toHaveLength(1)
+
+    const diagnostic = result.diagnostics[0]
+
+    expect(diagnostic).toMatchObject({
+      code: 'angular-unresolved-encapsulation',
+      severity: 'warning',
+      source: 'angular',
+    })
+
+    expect(diagnostic?.location && read(diagnostic.location)).toBe(expression)
+  })
+
+  it('preserves unknown scopes for duplicate encapsulation metadata', () => {
+    const { result, resources } = analyzeEncapsulation('', 'encapsulation: 0, encapsulation: 2')
+
+    expect(result.diagnostics).toHaveLength(1)
+    expect(result.diagnostics[0]?.code).toBe('angular-duplicate-metadata-property')
+
+    for (const resource of resources) {
+      expect(resource.scopes).toEqual([{ kind: 'unknown' }])
+    }
+  })
+
+  it('preserves unknown scopes for unsupported encapsulation properties', () => {
+    const { result, resources } = analyzeEncapsulation('', 'encapsulation() { return 2 }')
+
+    expect(result.diagnostics).toHaveLength(1)
+    expect(result.diagnostics[0]?.code).toBe('angular-unsupported-metadata-property')
+
+    for (const resource of resources) {
+      expect(resource.scopes).toEqual([{ kind: 'unknown' }])
     }
   })
 })

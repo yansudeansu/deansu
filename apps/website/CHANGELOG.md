@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Extend Angular documentation with view encapsulation, component
+  styling scopes, selector boundaries and boundary analysis usage.
+- Document contextual Angular stylesheet interpretation across
+  shared resources and stylesheet imports.
+- Extend shared styling and finding documentation with combinator
+  evidence and additional selector boundary kinds.
+
 - Introduce Angular documentation covering the programmatic API,
   template elements and class references, component metadata,
   stylesheet analysis and external resources.

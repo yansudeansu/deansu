@@ -105,13 +105,18 @@ They do not identify a confirmed cascade winner.
 
 ## Framework styling boundaries
 
-| Export                    | Purpose                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| `SelectorBoundary`        | Framework-specific interpretation of potential selector reach. |
-| `ScopeAttributeCandidate` | Attribute resembling a framework-generated scope marker.       |
-| `StyleBoundaryFindings`   | Discovered selector boundaries and scope attribute candidates. |
+| Export                    | Purpose                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `SelectorBoundary`        | Framework-specific interpretation of a selector's relationship to its enclosing styling boundary. |
+| `ScopeAttributeCandidate` | Attribute resembling a framework-generated scope marker.                                          |
+| `StyleBoundaryFindings`   | Discovered selector boundaries and scope attribute candidates.                                    |
 
-Selector boundary kinds include `deep`, `global` and `slotted`.
+Selector boundary kinds include `deep`, `global`, `slotted`,
+`host` and `host-context`.
+
+Boundary findings describe inferred styling context rather than
+confirmed runtime selector applicability. Host and host-context
+findings do not establish cross-component styling relationships.
 
 A scope attribute candidate does not establish generated
 provenance or confirmed component ownership.

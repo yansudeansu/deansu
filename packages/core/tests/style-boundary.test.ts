@@ -102,6 +102,19 @@ describe('findPotentialBoundaryRelationships', () => {
     },
   )
 
+  it.each(['host', 'host-context'] as const)(
+    'does not infer cross-component relationships for %s boundaries',
+    (kind) => {
+      const currentBoundary: SelectorBoundary = {
+        ...boundary,
+        kind,
+        framework: 'angular',
+      }
+
+      expect(findPotentialBoundaryRelationships(createIndex(), [currentBoundary])).toEqual([])
+    },
+  )
+
   it('returns no relationships without boundaries', () => {
     expect(findPotentialBoundaryRelationships(createIndex(), [])).toEqual([])
   })

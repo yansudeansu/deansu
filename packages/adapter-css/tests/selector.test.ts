@@ -34,6 +34,7 @@ describe('normalizeSelectors', () => {
         text: '.button',
         pseudos: [],
         attributes: [],
+        combinators: [],
         location: {
           uri: document.uri,
           range: {
@@ -71,6 +72,7 @@ describe('normalizeSelectors', () => {
           },
         ],
         attributes: [],
+        combinators: [],
         location: {
           uri: document.uri,
           range: {
@@ -131,6 +133,7 @@ describe('normalizeSelectors', () => {
           },
         ],
         attributes: [],
+        combinators: [],
         location: {
           uri: document.uri,
           range: {
@@ -178,6 +181,7 @@ describe('normalizeSelectors', () => {
           },
         ],
         attributes: [],
+        combinators: [],
         location: {
           uri: document.uri,
           range: {

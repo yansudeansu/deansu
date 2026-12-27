@@ -9,6 +9,8 @@ keywords:
   - 'framework adapter'
   - 'angularAdapter'
   - 'createAngularAdapter'
+  - 'analyzeAngularStyleBoundaries'
+  - 'view encapsulation'
   - 'static analysis'
 ---
 
@@ -79,11 +81,15 @@ The Angular adapter can discover:
 - Component declarations and authored component ownership.
 - Embedded stylesheets declared through component metadata.
 - External template and stylesheet references.
+- Statically recognizable component styling scopes.
 - Original source locations.
 
 When combined with styling analysis and the core engine, Deansu
 can connect authored class references with available stylesheet
 definitions across source documents.
+
+Normalized stylesheet rules can also be interpreted for Angular-specific
+selector boundaries within their component styling context.
 
 ## Example
 
@@ -117,6 +123,9 @@ Each reference retains its original source location and the
 The embedded stylesheet contains a rule defining the `card` class.
 Its content can be analyzed using the corresponding styling adapter.
 
+Both stylesheet resources retain the `StatusCard` component scope
+because Angular uses emulated encapsulation by default.
+
 The external stylesheet reference retains the authored specifier
 `./theme.css` without loading the referenced file.
 
@@ -129,10 +138,11 @@ The external stylesheet reference retains the authored specifier
 
 ## API reference
 
-| Export                   | Purpose                              |
-| ------------------------ | ------------------------------------ |
-| `angularAdapter`         | Default Angular framework adapter.   |
-| `createAngularAdapter()` | Create an Angular framework adapter. |
+| Export                                         | Purpose                                        |
+| ---------------------------------------------- | ---------------------------------------------- |
+| `angularAdapter`                               | Default Angular framework adapter.             |
+| `createAngularAdapter()`                       | Create an Angular framework adapter.           |
+| `analyzeAngularStyleBoundaries(rules, scopes)` | Interpret Angular-specific styling boundaries. |
 
 Both adapter instances implement the shared `FrameworkAdapter`
 contract.
@@ -153,7 +163,7 @@ Deansu does not currently resolve:
 - Arbitrary TypeScript and Angular template expressions.
 - Dynamic component metadata.
 - Component references and runtime component hierarchy.
-- Angular view encapsulation and generated styling scopes.
+- Encapsulation expressions that cannot be resolved statically.
 - Bundler configuration and unsupported resource specifiers.
 - Preprocessor compilation.
 - Computed styles and runtime styling behavior.
@@ -164,8 +174,11 @@ from template attributes or style bindings.
 Embedded and external stylesheet analysis requires an appropriate
 styling language adapter.
 
-Authored component ownership does not establish runtime stylesheet
-participation or selector applicability.
+Authored component ownership and styling scopes do not establish
+runtime stylesheet participation or selector applicability.
+
+See [Angular style analysis](/docs/frameworks/angular/styles)
+for supported encapsulation modes and selector boundary syntax.
 
 CLI and interactive playground integration will be introduced
 through subsequent framework intelligence features.

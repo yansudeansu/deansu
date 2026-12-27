@@ -44,7 +44,11 @@ export function findPotentialBoundaryRelationships(
   const relationships: PotentialBoundaryRelationship[] = []
 
   for (const boundary of boundaries) {
-    if (!boundary.argumentLocation) {
+    if (
+      boundary.kind === 'host' ||
+      boundary.kind === 'host-context' ||
+      !boundary.argumentLocation
+    ) {
       continue
     }
 
