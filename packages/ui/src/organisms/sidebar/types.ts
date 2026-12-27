@@ -6,6 +6,7 @@ export interface UiSidebarLink {
 export interface UiSidebarGroup {
   readonly label: string
   readonly links: readonly UiSidebarLink[]
+  readonly collapsible?: boolean
 }
 
 export interface UiSidebarProps {

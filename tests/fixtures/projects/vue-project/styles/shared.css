@@ -1,0 +1,5 @@
+@import './tokens.css';
+
+.surface {
+  background-color: var(--card-background);
+}

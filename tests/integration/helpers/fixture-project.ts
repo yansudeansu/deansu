@@ -3,8 +3,13 @@ import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
 import { vueAdapter } from '../../../packages/adapter-vue/src/index.js'
 import type { SourceDocument } from '../../../packages/contracts/src/index.js'
 import {
+  createAdapterRegistry,
   createDocumentAnalysisIndex,
+  createLocalResourceResolver,
+  createProjectAnalyzer,
+  createSourceDocumentIndex,
   type DocumentAnalysisAdapter,
+  type ResourceUriNormalizer,
 } from '../../../packages/core/src/index.js'
 import dashboardIndex from '../../fixtures/projects/dashboard/index.html?raw'
 import dashboardSettings from '../../fixtures/projects/dashboard/settings.html?raw'
@@ -20,6 +25,28 @@ import vueApp from '../../fixtures/projects/vue/App.vue?raw'
 import vueStatusBadge from '../../fixtures/projects/vue/components/StatusBadge.vue?raw'
 import vueStatusCard from '../../fixtures/projects/vue/components/StatusCard.vue?raw'
 import vueTheme from '../../fixtures/projects/vue/styles/theme.css?raw'
+import vueProjectCard from '../../fixtures/projects/vue-project/Card.vue?raw'
+import vueProjectTemplate from '../../fixtures/projects/vue-project/templates/card.html?raw'
+import vueProjectCardStyles from '../../fixtures/projects/vue-project/styles/card.css?raw'
+import vueProjectSharedStyles from '../../fixtures/projects/vue-project/styles/shared.css?raw'
+import vueProjectTokens from '../../fixtures/projects/vue-project/styles/tokens.css?raw'
+
+const { URL } = globalThis as typeof globalThis & {
+  readonly URL: new (
+    specifier: string,
+    baseUri: string,
+  ) => {
+    readonly href: string
+  }
+}
+
+const normalizeUri: ResourceUriNormalizer = (specifier, baseUri) => {
+  try {
+    return new URL(specifier, baseUri).href
+  } catch {
+    return undefined
+  }
+}
 
 export interface FixtureProject {
   readonly name: string
@@ -78,6 +105,14 @@ export const vueFixture = createFixtureProject('vue', [
   ['components/StatusBadge.vue', vueStatusBadge],
 ])
 
+export const vueProjectFixture = createFixtureProject('vue-project', [
+  ['Card.vue', vueProjectCard],
+  ['templates/card.html', vueProjectTemplate],
+  ['styles/card.css', vueProjectCardStyles],
+  ['styles/shared.css', vueProjectSharedStyles],
+  ['styles/tokens.css', vueProjectTokens],
+])
+
 export async function analyzeFixtureProject(project: FixtureProject) {
   const index = createDocumentAnalysisIndex()
 
@@ -96,4 +131,23 @@ export async function analyzeFixtureProject(project: FixtureProject) {
   )
 
   return index
+}
+
+export function createFixtureProjectAnalyzer(project: FixtureProject) {
+  const provider = createSourceDocumentIndex()
+
+  for (const document of project.documents) {
+    provider.register(document)
+  }
+
+  const analyzer = createProjectAnalyzer({
+    registry: createAdapterRegistry(adapters),
+    provider,
+    resolveSpecifier: createLocalResourceResolver({
+      rootUri: `file:///tests/fixtures/projects/${project.name}/`,
+      normalizeUri,
+    }),
+  })
+
+  return { analyzer, provider }
 }

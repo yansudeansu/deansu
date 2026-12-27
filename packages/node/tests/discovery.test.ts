@@ -4,9 +4,33 @@ import { dirname, join, relative } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-
-import { discoverProject } from '../src/discovery.js'
+import {
+  discoverProject as discoverNodeProject,
+  type ProjectDiscoveryOptions,
+} from '../src/discovery.js'
 import { defaultMaxFileBytes } from '../src/source-loader.js'
+
+function discoverProject(
+  directory: string,
+  options: Omit<ProjectDiscoveryOptions, 'selectLanguageId'> = {},
+) {
+  return discoverNodeProject(directory, {
+    ...options,
+    selectLanguageId: (relativePath) => {
+      const path = relativePath.toLowerCase()
+
+      if (path.endsWith('.css')) {
+        return 'css'
+      }
+
+      if (path.endsWith('.html')) {
+        return 'html'
+      }
+
+      return undefined
+    },
+  })
+}
 
 const directories: string[] = []
 
@@ -169,7 +193,7 @@ describe('discoverProject', () => {
     expect(result.diagnostics).toMatchObject([
       {
         uri: fileUri(directory, 'large.css'),
-        code: 'cli-file-too-large',
+        code: 'node-file-too-large',
         severity: 'warning',
       },
     ])
@@ -186,7 +210,7 @@ describe('discoverProject', () => {
 
     expect(result.diagnostics).toMatchObject([
       {
-        code: 'cli-file-too-large',
+        code: 'node-file-too-large',
         severity: 'warning',
       },
     ])
@@ -202,10 +226,10 @@ describe('discoverProject', () => {
       diagnostics: [
         {
           uri: pathToFileURL(missing).href,
-          code: 'cli-unreadable-directory',
+          code: 'node-unreadable-directory',
           message: 'Unable to read project directory',
           severity: 'error',
-          source: 'cli',
+          source: 'node',
         },
       ],
     })
@@ -223,7 +247,7 @@ describe('discoverProject', () => {
     expect(result.diagnostics).toMatchObject([
       {
         uri: fileUri(directory, 'styles.css'),
-        code: 'cli-not-directory',
+        code: 'node-not-directory',
         severity: 'error',
       },
     ])
@@ -266,7 +290,7 @@ describe('discoverProject', () => {
 
     expect(result.diagnostics).toMatchObject([
       {
-        code: 'cli-not-directory',
+        code: 'node-not-directory',
         severity: 'error',
       },
     ])
@@ -276,5 +300,116 @@ describe('discoverProject', () => {
     const directory = await createProject()
 
     await expect(discoverProject(directory, { maxFileBytes: 0 })).rejects.toThrow(RangeError)
+  })
+})
+
+describe('configurable language selection', () => {
+  it('supports framework and styling language identifiers', async () => {
+    const directory = await createProject({
+      'Card.vue': '<template></template>',
+      'styles.scss': '$color: red;',
+      'Button.tsx': 'export const Button = () => null',
+      'README.md': '# Example',
+    })
+
+    const languages: Readonly<Record<string, string>> = {
+      'Card.vue': 'vue',
+      'styles.scss': 'scss',
+      'Button.tsx': 'typescriptreact',
+    }
+
+    const result = await discoverNodeProject(directory, {
+      selectLanguageId: (relativePath) => languages[relativePath],
+    })
+
+    expect(result.documents.map(({ languageId }) => languageId)).toEqual([
+      'typescriptreact',
+      'vue',
+      'scss',
+    ])
+
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('supports custom language identifiers', async () => {
+    const directory = await createProject({
+      'component.custom': 'example content',
+    })
+
+    const result = await discoverNodeProject(directory, {
+      selectLanguageId: () => 'custom-framework',
+    })
+
+    expect(result.documents).toEqual([
+      {
+        uri: fileUri(directory, 'component.custom'),
+        languageId: 'custom-framework',
+        content: 'example content',
+      },
+    ])
+  })
+
+  it('provides project-relative paths to the language selector', async () => {
+    const directory = await createProject({
+      'components/card.html': '<article></article>',
+      'pages/card.html': '<main></main>',
+    })
+
+    const paths: string[] = []
+
+    const result = await discoverNodeProject(directory, {
+      selectLanguageId: (relativePath) => {
+        paths.push(relativePath)
+
+        return relativePath.startsWith('components/') ? 'html' : undefined
+      },
+    })
+
+    expect(paths).toEqual(['components/card.html', 'pages/card.html'])
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([
+      fileUri(directory, 'components/card.html'),
+    ])
+  })
+
+  it('does not select languages for excluded files or directories', async () => {
+    const directory = await createProject({
+      'src/Card.vue': '<template></template>',
+      'src/Card.test.vue': '<template></template>',
+      'generated/Card.vue': '<template></template>',
+      'node_modules/example/Card.vue': '<template></template>',
+    })
+
+    const paths: string[] = []
+
+    const result = await discoverNodeProject(directory, {
+      exclusions: ['**/*.test.vue', 'generated/**'],
+      selectLanguageId: (relativePath) => {
+        paths.push(relativePath)
+
+        return 'vue'
+      },
+    })
+
+    expect(paths).toEqual(['src/Card.vue'])
+
+    expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'src/Card.vue')])
+  })
+
+  it('supports selectors that reject every source file', async () => {
+    const directory = await createProject({
+      'styles.css': '.example {}',
+      'Card.vue': '<template></template>',
+    })
+
+    expect(
+      await discoverNodeProject(directory, {
+        selectLanguageId: () => undefined,
+      }),
+    ).toEqual({
+      rootUri: pathToFileURL(directory).href,
+      documents: [],
+      diagnostics: [],
+    })
   })
 })

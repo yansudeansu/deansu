@@ -132,3 +132,43 @@ export const CustomNavigation: Story = {
     customLinks: true,
   },
 }
+
+const packageGroups: readonly UiSidebarGroup[] = [
+  ...groups.map((group) => ({
+    ...group,
+    collapsible: true,
+  })),
+  {
+    label: '@deansu/node',
+    collapsible: true,
+    links: [{ href: '#node', label: 'Overview' }],
+  },
+  {
+    label: '@deansu/contracts',
+    collapsible: true,
+    links: [{ href: '#contracts', label: 'Overview' }],
+  },
+]
+
+export const CollapsibleGroups: Story = {
+  args: {
+    groups: packageGroups,
+    customLinks: true,
+  },
+}
+
+export const CollapsedGroups: Story = {
+  args: {
+    groups: packageGroups,
+    currentHref: '',
+    customLinks: true,
+  },
+}
+
+export const ActiveDirectLink: Story = {
+  args: {
+    groups: packageGroups,
+    currentHref: '#node',
+    customLinks: true,
+  },
+}

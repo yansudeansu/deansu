@@ -42,6 +42,25 @@ export interface ExternalStyleReference {
 }
 
 /**
+ * An authored external template reference.
+ *
+ * The target remains unresolved and retains its component association.
+ */
+export interface ExternalTemplateReference {
+  readonly specifier: string
+  readonly languageId?: LanguageId
+
+  /** Location of the complete authored reference. */
+  readonly location: SourceLocation
+
+  /** Location of the authored specifier, excluding surrounding quotes. */
+  readonly specifierLocation: SourceLocation
+
+  /** Location of the component that owns the template. */
+  readonly component: SourceLocation
+}
+
+/**
  * Represents normalized findings produced by a framework adapter.
  */
 export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
@@ -50,6 +69,9 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
 
   /** Undefined when external stylesheet discovery is unavailable. */
   readonly externalStyleReferences?: readonly ExternalStyleReference[]
+
+  /** Undefined when external template discovery is unavailable. */
+  readonly externalTemplateReferences?: readonly ExternalTemplateReference[]
 
   /**
    * Root elements of the normalized markup structure.
@@ -61,11 +83,36 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
 }
 
 /**
+ * Represents normalized findings from an external framework template.
+ *
+ * Findings retain their authored source locations and component association.
+ */
+export interface ExternalTemplateAnalysisResult extends AdapterAnalysisResult {
+  readonly classReferences: readonly ClassReference[]
+  readonly elements?: readonly MarkupElement[]
+}
+
+/**
+ * Optional capability for interpreting external templates using
+ * the owning framework's semantics.
+ */
+export interface ExternalTemplateAnalyzer {
+  readonly supportedLanguageIds: readonly LanguageId[]
+
+  readonly analyze: (
+    document: SourceDocument,
+    reference: ExternalTemplateReference,
+  ) => ExternalTemplateAnalysisResult | Promise<ExternalTemplateAnalysisResult>
+}
+
+/**
  * An adapter responsible for analyzing framework components
  * or markup documents.
  */
 export interface FrameworkAdapter extends AdapterMetadata {
   readonly kind: 'framework'
+
+  readonly externalTemplates?: ExternalTemplateAnalyzer
 
   readonly analyze: (
     document: SourceDocument,

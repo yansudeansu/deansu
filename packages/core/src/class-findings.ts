@@ -1,6 +1,12 @@
 import type { ClassDefinition, ClassReference } from '@deansu/contracts'
 
-import { snapshotLocation, snapshotProvenance, snapshotScope } from './snapshot.js'
+import {
+  mapSnapshotLocation,
+  snapshotLocation,
+  snapshotProvenance,
+  snapshotScope,
+  type SourceLocationMapper,
+} from './snapshot.js'
 
 export type NamedClassReference = Extract<ClassReference, { readonly name: string }>
 
@@ -10,13 +16,16 @@ export interface ClassDocumentFindings {
   readonly classReferences: readonly ClassReference[]
 }
 
-export function snapshotClassDefinition(definition: ClassDefinition): ClassDefinition {
+export function snapshotClassDefinition(
+  definition: ClassDefinition,
+  mapLocation?: SourceLocationMapper,
+): ClassDefinition {
   return Object.freeze({
     ...definition,
-    location: snapshotLocation(definition.location),
-    selectorLocation: snapshotLocation(definition.selectorLocation),
-    scopes: Object.freeze(definition.scopes.map(snapshotScope)),
-    provenance: snapshotProvenance(definition.provenance),
+    location: mapSnapshotLocation(definition.location, mapLocation),
+    selectorLocation: mapSnapshotLocation(definition.selectorLocation, mapLocation),
+    scopes: Object.freeze(definition.scopes.map((scope) => snapshotScope(scope, mapLocation))),
+    provenance: snapshotProvenance(definition.provenance, mapLocation),
   })
 }
 
@@ -33,7 +42,9 @@ export function createClassFindingsSnapshot(
 ): ClassDocumentFindings {
   return Object.freeze({
     documentUri: findings.documentUri,
-    classDefinitions: Object.freeze(findings.classDefinitions.map(snapshotClassDefinition)),
+    classDefinitions: Object.freeze(
+      findings.classDefinitions.map((definition) => snapshotClassDefinition(definition)),
+    ),
     classReferences: Object.freeze(findings.classReferences.map(snapshotClassReference)),
   })
 }

@@ -68,7 +68,7 @@ const result = await cssAdapter.analyze({
 
 The result conforms to `StylingAnalysisResult` and includes normalized
 style rules, class definitions, custom property findings, analysis
-status, and diagnostics.
+stylesheet imports, status, and diagnostics.
 
 The adapter currently supports documents identified by the `css`
 language identifier.
@@ -234,6 +234,22 @@ detection belong to the core analysis engine.
 
 See [CSS custom property dependency tracing](./custom-property-dependencies.md)
 for dependency relationships and analysis limitations.
+
+## Stylesheet import discovery
+
+The adapter discovers supported top-level stylesheet import references
+through `StylingAnalysisResult.imports`.
+
+Import findings preserve authored resource specifiers, source locations,
+placement information, and available import modifiers.
+
+Repeated import occurrences remain distinct.
+
+Discovery does not load imported resources, evaluate import conditions,
+or establish stylesheet participation.
+
+The [project analyzer](./project-analysis.md) uses these findings
+for resource resolution and contextual import traversal.
 
 ## CSS nesting
 

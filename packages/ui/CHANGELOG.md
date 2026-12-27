@@ -1,5 +1,17 @@
 # @deansu/ui
 
+## Unreleased
+
+### Minor Changes
+
+- Introduce a reusable collapsible molecule and compose expandable
+  details from it.
+- Support collapsible sidebar navigation groups with active section
+  expansion and preserved navigation state.
+- Introduce accessible heading permalinks through a reusable
+  heading anchor molecule.
+- Support inherited typography through the text atom.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,4 +1,5 @@
 import { defineMetadata } from 'html-validate'
+import { iconPaths } from './packages/ui/src/atoms/icon/paths.ts'
 
 const buttonAttributes = {
   variant: {
@@ -13,18 +14,7 @@ const buttonAttributes = {
   },
 }
 
-const iconNames = [
-  'plus',
-  'minus',
-  'maximize',
-  'minimize',
-  'sun',
-  'monitor',
-  'moon',
-  'search',
-  'close',
-  'more-horizontal',
-]
+const iconNames = Object.keys(iconPaths)
 const themePreferences = ['light', 'system', 'dark']
 
 function isSubmitButton(node) {
@@ -142,7 +132,7 @@ export default defineMetadata({
     permittedContent: ['@phrasing'],
     attributes: {
       as: { enum: ['p', 'span'] },
-      variant: { enum: ['body', 'lead', 'label', 'caption', 'code'] },
+      variant: { enum: ['body', 'lead', 'label', 'caption', 'code', 'inherit'] },
       tone: { enum: ['default', 'secondary', 'muted'] },
     },
   },

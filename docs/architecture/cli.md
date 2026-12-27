@@ -19,10 +19,9 @@ Environment-specific concerns remain separate from the analysis core.
 | `src/cli.ts`                     | Command handling and analysis initialization.   |
 | `src/analysis-arguments.ts`      | Analysis command argument parsing.              |
 | `src/adapters.ts`                | Analysis adapter selection.                     |
-| `src/discovery.ts`               | Project traversal and document discovery.       |
-| `src/discovery-diagnostic.ts`    | Filesystem diagnostic contracts.                |
-| `src/exclusions.ts`              | Default and configurable path exclusions.       |
-| `src/source-loader.ts`           | Supported languages and bounded file loading.   |
+| `src/discovery.ts`               | Shared filesystem discovery integration.        |
+| `src/discovery-diagnostic.ts`    | Filesystem diagnostic compatibility.            |
+| `src/source-language.ts`         | CLI-specific source language selection.         |
 | `src/project-analysis.ts`        | Project analysis orchestration.                 |
 | `src/project-analysis-result.ts` | Project result contracts and summary counts.    |
 | `src/project-report.ts`          | Human-readable and JSON report formatting.      |
@@ -145,14 +144,10 @@ exit code.
 
 ## Project discovery
 
-The internal `discoverProject()` function discovers source documents
-within a local project directory.
+The CLI delegates filesystem acquisition to `@deansu/node`.
 
-Relative project paths are resolved against the current working
-directory.
-
-Discovery returns the project root URI, discovered source documents,
-and filesystem diagnostics.
+Its internal discovery wrapper supplies the CLI-specific language
+selector and preserves existing filesystem diagnostic codes.
 
 Supported file extensions are:
 
@@ -163,109 +158,22 @@ Supported file extensions are:
 
 Extension matching is case-insensitive.
 
-Documents are loaded as UTF-8 text and represented using the shared
-`SourceDocument` contract. File URIs are constructed using Node.js
-URL utilities.
+The internal discovery API accepts additional exclusions and a
+maximum individual file size. These settings are not yet exposed
+as command-line options.
 
-Directory entries are processed sequentially in deterministic,
-depth-first filename order.
+Filesystem diagnostics returned by the Node.js package are translated
+from the `node-` code prefix to the existing `cli-` prefix.
+Their diagnostic source is translated to `cli`.
 
-### Configuration
-
-Discovery supports two optional settings:
-
-| Setting        | Default         | Description                         |
-| -------------- | --------------- | ----------------------------------- |
-| `exclusions`   | Empty array     | Additional path exclusion patterns. |
-| `maxFileBytes` | 1,048,576 bytes | Maximum size of an individual file. |
-
-The maximum file size must be a positive safe integer.
-
-These settings are currently available through the internal discovery
-API and are not yet exposed as command-line options.
-
-### Default exclusions
-
-The following directory names are excluded at any depth:
-
-- `node_modules`
-- `.git`
-- `.hg`
-- `.svn`
-- `dist`
-- `build`
-- `out`
-- `coverage`
-- `.turbo`
-- `.cache`
-- `.next`
-- `.nuxt`
-- `.output`
-- `storybook-static`
-
-Additional exclusion patterns are evaluated against project-relative
-paths using forward slashes and native Node.js glob matching.
-
-For example:
-
-```typescript
-{
-  exclusions: ['**/*.test.css', 'examples/**', '**/generated/**'],
-  maxFileBytes: 2 * 1024 * 1024,
-}
-```
-
-Custom exclusions extend the default exclusions rather than replacing
-them.
-
-Patterns ending in `/**` also match their corresponding directory
-roots, allowing excluded subtrees to be skipped before traversal.
-
-Non-excluded hidden directories remain eligible for discovery.
-Wildcard matching follows the native Node.js glob behavior.
-
-Gitignore-style negation and re-inclusion are not supported.
-
-### File loading
-
-Only regular files with supported extensions are loaded.
-
-Symbolic links and other non-regular filesystem entries are skipped.
-Symbolic links are also rejected as project roots.
-
-Before reading a file, the loader checks its filesystem metadata.
-It validates the opened file handle against the original file identity
-and checks its size.
-
-Content is read in bounded chunks, enforcing the configured byte
-limit even if the file grows after its size has been checked.
-
-File handles are closed after loading, including when reading fails.
-
-### Discovery diagnostics
-
-Filesystem problems are represented as analysis diagnostics with an
-additional URI identifying the affected file or directory.
-
-| Code                       | Meaning                                   |
-| -------------------------- | ----------------------------------------- |
-| `cli-not-directory`        | The path is not a regular directory.      |
-| `cli-unreadable-directory` | The directory could not be read.          |
-| `cli-not-regular-file`     | The source path is not a regular file.    |
-| `cli-file-changed`         | The opened file identity or type changed. |
-| `cli-file-too-large`       | The file exceeds the configured limit.    |
-| `cli-unreadable-file`      | The source file could not be read.        |
-
-Invalid or unreadable project roots produce error diagnostics.
-
-Recoverable problems affecting individual files or subdirectories
-produce warning diagnostics and do not prevent discovery from
-continuing.
-
-Unsupported file types and excluded paths are skipped without
-diagnostics.
+See [Node.js filesystem integration](./node.md) for traversal,
+exclusions, bounded file loading, and diagnostic behavior.
 
 ## Analysis engine integration
+
+The CLI currently retains its existing analysis orchestration.
+Migration to the [shared project analyzer](./project-analysis.md)
+is separate integration work.
 
 Each CLI instance owns an independent document analysis index created
 through `createDocumentAnalysisIndex()` from `@deansu/core`.

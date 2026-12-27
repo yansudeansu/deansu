@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
-import { discoverProject } from '../src/discovery.js'
+import {
+  discoverProject as discoverNodeProject,
+  type ProjectDiscoveryOptions,
+} from '../src/discovery.js'
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()
@@ -18,6 +20,28 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 })
 
 const actualFs = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')
+
+function discoverProject(
+  directory: string,
+  options: Omit<ProjectDiscoveryOptions, 'selectLanguageId'> = {},
+) {
+  return discoverNodeProject(directory, {
+    ...options,
+    selectLanguageId: (relativePath) => {
+      const path = relativePath.toLowerCase()
+
+      if (path.endsWith('.css')) {
+        return 'css'
+      }
+
+      if (path.endsWith('.html')) {
+        return 'html'
+      }
+
+      return undefined
+    },
+  })
+}
 
 const directories: string[] = []
 
@@ -57,7 +81,7 @@ describe('project discovery failures', () => {
       diagnostics: [
         {
           uri: pathToFileURL(directory).href,
-          code: 'cli-unreadable-directory',
+          code: 'node-unreadable-directory',
           severity: 'error',
         },
       ],
@@ -83,7 +107,7 @@ describe('project discovery failures', () => {
     expect(result.diagnostics).toMatchObject([
       {
         uri: pathToFileURL(join(directory, 'private')).href,
-        code: 'cli-unreadable-directory',
+        code: 'node-unreadable-directory',
         severity: 'warning',
       },
     ])
@@ -108,7 +132,7 @@ describe('project discovery failures', () => {
     expect(result.diagnostics).toMatchObject([
       {
         uri: pathToFileURL(join(directory, 'nested')).href,
-        code: 'cli-not-directory',
+        code: 'node-not-directory',
         severity: 'warning',
       },
     ])
@@ -133,7 +157,7 @@ describe('project discovery failures', () => {
     expect(result.diagnostics).toMatchObject([
       {
         uri: pathToFileURL(join(directory, 'first.css')).href,
-        code: 'cli-unreadable-file',
+        code: 'node-unreadable-file',
         severity: 'warning',
       },
     ])

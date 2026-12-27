@@ -389,6 +389,54 @@ describe('UiGraphList', () => {
     expect(document.activeElement).toBe(getNodeButton('definition'))
   })
 
+  it('preserves focus when the parent rejects clearing selection', async () => {
+    const { getButton, props, onSelect } = mountList({
+      modelValue: 'definition',
+    })
+
+    const button = getButton('Clear selection')
+
+    button.focus()
+    button.click()
+
+    await settleUpdates()
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(null)
+    expect(props.value.modelValue).toBe('definition')
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('does not focus a relationship destination when disabled during navigation', async () => {
+    const { getSection, getButton, getNodeButton, props } = mountList(
+      { modelValue: 'definition' },
+      true,
+    )
+
+    getButton('.button, Class symbol', getSection('Graph relationships')).click()
+
+    props.value = { ...props.value, disabled: true }
+
+    await settleUpdates()
+
+    expect(props.value.modelValue).toBe('symbol')
+    expect(getNodeButton('symbol').disabled).toBe(true)
+    expect(document.activeElement).not.toBe(getNodeButton('symbol'))
+  })
+
+  it('does not restore node focus when disabled during selection clearing', async () => {
+    const { getButton, getNodeButton, props } = mountList({ modelValue: 'definition' }, true)
+
+    getButton('Clear selection').click()
+
+    props.value = { ...props.value, disabled: true }
+
+    await settleUpdates()
+
+    expect(props.value.modelValue).toBeNull()
+    expect(getNodeButton('definition').disabled).toBe(true)
+    expect(document.activeElement).not.toBe(getNodeButton('definition'))
+  })
+
   it('paginates the node directory', async () => {
     const { getVisibleNodeIds, getButton } = mountList({
       nodes: createNodes(45),

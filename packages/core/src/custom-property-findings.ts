@@ -4,46 +4,57 @@ import type {
   CustomPropertyReference,
 } from '@deansu/contracts'
 
-import { snapshotLocation } from './snapshot.js'
+import { mapSnapshotLocation, type SourceLocationMapper } from './snapshot.js'
 import { snapshotDeclaration, snapshotStyleContext } from './style-snapshot.js'
 
 export interface CustomPropertyDocumentFindings extends CustomPropertyFindings {
   readonly documentUri: string
 }
 
-function snapshotDefinition(definition: CustomPropertyDefinition): CustomPropertyDefinition {
+function snapshotDefinition(
+  definition: CustomPropertyDefinition,
+  mapLocation?: SourceLocationMapper,
+): CustomPropertyDefinition {
   return Object.freeze({
     ...definition,
-    location: snapshotLocation(definition.location),
-    declaration: snapshotDeclaration(definition.declaration),
-    context: snapshotStyleContext(definition.context),
+    location: mapSnapshotLocation(definition.location, mapLocation),
+    declaration: snapshotDeclaration(definition.declaration, mapLocation),
+    context: snapshotStyleContext(definition.context, mapLocation),
   })
 }
 
-function snapshotReference(reference: CustomPropertyReference): CustomPropertyReference {
+function snapshotReference(
+  reference: CustomPropertyReference,
+  mapLocation?: SourceLocationMapper,
+): CustomPropertyReference {
   return Object.freeze({
     ...reference,
-    location: snapshotLocation(reference.location),
-    functionLocation: snapshotLocation(reference.functionLocation),
+    location: mapSnapshotLocation(reference.location, mapLocation),
+    functionLocation: mapSnapshotLocation(reference.functionLocation, mapLocation),
     ...(reference.fallback
       ? {
           fallback: Object.freeze({
             ...reference.fallback,
-            location: snapshotLocation(reference.fallback.location),
+            location: mapSnapshotLocation(reference.fallback.location, mapLocation),
           }),
         }
       : {}),
-    declaration: snapshotDeclaration(reference.declaration),
-    context: snapshotStyleContext(reference.context),
+    declaration: snapshotDeclaration(reference.declaration, mapLocation),
+    context: snapshotStyleContext(reference.context, mapLocation),
   })
 }
 
 export function snapshotCustomPropertyFindings(
   findings: CustomPropertyFindings,
+  mapLocation?: SourceLocationMapper,
 ): CustomPropertyFindings {
   return Object.freeze({
-    definitions: Object.freeze(findings.definitions.map(snapshotDefinition)),
-    references: Object.freeze(findings.references.map(snapshotReference)),
+    definitions: Object.freeze(
+      findings.definitions.map((definition) => snapshotDefinition(definition, mapLocation)),
+    ),
+    references: Object.freeze(
+      findings.references.map((reference) => snapshotReference(reference, mapLocation)),
+    ),
   })
 }
 

@@ -324,3 +324,167 @@ describe('Incomplete Vue compiler metadata', () => {
     expect(result.diagnostics[0]?.location).toBeDefined()
   })
 })
+
+describe('Incomplete external template metadata', () => {
+  it('preserves styles when external template metadata is unavailable', async () => {
+    const actual = await vi.importActual<typeof import('../src/parser.js')>('../src/parser.js')
+
+    vi.mocked(parseVueDocument).mockImplementationOnce((document) => {
+      const result = actual.parseVueDocument(document)
+
+      if (!result.root) {
+        throw new Error('Expected a parsed Vue root')
+      }
+
+      return {
+        ...result,
+        root: {
+          ...result.root,
+          children: [],
+        },
+      }
+    })
+
+    const result = await vueAdapter.analyze(
+      createDocument('<template src="./card.html" />' + '<style scoped>.card {}</style>'),
+    )
+
+    expect(result.status).toBe('partial')
+    expect(result.elements).toBeUndefined()
+    expect(result.classReferences).toEqual([])
+    expect(result.externalTemplateReferences).toEqual([])
+    expect(result.styleBlocks).toHaveLength(1)
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'vue-template-source-unavailable',
+        severity: 'warning',
+        source: 'vue',
+      },
+    ])
+    expect(result.diagnostics[0]?.location).toBeDefined()
+  })
+})
+
+describe('Vue external template failure handling', () => {
+  const document: SourceDocument = {
+    uri: 'file:///template.html',
+    languageId: 'html',
+    content: '<div class="card" />',
+  }
+
+  async function analyzeTemplate(target = document) {
+    const owner = await vueAdapter.analyze(createDocument('<template src="./template.html" />'))
+
+    const reference = owner.externalTemplateReferences?.[0]
+    const analyzer = vueAdapter.externalTemplates
+
+    if (!reference || !analyzer) {
+      throw new Error('Expected external template analysis capability')
+    }
+
+    return analyzer.analyze(target, reference)
+  }
+
+  it.each([new Error('Unexpected template parser failure'), 'Unexpected template parser failure'])(
+    'reports external template parser exceptions: %s',
+    async (error) => {
+      const actual = await vi.importActual<typeof import('@vue/compiler-dom')>('@vue/compiler-dom')
+
+      const owner = await vueAdapter.analyze(createDocument('<template src="./template.html" />'))
+
+      const reference = owner.externalTemplateReferences?.[0]
+      const analyzer = vueAdapter.externalTemplates
+
+      if (!reference || !analyzer) {
+        throw new Error('Expected external template analysis capability')
+      }
+
+      vi.mocked(parseRoot).mockImplementationOnce((content, options) => {
+        actual.parse(content, options)
+        return throwValue(error)
+      })
+
+      const result = await analyzer.analyze(document, reference)
+
+      expect(result).toEqual({
+        documentUri: document.uri,
+        status: 'failed',
+        diagnostics: [
+          {
+            code: 'vue-parse-failed',
+            severity: 'error',
+            message: 'Unexpected template parser failure',
+            source: 'vue',
+          },
+        ],
+        classReferences: [],
+      })
+    },
+  )
+
+  it.each([new Error('Unexpected normalization failure'), 'Unexpected normalization failure'])(
+    'reports external template normalization exceptions: %s',
+    async (error) => {
+      vi.mocked(normalizeElements).mockImplementationOnce(() => throwValue(error))
+
+      const result = await analyzeTemplate()
+
+      expect(result.status).toBe('failed')
+      expect(result.elements).toBeUndefined()
+      expect(result.classReferences).toEqual([])
+      expect(result.diagnostics).toMatchObject([
+        {
+          code: 'vue-analysis-failed',
+          severity: 'error',
+          message: 'Unexpected normalization failure',
+        },
+      ])
+    },
+  )
+
+  it('retains parser diagnostics when external template normalization fails', async () => {
+    vi.mocked(normalizeElements).mockImplementationOnce(() =>
+      throwValue(new Error('Unexpected normalization failure')),
+    )
+
+    const result = await analyzeTemplate({
+      ...document,
+      content: '<div class="card">',
+    })
+
+    expect(result.status).toBe('failed')
+    expect(result.classReferences).toEqual([])
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'vue-parse-error',
+        severity: 'error',
+        location: { uri: document.uri },
+      },
+      {
+        code: 'vue-analysis-failed',
+        severity: 'error',
+        message: 'Unexpected normalization failure',
+      },
+    ])
+  })
+
+  it('reports inconsistent external template class source mappings', async () => {
+    vi.mocked(mapAttributeValue).mockReturnValueOnce({
+      value: 'different',
+      ranges: [],
+    })
+
+    const result = await analyzeTemplate()
+
+    expect(result.status).toBe('partial')
+    expect(result.elements).toHaveLength(1)
+    expect(result.classReferences).toEqual([])
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'vue-class-source-mismatch',
+        severity: 'warning',
+        location: { uri: document.uri },
+      },
+    ])
+  })
+})

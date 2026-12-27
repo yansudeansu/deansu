@@ -47,8 +47,11 @@ requiring component imports to be resolved.
 
 Vue directives are not represented as ordinary static attributes.
 
-External templates and unsupported template languages are reported
-as analysis limitations.
+Unsupported template languages are reported as analysis limitations.
+
+External templates are discovered as authored resource references.
+The adapter provides contextual analysis of external HTML templates
+through its external template capability.
 
 ## Class references
 
@@ -258,7 +261,10 @@ Cross-component styling is not inherently a conflict or an error.
 
 ## Source locations
 
-All framework findings refer to the original Vue single-file component.
+Inline framework findings refer to the original Vue single-file component.
+
+External template findings retain locations in the original template
+document and component ownership in the referencing Vue component.
 
 Offsets follow the shared UTF-16 source location conventions.
 
@@ -275,9 +281,11 @@ source ranges.
 
 It does not support transformed source or compiler-generated source maps.
 
-Consumers must translate relevant styling findings to their original
-source locations before interpreting boundaries or connecting class
-relationships.
+The shared project analyzer translates embedded styling findings to
+their original source locations and propagates component scopes.
+
+Consumers invoking styling adapters independently remain responsible
+for this translation.
 
 ## Diagnostics
 
@@ -306,9 +314,11 @@ Selector syntax metadata is retained in immutable styling snapshots.
 Framework discovery, styling language analysis, boundary interpretation,
 and cross-document relationship analysis remain separate responsibilities.
 
-Automatic project discovery, complete embedded stylesheet result
-mapping, and external stylesheet resolution belong to shared project
-analysis orchestration.
+The [project analyzer](./project-analysis.md) coordinates embedded
+stylesheet analysis, external template interpretation, external
+stylesheet analysis, and contextual stylesheet import traversal.
+
+Resource acquisition remains a consumer responsibility.
 
 ## Validation
 
@@ -328,8 +338,12 @@ stylesheet references, and Vue-specific selector syntax.
 Integration tests explicitly connect the framework adapter, configured
 CSS adapter, source location mapper, boundary analyzer, and class index.
 
-Only locations required by the boundary integration tests are remapped.
-Complete styling result remapping remains a separate responsibility.
+The boundary integration tests exercise explicit boundary analysis.
+
+The [project orchestration fixture](../../tests/fixtures/projects/vue-project/README.md)
+additionally verifies external templates, embedded and external
+stylesheets, transitive imports, and contextual project findings
+through the shared project analyzer.
 
 The fixture is analyzed as source code and is not executed.
 
@@ -343,7 +357,7 @@ The current adapter does not provide:
 - Component import resolution or runtime component hierarchy.
 - External template or stylesheet loading.
 - Preprocessor compilation or CSS Modules resolution.
-- Automatic embedded stylesheet analysis.
+- Independent execution of embedded styling adapters.
 - Runtime component or styling inspection.
 
 The adapter is currently available through the programmatic API

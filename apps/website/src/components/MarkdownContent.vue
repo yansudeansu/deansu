@@ -1,12 +1,21 @@
 <script setup lang="ts">
+import { UiHeadingAnchor, UiText } from '@deansu/ui'
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { markdown } from '../content/markdown.js'
+import { renderMarkdownSections } from '../content/markdown-sections.js'
 
 const props = defineProps<{
   readonly source: string
+  readonly anchors?: boolean
+  readonly reservedHeadingIds?: readonly string[]
 }>()
 
-const renderedHtml = computed(() => markdown.render(props.source))
+const sections = computed(() =>
+  props.anchors
+    ? renderMarkdownSections(props.source, props.reservedHeadingIds)
+    : [{ kind: 'html' as const, html: markdown.render(props.source) }],
+)
 const copyStatus = ref('')
 
 async function copyCode(event: MouseEvent): Promise<void> {
@@ -38,8 +47,31 @@ async function copyCode(event: MouseEvent): Promise<void> {
 
 <template>
   <div class="markdown-content">
-    <!-- eslint-disable-next-line vue/no-v-html -- Markdown disables raw HTML and code is escaped or highlighted. -->
-    <div class="markdown-content__body" @click="copyCode" v-html="renderedHtml"></div>
+    <div class="markdown-content__body" @click="copyCode">
+      <template v-for="(section, index) in sections" :key="index">
+        <router-link
+          v-if="section.kind === 'heading'"
+          v-slot="{ href, navigate }"
+          :to="{ path: $route.path, query: $route.query, hash: '#' + section.id }"
+          custom
+        >
+          <ui-heading-anchor
+            :id="section.id"
+            :level="section.level"
+            :href="href"
+            :icon-only="section.hasLinks || !section.text"
+            :label="'Link to ' + (section.text || section.id)"
+            @click="navigate"
+          >
+            <!-- eslint-disable-next-line vue/no-v-html, vue/no-v-text-v-html-on-component -- Markdown disables raw HTML; UiText renders a single element without supplied slot content. -->
+            <ui-text as="span" variant="inherit" v-html="section.html" />
+          </ui-heading-anchor>
+        </router-link>
+
+        <!-- eslint-disable-next-line vue/no-v-html -- Markdown disables raw HTML and code is escaped or highlighted. -->
+        <div v-else v-html="section.html"></div>
+      </template>
+    </div>
 
     <span class="markdown-content__status" role="status">{{ copyStatus }}</span>
   </div>

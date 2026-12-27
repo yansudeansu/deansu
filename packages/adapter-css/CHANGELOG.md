@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Expose stylesheet import discovery through the shared styling
+  adapter capability contracts.
 - Discover pseudo-selector and attribute selector syntax with
   original source locations.
 - Support configurable selector argument grammar while preserving

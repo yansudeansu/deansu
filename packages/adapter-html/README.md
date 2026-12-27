@@ -1,0 +1,51 @@
+# @deansu/adapter-html
+
+HTML parsing and normalized markup analysis for Deansu.
+
+## Overview
+
+The HTML adapter discovers authored markup elements and static
+class references while preserving original source locations.
+
+## Usage
+
+```typescript
+import { htmlAdapter } from '@deansu/adapter-html'
+
+const result = await htmlAdapter.analyze({
+  uri: 'file:///project/index.html',
+  languageId: 'html',
+  content: '<button class="button">Save</button>',
+})
+
+console.log(result.classReferences)
+console.log(result.elements)
+```
+
+## Public API
+
+| Export               | Purpose                           |
+| -------------------- | --------------------------------- |
+| `htmlAdapter`        | Default HTML analysis adapter.    |
+| `createHtmlAdapter`  | Create a configured HTML adapter. |
+| `HtmlAdapterOptions` | HTML adapter configuration.       |
+
+## Requirements
+
+- Node.js 24 or later for package development.
+
+The adapter depends on `@deansu/contracts`, `@deansu/core`,
+`@deansu/adapter-utils`, and `parse5`.
+
+## Current limitations
+
+The adapter does not execute scripts, inspect a live DOM,
+or independently resolve external stylesheets.
+
+Authored markup findings do not establish runtime element state.
+
+## Documentation
+
+- [HTML adapter](https://github.com/yansudeansu/deansu/blob/master/docs/architecture/html-adapter.md)
+- [Class discovery](https://github.com/yansudeansu/deansu/blob/master/docs/architecture/class-discovery.md)
+- [Adapter utilities](https://github.com/yansudeansu/deansu/blob/master/docs/architecture/adapter-utils.md)

@@ -1,0 +1,73 @@
+---
+title: Normalized styling model
+label: Styling model
+description: Understand normalized style rules, declarations, selectors, styling contexts and provenance.
+keywords:
+  - StyleRule
+  - StyleDeclaration
+  - StyleSelector
+  - SelectorSpecificity
+  - StyleScope
+  - StyleCondition
+  - StyleProvenance
+  - StyleLayer
+---
+
+The styling model provides shared representations of styling information across analysis adapters.
+
+## Styling model
+
+| Export                | Purpose                                                  |
+| --------------------- | -------------------------------------------------------- |
+| `StyleRule`           | Normalized style rule or contextual declaration group.   |
+| `StyleDeclaration`    | Property, value, importance and provenance.              |
+| `StyleSelector`       | Authored selector and available normalized information.  |
+| `SelectorSpecificity` | Specificity tuple in ID, class-like and type-like order. |
+| `SelectorSubject`     | Known constraints on a selector's subject.               |
+| `SelectorCompound`    | Supported selector compound and preceding combinator.    |
+| `SelectorTest`        | Supported constraint within a selector compound.         |
+| `SelectorPseudo`      | Authored pseudo-class or pseudo-element syntax.          |
+| `SelectorArgument`    | Authored functional selector argument.                   |
+| `SelectorAttribute`   | Authored attribute selector syntax.                      |
+
+Normalized selectors can contain optional specificity,
+subject, pattern, pseudo-selector and attribute information.
+
+The availability of this information depends on the adapter
+and its supported syntax.
+
+Selector patterns and subject constraints do not represent
+complete runtime selector matching.
+
+Declarations preserve authored property names and can expose
+normalized names for semantic comparison.
+
+Ordinary CSS property names use ASCII case normalization.
+Custom property names retain their case-sensitive identity.
+
+## Styling contexts and provenance
+
+| Export                | Purpose                                                 |
+| --------------------- | ------------------------------------------------------- |
+| `StyleCondition`      | Authored condition controlling potential applicability. |
+| `StyleScope`          | Boundary restricting potential style applicability.     |
+| `StyleLayer`          | Named or anonymous cascade layer.                       |
+| `StyleNestingContext` | Enclosing style rule information.                       |
+| `StyleProvenance`     | Authored, generated or unknown styling origin.          |
+
+The scope contract supports the following kinds:
+
+| Kind          | Meaning                                       |
+| ------------- | --------------------------------------------- |
+| `global`      | Global styling context.                       |
+| `component`   | Component-associated styling boundary.        |
+| `css-module`  | Stylesheet module identity.                   |
+| `css-scope`   | Authored CSS scope boundary.                  |
+| `shadow-root` | Shadow root boundary with optional ownership. |
+| `unknown`     | Unavailable scope interpretation.             |
+
+These contracts allow adapters to represent different styling
+systems without changing the shared data model.
+
+The presence of a contract does not establish that an existing
+adapter implements every represented capability.

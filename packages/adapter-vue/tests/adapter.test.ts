@@ -104,16 +104,12 @@ const selected = true
       createDocument('<template src="./template.html" />' + '<style>.card {}</style>'),
     )
 
-    expect(result.status).toBe('partial')
+    expect(result.status).toBe('complete')
     expect(result).not.toHaveProperty('elements')
     expect(result.classReferences).toEqual([])
     expect(result.styleBlocks).toHaveLength(1)
-    expect(result.diagnostics).toContainEqual(
-      expect.objectContaining({
-        code: 'vue-external-template-unsupported',
-        severity: 'warning',
-      }),
-    )
+    expect(result.externalTemplateReferences).toMatchObject([{ specifier: './template.html' }])
+    expect(result.diagnostics).toEqual([])
   })
 
   it('retains stylesheet discovery for unsupported template languages', async () => {

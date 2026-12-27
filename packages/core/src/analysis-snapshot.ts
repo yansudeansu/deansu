@@ -2,22 +2,41 @@ import type {
   AnalysisDiagnostic,
   EmbeddedStyleBlock,
   ExternalStyleReference,
+  ExternalTemplateAnalysisResult,
+  ExternalTemplateReference,
   FrameworkAnalysisResult,
   MarkupAttribute,
   MarkupElement,
   StylingAnalysisResult,
+  StylesheetImport,
 } from '@deansu/contracts'
 import { snapshotClassDefinition, snapshotClassReference } from './class-findings.js'
 import { snapshotCustomPropertyFindings } from './custom-property-findings.js'
-import { snapshotLocation, snapshotScope } from './snapshot.js'
+import {
+  mapSnapshotLocation,
+  snapshotLocation,
+  snapshotScope,
+  type SourceLocationMapper,
+} from './snapshot.js'
 import { snapshotStyleRule } from './style-snapshot.js'
 
-function snapshotDiagnostic(diagnostic: AnalysisDiagnostic): AnalysisDiagnostic {
+export function snapshotDiagnostic(
+  diagnostic: AnalysisDiagnostic,
+  mapLocation?: SourceLocationMapper,
+): AnalysisDiagnostic {
   return Object.freeze({
     ...diagnostic,
-    ...(diagnostic.location ? { location: snapshotLocation(diagnostic.location) } : {}),
+    ...(diagnostic.location
+      ? { location: mapSnapshotLocation(diagnostic.location, mapLocation) }
+      : {}),
     ...(diagnostic.relatedLocations
-      ? { relatedLocations: Object.freeze(diagnostic.relatedLocations.map(snapshotLocation)) }
+      ? {
+          relatedLocations: Object.freeze(
+            diagnostic.relatedLocations.map((location) =>
+              mapSnapshotLocation(location, mapLocation),
+            ),
+          ),
+        }
       : {}),
   })
 }
@@ -64,7 +83,7 @@ function snapshotStyleBlock(block: EmbeddedStyleBlock): EmbeddedStyleBlock {
   return Object.freeze({
     ...block,
     location: snapshotLocation(block.location),
-    scopes: Object.freeze(block.scopes.map(snapshotScope)),
+    scopes: Object.freeze(block.scopes.map((scope) => snapshotScope(scope))),
   })
 }
 
@@ -73,27 +92,81 @@ function snapshotExternalStyleReference(reference: ExternalStyleReference): Exte
     ...reference,
     location: snapshotLocation(reference.location),
     specifierLocation: snapshotLocation(reference.specifierLocation),
-    scopes: Object.freeze(reference.scopes.map(snapshotScope)),
+    scopes: Object.freeze(reference.scopes.map((scope) => snapshotScope(scope))),
   })
 }
 
-export function snapshotStylingResult(result: StylingAnalysisResult): StylingAnalysisResult {
+function snapshotExternalTemplateReference(
+  reference: ExternalTemplateReference,
+): ExternalTemplateReference {
+  return Object.freeze({
+    ...reference,
+    location: snapshotLocation(reference.location),
+    specifierLocation: snapshotLocation(reference.specifierLocation),
+    component: snapshotLocation(reference.component),
+  })
+}
+
+function snapshotStylesheetImport(
+  rule: StylesheetImport,
+  mapLocation?: SourceLocationMapper,
+): StylesheetImport {
+  return Object.freeze({
+    ...rule,
+    location: mapSnapshotLocation(rule.location, mapLocation),
+    specifierLocation: mapSnapshotLocation(rule.specifierLocation, mapLocation),
+  })
+}
+
+export function snapshotStylingResult(
+  result: StylingAnalysisResult,
+  mapLocation?: SourceLocationMapper,
+): StylingAnalysisResult {
   return Object.freeze({
     ...result,
-    diagnostics: Object.freeze(result.diagnostics.map(snapshotDiagnostic)),
-    rules: Object.freeze(result.rules.map(snapshotStyleRule)),
-    classDefinitions: Object.freeze(result.classDefinitions.map(snapshotClassDefinition)),
-    ...(result.customProperties
-      ? { customProperties: snapshotCustomPropertyFindings(result.customProperties) }
+    diagnostics: Object.freeze(
+      result.diagnostics.map((diagnostic) => snapshotDiagnostic(diagnostic, mapLocation)),
+    ),
+    rules: Object.freeze(result.rules.map((rule) => snapshotStyleRule(rule, mapLocation))),
+    classDefinitions: Object.freeze(
+      result.classDefinitions.map((definition) => snapshotClassDefinition(definition, mapLocation)),
+    ),
+    ...(result.imports
+      ? {
+          imports: Object.freeze(
+            result.imports.map((rule) => snapshotStylesheetImport(rule, mapLocation)),
+          ),
+        }
       : {}),
+    ...(result.customProperties
+      ? { customProperties: snapshotCustomPropertyFindings(result.customProperties, mapLocation) }
+      : {}),
+  })
+}
+
+function snapshotTemplateFindings(result: ExternalTemplateAnalysisResult) {
+  return {
+    diagnostics: Object.freeze(
+      result.diagnostics.map((diagnostic) => snapshotDiagnostic(diagnostic)),
+    ),
+    classReferences: Object.freeze(result.classReferences.map(snapshotClassReference)),
+    ...(result.elements ? { elements: Object.freeze(result.elements.map(snapshotElement)) } : {}),
+  }
+}
+
+export function snapshotExternalTemplateResult(
+  result: ExternalTemplateAnalysisResult,
+): ExternalTemplateAnalysisResult {
+  return Object.freeze({
+    ...result,
+    ...snapshotTemplateFindings(result),
   })
 }
 
 export function snapshotFrameworkResult(result: FrameworkAnalysisResult): FrameworkAnalysisResult {
   return Object.freeze({
     ...result,
-    diagnostics: Object.freeze(result.diagnostics.map(snapshotDiagnostic)),
-    classReferences: Object.freeze(result.classReferences.map(snapshotClassReference)),
+    ...snapshotTemplateFindings(result),
     styleBlocks: Object.freeze(result.styleBlocks.map(snapshotStyleBlock)),
     ...(result.externalStyleReferences
       ? {
@@ -102,6 +175,12 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
           ),
         }
       : {}),
-    ...(result.elements ? { elements: Object.freeze(result.elements.map(snapshotElement)) } : {}),
+    ...(result.externalTemplateReferences
+      ? {
+          externalTemplateReferences: Object.freeze(
+            result.externalTemplateReferences.map(snapshotExternalTemplateReference),
+          ),
+        }
+      : {}),
   })
 }

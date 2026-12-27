@@ -1,0 +1,55 @@
+{
+  "name": "@deansu/node",
+  "version": "0.2.0",
+  "description": "Node.js filesystem and document provider utilities for Deansu.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/node"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --root ../.. packages/node/tests",
+    "test:watch": "vitest --root ../.. packages/node/tests"
+  },
+  "keywords": [
+    "deansu",
+    "nodejs",
+    "filesystem",
+    "static-analysis",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@deansu/contracts": "workspace:^",
+    "@deansu/core": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

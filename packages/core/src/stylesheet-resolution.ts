@@ -1,4 +1,6 @@
 import type { AnalysisDiagnostic, StylesheetImport } from '@deansu/contracts'
+import type { ResourceSpecifierResolver } from './resource-resolution.js'
+import { getStylesheetImportDiagnostic } from './stylesheet-import-eligibility.js'
 
 export interface StylesheetImportDocument {
   readonly uri: string
@@ -21,10 +23,7 @@ export interface StylesheetImportResolution {
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
-export type StylesheetSpecifierResolver = (
-  specifier: string,
-  importerUri: string,
-) => string | undefined
+export type StylesheetSpecifierResolver = ResourceSpecifierResolver
 
 const maxOccurrences = 1024
 
@@ -64,17 +63,10 @@ export function resolveStylesheetImports(
     const imports: ResolvedStylesheetImport[] = []
 
     for (const rule of document.imports) {
-      if (rule.placement === 'late') {
-        report('stylesheet-import-late', 'Imports must precede other style rules', rule)
-        continue
-      }
+      const diagnostic = getStylesheetImportDiagnostic(rule)
 
-      if (rule.modifiers !== undefined) {
-        report(
-          'stylesheet-import-modifiers-unsupported',
-          'Import layers and conditions are not resolved yet',
-          rule,
-        )
+      if (diagnostic) {
+        diagnostics.push(diagnostic)
         continue
       }
 

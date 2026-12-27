@@ -1,5 +1,5 @@
-import type { SourceDocument } from '@deansu/contracts'
-import { describe, expect, it } from 'vitest'
+import type { DocumentProvider, SourceDocument } from '@deansu/contracts'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { createSourceDocumentIndex } from '../src/index.js'
 
 const button: SourceDocument = {
@@ -15,6 +15,23 @@ const theme: SourceDocument = {
 }
 
 describe('createSourceDocumentIndex', () => {
+  it('provides read-only access through the document provider contract', () => {
+    const index = createSourceDocumentIndex()
+    const provider: DocumentProvider = index
+
+    expectTypeOf(index).toExtend<DocumentProvider>()
+
+    index.register(button)
+
+    expect(provider.get(button.uri)).toEqual(button)
+    expect(provider.list()).toEqual([button])
+
+    index.remove(button.uri)
+
+    expect(provider.get(button.uri)).toBeUndefined()
+    expect(provider.list()).toEqual([])
+  })
+
   it('creates an empty index', () => {
     const index = createSourceDocumentIndex()
 

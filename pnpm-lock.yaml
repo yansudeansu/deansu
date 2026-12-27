@@ -191,6 +191,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0)
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
       '@typescript/native':
         specifier: npm:typescript@^7.1.2
         version: typescript@7.1.2
@@ -407,6 +410,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
+      '@deansu/node':
+        specifier: workspace:^
+        version: link:../node
     devDependencies:
       '@types/node':
         specifier: 24.19.5
@@ -419,6 +425,19 @@ importers:
       '@deansu/contracts':
         specifier: workspace:^
         version: link:../contracts
+
+  packages/node:
+    dependencies:
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+      '@deansu/core':
+        specifier: workspace:^
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
 
   packages/ui:
     dependencies:

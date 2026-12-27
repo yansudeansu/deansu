@@ -1,5 +1,7 @@
 import type { SourceLocation, StyleProvenance, StyleScope } from '@deansu/contracts'
 
+export type SourceLocationMapper = (location: SourceLocation) => SourceLocation
+
 export function snapshotLocation(location: SourceLocation): SourceLocation {
   return Object.freeze({
     uri: location.uri,
@@ -10,24 +12,31 @@ export function snapshotLocation(location: SourceLocation): SourceLocation {
   })
 }
 
-export function snapshotScope(scope: StyleScope): StyleScope {
+export function mapSnapshotLocation(
+  location: SourceLocation,
+  mapLocation?: SourceLocationMapper,
+): SourceLocation {
+  return snapshotLocation(mapLocation ? mapLocation(location) : location)
+}
+
+export function snapshotScope(scope: StyleScope, mapLocation?: SourceLocationMapper): StyleScope {
   switch (scope.kind) {
     case 'component':
       return Object.freeze({
         ...scope,
-        owner: snapshotLocation(scope.owner),
+        owner: mapSnapshotLocation(scope.owner, mapLocation),
       })
 
     case 'css-scope':
       return Object.freeze({
         ...scope,
-        location: snapshotLocation(scope.location),
+        location: mapSnapshotLocation(scope.location, mapLocation),
       })
 
     case 'shadow-root':
       return Object.freeze({
         ...scope,
-        ...(scope.owner ? { owner: snapshotLocation(scope.owner) } : {}),
+        ...(scope.owner ? { owner: mapSnapshotLocation(scope.owner, mapLocation) } : {}),
       })
 
     case 'global':
@@ -37,11 +46,16 @@ export function snapshotScope(scope: StyleScope): StyleScope {
   }
 }
 
-export function snapshotProvenance(provenance: StyleProvenance): StyleProvenance {
+export function snapshotProvenance(
+  provenance: StyleProvenance,
+  mapLocation?: SourceLocationMapper,
+): StyleProvenance {
   if (provenance.kind === 'generated') {
     return Object.freeze({
       ...provenance,
-      originalLocations: Object.freeze(provenance.originalLocations.map(snapshotLocation)),
+      originalLocations: Object.freeze(
+        provenance.originalLocations.map((location) => mapSnapshotLocation(location, mapLocation)),
+      ),
     })
   }
 

@@ -13,13 +13,17 @@ export function createWebsiteRouter(
       }
 
       if (
-        to.name === 'changelog' &&
+        (to.name === 'changelog' ||
+          documentationArticles.some((article) => article.name === to.name)) &&
         to.hash &&
         (to.path !== from.path || to.hash !== from.hash || to.fullPath === from.fullPath)
       ) {
         const target = document.getElementById(to.hash.slice(1))
 
-        if (target?.matches('h2.release__version')) {
+        const selector =
+          to.name === 'changelog' ? 'h2.release__version' : '.documentation .ui-heading-anchor'
+
+        if (target?.matches(selector)) {
           target.focus({ preventScroll: true })
 
           return { el: target }

@@ -5,10 +5,12 @@ import type {
   SourceDocument,
 } from '@deansu/contracts'
 import { normalizeElements } from './element.js'
+import { createVueExternalTemplateAnalyzer } from './external-template.js'
 import { parseVueDocument } from './parser.js'
 import { extractClassReferences } from './reference.js'
 import { createVueSource } from './source.js'
 import { discoverStyles } from './style-block.js'
+import { discoverTemplates } from './template.js'
 
 function failedResult(
   document: SourceDocument,
@@ -31,6 +33,7 @@ export function createVueAdapter(): FrameworkAdapter {
     id: 'vue',
     kind: 'framework',
     supportedLanguageIds: ['vue'],
+    externalTemplates: createVueExternalTemplateAnalyzer(),
     analyze(document): FrameworkAnalysisResult {
       if (document.languageId !== 'vue') {
         return failedResult(document, [
@@ -67,44 +70,39 @@ export function createVueAdapter(): FrameworkAdapter {
         const diagnostics = [...parsed.diagnostics]
         const template = descriptor.template
         const styles = discoverStyles(descriptor, root, source)
+        const templates = discoverTemplates(descriptor, root, source, component)
 
-        if (template && Object.hasOwn(template.attrs, 'src')) {
-          diagnostics.push({
-            code: 'vue-external-template-unsupported',
-            severity: 'warning',
-            message: 'External Vue templates are not analyzed',
-            source: 'vue',
-            location: source.location(template.loc.start.offset, template.loc.end.offset),
-          })
-        } else if (template?.lang && template.lang !== 'html') {
-          diagnostics.push({
-            code: 'vue-template-language-unsupported',
-            severity: 'warning',
-            message: `Unsupported template language: ${template.lang}`,
-            source: 'vue',
-            location: source.location(template.loc.start.offset, template.loc.end.offset),
-          })
-        } else if (template && !template.ast) {
-          diagnostics.push({
-            code: 'vue-template-structure-unavailable',
-            severity: 'warning',
-            message: 'Unable to discover the Vue template structure',
-            source: 'vue',
-            location: source.location(template.loc.start.offset, template.loc.end.offset),
-          })
+        const hasExternalTemplate = template !== null && Object.hasOwn(template.attrs, 'src')
+
+        if (!hasExternalTemplate) {
+          if (template?.lang && template.lang !== 'html') {
+            diagnostics.push({
+              code: 'vue-template-language-unsupported',
+              severity: 'warning',
+              message: `Unsupported template language: ${template.lang}`,
+              source: 'vue',
+              location: source.location(template.loc.start.offset, template.loc.end.offset),
+            })
+          } else if (template && !template.ast) {
+            diagnostics.push({
+              code: 'vue-template-structure-unavailable',
+              severity: 'warning',
+              message: 'Unable to discover the Vue template structure',
+              source: 'vue',
+              location: source.location(template.loc.start.offset, template.loc.end.offset),
+            })
+          }
         }
 
         const elements = !template
           ? []
-          : Object.hasOwn(template.attrs, 'src') ||
-              (template.lang && template.lang !== 'html') ||
-              !template.ast
+          : hasExternalTemplate || (template.lang && template.lang !== 'html') || !template.ast
             ? undefined
             : normalizeElements(template.ast.children, source)
 
         const references = extractClassReferences(elements ?? [], source)
 
-        diagnostics.push(...references.diagnostics, ...styles.diagnostics)
+        diagnostics.push(...templates.diagnostics, ...references.diagnostics, ...styles.diagnostics)
 
         return {
           documentUri: document.uri,
@@ -117,6 +115,7 @@ export function createVueAdapter(): FrameworkAdapter {
           })),
           styleBlocks: styles.styleBlocks,
           externalStyleReferences: styles.externalStyleReferences,
+          externalTemplateReferences: templates.externalTemplateReferences,
         }
       } catch (error) {
         return failedResult(document, [

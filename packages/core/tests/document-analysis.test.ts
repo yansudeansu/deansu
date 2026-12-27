@@ -5,7 +5,7 @@ import type {
   StylingAdapter,
   StylingAnalysisResult,
 } from '@deansu/contracts'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import { analyzeDocument } from '../src/document-analysis.js'
 
@@ -70,6 +70,9 @@ describe('analyzeDocument', () => {
 
     const result = await analyzeDocument(cssDocument, adapter)
 
+    expectTypeOf(result.kind).toEqualTypeOf<'styling'>()
+    expectTypeOf(result.result).toEqualTypeOf<StylingAnalysisResult>()
+
     expect(analyze).toHaveBeenCalledExactlyOnceWith(cssDocument)
 
     expect(result).toEqual({
@@ -88,6 +91,9 @@ describe('analyzeDocument', () => {
     const adapter = createFrameworkAdapter(analyze)
 
     const result = await analyzeDocument(htmlDocument, adapter)
+
+    expectTypeOf(result.kind).toEqualTypeOf<'framework'>()
+    expectTypeOf(result.result).toEqualTypeOf<FrameworkAnalysisResult>()
 
     expect(analyze).toHaveBeenCalledExactlyOnceWith(htmlDocument)
 

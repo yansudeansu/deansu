@@ -31,7 +31,12 @@ The shared design system is documented through
 
 Further architecture documentation:
 
+- [Shared contracts](docs/architecture/contracts.md)
+- [Unified style analysis model](docs/architecture/style-model.md)
 - [Adapter architecture](docs/architecture/adapters.md)
+- [Adapter utilities](docs/architecture/adapter-utils.md)
+- [Project analysis](docs/architecture/project-analysis.md)
+- [Node.js filesystem integration](docs/architecture/node.md)
 - [Vue adapter](docs/architecture/vue-adapter.md)
 - [Static cascade analysis](docs/architecture/cascade-analysis.md)
 - [Stylesheet resolution](docs/architecture/stylesheet-resolution.md)
@@ -41,6 +46,20 @@ Further architecture documentation:
 - [Website architecture](docs/architecture/website.md)
 - [Storybook](docs/architecture/storybook.md)
 - [Licensing](docs/architecture/licensing.md)
+
+## Packages
+
+| Package                                                   | Responsibility                         |
+| --------------------------------------------------------- | -------------------------------------- |
+| [@deansu/contracts](packages/contracts/README.md)         | Shared analysis contracts.             |
+| [@deansu/core](packages/core/README.md)                   | Framework-independent analysis engine. |
+| [@deansu/node](packages/node/README.md)                   | Node.js filesystem integration.        |
+| [@deansu/adapter-utils](packages/adapter-utils/README.md) | Shared adapter utilities.              |
+| [@deansu/adapter-css](packages/adapter-css/README.md)     | CSS analysis.                          |
+| [@deansu/adapter-html](packages/adapter-html/README.md)   | HTML analysis.                         |
+| [@deansu/adapter-vue](packages/adapter-vue/README.md)     | Vue component analysis.                |
+| [@deansu/cli](packages/cli/README.md)                     | Command-line interface.                |
+| [@deansu/ui](packages/ui/README.md)                       | Shared design system and components.   |
 
 ## Development
 

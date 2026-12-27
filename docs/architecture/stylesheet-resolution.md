@@ -48,6 +48,27 @@ documents using an explicit entry stylesheet.
 Resource discovery and document acquisition remain the
 responsibility of the consuming application.
 
+## Relationship to project analysis
+
+The entry-based stylesheet resolver and the shared project analyzer
+serve different analysis purposes.
+
+| Operation                         | Purpose                                                        |
+| --------------------------------- | -------------------------------------------------------------- |
+| Entry-based stylesheet resolution | Establish supported stylesheet participation and source order. |
+| Project resource resolution       | Discover and resolve relationships across available documents. |
+| Contextual stylesheet analysis    | Preserve component scopes and authored import occurrences.     |
+
+The [project analyzer](./project-analysis.md) resolves resource
+relationships and traverses imports from embedded and external
+stylesheet interpretations.
+
+Its contextual import traversal does not establish cascade order
+or evaluate import conditions.
+
+Both operations resolve resources supplied by consumers without
+acquiring missing documents.
+
 ## Resolution model
 
 Resolution begins with an entry stylesheet.

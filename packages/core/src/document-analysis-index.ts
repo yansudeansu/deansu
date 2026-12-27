@@ -1,5 +1,4 @@
-import type { SourceDocument, StyleRule } from '@deansu/contracts'
-
+import type { SourceDocument, StyleRule, StylingAnalysisResult } from '@deansu/contracts'
 import {
   createClassIndexView,
   createCustomPropertyIndexView,
@@ -13,6 +12,11 @@ import {
   type DocumentAnalysis,
   type DocumentAnalysisAdapter,
 } from './document-analysis.js'
+import {
+  analyzeEmbeddedStyles,
+  type EmbeddedStyleAnalysis,
+  type EmbeddedStyleAnalysisOptions,
+} from './embedded-style-analysis.js'
 
 export type DocumentAnalysisUpdate =
   | {
@@ -23,9 +27,14 @@ export type DocumentAnalysisUpdate =
       readonly kind: 'superseded'
     }
 
+export interface DocumentAnalysisIndexOptions {
+  readonly embeddedStyles?: EmbeddedStyleAnalysisOptions
+}
+
 interface AnalysisEntry {
   readonly adapter: DocumentAnalysisAdapter
   readonly analysis: DocumentAnalysis
+  readonly embeddedStyles: readonly EmbeddedStyleAnalysis[]
 }
 
 export interface DocumentAnalysisIndex {
@@ -44,17 +53,39 @@ export interface DocumentAnalysisIndex {
   readonly remove: (uri: string) => boolean
   readonly list: () => readonly DocumentAnalysis[]
 
+  readonly listEmbeddedStyles: (uri?: string) => readonly EmbeddedStyleAnalysis[]
+
   readonly listStyleRules: () => readonly StyleRule[]
 }
 
-export function createDocumentAnalysisIndex(): DocumentAnalysisIndex {
+function getStylingResults(entry: AnalysisEntry): readonly StylingAnalysisResult[] {
+  if (entry.analysis.result.status === 'failed') {
+    return []
+  }
+
+  if (entry.analysis.kind === 'styling') {
+    return [entry.analysis.result]
+  }
+
+  return entry.embeddedStyles
+    .map(({ result }) => result)
+    .filter((result) => result.status !== 'failed')
+}
+
+export function createDocumentAnalysisIndex(
+  options: DocumentAnalysisIndexOptions = {},
+): DocumentAnalysisIndex {
   const entries = new Map<string, AnalysisEntry>()
   const pending = new Map<string, symbol>()
 
   const classes = createClassIndex()
   const customProperties = createCustomPropertyIndex()
+  const embeddedOptions = options.embeddedStyles
+    ? Object.freeze({ ...options.embeddedStyles })
+    : undefined
 
-  function replaceFindings(analysis: DocumentAnalysis): void {
+  function replaceFindings(entry: AnalysisEntry): void {
+    const { analysis } = entry
     const { document, result } = analysis
     const uri = document.uri
 
@@ -64,27 +95,23 @@ export function createDocumentAnalysisIndex(): DocumentAnalysisIndex {
       return
     }
 
-    if (analysis.kind === 'framework') {
-      classes.register({
-        documentUri: uri,
-        classDefinitions: [],
-        classReferences: analysis.result.classReferences,
-      })
-
-      customProperties.remove(uri)
-      return
-    }
+    const stylingResults = getStylingResults(entry)
 
     classes.register({
       documentUri: uri,
-      classDefinitions: analysis.result.classDefinitions,
-      classReferences: [],
+      classDefinitions: stylingResults.flatMap(({ classDefinitions }) => classDefinitions),
+      classReferences: analysis.kind === 'framework' ? analysis.result.classReferences : [],
     })
 
-    if (analysis.result.customProperties) {
+    const propertyFindings = stylingResults.flatMap(({ customProperties: findings }) =>
+      findings ? [findings] : [],
+    )
+
+    if (propertyFindings.length > 0) {
       customProperties.register({
         documentUri: uri,
-        ...analysis.result.customProperties,
+        definitions: propertyFindings.flatMap(({ definitions }) => definitions),
+        references: propertyFindings.flatMap(({ references }) => references),
       })
     } else {
       customProperties.remove(uri)
@@ -113,7 +140,8 @@ export function createDocumentAnalysisIndex(): DocumentAnalysisIndex {
         previous?.adapter === adapter &&
         previous.analysis.document.languageId === snapshot.languageId &&
         previous.analysis.document.content === snapshot.content &&
-        previous.analysis.result.status !== 'failed'
+        previous.analysis.result.status !== 'failed' &&
+        previous.embeddedStyles.every(({ result }) => result.status !== 'failed')
       ) {
         pending.delete(snapshot.uri)
 
@@ -133,14 +161,26 @@ export function createDocumentAnalysisIndex(): DocumentAnalysisIndex {
         return { kind: 'superseded' }
       }
 
+      const embeddedStyles =
+        analysis.kind === 'framework' && embeddedOptions
+          ? await analyzeEmbeddedStyles(analysis, embeddedOptions)
+          : Object.freeze([])
+
+      if (pending.get(snapshot.uri) !== token) {
+        return { kind: 'superseded' }
+      }
+
       pending.delete(snapshot.uri)
 
-      replaceFindings(analysis)
-
-      entries.set(snapshot.uri, {
+      const entry: AnalysisEntry = {
         adapter,
         analysis,
-      })
+        embeddedStyles,
+      }
+
+      replaceFindings(entry)
+
+      entries.set(snapshot.uri, entry)
 
       return {
         kind: 'updated',
@@ -164,11 +204,14 @@ export function createDocumentAnalysisIndex(): DocumentAnalysisIndex {
 
     list: () => [...entries.values()].map(({ analysis }) => analysis),
 
+    listEmbeddedStyles: (uri) =>
+      uri === undefined
+        ? [...entries.values()].flatMap(({ embeddedStyles }) => embeddedStyles)
+        : (entries.get(uri)?.embeddedStyles ?? Object.freeze([])),
+
     listStyleRules: () =>
-      [...entries.values()].flatMap(({ analysis }) =>
-        analysis.kind === 'styling' && analysis.result.status !== 'failed'
-          ? analysis.result.rules
-          : [],
+      [...entries.values()].flatMap((entry) =>
+        getStylingResults(entry).flatMap(({ rules }) => rules),
       ),
   }
 }

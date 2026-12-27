@@ -3,9 +3,8 @@ import type {
   CustomPropertyDependency,
   CustomPropertyReference,
 } from '@deansu/contracts'
-
 import type { CustomPropertyIndexView } from './analysis-index-views.js'
-import { getDeclarationKey } from './custom-property-index.js'
+import { getContextualDeclarationKey, getSourceLocationKey } from './style-identity.js'
 
 /**
  * A cycle witnessed within the potential dependency graph.
@@ -43,13 +42,9 @@ type TraceTask =
     }
 
 function getReferenceKey(reference: CustomPropertyReference): string {
-  const { uri, range } = reference.functionLocation
-
   return JSON.stringify([
-    getDeclarationKey(reference.declaration),
-    uri,
-    range.start.offset,
-    range.end.offset,
+    getContextualDeclarationKey(reference.declaration, reference.context.scopes),
+    getSourceLocationKey(reference.functionLocation),
     reference.name,
   ])
 }
@@ -95,7 +90,10 @@ function analyzeReferences(
 
       case 'dependency': {
         const { dependency } = task
-        const key = getDeclarationKey(dependency.definition.declaration)
+        const key = getContextualDeclarationKey(
+          dependency.definition.declaration,
+          dependency.definition.context.scopes,
+        )
 
         const dependencyKey = JSON.stringify([getReferenceKey(dependency.reference), key])
 
@@ -158,15 +156,17 @@ function findFallbackReferences(
     return []
   }
 
-  return index.findReferencesInDeclaration(reference.declaration).filter((candidate) => {
-    const { uri, range } = candidate.functionLocation
+  return index
+    .findReferencesInDeclaration(reference.declaration, reference.context.scopes)
+    .filter((candidate) => {
+      const { uri, range } = candidate.functionLocation
 
-    return (
-      uri === fallback.uri &&
-      range.start.offset >= fallback.range.start.offset &&
-      range.end.offset <= fallback.range.end.offset
-    )
-  })
+      return (
+        uri === fallback.uri &&
+        range.start.offset >= fallback.range.start.offset &&
+        range.end.offset <= fallback.range.end.offset
+      )
+    })
 }
 
 /**

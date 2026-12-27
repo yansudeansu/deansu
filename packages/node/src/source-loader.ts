@@ -1,17 +1,13 @@
-import type { SourceDocument } from '@deansu/contracts'
+import type { LanguageId, SourceDocument } from '@deansu/contracts'
 import { Buffer } from 'node:buffer'
 import { constants } from 'node:fs'
 import { lstat, open, type FileHandle } from 'node:fs/promises'
-import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
-
 import type { ProjectDiscoveryDiagnostic } from './discovery-diagnostic.js'
 
 export const defaultMaxFileBytes = 1024 * 1024
 
 const readChunkBytes = 64 * 1024
-
-export type SourceLanguageId = 'css' | 'html'
 
 export type SourceLoadResult =
   | {
@@ -22,19 +18,6 @@ export type SourceLoadResult =
       readonly kind: 'skipped'
       readonly diagnostic: ProjectDiscoveryDiagnostic
     }
-
-export function getSourceLanguageId(filePath: string): SourceLanguageId | undefined {
-  switch (extname(filePath).toLowerCase()) {
-    case '.css':
-      return 'css'
-
-    case '.html':
-      return 'html'
-
-    default:
-      return undefined
-  }
-}
 
 export function validateMaxFileBytes(maxFileBytes: number): void {
   if (!Number.isSafeInteger(maxFileBytes) || maxFileBytes < 1) {
@@ -70,7 +53,7 @@ async function readBoundedFile(
 
 export async function loadSourceDocument(
   filePath: string,
-  languageId: SourceLanguageId,
+  languageId: LanguageId,
   maxFileBytes = defaultMaxFileBytes,
 ): Promise<SourceLoadResult> {
   validateMaxFileBytes(maxFileBytes)
@@ -85,14 +68,14 @@ export async function loadSourceDocument(
         code,
         message,
         severity: 'warning',
-        source: 'cli',
+        source: 'node',
       },
     }
   }
 
   function tooLarge(): SourceLoadResult {
     return skip(
-      'cli-file-too-large',
+      'node-file-too-large',
       `Source file exceeds the maximum size of ${maxFileBytes} bytes`,
     )
   }
@@ -101,7 +84,7 @@ export async function loadSourceDocument(
     const entry = await lstat(filePath)
 
     if (!entry.isFile()) {
-      return skip('cli-not-regular-file', 'Source path is not a regular file')
+      return skip('node-not-regular-file', 'Source path is not a regular file')
     }
 
     const handle = await open(
@@ -113,7 +96,7 @@ export async function loadSourceDocument(
       const metadata = await handle.stat()
 
       if (!metadata.isFile() || metadata.dev !== entry.dev || metadata.ino !== entry.ino) {
-        return skip('cli-file-changed', 'Source file changed before it could be read')
+        return skip('node-file-changed', 'Source file changed before it could be read')
       }
 
       if (metadata.size > maxFileBytes) {
@@ -138,6 +121,6 @@ export async function loadSourceDocument(
       await handle.close()
     }
   } catch {
-    return skip('cli-unreadable-file', 'Unable to read source file')
+    return skip('node-unreadable-file', 'Unable to read source file')
   }
 }

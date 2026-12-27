@@ -148,8 +148,8 @@ The mapper validates document identity, fragment content, and source
 ranges. It does not interpret transformed source or compiler-generated
 source maps.
 
-Complete styling result translation and scope propagation remain
-responsibilities of project analysis orchestration.
+The [project analyzer](./project-analysis.md) coordinates complete
+styling result translation and scope propagation.
 
 ## External stylesheet references
 
@@ -299,8 +299,9 @@ are replaced.
 The index supports synchronous and asynchronous adapters and
 prevents outdated analysis results from replacing newer results.
 
-Concrete adapter discovery, automatic selection, and project-wide
-orchestration remain separate responsibilities.
+The [project analyzer](./project-analysis.md) coordinates adapter
+selection and project-wide analysis using explicitly registered
+adapters.
 
 See [incremental document indexing](./incremental-document-indexing.md)
 for cache behavior, relationship index updates, and concurrency
@@ -393,11 +394,7 @@ of the shared adapter contracts.
 
 The following capabilities belong to subsequent implementation work:
 
-- Adapter registration and selection.
-- Project-wide analysis orchestration.
 - Additional framework and styling adapters.
-- Complete embedded stylesheet result mapping and scope propagation.
-- External stylesheet and dependency resolution.
 - Project-specific configuration.
 - Runtime inspection.
 

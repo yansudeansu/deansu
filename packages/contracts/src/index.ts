@@ -10,10 +10,14 @@ export type {
 } from './custom-property.js'
 export type { StyleDeclaration } from './declaration.js'
 export type { AnalysisDiagnostic, DiagnosticSeverity } from './diagnostic.js'
+export type { DocumentProvider } from './document-provider.js'
 export type { AnalysisEvidence } from './evidence.js'
 export type {
   EmbeddedStyleBlock,
   ExternalStyleReference,
+  ExternalTemplateAnalysisResult,
+  ExternalTemplateAnalyzer,
+  ExternalTemplateReference,
   FrameworkAdapter,
   FrameworkAnalysisResult,
 } from './framework-adapter.js'

@@ -130,6 +130,17 @@ and property name rather than object identity.
 This allows declaration ownership to be preserved when findings
 are copied into immutable snapshots.
 
+Declaration reference queries can additionally specify styling scopes.
+Definition-based queries use the definition's surrounding scopes.
+
+Dependency traversal distinguishes contextual declaration and reference
+identities using their ordered styling scopes.
+
+This preserves distinct contextual occurrences of the same authored
+declaration without establishing runtime scope compatibility.
+
+Potential dependency candidates remain name-based.
+
 ## Dependency relationships
 
 A potential dependency connects a custom property reference
@@ -297,5 +308,9 @@ Discovery is limited to declarations normalized by the CSS adapter.
 Unsupported syntax and at-rule blocks retain the adapter's existing
 analysis limitations.
 
-These responsibilities can be addressed by future analysis modules
-without changing the meaning of potential dependency relationships.
+External resource resolution is handled separately by the
+[project analyzer](./project-analysis.md), which can include
+contextual stylesheet findings in dependency analysis.
+
+Other analysis capabilities can be extended without changing
+the meaning of potential dependency relationships.

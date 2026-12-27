@@ -1,4 +1,4 @@
-import { UiText, type UiTextProps } from '@deansu/ui'
+import { UiHeading, UiText, type UiTextProps } from '@deansu/ui'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 
 interface TextStoryArgs extends UiTextProps {
@@ -37,7 +37,7 @@ const meta = {
     },
     variant: {
       control: 'select',
-      options: ['body', 'lead', 'label', 'caption', 'code'],
+      options: ['body', 'lead', 'label', 'caption', 'code', 'inherit'],
     },
     tone: {
       control: 'inline-radio',
@@ -106,4 +106,23 @@ export const Inline: Story = {
     as: 'span',
     content: 'Inline text',
   },
+}
+
+export const Inherited: Story = {
+  args: {
+    as: 'span',
+    variant: 'inherit',
+    content: 'Inherited heading typography',
+  },
+  render: (args) => ({
+    components: { UiHeading, UiText },
+    setup: () => ({ args }),
+    template: `
+      <ui-heading :level="2">
+        <ui-text :as="args.as" :variant="args.variant" :tone="args.tone">
+          {{ args.content }}
+        </ui-text>
+      </ui-heading>
+    `,
+  }),
 }

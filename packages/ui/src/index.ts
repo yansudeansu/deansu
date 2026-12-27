@@ -27,10 +27,18 @@ export type {
   UiCodeToken,
   UiCodeTokenKind,
 } from './molecules/code-block/types.js'
+export { default as UiCollapsible } from './molecules/collapsible/UiCollapsible.vue'
+export type {
+  UiCollapsibleIndicatorPosition,
+  UiCollapsibleProps,
+  UiCollapsibleVariant,
+} from './molecules/collapsible/types.js'
 export { default as UiDetails } from './molecules/details/UiDetails.vue'
 export type { UiDetailsProps } from './molecules/details/types.js'
 export { default as UiFileTabs } from './molecules/file-tabs/UiFileTabs.vue'
 export type { UiFileTab, UiFileTabsProps } from './molecules/file-tabs/types.js'
+export { default as UiHeadingAnchor } from './molecules/heading-anchor/UiHeadingAnchor.vue'
+export type { UiHeadingAnchorProps } from './molecules/heading-anchor/types.js'
 export { default as UiLogo } from './molecules/logo/UiLogo.vue'
 export type { UiLogoProps } from './molecules/logo/types.js'
 export { default as UiSegmentedControl } from './molecules/segmented-control/UiSegmentedControl.vue'

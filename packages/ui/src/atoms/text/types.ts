@@ -1,5 +1,5 @@
 export type UiTextElement = 'p' | 'span'
-export type UiTextVariant = 'body' | 'lead' | 'label' | 'caption' | 'code'
+export type UiTextVariant = 'body' | 'lead' | 'label' | 'caption' | 'code' | 'inherit'
 export type UiTextTone = 'default' | 'secondary' | 'muted'
 
 export interface UiTextProps {

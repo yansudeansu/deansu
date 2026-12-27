@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Discover external template references in Vue single-file components.
+- Support contextual analysis of external HTML templates while
+  preserving component ownership and original source locations.
+- Integrate external stylesheets and templates with shared project
+  resource analysis.
 - Preserve authored component ownership for static class references.
 - Interpret supported functional deep, global and slotted selector
   syntax as potential styling boundaries.

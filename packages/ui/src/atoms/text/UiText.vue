@@ -42,6 +42,11 @@ withDefaults(defineProps<UiTextProps>(), {
     font-size: var(--deansu-font-size-code);
   }
 
+  .ui-text--inherit {
+    font: inherit;
+    color: inherit;
+  }
+
   .ui-text--secondary {
     color: var(--deansu-color-text-secondary);
   }

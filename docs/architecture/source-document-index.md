@@ -118,5 +118,10 @@ The source document index does not perform:
 Incremental analysis invalidation belongs to the separate
 document analysis index.
 
-Other project-level capabilities belong to subsequent
-implementation work.
+The source document index implements the read-only `DocumentProvider`
+contract alongside its document mutation operations.
+
+It can therefore supply documents directly to the shared
+[project analyzer](./project-analysis.md).
+
+Filesystem acquisition is provided separately by `@deansu/node`.

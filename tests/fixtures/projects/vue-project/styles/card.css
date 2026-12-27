@@ -1,0 +1,5 @@
+@import './tokens.css';
+
+.card-title {
+  color: var(--card-color);
+}
