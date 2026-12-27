@@ -101,6 +101,23 @@ describe('searchDocumentation', () => {
     )
   })
 
+  it.each([
+    { query: 'Angular TypeScript', href: '/docs/frameworks/angular' },
+    { query: 'Angular ngClass', href: '/docs/frameworks/angular/elements' },
+    { query: 'Angular component metadata', href: '/docs/frameworks/angular/components' },
+    { query: 'Angular embedded stylesheets', href: '/docs/frameworks/angular/styles' },
+    { query: 'Angular external templates', href: '/docs/frameworks/angular/resources' },
+  ])('discovers Angular documentation: $query', ({ query, href }) => {
+    expect(searchDocumentation(query)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          group: '@deansu/adapter-angular',
+          href,
+        }),
+      ]),
+    )
+  })
+
   it('searches the Markdown body', () => {
     expect(searchDocumentation('one-based line')[0]?.title).toBe('Reading analysis results')
   })

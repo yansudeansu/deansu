@@ -15,6 +15,7 @@ import type {
   FrameworkAdapter,
   FrameworkAnalysisResult,
   LanguageId,
+  MappedSourceContent,
   MarkupElement,
   SourceDocument,
   SourceLocation,
@@ -62,6 +63,8 @@ expectTypeOf<FrameworkAnalysisResult['styleBlocks']>().toEqualTypeOf<
 
 // Embedded stylesheets
 expectTypeOf<EmbeddedStyleBlock['location']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<EmbeddedStyleBlock['mappedContent']>().toEqualTypeOf<MappedSourceContent | undefined>()
+expectTypeOf<EmbeddedStyleBlock['component']>().toEqualTypeOf<SourceLocation | undefined>()
 expectTypeOf<EmbeddedStyleBlock['scopes']>().toEqualTypeOf<readonly StyleScope[]>()
 
 // External stylesheet references
@@ -73,6 +76,7 @@ expectTypeOf<ExternalStyleReference['languageId']>().toEqualTypeOf<LanguageId | 
 expectTypeOf<ExternalStyleReference['location']>().toEqualTypeOf<SourceLocation>()
 expectTypeOf<ExternalStyleReference['specifierLocation']>().toEqualTypeOf<SourceLocation>()
 expectTypeOf<ExternalStyleReference['scopes']>().toEqualTypeOf<readonly StyleScope[]>()
+expectTypeOf<ExternalStyleReference['component']>().toEqualTypeOf<SourceLocation | undefined>()
 
 // External template references
 expectTypeOf<FrameworkAnalysisResult['externalTemplateReferences']>().toEqualTypeOf<

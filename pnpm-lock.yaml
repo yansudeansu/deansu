@@ -341,6 +341,27 @@ importers:
         specifier: 24.19.5
         version: 24.19.5
 
+  packages/adapter-angular:
+    dependencies:
+      '@angular/compiler':
+        specifier: 22.3.4
+        version: 22.3.4
+      '@babel/parser':
+        specifier: 8.1.9
+        version: 8.1.9
+      '@babel/types':
+        specifier: 8.1.8
+        version: 8.1.8
+      '@deansu/adapter-utils':
+        specifier: workspace:^
+        version: link:../adapter-utils
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+      '@deansu/core':
+        specifier: workspace:^
+        version: link:../core
+
   packages/adapter-css:
     dependencies:
       '@deansu/contracts':
@@ -380,6 +401,9 @@ importers:
       '@babel/types':
         specifier: 8.1.8
         version: 8.1.8
+      '@deansu/adapter-utils':
+        specifier: workspace:^
+        version: link:../adapter-utils
       '@deansu/contracts':
         specifier: workspace:^
         version: link:../contracts
@@ -389,6 +413,9 @@ importers:
 
   packages/adapter-utils:
     dependencies:
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
       entities:
         specifier: 9.0.0
         version: 9.0.0
@@ -486,6 +513,10 @@ importers:
         version: 3.5.48(typescript@6.0.3)
 
 packages:
+
+  '@angular/compiler@22.3.4':
+    resolution: {integrity: sha512-CRW1Ce7HFJzW35JHdK5YDwbvKN8I3sFs8liGN/eAWVqqWr9goCDKGRm6TRtRlmTHWNJhfsjkBhGDKIF9hM8prQ==}
+    engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
 
   '@babel/helper-string-parser@7.29.20':
     resolution: {integrity: sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew==}
@@ -3079,6 +3110,10 @@ packages:
     engines: {node: '>=10'}
 
 snapshots:
+
+  '@angular/compiler@22.3.4':
+    dependencies:
+      tslib: 2.9.1
 
   '@babel/helper-string-parser@7.29.20': {}
 

@@ -76,7 +76,10 @@ export {
   createSourcePositionResolver,
   offsetToPosition,
 } from './source.js'
-export { createEmbeddedSourceLocationMapper } from './source-mapping.js'
+export {
+  createEmbeddedSourceLocationMapper,
+  createMappedSourceLocationMapper,
+} from './source-mapping.js'
 export { addSpecificities, compareSpecificities, maxSpecificity } from './specificity.js'
 export {
   findPotentialBoundaryRelationships,

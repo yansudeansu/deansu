@@ -174,6 +174,66 @@ findings are collected alongside other project findings.
 See [React external resources](/docs/frameworks/react/resources)
 for stylesheet discovery and styling scopes.
 
+### Analyze Angular documents
+
+The same project analysis API supports Angular components
+declared in TypeScript source documents.
+
+Register the Angular adapter alongside the appropriate markup
+and styling adapters:
+
+```typescript
+import { cssAdapter } from '@deansu/adapter-css'
+import { htmlAdapter } from '@deansu/adapter-html'
+import { angularAdapter } from '@deansu/adapter-angular'
+import { createAdapterRegistry } from '@deansu/core'
+
+const registry = createAdapterRegistry([cssAdapter, htmlAdapter, angularAdapter])
+```
+
+Using an in-memory document provider, register an Angular
+component and its external resources:
+
+```typescript
+provider.register({
+  uri: 'file:///project/Card.ts',
+  languageId: 'typescript',
+  content: `
+    import { Component } from '@angular/core'
+
+    @Component({
+      templateUrl: './card.html',
+      styleUrl: './card.css',
+    })
+    class Card {}
+  `,
+})
+
+provider.register({
+  uri: 'file:///project/card.html',
+  languageId: 'html',
+  content: '<article class="card">Available</article>',
+})
+
+provider.register({
+  uri: 'file:///project/card.css',
+  languageId: 'css',
+  content: '.card { color: green; }',
+})
+```
+
+Supply the registry, document provider and resource resolver
+when creating the project analyzer.
+
+The analyzer interprets the external template in its referencing
+component context and connects the available stylesheet.
+
+Component declarations and class references retain their
+original source locations and available component ownership.
+
+See [Angular external resources](/docs/frameworks/angular/resources)
+for resource discovery and contextual analysis.
+
 ## Analyze a local directory
 
 Node.js integrations can use `@deansu/node` to acquire source
@@ -185,6 +245,7 @@ import { cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
 import { reactAdapter } from '@deansu/adapter-react'
 import { vueAdapter } from '@deansu/adapter-vue'
+import { angularAdapter } from '@deansu/adapter-angular'
 import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
 import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
 
@@ -201,6 +262,8 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
         return 'typescriptreact'
       case '.vue':
         return 'vue'
+      case '.ts':
+        return 'typescript'
       default:
         return undefined
     }
@@ -208,7 +271,13 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
 })
 
 const analyzer = createProjectAnalyzer({
-  registry: createAdapterRegistry([cssAdapter, htmlAdapter, reactAdapter, vueAdapter]),
+  registry: createAdapterRegistry([
+    cssAdapter,
+    htmlAdapter,
+    reactAdapter,
+    vueAdapter,
+    angularAdapter,
+  ]),
   provider: snapshot.provider,
   resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
 })
@@ -281,8 +350,17 @@ references have unknown scope.
 Authored React component ownership does not establish a
 component-specific stylesheet scope.
 
+Angular embedded and external stylesheets retain their available
+component ownership independently of their styling scopes.
+Angular styling scopes remain unknown until view encapsulation
+analysis is supported.
+
 External templates can also be interpreted in the context of
 their owning framework components.
+
+Multiple components can reference the same external template.
+Each contextual interpretation retains its original template
+locations and corresponding component ownership.
 
 Successful or partial contextual template analysis takes
 precedence over standalone framework findings for the same
@@ -340,7 +418,7 @@ Project analysis does not currently provide:
 - Remote resource acquisition.
 - Bundler aliases or package import resolution.
 - Recursive contextual template resource discovery.
-- Preprocessor compilation or transformed source mapping.
+- Preprocessor compilation or general transformed source mapping.
 - Complete runtime component hierarchy or scope applicability.
 - Complete CSS cascade resolution.
 - Application execution or runtime style inspection.
@@ -349,6 +427,7 @@ The shared project analyzer is available through the programmatic
 API. The CLI and interactive playground do not yet expose all
 of its capabilities.
 
-See [React JSX and TSX](/docs/frameworks/react) and
-[Vue single-file components](/docs/frameworks/vue) for
+See [React JSX and TSX](/docs/frameworks/react),
+[Vue single-file components](/docs/frameworks/vue) and
+[Angular components and templates](/docs/frameworks/angular) for
 framework-specific analysis behavior.

@@ -404,3 +404,144 @@ describe('Embedded stylesheet import projection', () => {
     expect(Object.isFrozen(projected.imports?.[0])).toBe(true)
   })
 })
+
+describe('Decoded embedded stylesheet projection', () => {
+  function createMappedFixture(content: string) {
+    const prefix = '@Component({ styles: ["'
+    const escapeOffset = 2
+    const escaped = String.raw`\u0061`
+    const expansion = escaped.length - 1
+
+    const authored = content.slice(0, escapeOffset) + escaped + content.slice(escapeOffset + 1)
+
+    const document: SourceDocument = {
+      uri: 'file:///card.component.ts',
+      languageId: 'typescript',
+      content: prefix + authored + '"] })\nclass Card {}',
+    }
+
+    const resolve = createSourceLocationResolver(document)
+
+    const block: EmbeddedStyleBlock = {
+      languageId: 'css',
+      location: resolve(prefix.length, prefix.length + authored.length),
+      component: resolve(0, document.content.length),
+      mappedContent: {
+        value: content,
+        ranges: Array.from({ length: content.length }, (_, index) => ({
+          startOffset: index + (index > escapeOffset ? expansion : 0),
+          endOffset: index + 1 + (index >= escapeOffset ? expansion : 0),
+        })),
+      },
+      scopes: [{ kind: 'unknown' }],
+    }
+
+    return {
+      document,
+      block,
+      original: (start: number, end: number) => resolve(prefix.length + start, prefix.length + end),
+    }
+  }
+
+  it('projects nested styling findings through decoded source mappings', () => {
+    const { fragment, result } = createFixture()
+    const { document, block, original } = createMappedFixture(fragment.content)
+
+    const projected = projectEmbeddedStylingResult(document, fragment, block, result)
+
+    expect(projected.documentUri).toBe(document.uri)
+    expect(projected.status).toBe('complete')
+
+    expect(projected.rules[0]?.selectors[0]?.text).toBe('.card')
+    expect(projected.rules[0]?.selectors[0]?.location).toEqual(original(0, 10))
+    expect(projected.rules[0]?.location).toEqual(original(0, fragment.content.length + 5))
+
+    expect(projected.rules[0]?.declarations[0]?.location).toEqual(original(13, 26))
+    expect(projected.rules[0]?.declarations[0]?.propertyLocation).toEqual(original(13, 20))
+    expect(projected.rules[0]?.declarations[0]?.valueLocation).toEqual(original(22, 25))
+
+    expect(projected.customProperties?.definitions[0]?.location).toEqual(original(13, 20))
+    expect(projected.customProperties?.references[0]?.location).toEqual(original(38, 45))
+    expect(projected.customProperties?.references[0]?.functionLocation).toEqual(original(34, 46))
+
+    expect(projected.rules[0]?.scopes).toEqual([{ kind: 'unknown' }])
+    expect(projected.rules[0]?.provenance).toEqual({ kind: 'authored' })
+    expect(projected.classDefinitions[0]?.provenance).toEqual({
+      kind: 'authored',
+    })
+  })
+
+  it('projects decoded stylesheet import specifiers into authored source', () => {
+    const content = '@import "./theme.css" screen;'
+    const specifier = '"./theme.css"'
+    const start = content.indexOf(specifier)
+    const escapeOffset = content.indexOf('t', start)
+    const escaped = String.raw`\u0074`
+    const expansion = escaped.length - 1
+
+    const authored = content.slice(0, escapeOffset) + escaped + content.slice(escapeOffset + 1)
+
+    const document: SourceDocument = {
+      uri: 'file:///card.component.ts',
+      languageId: 'typescript',
+      content: authored,
+    }
+
+    const fragment: SourceDocument = {
+      uri: 'deansu-embedded:example',
+      languageId: 'css',
+      content,
+    }
+
+    const original = createSourceLocationResolver(document)
+    const local = createSourceLocationResolver(fragment)
+
+    const block: EmbeddedStyleBlock = {
+      languageId: 'css',
+      location: original(0, authored.length),
+      mappedContent: {
+        value: content,
+        ranges: Array.from({ length: content.length }, (_, index) => ({
+          startOffset: index + (index > escapeOffset ? expansion : 0),
+          endOffset: index + 1 + (index >= escapeOffset ? expansion : 0),
+        })),
+      },
+      scopes: [{ kind: 'unknown' }],
+    }
+
+    const result: StylingAnalysisResult = {
+      documentUri: fragment.uri,
+      status: 'complete',
+      diagnostics: [],
+      rules: [],
+      classDefinitions: [],
+      imports: [
+        {
+          specifier: './theme.css',
+          location: local(0, content.length),
+          specifierLocation: local(start, start + specifier.length),
+          modifiers: 'screen',
+          placement: 'leading',
+        },
+      ],
+    }
+
+    const projected = projectEmbeddedStylingResult(document, fragment, block, result)
+
+    expect(projected.imports).toEqual([
+      {
+        specifier: './theme.css',
+        location: original(0, authored.length),
+        specifierLocation: original(start, start + specifier.length + expansion),
+        modifiers: 'screen',
+        placement: 'leading',
+      },
+    ])
+
+    const location = projected.imports?.[0]?.specifierLocation
+
+    expect(document.content.slice(location?.range.start.offset, location?.range.end.offset)).toBe(
+      String.raw`"./\u0074heme.css"`,
+    )
+  })
+})

@@ -75,6 +75,11 @@ are not currently resolved.
 The same scope representation applies to embedded and external
 stylesheet references.
 
+Component scope metadata identifies the authored component
+location. It is distinct from explicit component ownership
+on stylesheet blocks and external stylesheet references,
+which the Vue adapter does not currently provide.
+
 See [styling boundaries](/docs/frameworks/vue/boundaries)
 for Vue-specific selector interpretation and
 [external resources](/docs/frameworks/vue/resources)

@@ -77,7 +77,8 @@ are available, Deansu can:
 - Analyze embedded stylesheets.
 - Resolve supported local external templates and stylesheets.
 - Follow supported stylesheet imports.
-- Preserve original source locations and component ownership.
+- Preserve original source locations, class reference ownership
+  and applicable stylesheet scopes.
 - Collect class relationships, custom property dependencies,
   and potential style conflicts across documents.
 

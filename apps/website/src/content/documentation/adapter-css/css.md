@@ -84,6 +84,14 @@ framework-specific selector configuration.
 The adapter discovers styling information. Cross-document
 relationships and potential conflicts are analyzed by `@deansu/core`.
 
+The shared project analyzer also uses styling adapters to analyze
+embedded and external stylesheets discovered by framework adapters.
+Original source locations and applicable styling scopes are
+preserved during project analysis.
+
+See [programmatic project analysis](/docs/programmatic/projects)
+for framework and styling adapter integration.
+
 ## Documentation
 
 - [Rules and styling contexts](/docs/styling/css/rules) — Understand normalized CSS rules, declarations, nesting and surrounding styling contexts.

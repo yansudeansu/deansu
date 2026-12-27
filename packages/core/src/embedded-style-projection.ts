@@ -1,6 +1,9 @@
 import type { EmbeddedStyleBlock, SourceDocument, StylingAnalysisResult } from '@deansu/contracts'
 import { snapshotStylingResult } from './analysis-snapshot.js'
-import { createEmbeddedSourceLocationMapper } from './source-mapping.js'
+import {
+  createEmbeddedSourceLocationMapper,
+  createMappedSourceLocationMapper,
+} from './source-mapping.js'
 import { projectStylingScopes } from './style-scope-projection.js'
 
 /**
@@ -21,7 +24,9 @@ export function projectEmbeddedStylingResult(
     throw new Error('Embedded source language does not match the style block')
   }
 
-  const map = createEmbeddedSourceLocationMapper(document, fragment, block.location)
+  const map = block.mappedContent
+    ? createMappedSourceLocationMapper(document, fragment, block.location, block.mappedContent)
+    : createEmbeddedSourceLocationMapper(document, fragment, block.location)
 
   const projected = snapshotStylingResult(result, (location) =>
     location.uri === fragment.uri ? map(location) : location,

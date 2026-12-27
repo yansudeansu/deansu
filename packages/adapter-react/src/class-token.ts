@@ -1,6 +1,6 @@
+import type { MappedString } from '@deansu/adapter-utils'
 import type { ClassReference, SourceLocation } from '@deansu/contracts'
 import type { ReactSource } from './source.js'
-import type { MappedString } from './string-mapping.js'
 
 export function extractClassTokens(
   mapped: MappedString,

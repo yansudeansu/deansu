@@ -95,5 +95,9 @@ The scope contract supports the following kinds:
 These contracts allow adapters to represent different styling
 systems without changing the shared data model.
 
+Component ownership does not independently establish a styling
+boundary. A component-associated stylesheet can have an unknown
+styling scope.
+
 The presence of a contract does not establish that an existing
 adapter implements every represented capability.

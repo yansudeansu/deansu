@@ -1,7 +1,7 @@
 import type { StringLiteral, TemplateLiteral } from '@babel/types'
+import { mapJavaScriptString } from '@deansu/adapter-utils'
 import type { ClassReference, SourceLocation } from '@deansu/contracts'
 import { extractClassTokens } from './class-token.js'
-import { mapJavaScriptString } from './javascript-string.js'
 import type { createJSXStringMapper } from './jsx-string.js'
 import { getNodeLocation } from './node-source.js'
 import type { ReactSource } from './source.js'

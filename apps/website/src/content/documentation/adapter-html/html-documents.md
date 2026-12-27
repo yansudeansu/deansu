@@ -49,6 +49,14 @@ The adapter does not infer the parsing mode from source content.
 Use document mode for complete HTML documents and fragment mode
 when analyzing standalone markup fragments.
 
+External framework templates can require contextual analysis
+rather than standalone HTML parsing.
+
+The [Vue adapter](/docs/frameworks/vue/resources) and
+[Angular adapter](/docs/frameworks/angular/resources) provide
+contextual analysis of their supported external HTML templates
+through the shared project analyzer.
+
 ## Example
 
 Consider the following HTML document:

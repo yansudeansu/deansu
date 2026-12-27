@@ -4,7 +4,7 @@ import type { StyleScope } from './context.js'
 import type { InlineStyleFinding } from './inline-style.js'
 import type { LanguageId } from './language.js'
 import type { ClassReference } from './reference.js'
-import type { SourceDocument, SourceLocation } from './source.js'
+import type { MappedSourceContent, SourceDocument, SourceLocation } from './source.js'
 import type { MarkupElement } from './markup.js'
 
 /**
@@ -18,6 +18,17 @@ export interface EmbeddedStyleBlock {
    * excluding surrounding markup or delimiters.
    */
   readonly location: SourceLocation
+
+  /**
+   * Decoded stylesheet content when it differs from the authored source.
+   *
+   * Mapping offsets are relative to the start of the block location.
+   * Undefined indicates unchanged contiguous source content.
+   */
+  readonly mappedContent?: MappedSourceContent
+
+  /** Location of the owning component, when known. */
+  readonly component?: SourceLocation
 
   /**
    * Additional styling scopes established by the surrounding component.
@@ -39,6 +50,9 @@ export interface ExternalStyleReference {
 
   /** Location of the authored specifier, excluding surrounding quotes. */
   readonly specifierLocation: SourceLocation
+
+  /** Location of the owning component, when known. */
+  readonly component?: SourceLocation
 
   readonly scopes: readonly StyleScope[]
 }

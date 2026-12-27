@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Introduce source location mapping for decoded source fragments
+  using explicit authored source offset ranges.
+- Analyze decoded embedded stylesheet content while preserving
+  original source locations for normalized styling findings.
+- Preserve decoded source mappings and stylesheet component
+  ownership in immutable analysis snapshots.
+
 - Aggregate component declarations, component references and inline
   style findings across analyzed framework documents.
 - Preserve component findings, inline styles, dynamic attributes and

@@ -24,7 +24,7 @@ Deansu aims to make these relationships visible, traceable, and understandable.
 
 Deansu is designed around a framework-independent analysis core, with extensible adapters for different frameworks and styling technologies.
 
-Static analysis will distinguish inferred relationships from confirmed runtime behavior.
+Static analysis distinguishes inferred relationships from confirmed runtime behavior.
 
 The shared design system is documented through
 [Storybook](https://yansudeansu.github.io/deansu/storybook/).
@@ -39,6 +39,7 @@ Further architecture documentation:
 - [Node.js filesystem integration](docs/architecture/node.md)
 - [React adapter](docs/architecture/react-adapter.md)
 - [Vue adapter](docs/architecture/vue-adapter.md)
+- [Angular adapter](docs/architecture/angular-adapter.md)
 - [Static cascade analysis](docs/architecture/cascade-analysis.md)
 - [Stylesheet resolution](docs/architecture/stylesheet-resolution.md)
 - [Shared analysis findings](docs/architecture/analysis-findings.md)
@@ -50,18 +51,19 @@ Further architecture documentation:
 
 ## Packages
 
-| Package                                                   | Responsibility                         |
-| --------------------------------------------------------- | -------------------------------------- |
-| [@deansu/contracts](packages/contracts/README.md)         | Shared analysis contracts.             |
-| [@deansu/core](packages/core/README.md)                   | Framework-independent analysis engine. |
-| [@deansu/node](packages/node/README.md)                   | Node.js filesystem integration.        |
-| [@deansu/adapter-utils](packages/adapter-utils/README.md) | Shared adapter utilities.              |
-| [@deansu/adapter-css](packages/adapter-css/README.md)     | CSS analysis.                          |
-| [@deansu/adapter-html](packages/adapter-html/README.md)   | HTML analysis.                         |
-| [@deansu/adapter-vue](packages/adapter-vue/README.md)     | Vue component analysis.                |
-| [@deansu/adapter-react](packages/adapter-react/README.md) | React JSX and TSX analysis.            |
-| [@deansu/cli](packages/cli/README.md)                     | Command-line interface.                |
-| [@deansu/ui](packages/ui/README.md)                       | Shared design system and components.   |
+| Package                                                       | Responsibility                           |
+| ------------------------------------------------------------- | ---------------------------------------- |
+| [@deansu/contracts](packages/contracts/README.md)             | Shared analysis contracts.               |
+| [@deansu/core](packages/core/README.md)                       | Framework-independent analysis engine.   |
+| [@deansu/node](packages/node/README.md)                       | Node.js filesystem integration.          |
+| [@deansu/adapter-utils](packages/adapter-utils/README.md)     | Shared adapter utilities.                |
+| [@deansu/adapter-css](packages/adapter-css/README.md)         | CSS analysis.                            |
+| [@deansu/adapter-html](packages/adapter-html/README.md)       | HTML analysis.                           |
+| [@deansu/adapter-vue](packages/adapter-vue/README.md)         | Vue component analysis.                  |
+| [@deansu/adapter-react](packages/adapter-react/README.md)     | React JSX and TSX analysis.              |
+| [@deansu/adapter-angular](packages/adapter-angular/README.md) | Angular component and template analysis. |
+| [@deansu/cli](packages/cli/README.md)                         | Command-line interface.                  |
+| [@deansu/ui](packages/ui/README.md)                           | Shared design system and components.     |
 
 ## Development
 
@@ -75,8 +77,8 @@ branch for contributions. The `master` branch contains stable releases.
 
 ### Prerequisites
 
-- Node.js 24 or later
-- pnpm
+- Node.js 24.15.0 or later within the 24.x release series.
+- pnpm 12.30.1.
 
 ### Getting started
 

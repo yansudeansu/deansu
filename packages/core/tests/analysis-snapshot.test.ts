@@ -595,6 +595,131 @@ describe('snapshotFrameworkResult', () => {
   })
 })
 
+describe('Stylesheet discovery snapshots', () => {
+  function createMappedStylesheetResult() {
+    const uri = 'file:///card.component.ts'
+    const component = createLocation(uri, 0, 120)
+
+    return {
+      documentUri: uri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [
+        {
+          languageId: 'css',
+          location: createLocation(uri, 30, 37),
+          component,
+          mappedContent: {
+            value: '.a',
+            ranges: [
+              { startOffset: 0, endOffset: 1 },
+              { startOffset: 1, endOffset: 7 },
+            ],
+          },
+          scopes: [{ kind: 'unknown' }],
+        },
+      ],
+      externalStyleReferences: [
+        {
+          specifier: './card.css',
+          languageId: 'css',
+          location: createLocation(uri, 50, 75),
+          specifierLocation: createLocation(uri, 60, 70),
+          component,
+          scopes: [{ kind: 'unknown' }],
+        },
+      ],
+    } satisfies FrameworkAnalysisResult
+  }
+
+  it('preserves and deeply freezes mapped content and component ownership', () => {
+    const result = createMappedStylesheetResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]?.mappedContent).not.toBe(result.styleBlocks[0]?.mappedContent)
+    expect(snapshot.styleBlocks[0]?.component).not.toBe(result.styleBlocks[0]?.component)
+    expect(snapshot.externalStyleReferences?.[0]?.component).not.toBe(
+      result.externalStyleReferences[0]?.component,
+    )
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates stylesheet snapshots from subsequent adapter mutations', () => {
+    const result = createMappedStylesheetResult()
+    const expected = createMappedStylesheetResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    const block = result.styleBlocks[0]
+    const reference = result.externalStyleReferences[0]
+    const range = block?.mappedContent.ranges[0]
+
+    if (!block || !reference || !range) {
+      throw new Error('Expected mapped stylesheet findings')
+    }
+
+    expect(Object.isFrozen(block.mappedContent)).toBe(false)
+    expect(Object.isFrozen(block.mappedContent.ranges)).toBe(false)
+    expect(Object.isFrozen(range)).toBe(false)
+    expect(Object.isFrozen(block.component)).toBe(false)
+    expect(Object.isFrozen(reference.component)).toBe(false)
+
+    range.endOffset = 2
+    block.mappedContent.value = 'changed'
+    block.mappedContent.ranges.length = 0
+
+    block.component = createLocation(result.documentUri, 0, 1)
+    reference.component = createLocation(result.documentUri, 1, 2)
+
+    result.styleBlocks.length = 0
+    result.externalStyleReferences.length = 0
+
+    expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves absent mapped content and stylesheet ownership', () => {
+    const result = createFrameworkResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]).not.toHaveProperty('mappedContent')
+    expect(snapshot.styleBlocks[0]).not.toHaveProperty('component')
+    expect(snapshot.externalStyleReferences?.[0]).not.toHaveProperty('component')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves explicitly empty mapped content', () => {
+    const result = {
+      documentUri: htmlUri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [
+        {
+          languageId: 'css',
+          location: createLocation(htmlUri, 30, 32),
+          mappedContent: {
+            value: '',
+            ranges: [],
+          },
+          scopes: [],
+        },
+      ],
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]?.mappedContent).toEqual({
+      value: '',
+      ranges: [],
+    })
+    expectDeepFrozen(snapshot)
+  })
+})
+
 describe('location-aware styling snapshots', () => {
   const componentUri = 'file:///Button.vue'
   const offset = 100

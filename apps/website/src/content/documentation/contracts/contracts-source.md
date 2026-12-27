@@ -6,6 +6,8 @@ keywords:
   - SourceDocument
   - SourceLocation
   - SourceRange
+  - SourceOffsetRange
+  - MappedSourceContent
   - SourcePosition
   - LanguageId
   - DocumentProvider
@@ -61,6 +63,24 @@ languages currently supported by Deansu.
 - Range starts are inclusive.
 - Range ends are exclusive.
 - Locations retain the original document URI.
+
+### Decoded source content
+
+| Export                | Purpose                                                                 |
+| --------------------- | ----------------------------------------------------------------------- |
+| `SourceOffsetRange`   | Inclusive start and exclusive end offsets relative to authored content. |
+| `MappedSourceContent` | Decoded text and corresponding original source ranges.                  |
+
+Each UTF-16 code unit in the decoded value has a corresponding
+source range.
+
+Multiple code units can share the same original range.
+Removed source characters do not require mapping entries.
+
+These contracts support decoded content such as escaped
+JavaScript strings and normalized HTML attribute values.
+
+They do not represent general compiler source maps.
 
 ### Document providers
 

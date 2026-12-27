@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Introduce Angular documentation covering the programmatic API,
+  template elements and class references, component metadata,
+  stylesheet analysis and external resources.
+- Extend shared documentation with Angular project integration,
+  decoded source mapping and stylesheet component ownership.
+- Clarify existing adapter capabilities, limitations and
+  development runtime requirements.
+
 - Introduce React JSX and TSX documentation covering the programmatic
   API, markup and class references, component analysis, inline styles
   and external stylesheet references.

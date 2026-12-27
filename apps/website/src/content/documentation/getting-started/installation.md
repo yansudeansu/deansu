@@ -21,7 +21,7 @@ to npm. You can try the CLI today by building it from source.
 
 ## Requirements
 
-- Node.js 24 or later.
+- Node.js 24.15.0 or later within the 24.x release series.
 - pnpm.
 
 ## Run Deansu from source

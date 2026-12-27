@@ -21,6 +21,23 @@ const documentationRoutes = [
     name: 'documentation-custom-properties',
   },
   { path: '/docs/guides/style-conflicts', name: 'documentation-style-conflicts' },
+  { path: '/docs/frameworks/angular', name: 'documentation-frameworks-angular' },
+  {
+    path: '/docs/frameworks/angular/elements',
+    name: 'documentation-frameworks-angular-elements',
+  },
+  {
+    path: '/docs/frameworks/angular/components',
+    name: 'documentation-frameworks-angular-components',
+  },
+  {
+    path: '/docs/frameworks/angular/styles',
+    name: 'documentation-frameworks-angular-styles',
+  },
+  {
+    path: '/docs/frameworks/angular/resources',
+    name: 'documentation-frameworks-angular-resources',
+  },
 ]
 
 describe('createWebsiteRouter', () => {

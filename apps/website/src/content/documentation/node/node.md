@@ -24,8 +24,8 @@ It is not intended for browser-only applications.
 ## Getting started
 
 The following example discovers HTML, CSS, React JSX and TSX,
-and Vue source documents and analyzes them using the shared
-project analyzer.
+Vue and TypeScript source documents and analyzes them using
+the shared project analyzer.
 
 ```typescript
 import { extname } from 'node:path'
@@ -33,6 +33,7 @@ import { cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
 import { reactAdapter } from '@deansu/adapter-react'
 import { vueAdapter } from '@deansu/adapter-vue'
+import { angularAdapter } from '@deansu/adapter-angular'
 import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
 import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
 
@@ -49,6 +50,8 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
         return 'typescriptreact'
       case '.vue':
         return 'vue'
+      case '.ts':
+        return 'typescript'
       default:
         return undefined
     }
@@ -56,7 +59,13 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
   exclusions: ['examples/**', '**/generated/**'],
 })
 
-const registry = createAdapterRegistry([cssAdapter, htmlAdapter, reactAdapter, vueAdapter])
+const registry = createAdapterRegistry([
+  cssAdapter,
+  htmlAdapter,
+  reactAdapter,
+  vueAdapter,
+  angularAdapter,
+])
 
 const analyzer = createProjectAnalyzer({
   registry,
@@ -87,8 +96,9 @@ Registering an adapter does not automatically configure
 filesystem language selection.
 
 For framework-specific analysis behavior, see
-[React JSX and TSX](/docs/frameworks/react) and
-[Vue single-file components](/docs/frameworks/vue).
+[React JSX and TSX](/docs/frameworks/react),
+[Vue single-file components](/docs/frameworks/vue) and
+[Angular components and templates](/docs/frameworks/angular).
 
 ## Documentation
 

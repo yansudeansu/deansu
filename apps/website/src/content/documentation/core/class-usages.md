@@ -64,7 +64,7 @@ documents before changing or renaming a class.
 ## Framework class references
 
 The programmatic API also supports class discovery in
-React JSX and TSX and Vue single-file components.
+React JSX and TSX, Vue single-file components and Angular templates.
 
 For example, a React element can contain a conditional class
 expression:
@@ -74,6 +74,15 @@ expression:
 ```
 
 The React adapter discovers `available` and `unavailable`
+as possible class references.
+
+An Angular template can contain a conditional class binding:
+
+```html
+<article [ngClass]="available ? 'available' : 'unavailable'"></article>
+```
+
+The Angular adapter also discovers `available` and `unavailable`
 as possible class references.
 
 Class references can represent different levels of available
@@ -92,10 +101,11 @@ Unresolved expressions can remain relevant when investigating
 whether a class is unused.
 
 See [React elements and class references](/docs/frameworks/react/elements)
-and [Vue template analysis](/docs/frameworks/vue/templates)
+[Vue template analysis](/docs/frameworks/vue/templates) and
+[Angular elements and class references](/docs/frameworks/angular/elements)
 for framework-specific discovery behavior.
 
-React and Vue analysis are not yet available through the CLI
+React, Vue and Angular analysis are not yet available through the CLI
 or interactive playground.
 
 ## Current limitations

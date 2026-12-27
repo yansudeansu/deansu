@@ -1,6 +1,6 @@
 import { parseExpression } from '@babel/parser'
-import { createStringMapping } from './string-mapping.js'
-import type { MappedString } from './string-mapping.js'
+import { createStringMapping } from '@deansu/adapter-utils'
+import type { MappedString } from '@deansu/adapter-utils'
 
 function decodeNamedEntity(entity: string): string {
   const expression = parseExpression(`<x value="${entity}" />`, {

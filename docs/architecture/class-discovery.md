@@ -18,14 +18,15 @@ filesystem access, or runtime inspection.
 
 ## Architecture
 
-| Package                 | Responsibility                                                           |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `@deansu/contracts`     | Defines class occurrences, relationships, and evidence.                  |
-| `@deansu/adapter-css`   | Extracts class definitions from CSS selectors.                           |
-| `@deansu/adapter-html`  | Extracts class references from HTML attributes.                          |
-| `@deansu/adapter-react` | Extracts class references from JSX attributes and supported expressions. |
-| `@deansu/adapter-vue`   | Extracts class references from Vue templates.                            |
-| `@deansu/core`          | Indexes findings and produces class relationships.                       |
+| Package                   | Responsibility                                                           |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `@deansu/contracts`       | Defines class occurrences, relationships, and evidence.                  |
+| `@deansu/adapter-css`     | Extracts class definitions from CSS selectors.                           |
+| `@deansu/adapter-html`    | Extracts class references from HTML attributes.                          |
+| `@deansu/adapter-react`   | Extracts class references from JSX attributes and supported expressions. |
+| `@deansu/adapter-vue`     | Extracts class references from Vue templates.                            |
+| `@deansu/adapter-angular` | Extracts class references from Angular templates and supported bindings. |
+| `@deansu/core`            | Indexes findings and produces class relationships.                       |
 
 Concrete adapters remain independent of one another.
 
@@ -122,6 +123,29 @@ patterns and analysis limitations.
 
 The [Vue adapter](./vue-adapter.md) discovers static class references
 from supported template attributes.
+
+The Angular adapter discovers class references from inline and
+external component templates.
+
+Supported sources include static class attributes, class bindings,
+individual class toggles, class attribute bindings, `ngClass`
+bindings, and class interpolation.
+
+Supported literal expressions can produce static references.
+Conditional expressions and bindings with uncertain applicability
+can produce possible references.
+
+Unsupported expressions remain unresolved rather than producing
+speculative class names.
+
+Inline template string escapes and HTML character references
+retain their original authored source ranges.
+
+Angular class references can retain individual component owners,
+including when multiple components share an external template.
+
+See the [Angular adapter](./angular-adapter.md) for supported
+expression patterns and analysis limitations.
 
 ## Class index
 
@@ -356,6 +380,9 @@ Class discovery includes tests covering:
 - HTML class reference discovery.
 - Vue template class reference discovery.
 - React JSX and TSX class reference discovery.
+- Angular inline and external template class reference discovery.
+- Angular class bindings, toggles, and interpolation.
+- Component ownership across shared external templates.
 - Supported conditional and logical class expressions.
 - Escaped identifiers and decoded character references.
 - Exact name comparison.

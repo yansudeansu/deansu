@@ -73,6 +73,9 @@ document hierarchy.
 An element can expose the source location of its owning
 component through the optional `component` property.
 
+The component location can refer to a different source document,
+such as a TypeScript component that references an external template.
+
 Component ownership identifies an authored source association,
 not a runtime component instance or styling boundary.
 

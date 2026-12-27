@@ -26,6 +26,8 @@ developer-facing tools.
 | `SourceDocument`                | Represents a document provided for analysis.                   |
 | `SourcePosition`                | Represents a position within a document.                       |
 | `SourceRange`                   | Represents a range within a document.                          |
+| `SourceOffsetRange`             | Represents a relative range within authored source content.    |
+| `MappedSourceContent`           | Associates decoded content with authored source ranges.        |
 | `SourceLocation`                | Identifies a range within a specific document.                 |
 | `StyleSelector`                 | Represents an individual style selector.                       |
 | `SelectorSpecificity`           | Represents CSS selector specificity.                           |
@@ -71,6 +73,30 @@ Source positions use the following conventions:
 
 These conventions must remain consistent across adapters and
 developer-facing integrations.
+
+### Decoded source mapping
+
+Source content may require decoding before it can be analyzed.
+
+For example, a stylesheet embedded within a JavaScript string
+can contain escape sequences that differ from the CSS text
+provided to a styling adapter.
+
+`MappedSourceContent` preserves the decoded value and a
+`SourceOffsetRange` for each decoded UTF-16 code unit.
+
+These ranges are relative to the original authored fragment
+rather than the complete source document.
+
+The ranges allow analysis locations in decoded content to be
+translated back to the original authored representation.
+
+Decoded content does not establish generated styling provenance.
+The underlying findings can remain authored source evidence.
+
+See [shared contracts](./contracts.md) for the mapping contracts
+and [adapter architecture](./adapters.md) for their use in
+embedded stylesheet analysis.
 
 ## Selectors and declarations
 
@@ -263,9 +289,17 @@ A component reference represents an authored reference to a
 potential component. It does not establish a connection to a
 resolved component declaration.
 
-Markup elements, class references, component references, and
-inline style findings may identify their owning component through
-a source location.
+Markup elements, class references, component references,
+inline style findings, embedded stylesheet blocks, and external
+template and stylesheet references may identify their owning
+component through a source location.
+
+The owning component and the associated finding can originate
+from different source documents.
+
+For example, findings from an external component template retain
+their template source locations while identifying the referencing
+component declaration as their owner.
 
 A source document can contain multiple component declarations.
 Component ownership does not imply runtime hierarchy, stylesheet

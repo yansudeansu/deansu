@@ -32,6 +32,30 @@ export interface SourceLocation {
 }
 
 /**
+ * A range of UTF-16 code units within authored source content.
+ *
+ * Offsets are relative to the beginning of the authored content.
+ * The start offset is inclusive and the end offset is exclusive.
+ */
+export interface SourceOffsetRange {
+  readonly startOffset: number
+  readonly endOffset: number
+}
+
+/**
+ * Decoded source content with its original authored source ranges.
+ *
+ * Each UTF-16 code unit in the decoded value has a corresponding range.
+ * Ranges follow authored source order and may share the same offsets
+ * when one authored sequence produces multiple decoded code units.
+ * Removed source characters do not have corresponding decoded ranges.
+ */
+export interface MappedSourceContent {
+  readonly value: string
+  readonly ranges: readonly SourceOffsetRange[]
+}
+
+/**
  * A source document provided to the analysis engine.
  */
 export interface SourceDocument {

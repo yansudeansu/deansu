@@ -36,6 +36,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@deansu/contracts": "workspace:^",
     "entities": "9.0.0"
   },
   "publishConfig": {

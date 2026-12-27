@@ -28,6 +28,9 @@ describe('website documentation', () => {
         'a[href="/docs/frameworks/react"]',
       )
       const vueLink = navigation?.querySelector<HTMLAnchorElement>('a[href="/docs/frameworks/vue"]')
+      const angularLink = navigation?.querySelector<HTMLAnchorElement>(
+        'a[href="/docs/frameworks/angular"]',
+      )
 
       expect(navigation).not.toBeNull()
       expect(navigation?.querySelector('a[aria-current="page"]')?.textContent).toBe('Introduction')
@@ -39,6 +42,11 @@ describe('website documentation', () => {
       ).not.toBeNull()
       expect(vueLink).not.toBeNull()
       expect(container.querySelector('main article a[href="/docs/frameworks/vue"]')).not.toBeNull()
+
+      expect(angularLink).not.toBeNull()
+      expect(
+        container.querySelector('main article a[href="/docs/frameworks/angular"]'),
+      ).not.toBeNull()
 
       installationLink?.click()
 
@@ -96,6 +104,32 @@ describe('website documentation', () => {
       expect(
         codeExamples.some((example) => example.textContent?.includes('@deansu/adapter-vue')),
       ).toBe(true)
+
+      angularLink?.click()
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.name).toBe('documentation-frameworks-angular')
+        expect(angularLink?.getAttribute('aria-current')).toBe('page')
+      })
+
+      expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
+      expect(vueLink?.hasAttribute('aria-current')).toBe(false)
+      expect(container.querySelector('main article')?.textContent).toContain(
+        'Angular analysis is not yet available',
+      )
+
+      expect(
+        Array.from(container.querySelectorAll('main article pre code')).some((example) =>
+          example.textContent?.includes('@deansu/adapter-angular'),
+        ),
+      ).toBe(true)
+
+      for (const section of ['elements', 'components', 'styles', 'resources']) {
+        const href = `/docs/frameworks/angular/${section}`
+
+        expect(navigation?.querySelector(`a[href="${href}"]`)).not.toBeNull()
+        expect(container.querySelector(`main article a[href="${href}"]`)).not.toBeNull()
+      }
     } finally {
       app.unmount()
       container.remove()
@@ -104,7 +138,7 @@ describe('website documentation', () => {
     }
   })
 
-  it.each(['/docs/frameworks/react', '/docs/frameworks/vue'])(
+  it.each(['/docs/frameworks/react', '/docs/frameworks/vue', '/docs/frameworks/angular'])(
     'opens the active sidebar group for a direct section URL: %s',
     async (path) => {
       const container = document.createElement('div')

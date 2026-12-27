@@ -107,6 +107,17 @@ function snapshotStyleBlock(block: EmbeddedStyleBlock): EmbeddedStyleBlock {
   return Object.freeze({
     ...block,
     location: snapshotLocation(block.location),
+    ...(block.component ? { component: snapshotLocation(block.component) } : {}),
+    ...(block.mappedContent
+      ? {
+          mappedContent: Object.freeze({
+            value: block.mappedContent.value,
+            ranges: Object.freeze(
+              block.mappedContent.ranges.map((range) => Object.freeze({ ...range })),
+            ),
+          }),
+        }
+      : {}),
     scopes: Object.freeze(block.scopes.map((scope) => snapshotScope(scope))),
   })
 }
@@ -116,6 +127,7 @@ function snapshotExternalStyleReference(reference: ExternalStyleReference): Exte
     ...reference,
     location: snapshotLocation(reference.location),
     specifierLocation: snapshotLocation(reference.specifierLocation),
+    ...(reference.component ? { component: snapshotLocation(reference.component) } : {}),
     scopes: Object.freeze(reference.scopes.map((scope) => snapshotScope(scope))),
   })
 }

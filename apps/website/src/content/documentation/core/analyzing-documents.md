@@ -1,7 +1,7 @@
 ---
 title: Analyzing source documents
 label: Analyzing documents
-description: Analyze individual CSS, HTML, React and Vue source documents using Deansu's public adapters.
+description: Analyze individual CSS, HTML, React, Vue and Angular source documents using Deansu's public adapters.
 keywords:
   - source document
   - document analysis
@@ -11,6 +11,8 @@ keywords:
   - JSX
   - TSX
   - Vue adapter
+  - Angular adapter
+  - TypeScript
   - source locations
   - language identifiers
   - class definitions
@@ -50,13 +52,14 @@ files automatically.
 
 ## Select an adapter
 
-| Language  | Identifier        | Default adapter |
-| --------- | ----------------- | --------------- |
-| CSS       | `css`             | `cssAdapter`    |
-| HTML      | `html`            | `htmlAdapter`   |
-| React JSX | `javascriptreact` | `reactAdapter`  |
-| React TSX | `typescriptreact` | `reactAdapter`  |
-| Vue       | `vue`             | `vueAdapter`    |
+| Language  | Identifier        | Default adapter  |
+| --------- | ----------------- | ---------------- |
+| CSS       | `css`             | `cssAdapter`     |
+| HTML      | `html`            | `htmlAdapter`    |
+| React JSX | `javascriptreact` | `reactAdapter`   |
+| React TSX | `typescriptreact` | `reactAdapter`   |
+| Vue       | `vue`             | `vueAdapter`     |
+| Angular   | `typescript`      | `angularAdapter` |
 
 Each adapter is available from its corresponding package.
 
@@ -188,6 +191,43 @@ and connect their findings with component markup.
 
 See [Vue single-file components](/docs/frameworks/vue) for supported
 Vue syntax, styling scopes, and framework-specific limitations.
+
+## Analyze Angular
+
+```typescript
+import { angularAdapter } from '@deansu/adapter-angular'
+
+const result = await angularAdapter.analyze({
+  uri: 'file:///project/Card.ts',
+  languageId: 'typescript',
+  content: `
+    import { Component } from '@angular/core'
+
+    @Component({
+      template: '<article class="card">Available</article>',
+      styles: ['.card { color: red; }'],
+    })
+    class Card {}
+  `,
+})
+
+console.log(result.classReferences)
+console.log(result.elements)
+console.log(result.componentDeclarations)
+console.log(result.styleBlocks)
+console.log(result.diagnostics)
+```
+
+The Angular adapter discovers component declarations, template
+findings, embedded stylesheet information, and supported external
+resource references.
+
+Use the shared project analyzer to analyze embedded stylesheets
+and external resources in their referencing component context.
+
+See [Angular components and templates](/docs/frameworks/angular)
+for supported Angular syntax, component ownership, and
+framework-specific limitations.
 
 ## Understand adapter results
 

@@ -1,0 +1,22 @@
+@import './tokens.css';
+
+.card {
+  padding: var(--spacing);
+  color: var(--text-color);
+}
+
+.card-title {
+  font-weight: 600;
+}
+
+.active {
+  border-color: green;
+}
+
+.online {
+  color: green;
+}
+
+.offline {
+  color: red;
+}

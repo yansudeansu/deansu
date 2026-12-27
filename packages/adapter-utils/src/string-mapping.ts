@@ -1,12 +1,8 @@
-export interface StringSourceRange {
-  readonly startOffset: number
-  readonly endOffset: number
-}
+import type { MappedSourceContent, SourceOffsetRange } from '@deansu/contracts'
 
-export interface MappedString {
-  readonly value: string
-  readonly ranges: readonly StringSourceRange[]
-}
+export type StringSourceRange = SourceOffsetRange
+
+export type MappedString = MappedSourceContent
 
 export function createStringMapping() {
   const parts: string[] = []

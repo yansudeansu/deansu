@@ -1,3 +1,4 @@
+import { angularAdapter } from '../../../packages/adapter-angular/src/index.js'
 import { cssAdapter } from '../../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../../packages/adapter-react/src/index.js'
@@ -12,6 +13,13 @@ import {
   type DocumentAnalysisAdapter,
   type ResourceUriNormalizer,
 } from '../../../packages/core/src/index.js'
+import angularApp from '../../fixtures/projects/angular/App.ts?raw'
+import angularStatusCard from '../../fixtures/projects/angular/components/StatusCard.ts?raw'
+import angularCardStyles from '../../fixtures/projects/angular/styles/card.css?raw'
+import angularSharedStyles from '../../fixtures/projects/angular/styles/shared.css?raw'
+import angularTokens from '../../fixtures/projects/angular/styles/tokens.css?raw'
+import angularPreprocessorTokens from '../../fixtures/projects/angular/styles/tokens.scss?raw'
+import angularCardTemplate from '../../fixtures/projects/angular/templates/card.html?raw'
 import dashboardIndex from '../../fixtures/projects/dashboard/index.html?raw'
 import dashboardSettings from '../../fixtures/projects/dashboard/settings.html?raw'
 import dashboardBase from '../../fixtures/projects/dashboard/styles/base.css?raw'
@@ -65,6 +73,7 @@ const adapters: readonly DocumentAnalysisAdapter[] = [
   htmlAdapter,
   vueAdapter,
   reactAdapter,
+  angularAdapter,
 ]
 
 function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
@@ -80,6 +89,8 @@ function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
       return 'javascriptreact'
     case 'tsx':
       return 'typescriptreact'
+    case 'ts':
+      return 'typescript'
     default:
       throw new Error(`Unsupported fixture source: ${path}`)
   }
@@ -137,6 +148,16 @@ export const reactFixture = createFixtureProject('react', [
   ['styles/theme.css', reactTheme],
   ['styles/Card.module.css', reactCardModule],
   ['styles/tokens.scss', reactTokens],
+])
+
+export const angularFixture = createFixtureProject('angular', [
+  ['App.ts', angularApp],
+  ['components/StatusCard.ts', angularStatusCard],
+  ['templates/card.html', angularCardTemplate],
+  ['styles/card.css', angularCardStyles],
+  ['styles/shared.css', angularSharedStyles],
+  ['styles/tokens.css', angularTokens],
+  ['styles/tokens.scss', angularPreprocessorTokens],
 ])
 
 export async function analyzeFixtureProject(project: FixtureProject) {
