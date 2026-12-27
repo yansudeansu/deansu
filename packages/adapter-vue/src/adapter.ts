@@ -4,6 +4,7 @@ import type {
   FrameworkAnalysisResult,
   SourceDocument,
 } from '@deansu/contracts'
+import { discoverComponentReferences } from './component-reference.js'
 import { normalizeElements } from './element.js'
 import { createVueExternalTemplateAnalyzer } from './external-template.js'
 import { parseVueDocument } from './parser.js'
@@ -98,7 +99,7 @@ export function createVueAdapter(): FrameworkAdapter {
           ? []
           : hasExternalTemplate || (template.lang && template.lang !== 'html') || !template.ast
             ? undefined
-            : normalizeElements(template.ast.children, source)
+            : normalizeElements(template.ast.children, source, component)
 
         const references = extractClassReferences(elements ?? [], source)
 
@@ -113,6 +114,20 @@ export function createVueAdapter(): FrameworkAdapter {
             ...reference,
             component,
           })),
+          componentDeclarations: [
+            {
+              location: component,
+              evidence: {
+                kind: 'source',
+                reason: 'Authored Vue single-file component',
+                locations: [component],
+              },
+            },
+          ],
+          componentReferences:
+            elements !== undefined && template?.ast
+              ? discoverComponentReferences(template.ast.children, source, component)
+              : [],
           styleBlocks: styles.styleBlocks,
           externalStyleReferences: styles.externalStyleReferences,
           externalTemplateReferences: templates.externalTemplateReferences,

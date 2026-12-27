@@ -27,7 +27,8 @@ Embedded stylesheet content is represented through
 External stylesheet references are represented through
 `result.externalStyleReferences`.
 
-Both preserve available language and styling scope information.
+Both preserve available language information, authored component
+ownership and styling scopes.
 
 External references retain their resource specifiers and source
 locations without loading the referenced files.
@@ -77,8 +78,11 @@ stylesheet references.
 
 Component scope metadata identifies the authored component
 location. It is distinct from explicit component ownership
-on stylesheet blocks and external stylesheet references,
-which the Vue adapter does not currently provide.
+on stylesheet blocks and external stylesheet references.
+
+Both scoped and global stylesheets retain their authored component
+owner. A global stylesheet owned by a component still has global
+styling scope.
 
 See [styling boundaries](/docs/frameworks/vue/boundaries)
 for Vue-specific selector interpretation and

@@ -422,6 +422,12 @@ importers:
 
   packages/adapter-vue:
     dependencies:
+      '@babel/parser':
+        specifier: 8.1.9
+        version: 8.1.9
+      '@babel/types':
+        specifier: 8.1.8
+        version: 8.1.8
       '@deansu/adapter-utils':
         specifier: workspace:^
         version: link:../adapter-utils

@@ -24,7 +24,7 @@ filesystem access, or runtime inspection.
 | `@deansu/adapter-css`     | Extracts class definitions from CSS selectors.                           |
 | `@deansu/adapter-html`    | Extracts class references from HTML attributes.                          |
 | `@deansu/adapter-react`   | Extracts class references from JSX attributes and supported expressions. |
-| `@deansu/adapter-vue`     | Extracts class references from Vue templates.                            |
+| `@deansu/adapter-vue`     | Extracts class references from Vue templates and supported bindings.     |
 | `@deansu/adapter-angular` | Extracts class references from Angular templates and supported bindings. |
 | `@deansu/core`            | Indexes findings and produces class relationships.                       |
 
@@ -121,8 +121,12 @@ implementations within the same document.
 See the [React adapter](./react-adapter.md) for supported expression
 patterns and analysis limitations.
 
-The [Vue adapter](./vue-adapter.md) discovers static class references
-from supported template attributes.
+The [Vue adapter](./vue-adapter.md) discovers static, possible, and
+unresolved class references from authored template attributes and
+supported class binding expressions.
+
+Class discovery preserves original source locations through composed
+HTML attribute and JavaScript string source mappings.
 
 The Angular adapter discovers class references from inline and
 external component templates.

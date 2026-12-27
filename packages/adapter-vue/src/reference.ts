@@ -3,14 +3,18 @@ import type {
   AnalysisDiagnostic,
   ClassReference,
   MarkupAttribute,
+  MarkupDynamicAttribute,
   MarkupElement,
 } from '@deansu/contracts'
+import { extractAttributeObjectClasses } from './attribute-object.js'
+import { extractClassExpression } from './class-expression.js'
+import { parseVueExpression } from './expression.js'
 import type { VueSource } from './source.js'
 
 type StaticClassReference = Extract<ClassReference, { kind: 'static' }>
 
 interface ClassReferenceResult {
-  readonly classReferences: readonly StaticClassReference[]
+  readonly classReferences: readonly ClassReference[]
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
@@ -72,11 +76,58 @@ function extractAttributeReferences(
   })
 }
 
+function extractBindingReferences(
+  attribute: Extract<MarkupDynamicAttribute, { kind: 'expression' }>,
+  source: VueSource,
+  diagnostics: AnalysisDiagnostic[],
+): readonly ClassReference[] {
+  const { expression, expressionLocation, nameLocation } = attribute
+
+  if (
+    expressionLocation.range.start.offset === nameLocation.range.start.offset &&
+    expressionLocation.range.end.offset === nameLocation.range.end.offset
+  ) {
+    return [
+      {
+        kind: 'unresolved',
+        expression,
+        location: expressionLocation,
+      },
+    ]
+  }
+
+  if (!expression.trim()) {
+    return []
+  }
+
+  const parsed = parseVueExpression(expression, expressionLocation.range.start.offset, source)
+
+  if (!parsed) {
+    diagnostics.push({
+      code: 'vue-class-expression-invalid',
+      severity: 'warning',
+      message: 'Unable to parse the authored Vue class binding expression',
+      source: 'vue',
+      location: expressionLocation,
+    })
+
+    return [
+      {
+        kind: 'unresolved',
+        expression,
+        location: expressionLocation,
+      },
+    ]
+  }
+
+  return extractClassExpression(parsed)
+}
+
 export function extractClassReferences(
   elements: readonly MarkupElement[],
   source: VueSource,
 ): ClassReferenceResult {
-  const references: StaticClassReference[] = []
+  const references: ClassReference[] = []
   const diagnostics: AnalysisDiagnostic[] = []
 
   function visit(element: MarkupElement): void {
@@ -87,6 +138,22 @@ export function extractClassReferences(
         attribute.prefix === undefined
       ) {
         references.push(...extractAttributeReferences(attribute, source, diagnostics))
+      }
+    }
+
+    for (const attribute of element.dynamicAttributes ?? []) {
+      if (attribute.kind === 'expression' && attribute.name === 'class') {
+        references.push(...extractBindingReferences(attribute, source, diagnostics))
+      } else if (attribute.kind === 'spread') {
+        const expression = parseVueExpression(
+          attribute.expression,
+          attribute.expressionLocation.range.start.offset,
+          source,
+        )
+
+        if (expression) {
+          references.push(...extractAttributeObjectClasses(expression))
+        }
       }
     }
 

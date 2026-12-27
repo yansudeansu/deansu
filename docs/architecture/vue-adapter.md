@@ -9,6 +9,13 @@ The adapter uses the Vue compiler packages to parse authored source
 without executing component scripts, rendering components, or compiling
 stylesheets.
 
+The Vue compiler packages provide single-file component and template
+parsing. Babel provides JavaScript and TypeScript expression parsing
+for supported template bindings.
+
+Expression analysis uses the authored attribute content rather than
+depending on compiler-transformed template expressions.
+
 See the [adapter architecture](./adapters.md) for shared contracts
 and analysis responsibilities.
 
@@ -31,13 +38,16 @@ index or invoked directly through its `analyze` method.
 
 ## Template analysis
 
-The adapter discovers authored elements and static attributes within
-supported Vue templates.
+The adapter discovers authored elements, static attributes and
+supported dynamic attribute bindings within Vue templates.
 
 Normalized markup preserves:
 
 - Authored tag names.
 - Static attribute names and normalized values.
+- Dynamic attribute names and authored expressions.
+- Object-wide attribute binding expressions.
+- Authored component ownership.
 - Available element namespaces.
 - Parent and child element relationships.
 - Original source locations.
@@ -47,15 +57,78 @@ requiring component imports to be resolved.
 
 Vue directives are not represented as ordinary static attributes.
 
+Supported named `v-bind` directives produce expression attributes.
+Object-wide `v-bind` directives produce spread attributes.
+
+Dynamic attributes retain the complete directive location, expression
+location and, for named bindings, the authored attribute name location.
+
+Supported shorthand bindings retain the authored name as their
+expression. Dynamically named arguments and unsupported name
+transformations are not normalized.
+
+Other directives are not interpreted as attribute bindings.
+
 Unsupported template languages are reported as analysis limitations.
 
 External templates are discovered as authored resource references.
 The adapter provides contextual analysis of external HTML templates
 through its external template capability.
 
+External template analysis uses the same markup normalization and
+class extraction pipeline as embedded templates.
+
+## Component declarations and references
+
+Each successfully analyzed single-file component exposes an authored
+component declaration identifying the complete source document.
+
+The adapter does not manufacture component names from filenames
+or infer declaration names from component imports.
+
+Potential component references are discovered using Vue compiler
+element classification. Native elements, Vue built-in components
+and dynamic component placeholders are excluded.
+
+Reference findings preserve the authored tag name, element location,
+name location, owning component and source evidence.
+
+Component references do not establish resolved component targets.
+
+External template analysis retains component ownership on its
+markup and class findings. Its shared result contract does not
+currently expose component reference findings.
+
 ## Class references
 
-Static class attributes produce normalized class references.
+Static class attributes produce normalized static class references.
+
+Supported class bindings produce static, possible and unresolved
+class references.
+
+The extraction pipeline recognizes:
+
+- String literals and template literals without interpolation.
+- Arrays containing supported class expressions.
+- Object properties with recognizable class names.
+- Conditional and basic logical expressions.
+- Supported parenthesized and TypeScript expression wrappers.
+- Explicit class properties in supported object-wide attribute bindings.
+
+Object properties with literal false or null values do not produce
+class references. Recognizable conditional class names retain possible
+certainty.
+
+Duplicate known object properties follow last-property precedence.
+Unknown spreads, computed properties and unsupported object keys
+are handled conservatively.
+
+For supported object-wide attribute bindings, a later unknown
+property can reduce the certainty of an earlier class property.
+
+Unsupported class expressions retain unresolved findings where
+authored source locations can be established. Expression traversal
+is bounded to limit recursive analysis.
 
 Class references preserve their decoded class names and original
 source locations, including references containing HTML character
@@ -70,10 +143,36 @@ Component ownership identifies where a class reference was authored.
 It does not establish runtime element ownership, component hierarchy,
 or class forwarding behavior.
 
+## Expression parsing and source mapping
+
 Attribute value source mapping is shared with the HTML adapter
 through the `@deansu/adapter-utils` package.
 
-Dynamic class bindings are not evaluated.
+Class binding analysis composes the following source mappings:
+
+1. Decode the authored attribute expression with `mapAttributeValue`,
+   preserving the original attribute source ranges.
+2. Parse the decoded expression with Babel using JavaScript and
+   TypeScript expression syntax.
+3. Map supported class literals through `mapJavaScriptString`,
+   preserving JavaScript string escapes.
+4. Translate class token ranges through both mappings to the
+   original Vue source document.
+
+Class names are separated using HTML ASCII whitespace.
+
+Unresolved findings retain the authored expression rather than a
+reconstructed or decoded representation.
+
+Malformed class bindings can produce diagnostics and unresolved
+findings. Unsupported object-wide binding expressions remain
+available as normalized dynamic attributes.
+
+Source mapping guards prevent findings from claiming locations
+that cannot be established reliably.
+
+Expression analysis does not resolve variables or execute
+application expressions.
 
 ## Embedded stylesheets
 
@@ -83,6 +182,7 @@ Each block preserves:
 
 - Its styling language identifier.
 - Its original content location, excluding surrounding style tags.
+- Its authored component owner.
 - Its additional styling scopes.
 
 A style block without an explicit language defaults to CSS.
@@ -107,6 +207,7 @@ Each reference preserves:
 - The explicit styling language identifier, when available.
 - The complete reference location.
 - The specifier location, excluding surrounding quotation marks.
+- The authored component owner.
 - Additional styling scopes.
 
 External references remain unresolved.
@@ -117,6 +218,11 @@ or infer a styling language from the resource extension.
 ## Styling scopes
 
 Ordinary style blocks are represented as global styles.
+
+Embedded and external stylesheets retain explicit component
+ownership independently of their styling scopes. A global
+stylesheet can therefore have an authored component owner
+without acquiring component scope.
 
 Scoped style blocks retain component scope metadata associated
 with the original component document.
@@ -323,9 +429,11 @@ Resource acquisition remains a consumer responsibility.
 ## Validation
 
 Adapter tests cover supported source syntax, markup normalization,
-class reference discovery, component ownership, stylesheet metadata,
-boundary interpretation, scope attribute candidates, original source
-locations, diagnostics, and failure handling.
+dynamic attribute bindings, expression parsing, class reference
+certainty, composed source mapping, component declarations and
+references, component ownership, stylesheet metadata, boundary
+interpretation, scope attribute candidates, diagnostics, and
+failure handling.
 
 Core tests cover embedded source location mapping, immutable selector
 metadata, and potential cross-component styling relationships.
@@ -345,20 +453,36 @@ additionally verifies external templates, embedded and external
 stylesheets, transitive imports, and contextual project findings
 through the shared project analyzer.
 
+Integration tests verify that possible class findings, dynamic
+attributes and component ownership survive core indexing and
+project aggregation while preserving original source locations.
+
 The fixture is analyzed as source code and is not executed.
 
 ## Current limitations
 
-The current adapter does not provide:
+The current adapter has the following analysis limitations:
 
-- Dynamic class expression analysis.
-- Vue scoped selector compilation or effective selector matching.
-- Verified compiler-generated scope identifiers.
-- Component import resolution or runtime component hierarchy.
-- External template or stylesheet loading.
-- Preprocessor compilation or CSS Modules resolution.
-- Independent execution of embedded styling adapters.
-- Runtime component or styling inspection.
+- Class expressions requiring variable resolution or advanced
+  expression analysis remain unresolved.
+- Dynamically named attributes and unsupported binding forms
+  are not normalized.
+- Object-wide class extraction is limited to supported object
+  literals rather than arbitrary attribute-producing expressions.
+- Inline style property findings are not supported.
+- Potential component references are not resolved to their
+  target declarations.
+- External template analysis does not expose component reference
+  findings.
+- Scope attribute candidates are not associated with verified
+  component identities.
+- Preprocessor and CSS Modules semantics are not interpreted.
+
+Framework discovery, resource acquisition, styling language analysis
+and relationship analysis remain separate architectural responsibilities.
+
+The adapter analyzes authored source rather than compiling or
+executing applications.
 
 The adapter is currently available through the programmatic API
 within the source workspace.

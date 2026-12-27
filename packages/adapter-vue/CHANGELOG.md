@@ -4,6 +4,21 @@
 
 ### Minor Changes
 
+- Preserve supported named and object-wide Vue attribute bindings
+  in normalized markup.
+- Discover static, possible and unresolved class references from
+  supported Vue class binding expressions.
+- Compose HTML attribute and JavaScript string source mappings
+  to preserve original authored class locations.
+- Discover authored single-file component declarations and
+  potential component references.
+- Preserve component ownership across markup, class findings,
+  embedded stylesheets and external resource references.
+- Extend contextual external template analysis with dynamic
+  attributes and class binding findings.
+- Add Babel expression parsing dependencies and align the
+  Node.js engine requirement with their supported versions.
+
 - Discover external template references in Vue single-file components.
 - Support contextual analysis of external HTML templates while
   preserving component ownership and original source locations.

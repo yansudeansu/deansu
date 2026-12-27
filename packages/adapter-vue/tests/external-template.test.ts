@@ -103,7 +103,14 @@ describe('Vue external template analysis', () => {
     const result = await getAnalyzer().analyze(document, reference)
 
     expect(result.status).toBe('complete')
-    expect(result.classReferences).toMatchObject([{ kind: 'static', name: 'card' }])
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'card', component: reference.component },
+      {
+        kind: 'unresolved',
+        expression: 'dangerous()',
+        component: reference.component,
+      },
+    ])
     expect(result.elements?.[0]?.attributes).toMatchObject([{ name: 'class', value: 'card' }])
   })
 
@@ -212,7 +219,15 @@ describe('Vue external template analysis', () => {
     expect(first.classReferences[0]?.component).toEqual(reference.component)
     expect(second.classReferences[0]?.component).toEqual(owner)
     expect(first.classReferences[0]?.location).toEqual(second.classReferences[0]?.location)
-    expect(first.elements).toEqual(second.elements)
+    expect(first.elements).toHaveLength(1)
+    expect(second.elements).toHaveLength(1)
+    expect(first.elements?.[0]?.component).toEqual(first.classReferences[0]?.component)
+    expect(second.elements?.[0]?.component).toEqual(owner)
+    expect(first.elements?.[0]?.component).not.toEqual(second.elements?.[0]?.component)
+
+    expect(first.elements?.map((element) => ({ ...element, component: owner }))).toEqual(
+      second.elements,
+    )
   })
 
   it('produces consistent findings across repeated analysis', async () => {

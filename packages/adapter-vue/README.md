@@ -4,9 +4,16 @@ Vue single-file component analysis for Deansu.
 
 ## Overview
 
-The Vue adapter discovers authored template structure, class
-references, component ownership, embedded stylesheets, and
-external resource references.
+The Vue adapter discovers authored template structure, static and
+dynamic attributes, class references, component declarations and
+potential component references, embedded stylesheets, and external
+resource references.
+
+Supported class bindings produce static, possible and unresolved
+class findings with original source locations.
+
+Template elements, class findings and stylesheets retain their
+authored component ownership.
 
 It also provides contextual external HTML template analysis
 and Vue-specific styling boundary interpretation.
@@ -23,6 +30,8 @@ const result = await vueAdapter.analyze({
 })
 
 console.log(result.classReferences)
+console.log(result.componentDeclarations)
+console.log(result.componentReferences)
 console.log(result.styleBlocks)
 console.log(result.externalTemplateReferences)
 ```
@@ -41,18 +50,27 @@ their embedded stylesheets and supported external resources.
 
 ## Requirements
 
-- Node.js 24 or later for package development.
+- Node.js 24.11.0 or later.
 
 The adapter depends on `@deansu/contracts`, `@deansu/core`,
-`@deansu/adapter-utils`, `@vue/compiler-dom`, and
-`@vue/compiler-sfc`.
+`@deansu/adapter-utils`, `@vue/compiler-dom`, `@vue/compiler-sfc`,
+`@babel/parser`, and `@babel/types`.
 
 Styling analysis requires appropriate styling language adapters.
 
 ## Current limitations
 
-The adapter does not execute component scripts, evaluate dynamic
-class bindings, compile preprocessors, or render applications.
+Class expressions requiring variable resolution or advanced
+expression analysis remain unresolved. Dynamically named attributes,
+inline style property findings and component target resolution
+are not currently supported.
+
+External template analysis does not expose component reference
+findings. CSS Modules mappings and preprocessor semantics are
+not currently interpreted.
+
+The adapter analyzes authored source without executing component
+scripts or rendering applications.
 
 Authored component ownership and styling boundaries do not
 establish runtime hierarchy or selector applicability.
