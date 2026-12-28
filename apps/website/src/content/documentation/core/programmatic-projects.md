@@ -32,8 +32,11 @@ A project analyzer requires two things:
 A resource specifier resolver can also be supplied to connect
 documents through authored resource references.
 
-The analyzer does not automatically discover adapters or acquire
-source files.
+An optional resource acquisition callback can supply additional
+source documents during analysis.
+
+The analyzer does not automatically discover adapters or access
+the filesystem. Resource acquisition is delegated to the consumer.
 
 ## Analyze an in-memory project
 
@@ -247,31 +250,52 @@ import { reactAdapter } from '@deansu/adapter-react'
 import { vueAdapter } from '@deansu/adapter-vue'
 import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
 import { angularAdapter } from '@deansu/adapter-angular'
-import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
-import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
+import {
+  createAdapterRegistry,
+  createProjectAnalyzer,
+  createSourceDocumentIndex,
+} from '@deansu/core'
+import {
+  discoverProject,
+  createFilesystemResourceResolver,
+  createFilesystemResourceAcquisition,
+} from '@deansu/node'
 
-const snapshot = await createFilesystemDocumentProvider('./project', {
-  selectLanguageId: (relativePath) => {
-    switch (extname(relativePath).toLowerCase()) {
-      case '.css':
-        return 'css'
-      case '.html':
-        return 'html'
-      case '.jsx':
-        return 'javascriptreact'
-      case '.tsx':
-        return 'typescriptreact'
-      case '.vue':
-        return 'vue'
-      case '.svelte':
-        return 'svelte'
-      case '.ts':
-        return 'typescript'
-      default:
-        return undefined
-    }
-  },
+function selectLanguageId(relativePath: string) {
+  switch (extname(relativePath).toLowerCase()) {
+    case '.css':
+      return 'css'
+    case '.html':
+      return 'html'
+    case '.jsx':
+      return 'javascriptreact'
+    case '.tsx':
+      return 'typescriptreact'
+    case '.vue':
+      return 'vue'
+    case '.svelte':
+      return 'svelte'
+    case '.ts':
+      return 'typescript'
+    default:
+      return undefined
+  }
+}
+
+const discovery = await discoverProject('./project', {
+  selectLanguageId,
 })
+
+const acquisition = await createFilesystemResourceAcquisition({
+  discovery,
+  selectLanguageId,
+})
+
+const provider = createSourceDocumentIndex()
+
+for (const document of discovery.documents) {
+  provider.register(document)
+}
 
 const svelteCssAdapter = createCssAdapter({
   selectorArgumentPseudos: svelteSelectorArgumentPseudos,
@@ -286,8 +310,13 @@ const analyzer = createProjectAnalyzer({
     svelteAdapter,
     angularAdapter,
   ]),
-  provider: snapshot.provider,
-  resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
+  provider: {
+    get: provider.get,
+    list: provider.list,
+    isExcluded: discovery.isExcluded,
+  },
+  resolveSpecifier: createFilesystemResourceResolver(discovery.rootUri),
+  acquireResource: acquisition.acquireResource,
   selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
     if (frameworkAdapterId === 'svelte' && block.languageId === 'css') {
       return svelteCssAdapter
@@ -302,9 +331,11 @@ const analyzer = createProjectAnalyzer({
   },
 })
 
-console.log(snapshot.diagnostics)
+console.log(discovery.diagnostics)
 
 const update = await analyzer.analyze()
+
+console.log(acquisition.diagnostics)
 
 if (update.kind === 'updated') {
   console.log(update.result.status)
@@ -314,8 +345,16 @@ if (update.kind === 'updated') {
 }
 ```
 
-The language selector determines which files are acquired and
-how their source language is identified.
+The language selector determines which files can be acquired
+and how their source language is identified.
+
+Initial discovery supplies the available project documents.
+Selective resource acquisition supplies additional referenced
+workspace and dependency documents during analysis.
+
+The completed result includes both through `sourceDocuments`.
+Selectively acquired package documents include optional package
+provenance.
 
 Filesystem discovery respects applicable Gitignore rules
 and supports [project configuration](/docs/configuration).
@@ -324,14 +363,18 @@ Programmatic discovery options can override corresponding
 configuration properties. See
 [project discovery](/docs/packages/node/discovery) for details.
 
-Symbolic links are skipped during traversal.
+Symbolic links are skipped during initial discovery.
+
+Package acquisition can follow installed package links within
+the supported workspace and package boundaries.
 
 A filesystem snapshot does not automatically reflect subsequent
-file changes. Acquire a new snapshot when updated filesystem
-content is required.
+file changes. Repeat discovery and create a new acquisition
+service when updated filesystem content is required.
 
-Inspect both filesystem acquisition diagnostics and project
-analysis diagnostics. They describe different stages of analysis.
+Inspect discovery diagnostics, resource acquisition diagnostics
+and project analysis diagnostics. They describe different
+stages of analysis.
 
 Filesystem acquisition is not an atomic filesystem transaction
 or a security sandbox.
@@ -356,8 +399,15 @@ even when the target cannot be analyzed.
 
 The analyzer also detects resource dependency cycles.
 
-Resource resolution does not automatically load missing files,
-fetch remote resources, or evaluate bundler configuration.
+Missing and excluded targets may omit their URI when no target
+identity could be determined.
+
+Resource resolution alone does not load missing files.
+The optional acquisition callback can supply referenced documents
+according to the consuming integration's policies.
+
+The core analyzer does not fetch remote resources or evaluate
+bundler configuration.
 
 ## Understand contextual analysis
 
@@ -474,6 +524,7 @@ The project result also exposes individual analysis collections.
 
 | Property                   | Contents                                                          |
 | -------------------------- | ----------------------------------------------------------------- |
+| `sourceDocuments`          | All source documents participating in the project snapshot.       |
 | `documents`                | Standalone document analysis results.                             |
 | `effectiveDocuments`       | Standalone analyses used by effective project analysis.           |
 | `embeddedStyles`           | Embedded stylesheet analysis results.                             |
@@ -505,7 +556,7 @@ Project analysis does not currently provide:
 - Automatic adapter discovery.
 - Automatic filesystem watching.
 - Remote resource acquisition.
-- Bundler aliases or package import resolution.
+- Custom bundler aliases or built-in package resolution.
 - Recursive contextual template resource discovery.
 - Preprocessor compilation or general transformed source mapping.
 - Complete runtime component hierarchy or scope applicability.
@@ -516,8 +567,8 @@ Project analysis does not currently provide:
 
 The shared project analyzer is available through the programmatic
 API and powers CLI project analysis. The programmatic API also
-provides configurable adapters, document providers and resource
-resolution.
+provides configurable adapters, document providers, resource
+resolution and resource acquisition.
 
 The interactive playground does not yet expose framework project
 analysis.

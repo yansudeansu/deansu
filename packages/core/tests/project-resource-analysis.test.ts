@@ -13,6 +13,7 @@ import {
   type ExternalStylingAdapterSelector,
   type ImportedStylingAdapterSelector,
   type ProjectAnalyzer,
+  type ResourceAcquirer,
 } from '../src/index.js'
 import { createFrameworkResult, createStylingResult } from './fixtures/document-analysis.js'
 
@@ -42,6 +43,7 @@ function createFixture(
   selectExternalStylingAdapter?: ExternalStylingAdapterSelector,
   selectImportedStylingAdapter?: ImportedStylingAdapterSelector,
   standaloneTemplateAdapter?: FrameworkAdapter,
+  acquireResource?: ResourceAcquirer,
 ) {
   const framework = {
     id: 'test-vue',
@@ -122,7 +124,9 @@ function createFixture(
   }
 
   const resolveSpecifier = vi.fn((specifier: string) =>
-    specifier.startsWith('./') ? `${root}${specifier.slice(2)}` : undefined,
+    specifier.startsWith('./')
+      ? { kind: 'resolved' as const, uri: `${root}${specifier.slice(2)}` }
+      : { kind: 'unsupported' as const },
   )
 
   const analyzer = createProjectAnalyzer({
@@ -133,6 +137,7 @@ function createFixture(
     ]),
     provider,
     ...(enableResolution ? { resolveSpecifier } : {}),
+    ...(acquireResource ? { acquireResource } : {}),
     ...(selectExternalStylingAdapter ? { selectExternalStylingAdapter } : {}),
     ...(selectImportedStylingAdapter ? { selectImportedStylingAdapter } : {}),
   })
@@ -1728,5 +1733,216 @@ describe('Project effective resource interpretation', () => {
         target: { kind: 'resolved', uri: tokens.uri },
       },
     ])
+  })
+})
+
+describe('Project resource acquisition', () => {
+  it('recursively acquires referenced documents and preserves provenance', async () => {
+    const acquiredStylesheet: SourceDocument = {
+      ...stylesheet,
+      content: './tokens.css',
+      provenance: {
+        origin: 'workspace',
+        packageName: 'shared',
+        packageRootUri: root,
+      },
+    }
+
+    const acquireResource = vi.fn<ResourceAcquirer>(async (_importer, specifier) => {
+      if (specifier === './shared.css') {
+        return { kind: 'acquired', document: acquiredStylesheet }
+      }
+
+      if (specifier === './tokens.css') {
+        return { kind: 'acquired', document: tokens }
+      }
+
+      return { kind: 'missing' }
+    })
+
+    const { analyzer, provider, styling } = createFixture(
+      [component],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    const result = await analyze(analyzer)
+
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+    expect(result.sourceDocuments).toEqual([component, acquiredStylesheet, tokens])
+    expect(result.documents.map(({ document }) => document)).toEqual(result.sourceDocuments)
+    expect(result.resourceRelationships).toHaveLength(2)
+    expect(result.importedStyles).toHaveLength(1)
+    expect(result.findings.styleRules).toHaveLength(2)
+    expect(provider.list()).toEqual([component])
+    expect(acquireResource).toHaveBeenCalledTimes(2)
+    expect(styling.analyze).toHaveBeenCalledTimes(2)
+    expect(Object.isFrozen(result.sourceDocuments[1]?.provenance)).toBe(true)
+  })
+
+  it('deduplicates acquired documents referenced by multiple consumers', async () => {
+    const badge = { ...component, uri: root + 'Badge.vue' }
+
+    const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+      kind: 'acquired',
+      document: stylesheet,
+    }))
+
+    const { analyzer, styling } = createFixture(
+      [component, badge],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    const result = await analyze(analyzer)
+
+    expect(result.status).toBe('complete')
+    expect(result.sourceDocuments).toEqual([component, badge, stylesheet])
+    expect(result.documents).toHaveLength(3)
+    expect(result.resourceRelationships).toHaveLength(2)
+    expect(result.externalStyles).toHaveLength(2)
+    expect(result.findings.styleRules).toHaveLength(1)
+    expect(styling.analyze).toHaveBeenCalledTimes(1)
+    expect(acquireResource).toHaveBeenCalledTimes(2)
+  })
+
+  it('reconciles resources discovered only by contextual styling adapters', async () => {
+    const contextual = {
+      id: 'contextual-css',
+      kind: 'styling',
+      supportedLanguageIds: ['css'],
+      analyze: vi.fn<StylingAdapter['analyze']>((document) => {
+        const location = createSourceLocationResolver(document)(0, document.content.length)
+
+        return {
+          ...createStylingResult(document),
+          imports: [
+            {
+              specifier: './tokens.css',
+              location,
+              specifierLocation: location,
+              placement: 'leading',
+            },
+          ],
+        }
+      }),
+    } satisfies StylingAdapter
+
+    const acquiredTokens = { ...tokens, content: './theme.css' }
+    const theme = { ...tokens, uri: root + 'theme.css', content: 'theme' }
+
+    const acquireResource = vi.fn<ResourceAcquirer>(async (_importer, specifier) => {
+      if (specifier === './shared.css') {
+        return { kind: 'acquired', document: stylesheet }
+      }
+
+      if (specifier === './tokens.css') {
+        return { kind: 'acquired', document: acquiredTokens }
+      }
+
+      if (specifier === './theme.css') {
+        return { kind: 'acquired', document: theme }
+      }
+
+      return { kind: 'missing' }
+    })
+
+    const { analyzer } = createFixture(
+      [component],
+      true,
+      () => contextual,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    const result = await analyze(analyzer)
+
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+    expect(result.sourceDocuments).toEqual([component, stylesheet, acquiredTokens, theme])
+    expect(result.documents).toHaveLength(4)
+    expect(result.effectiveDocuments).toHaveLength(4)
+    expect(result.findings.styleRules).toHaveLength(3)
+    expect(result.importedStyles.map(({ targetUri }) => targetUri)).toEqual([tokens.uri, theme.uri])
+    expect(result.resourceRelationships).toMatchObject([
+      {
+        importerUri: component.uri,
+        target: { kind: 'resolved', uri: stylesheet.uri },
+      },
+      {
+        importerUri: tokens.uri,
+        target: { kind: 'resolved', uri: theme.uri },
+      },
+    ])
+    expect(acquireResource).toHaveBeenCalledTimes(3)
+    expect(contextual.analyze).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['missing', 'excluded', 'unsupported'] as const)(
+    'preserves explicit %s acquisition outcomes',
+    async (kind) => {
+      const acquireResource = vi.fn<ResourceAcquirer>(async () => ({ kind }))
+
+      const { analyzer, resolveSpecifier } = createFixture(
+        [component],
+        true,
+        undefined,
+        undefined,
+        undefined,
+        acquireResource,
+      )
+
+      const result = await analyze(analyzer)
+
+      expect(result.status).toBe('partial')
+      expect(result.sourceDocuments).toEqual([component])
+      expect(result.resourceRelationships[0]?.target).toEqual({ kind })
+      expect(result.diagnostics).toMatchObject([{ code: 'core-resource-' + kind }])
+      expect(resolveSpecifier).not.toHaveBeenCalled()
+      expect(acquireResource).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('discards acquisitions from superseded project runs', async () => {
+    const started = Promise.withResolvers<undefined>()
+    const deferred = Promise.withResolvers<undefined>()
+
+    const acquireResource = vi.fn<ResourceAcquirer>(async () => {
+      started.resolve(undefined)
+      await deferred.promise
+
+      return { kind: 'acquired', document: stylesheet }
+    })
+
+    const { analyzer, provider, styling } = createFixture(
+      [component],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    const pending = analyzer.analyze()
+    await started.promise
+
+    provider.remove(component.uri)
+
+    const current = await analyze(analyzer)
+
+    deferred.resolve(undefined)
+
+    expect(await pending).toEqual({ kind: 'superseded' })
+    expect(current.sourceDocuments).toEqual([])
+    expect(current.documents).toEqual([])
+    expect(styling.analyze).not.toHaveBeenCalled()
   })
 })

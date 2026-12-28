@@ -1,3 +1,4 @@
+import { hasSameDocumentProvenance, snapshotSourceDocument } from './source-document-snapshot.js'
 import type { SourceDocument, StylingAdapter, StylingAnalysisResult } from '@deansu/contracts'
 import { analyzeDocument } from './document-analysis.js'
 
@@ -38,16 +39,13 @@ export function createContextualStyleCache(): ContextualStyleCache {
     if (
       existing &&
       existing.document.languageId === document.languageId &&
-      existing.document.content === document.content
+      existing.document.content === document.content &&
+      hasSameDocumentProvenance(existing.document.provenance, document.provenance)
     ) {
       return existing.pending
     }
 
-    const snapshot = Object.freeze({
-      uri: document.uri,
-      languageId: document.languageId,
-      content: document.content,
-    })
+    const snapshot = snapshotSourceDocument(document)
 
     const pending = analyzeDocument(snapshot, adapter).then((analysis) => {
       if (analysis.kind !== 'styling') {

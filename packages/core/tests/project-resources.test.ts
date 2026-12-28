@@ -107,16 +107,16 @@ function createProvider() {
   return provider
 }
 
-function resolveSpecifier(specifier: string): string | undefined {
+const resolveSpecifier: ResourceSpecifierResolver = (specifier) => {
   switch (specifier) {
     case './shared.css':
-      return stylesheet.uri
+      return { kind: 'resolved', uri: stylesheet.uri }
     case './card.html':
-      return template.uri
+      return { kind: 'resolved', uri: template.uri }
     case './missing.css':
-      return 'file:///project/missing.css'
+      return { kind: 'resolved', uri: 'file:///project/missing.css' }
     default:
-      return undefined
+      return { kind: 'unsupported' }
   }
 }
 

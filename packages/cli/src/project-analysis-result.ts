@@ -1,3 +1,4 @@
+import type { SourceDocumentProvenance } from '@deansu/contracts'
 import type {
   AnalysisDiagnostic,
   AnalysisEvidence,
@@ -30,6 +31,7 @@ export interface ProjectContextualTemplateAnalysis {
 }
 
 export interface ProjectDocumentAnalysis {
+  readonly provenance?: SourceDocumentProvenance
   readonly uri: string
   readonly languageId: LanguageId
   readonly status: AnalysisStatus

@@ -35,11 +35,11 @@ export type ProjectResourceTarget =
     }
   | {
       readonly kind: 'missing'
-      readonly uri: string
+      readonly uri?: string
     }
   | {
       readonly kind: 'excluded'
-      readonly uri: string
+      readonly uri?: string
     }
   | {
       readonly kind: 'unsupported'
@@ -64,7 +64,7 @@ export interface ProjectResourceRelationship {
   readonly target: ProjectResourceTarget
 }
 
-function collectReferences(
+export function collectProjectResourceReferences(
   analysis: DocumentAnalysis,
   embeddedStyles: readonly EmbeddedStyleAnalysis[],
 ): readonly ProjectResourceReference[] {
@@ -224,7 +224,7 @@ export function discoverProjectResourceRelationships(
   for (const analysis of analyses) {
     const importerUri = analysis.document.uri
 
-    for (const resource of collectReferences(analysis, embeddedStyles)) {
+    for (const resource of collectProjectResourceReferences(analysis, embeddedStyles)) {
       const target = resolveTarget(importerUri, resource)
 
       relationships.push(

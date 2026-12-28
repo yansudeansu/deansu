@@ -4,6 +4,16 @@
 
 ### Minor Changes
 
+- Support selective workspace and installed dependency resource
+  acquisition through `createFilesystemResourceAcquisition`.
+- Resolve supported package exports, stylesheet entry points
+  and package-relative resource references.
+- Preserve package provenance and deduplicate resources reached
+  through installed package symlinks.
+- Support independent workspace and dependency acquisition policies.
+- Enforce package containment, configured exclusions and bounded
+  resource acquisition limits.
+
 - Support declarative project configuration through `deansu.config.json`,
   with explicit programmatic options taking precedence.
 - Respect applicable Gitignore rules by default, including nested

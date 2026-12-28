@@ -1,3 +1,4 @@
+import { snapshotSourceDocument } from './source-document-snapshot.js'
 import type { DocumentProvider, SourceDocument } from '@deansu/contracts'
 
 export interface SourceDocumentIndex extends DocumentProvider {
@@ -16,11 +17,7 @@ export function createSourceDocumentIndex(): SourceDocumentIndex {
     },
 
     register(document) {
-      const snapshot = Object.freeze({
-        uri: document.uri,
-        languageId: document.languageId,
-        content: document.content,
-      })
+      const snapshot = snapshotSourceDocument(document)
 
       documents.set(snapshot.uri, snapshot)
     },

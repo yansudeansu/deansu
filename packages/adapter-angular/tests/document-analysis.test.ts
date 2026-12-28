@@ -92,6 +92,98 @@ describe('analyzeAngularDocument', () => {
     })
   })
 
+  describe('module-level stylesheet imports', () => {
+    it('discovers package stylesheet imports without Angular components', () => {
+      const content = "import '@deansu/ui/styles.css'"
+      const result = analyze(content)
+      const reference = result.externalStyleReferences?.[0]
+
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+      expect(result.componentDeclarations).toEqual([])
+      expect(result.externalStyleReferences).toHaveLength(1)
+
+      expect(reference).toMatchObject({
+        specifier: '@deansu/ui/styles.css',
+        languageId: 'css',
+        scopes: [{ kind: 'global' }],
+      })
+
+      if (!reference?.specifierLocation) {
+        throw new Error('Expected stylesheet import locations')
+      }
+
+      expect(reference.component).toBeUndefined()
+      expect(
+        content.slice(reference.location.range.start.offset, reference.location.range.end.offset),
+      ).toBe(content)
+
+      expect(
+        content.slice(
+          reference.specifierLocation.range.start.offset,
+          reference.specifierLocation.range.end.offset,
+        ),
+      ).toBe('@deansu/ui/styles.css')
+    })
+
+    it('preserves CSS module scope uncertainty', () => {
+      const result = analyze("import styles from './theme.module.css'")
+
+      expect(result.externalStyleReferences).toMatchObject([
+        {
+          specifier: './theme.module.css',
+          languageId: 'css',
+          scopes: [{ kind: 'unknown' }],
+        },
+      ])
+    })
+
+    it('ignores type-only and non-stylesheet imports', () => {
+      const result = analyze(`
+        import type { Theme } from './theme.css'
+        import { helper } from './helper'
+        import './bootstrap'
+      `)
+
+      expect(result.status).toBe('complete')
+      expect(result.externalStyleReferences).toEqual([])
+    })
+
+    it('keeps module imports separate from component-owned styles', () => {
+      const result = analyze(`
+        import { Component } from '@angular/core'
+        import '@example/styles/theme.css'
+
+        @Component({
+          template: '<article></article>',
+          styleUrl: './card.css'
+        })
+        class CardComponent {}
+      `)
+
+      const component = result.componentDeclarations?.[0]
+
+      if (!component) {
+        throw new Error('Expected component declaration')
+      }
+
+      expect(result.status).toBe('complete')
+      expect(result.externalStyleReferences).toMatchObject([
+        {
+          specifier: '@example/styles/theme.css',
+          scopes: [{ kind: 'global' }],
+        },
+        {
+          specifier: './card.css',
+          component: component.location,
+          scopes: [{ kind: 'component', owner: component.location }],
+        },
+      ])
+
+      expect(result.externalStyleReferences?.[0]?.component).toBeUndefined()
+    })
+  })
+
   describe('combined findings and source locations', () => {
     function read(document: SourceDocument, location: SourceLocation): string {
       expect(location.uri).toBe(document.uri)

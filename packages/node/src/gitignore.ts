@@ -3,6 +3,7 @@ import { lstat } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readBoundedTextFile } from './bounded-file-reader.js'
+import { isPathWithin } from './path-containment.js'
 import type { ProjectDiscoveryDiagnostic } from './discovery-diagnostic.js'
 
 const maxIgnoreFileBytes = 1024 * 1024
@@ -187,4 +188,30 @@ export async function loadAncestorGitignore(
   }
 
   return { matcher, excluded: false }
+}
+
+export async function isGitignoredFile(
+  gitRoot: string,
+  filePath: string,
+  diagnostics: ProjectDiscoveryDiagnostic[],
+): Promise<boolean> {
+  if (filePath === gitRoot || !isPathWithin(gitRoot, filePath)) {
+    return false
+  }
+
+  const directory = dirname(filePath)
+  const ancestors = await loadAncestorGitignore(gitRoot, directory, diagnostics)
+
+  if (ancestors.excluded) {
+    return true
+  }
+
+  const matcher = await loadGitignore(
+    directory,
+    gitignoreRelativePath(gitRoot, directory),
+    ancestors.matcher,
+    diagnostics,
+  )
+
+  return matcher?.ignores(gitignoreRelativePath(gitRoot, filePath)) ?? false
 }

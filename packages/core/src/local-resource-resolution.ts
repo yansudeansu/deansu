@@ -37,7 +37,7 @@ export function createLocalResourceResolver({
       specifier.startsWith('@') ||
       specifier.startsWith('~')
     ) {
-      return undefined
+      return { kind: 'unsupported' }
     }
 
     const importer = normalizeUri(importerUri, root)
@@ -48,7 +48,7 @@ export function createLocalResourceResolver({
       importer.endsWith('/') ||
       /[?#]/.test(importer)
     ) {
-      return undefined
+      return { kind: 'unsupported' }
     }
 
     const target = normalizeUri(specifier, importer)
@@ -59,9 +59,9 @@ export function createLocalResourceResolver({
       target.endsWith('/') ||
       /[?#]/.test(target)
     ) {
-      return undefined
+      return { kind: 'unsupported' }
     }
 
-    return target
+    return { kind: 'resolved', uri: target }
   }
 }

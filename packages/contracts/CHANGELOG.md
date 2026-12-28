@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Introduce `SourceDocumentProvenance` and optional source document
+  provenance identifying workspace and dependency package origins.
+
 - Extend `DocumentProvider` with an optional `isExcluded` operation
   for environment-independent resource exclusion queries.
 

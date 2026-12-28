@@ -87,8 +87,69 @@ export function formatTextReport(result: ProjectAnalysisResult): string {
   ].join('\n')
 }
 
+interface StyleConflictCandidateReference {
+  readonly rule: number
+  readonly selector: number
+  readonly declaration: number
+}
+
+type AnalysisFindings = ProjectAnalysisResult['findings']
+type StyleConflict = AnalysisFindings['potentialStyleConflicts'][number]
+
+type JsonStyleConflict = Omit<StyleConflict, 'first' | 'second'> & {
+  readonly first: StyleConflictCandidateReference
+  readonly second: StyleConflictCandidateReference
+}
+
+type JsonAnalysisFindings = Omit<AnalysisFindings, 'potentialStyleConflicts'> & {
+  readonly potentialStyleConflicts: readonly JsonStyleConflict[]
+}
+
+export type JsonProjectAnalysisReport = Omit<
+  ProjectAnalysisResult,
+  'schemaVersion' | 'findings' | 'contextualFindings'
+> & {
+  readonly schemaVersion: 3
+  readonly findings: JsonAnalysisFindings
+  readonly contextualFindings: JsonAnalysisFindings
+}
+
+function normalizeFindings(findings: AnalysisFindings): JsonAnalysisFindings {
+  const rules = new Map(findings.styleRules.map((rule, index) => [rule, index]))
+
+  function reference(candidate: StyleConflict['first']): StyleConflictCandidateReference {
+    const rule = rules.get(candidate.rule)
+    const selector = candidate.rule.selectors.indexOf(candidate.selector)
+    const declaration = candidate.rule.declarations.indexOf(candidate.declaration)
+
+    if (rule === undefined || selector < 0 || declaration < 0) {
+      throw new Error('Style conflict candidate does not reference an existing style rule')
+    }
+
+    return { rule, selector, declaration }
+  }
+
+  return {
+    ...findings,
+    potentialStyleConflicts: findings.potentialStyleConflicts.map(
+      ({ first, second, ...conflict }) => ({
+        first: reference(first),
+        second: reference(second),
+        ...conflict,
+      }),
+    ),
+  }
+}
+
 export function formatJsonReport(result: ProjectAnalysisResult): string {
-  return JSON.stringify(result, null, 2).replace(
+  const report: JsonProjectAnalysisReport = {
+    ...result,
+    schemaVersion: 3,
+    findings: normalizeFindings(result.findings),
+    contextualFindings: normalizeFindings(result.contextualFindings),
+  }
+
+  return JSON.stringify(report).replace(
     /[\u007f-\u009f\p{Bidi_Control}\p{Zl}\p{Zp}]/gu,
     escapeCharacter,
   )

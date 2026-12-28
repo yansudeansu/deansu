@@ -10,16 +10,22 @@ keywords:
   - 'attribute values'
   - 'normalization'
   - 'source mapping'
+  - 'discoverStyleImports'
+  - 'stylesheet imports'
 ---
 
-The `@deansu/adapter-utils` package provides shared normalization
-and source mapping utilities for analysis adapters.
+The `@deansu/adapter-utils` package provides shared normalization,
+source mapping and stylesheet import discovery utilities for
+analysis adapters.
 
 HTML attribute normalization is shared by the HTML, Vue and
 Angular adapters.
 
 JavaScript string mapping is shared by the React and Angular
 adapters.
+
+Static stylesheet import discovery is shared by the React
+and Angular adapters.
 
 These utilities operate independently of concrete framework parsers.
 
@@ -65,6 +71,7 @@ original source ranges.
 | `extractMappedClassTokens(mapped)`              | Extract class tokens with mapped source offsets.                           |
 | `classifyPrimitiveTruthiness(value)`            | Classify supported primitive truthiness.                                   |
 | `analyzeStringComposition(fragments)`           | Analyze known and unknown string fragments.                                |
+| `discoverStyleImports(ast, source)`             | Discover static stylesheet import references.                              |
 | `ClassToken`                                    | Class name and relative source range.                                      |
 | `ExpressionTruthiness`                          | Truthy, falsy, or unknown classification.                                  |
 | `StringCompositionFragment`                     | Known mapped content or an unknown source fragment.                        |
@@ -157,6 +164,28 @@ The operation preserves independently identifiable class tokens
 without assuming that unknown fragments establish token boundaries.
 
 Inconsistent source mappings produce an undefined result.
+
+### `discoverStyleImports`
+
+Discovers static stylesheet imports from a parsed JavaScript
+or TypeScript module.
+
+The function accepts a module AST and a source location
+mapping operation. It returns external stylesheet references
+with authored specifiers, language identifiers, source
+locations and styling scopes.
+
+Recognized stylesheet extensions include CSS, SCSS, Sass,
+Less and Stylus.
+
+Ordinary stylesheet imports have global scope, while CSS
+Module references have unknown scope.
+
+Type-only imports and imports without the required source
+positions are ignored.
+
+The function does not parse source code, resolve package
+specifiers, acquire stylesheets or interpret CSS Module bindings.
 
 ## Current limitations
 

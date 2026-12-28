@@ -17,6 +17,8 @@ keywords:
   - deansu.config.json
   - project configuration
   - gitignore
+  - workspace resources
+  - dependency resources
 ---
 
 Use the `analyze` command to discover CSS relationships and potential
@@ -109,17 +111,33 @@ languages can be reported explicitly. Their contents are not
 interpreted by a preprocessor.
 
 Common dependency and generated-output directories, including
-`node_modules`, `dist`, `build` and `coverage`, are excluded by default.
+`node_modules`, `dist`, `build` and `coverage`, are excluded from initial discovery.
 Applicable `.gitignore` files are also respected by default.
 
 Files exceeding the default 1 MiB individual file size limit are
 skipped with a diagnostic.
 
-## Configure project discovery
+## Workspace and dependency resources
+
+Deansu automatically resolves supported resource references
+to workspace packages and installed dependencies.
+
+For example, a stylesheet imported from a package can be
+analyzed alongside your application's own stylesheets,
+including stylesheets exported from generated-output directories.
+
+Only referenced resources are acquired. Deansu does not
+recursively scan installed dependencies, install packages
+or execute application code.
+
+Package resource acquisition is enabled by default and
+can be controlled through project configuration.
+
+## Configure project analysis
 
 Deansu optionally loads `deansu.config.json` from the
 directory passed to the analyze command.
 
 Use [project configuration](/docs/configuration) to customize
 source inclusion, exclusions, Gitignore filtering, language
-selection and individual file size limits.
+selection, individual file size limits and package resource acquisition.

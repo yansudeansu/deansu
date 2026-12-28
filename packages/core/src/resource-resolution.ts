@@ -1,15 +1,21 @@
 import type { DocumentProvider, SourceDocument } from '@deansu/contracts'
 
+export type ResourceSpecifierResolution =
+  | { readonly kind: 'resolved'; readonly uri: string }
+  | { readonly kind: 'missing'; readonly uri?: string }
+  | { readonly kind: 'excluded'; readonly uri?: string }
+  | { readonly kind: 'unsupported' }
+
 /**
- * Resolves an authored resource specifier to a document URI.
+ * Resolves an authored resource specifier to a structured outcome.
  *
- * Unsupported references return undefined. Implementations must not
+ * Unsupported references return an unsupported outcome. Implementations must not
  * acquire resources or execute application code.
  */
 export type ResourceSpecifierResolver = (
   specifier: string,
   importerUri: string,
-) => string | undefined
+) => ResourceSpecifierResolution
 
 export type ResourceResolution =
   | {
@@ -18,11 +24,11 @@ export type ResourceResolution =
     }
   | {
       readonly kind: 'missing'
-      readonly uri: string
+      readonly uri?: string
     }
   | {
       readonly kind: 'excluded'
-      readonly uri: string
+      readonly uri?: string
     }
   | {
       readonly kind: 'unsupported'
@@ -39,12 +45,13 @@ export function resolveResource(
   provider: DocumentProvider,
   resolveSpecifier: ResourceSpecifierResolver,
 ): ResourceResolution {
-  const uri = resolveSpecifier(specifier, importerUri)
+  const resolution = resolveSpecifier(specifier, importerUri)
 
-  if (uri === undefined) {
-    return { kind: 'unsupported' }
+  if (resolution.kind !== 'resolved') {
+    return resolution
   }
 
+  const { uri } = resolution
   const document = provider.get(uri)
 
   if (document === undefined) {

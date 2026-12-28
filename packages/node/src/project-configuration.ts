@@ -15,10 +15,20 @@ export interface DiscoveryConfiguration {
   readonly maxFileBytes?: number
 }
 
+export interface ResourceConfiguration {
+  readonly workspace?: boolean
+  readonly dependencies?: boolean
+}
+
+export interface ProjectConfiguration {
+  readonly discovery?: DiscoveryConfiguration
+  readonly resources?: ResourceConfiguration
+}
+
 type ConfigurationLoadResult =
   | {
       readonly kind: 'loaded'
-      readonly configuration: DiscoveryConfiguration
+      readonly configuration: ProjectConfiguration
     }
   | {
       readonly kind: 'invalid'
@@ -48,21 +58,7 @@ function validateProperties(
   }
 }
 
-function parseConfiguration(content: string): DiscoveryConfiguration {
-  const value: unknown = JSON.parse(content)
-
-  if (!isRecord(value)) {
-    throw new Error('Project configuration must be an object')
-  }
-
-  validateProperties(value, ['discovery'], '')
-
-  if (!('discovery' in value)) {
-    return {}
-  }
-
-  const discovery = value.discovery
-
+function parseDiscoveryConfiguration(discovery: unknown): DiscoveryConfiguration {
   if (!isRecord(discovery)) {
     throw new Error('discovery must be an object')
   }
@@ -104,6 +100,44 @@ function parseConfiguration(content: string): DiscoveryConfiguration {
     ...(exclude !== undefined ? { exclude } : {}),
     ...(languages !== undefined ? { languages } : {}),
     ...(maxFileBytes !== undefined ? { maxFileBytes } : {}),
+  }
+}
+
+function parseResourceConfiguration(resources: unknown): ResourceConfiguration {
+  if (!isRecord(resources)) {
+    throw new Error('resources must be an object')
+  }
+
+  validateProperties(resources, ['workspace', 'dependencies'], 'resources.')
+
+  const { workspace, dependencies } = resources
+
+  if (workspace !== undefined && typeof workspace !== 'boolean') {
+    throw new Error('resources.workspace must be a boolean')
+  }
+
+  if (dependencies !== undefined && typeof dependencies !== 'boolean') {
+    throw new Error('resources.dependencies must be a boolean')
+  }
+
+  return {
+    ...(workspace !== undefined ? { workspace } : {}),
+    ...(dependencies !== undefined ? { dependencies } : {}),
+  }
+}
+
+function parseConfiguration(content: string): ProjectConfiguration {
+  const value: unknown = JSON.parse(content)
+
+  if (!isRecord(value)) {
+    throw new Error('Project configuration must be an object')
+  }
+
+  validateProperties(value, ['discovery', 'resources'], '')
+
+  return {
+    ...('discovery' in value ? { discovery: parseDiscoveryConfiguration(value.discovery) } : {}),
+    ...('resources' in value ? { resources: parseResourceConfiguration(value.resources) } : {}),
   }
 }
 

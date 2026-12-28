@@ -46,6 +46,7 @@ export type {
 export type {
   MappedSourceContent,
   SourceDocument,
+  SourceDocumentProvenance,
   SourceLocation,
   SourceOffsetRange,
   SourcePosition,

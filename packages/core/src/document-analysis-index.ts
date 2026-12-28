@@ -1,3 +1,4 @@
+import { hasSameDocumentProvenance, snapshotSourceDocument } from './source-document-snapshot.js'
 import type { SourceDocument, StyleRule, StylingAnalysisResult } from '@deansu/contracts'
 import {
   createClassIndexView,
@@ -128,11 +129,7 @@ export function createDocumentAnalysisIndex(
     customPropertyIndex: createCustomPropertyIndexView(customProperties),
 
     async update(document, adapter) {
-      const snapshot = Object.freeze({
-        uri: document.uri,
-        languageId: document.languageId,
-        content: document.content,
-      })
+      const snapshot = snapshotSourceDocument(document)
 
       const previous = entries.get(snapshot.uri)
 
@@ -140,6 +137,7 @@ export function createDocumentAnalysisIndex(
         previous?.adapter === adapter &&
         previous.analysis.document.languageId === snapshot.languageId &&
         previous.analysis.document.content === snapshot.content &&
+        hasSameDocumentProvenance(previous.analysis.document.provenance, snapshot.provenance) &&
         previous.analysis.result.status !== 'failed' &&
         previous.embeddedStyles.every(({ result }) => result.status !== 'failed')
       ) {

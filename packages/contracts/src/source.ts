@@ -56,10 +56,20 @@ export interface MappedSourceContent {
 }
 
 /**
+ * Identifies the package from which a source document was acquired.
+ */
+export interface SourceDocumentProvenance {
+  readonly origin: 'workspace' | 'dependency'
+  readonly packageName: string
+  readonly packageRootUri: string
+}
+
+/**
  * A source document provided to the analysis engine.
  */
 export interface SourceDocument {
   readonly uri: string
   readonly languageId: LanguageId
   readonly content: string
+  readonly provenance?: SourceDocumentProvenance
 }

@@ -1,10 +1,11 @@
 import type { LanguageId, SourceDocument } from '@deansu/contracts'
 import type { Dirent } from 'node:fs'
 import { lstat, readdir } from 'node:fs/promises'
-import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
+import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isPathWithin } from './path-containment.js'
 import type { ProjectDiscoveryDiagnostic } from './discovery-diagnostic.js'
-import { createExclusionMatcher } from './exclusions.js'
+import { createExclusionMatcher, createExplicitExclusionMatcher } from './exclusions.js'
 import {
   findGitignoreRoot,
   gitignoreRelativePath,
@@ -14,16 +15,25 @@ import {
 } from './gitignore.js'
 import { defaultMaxFileBytes, loadSourceDocument, validateMaxFileBytes } from './source-loader.js'
 
-import { loadProjectConfiguration, type DiscoveryConfiguration } from './project-configuration.js'
+import {
+  loadProjectConfiguration,
+  type DiscoveryConfiguration,
+  type ResourceConfiguration,
+} from './project-configuration.js'
 
 export interface ProjectDiscoveryOptions extends DiscoveryConfiguration {
+  readonly resources?: ResourceConfiguration
   readonly selectLanguageId: (relativePath: string) => LanguageId | undefined
 }
 
 export interface ProjectDiscoveryResult {
   readonly rootUri: string
+  readonly resources: Required<ResourceConfiguration>
+  readonly maxFileBytes: number
+  readonly respectGitignore: boolean
   readonly documents: readonly SourceDocument[]
   readonly isExcluded: (uri: string) => boolean
+  readonly isExplicitlyExcluded: (uri: string) => boolean
   readonly diagnostics: readonly ProjectDiscoveryDiagnostic[]
 }
 
@@ -37,11 +47,16 @@ export async function discoverProject(
     validateMaxFileBytes(options.maxFileBytes)
   }
 
-  let maxFileBytes = defaultMaxFileBytes
+  let maxFileBytes = options.maxFileBytes ?? defaultMaxFileBytes
+  let resources: Required<ResourceConfiguration> = {
+    workspace: options.resources?.workspace ?? true,
+    dependencies: options.resources?.dependencies ?? true,
+  }
   let isExcluded = createExclusionMatcher()
+  let isExplicitlyExcluded = createExplicitExclusionMatcher()
   let include: readonly string[] | undefined
   let languages: ReadonlySet<LanguageId> | undefined
-  let respectGitignore = true
+  let respectGitignore = options.respectGitignore ?? true
   let gitignoreRoot = rootPath
 
   const documents: SourceDocument[] = []
@@ -66,9 +81,7 @@ export async function discoverProject(
       return false
     }
 
-    const relativePath = relative(rootPath, filePath)
-
-    if (isAbsolute(relativePath) || relativePath === '..' || relativePath.startsWith(`..${sep}`)) {
+    if (!isPathWithin(rootPath, filePath)) {
       return false
     }
 
@@ -95,6 +108,32 @@ export async function discoverProject(
 
       directory = parent
     }
+  }
+
+  function isResourceExplicitlyExcluded(uri: string): boolean {
+    let filePath: string
+
+    try {
+      filePath = fileURLToPath(uri)
+    } catch {
+      return false
+    }
+
+    if (!isPathWithin(rootPath, filePath)) {
+      return false
+    }
+
+    let current = filePath
+
+    while (current !== rootPath) {
+      if (isExplicitlyExcluded(gitignoreRelativePath(rootPath, current))) {
+        return true
+      }
+
+      current = dirname(current)
+    }
+
+    return false
   }
 
   async function readDirectory(directoryPath: string, isRoot: boolean): Promise<readonly Dirent[]> {
@@ -152,11 +191,21 @@ export async function discoverProject(
         return
       }
 
-      const configuration = result.configuration
+      const configuration = result.configuration.discovery ?? {}
+      const resourceConfiguration = result.configuration.resources
+
+      resources = {
+        workspace: options.resources?.workspace ?? resourceConfiguration?.workspace ?? true,
+        dependencies:
+          options.resources?.dependencies ?? resourceConfiguration?.dependencies ?? true,
+      }
 
       maxFileBytes = options.maxFileBytes ?? configuration.maxFileBytes ?? defaultMaxFileBytes
 
-      isExcluded = createExclusionMatcher(options.exclude ?? configuration.exclude)
+      const exclusions = options.exclude ?? configuration.exclude
+
+      isExcluded = createExclusionMatcher(exclusions)
+      isExplicitlyExcluded = createExplicitExclusionMatcher(exclusions)
 
       const includedPatterns = options.include ?? configuration.include
       include = includedPatterns === undefined ? undefined : [...includedPatterns]
@@ -255,8 +304,12 @@ export async function discoverProject(
 
   return {
     rootUri,
+    resources,
+    maxFileBytes,
+    respectGitignore,
     documents,
     diagnostics,
     isExcluded: isResourceExcluded,
+    isExplicitlyExcluded: isResourceExplicitlyExcluded,
   }
 }

@@ -50,6 +50,18 @@ The following names are excluded at any directory depth:
 Matching is based on the final path segment, so entries
 with these names are excluded regardless of their type.
 
+Default exclusions apply to initial discovery.
+
+Referenced package resources can be acquired selectively
+from dependency and generated-output directories without
+traversing those directories during discovery.
+
+Configured exclusions continue to apply to package resources
+within the analyzed project root.
+
+See [resource resolution](/docs/packages/node/resolution)
+for package acquisition policies.
+
 ### Custom patterns
 
 Custom patterns use native Node.js glob matching against

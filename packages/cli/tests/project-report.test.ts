@@ -14,6 +14,10 @@ async function createReport(diagnostics: readonly ProjectAnalysisDiagnostic[] = 
     documents: [],
     diagnostics,
     isExcluded: () => false,
+    isExplicitlyExcluded: () => false,
+    resources: { workspace: true, dependencies: true },
+    maxFileBytes: 1048576,
+    respectGitignore: true,
   })
 }
 
@@ -60,6 +64,10 @@ describe('formatTextReport', () => {
       rootUri,
       diagnostics: [],
       isExcluded: () => false,
+      isExplicitlyExcluded: () => false,
+      resources: { workspace: true, dependencies: true },
+      maxFileBytes: 1048576,
+      respectGitignore: true,
       documents: [
         {
           uri: `${rootUri}/styles.css`,
@@ -202,8 +210,8 @@ describe('formatJsonReport', () => {
     const result = await createReport()
     const output = formatJsonReport(result)
 
-    expect(JSON.parse(output)).toEqual(result)
-    expect(output).toContain('\n  "schemaVersion": 2')
+    expect(JSON.parse(output)).toEqual({ ...result, schemaVersion: 3 })
+    expect(output).toContain('"schemaVersion":3')
   })
 
   it('preserves zero-based positions and diagnostic content', async () => {
@@ -222,9 +230,9 @@ describe('formatJsonReport', () => {
 
     const output = formatJsonReport(result)
 
-    expect(JSON.parse(output)).toEqual(result)
-    expect(output).toContain('"line": 4')
-    expect(output).toContain('"column": 7')
+    expect(JSON.parse(output)).toEqual({ ...result, schemaVersion: 3 })
+    expect(output).toContain('"line":4')
+    expect(output).toContain('"column":7')
     expect(output).toContain('\\u001b')
     expect(output).toContain('\\u009b')
     expect(output).toContain('\\u202e')

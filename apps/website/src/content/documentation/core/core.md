@@ -131,17 +131,22 @@ Creates a retained project analysis coordinator.
 
 The factory accepts `ProjectAnalyzerOptions`.
 
-| Option                         | Purpose                                         |
-| ------------------------------ | ----------------------------------------------- |
-| `registry`                     | Required adapter registry.                      |
-| `provider`                     | Required source document provider.              |
-| `resolveSpecifier`             | Optional resource specifier resolver.           |
-| `selectEmbeddedStylingAdapter` | Optional embedded stylesheet adapter selection. |
-| `selectExternalStylingAdapter` | Optional external stylesheet adapter selection. |
-| `selectImportedStylingAdapter` | Optional imported stylesheet adapter selection. |
+| Option                         | Purpose                                              |
+| ------------------------------ | ---------------------------------------------------- |
+| `registry`                     | Required adapter registry.                           |
+| `provider`                     | Required source document provider.                   |
+| `resolveSpecifier`             | Optional resource specifier resolver.                |
+| `acquireResource`              | Optional asynchronous resource acquisition callback. |
+| `selectEmbeddedStylingAdapter` | Optional embedded stylesheet adapter selection.      |
+| `selectExternalStylingAdapter` | Optional external stylesheet adapter selection.      |
+| `selectImportedStylingAdapter` | Optional imported stylesheet adapter selection.      |
 
-Without a resource resolver, authored resource specifiers
-cannot be resolved to target documents.
+Without a resource resolver or acquisition callback,
+authored resource specifiers cannot be resolved to target
+documents.
+
+Resource acquisition is optional and delegated to the
+consuming integration.
 
 The returned `ProjectAnalyzer` exposes an asynchronous
 `analyze()` operation.
@@ -150,6 +155,10 @@ Its `ProjectAnalysisUpdate` distinguishes completed updates
 from superseded requests.
 
 A completed update contains a `ProjectAnalysisResult`.
+
+Its `sourceDocuments` collection includes the source documents
+participating in the project snapshot, including selectively
+acquired resources.
 
 See [programmatic project analysis](/docs/programmatic/projects)
 and [incremental analysis](/docs/programmatic/incremental)
@@ -179,21 +188,24 @@ configuration decisions.
 
 ### Project analysis types
 
-| Export                        | Purpose                                        |
-| ----------------------------- | ---------------------------------------------- |
-| `ProjectAnalyzerOptions`      | Project analyzer configuration.                |
-| `ProjectAnalyzer`             | Retained project analysis interface.           |
-| `ProjectAnalysisUpdate`       | Updated or superseded analysis request.        |
-| `ProjectAnalysisResult`       | Completed project analysis collections.        |
-| `ProjectResourceReference`    | Authored resource reference.                   |
-| `ProjectResourceRelationship` | Reference and target relationship.             |
-| `ProjectResourceTarget`       | Resource target resolution state.              |
-| `EmbeddedStyleAnalysis`       | Embedded stylesheet analysis result.           |
-| `ExternalStyleAnalysis`       | Contextual external stylesheet result.         |
-| `ExternalTemplateAnalysis`    | Contextual external template result.           |
-| `ImportedStyleAnalysis`       | Contextual stylesheet import result.           |
-| `ImportedStyleOrigin`         | Embedded or external stylesheet import origin. |
-| `StylesheetImportOccurrence`  | Individual occurrence within an import chain.  |
+| Export                        | Purpose                                             |
+| ----------------------------- | --------------------------------------------------- |
+| `ProjectAnalyzerOptions`      | Project analyzer configuration.                     |
+| `ProjectAnalyzer`             | Retained project analysis interface.                |
+| `ProjectAnalysisUpdate`       | Updated or superseded analysis request.             |
+| `ProjectAnalysisResult`       | Completed project analysis collections.             |
+| `ResourceAcquirer`            | Asynchronous resource acquisition callback.         |
+| `ResourceAcquisitionResult`   | Acquired document or structured resolution outcome. |
+| `ResourceSpecifierResolution` | Structured resource specifier resolution outcome.   |
+| `ProjectResourceReference`    | Authored resource reference.                        |
+| `ProjectResourceRelationship` | Reference and target relationship.                  |
+| `ProjectResourceTarget`       | Resource target resolution state.                   |
+| `EmbeddedStyleAnalysis`       | Embedded stylesheet analysis result.                |
+| `ExternalStyleAnalysis`       | Contextual external stylesheet result.              |
+| `ExternalTemplateAnalysis`    | Contextual external template result.                |
+| `ImportedStyleAnalysis`       | Contextual stylesheet import result.                |
+| `ImportedStyleOrigin`         | Embedded or external stylesheet import origin.      |
+| `StylesheetImportOccurrence`  | Individual occurrence within an import chain.       |
 
 ## Document analysis index
 
@@ -858,14 +870,48 @@ The returned `ResourceResolution` distinguishes a resolved
 document, a missing document, an excluded resource and an
 unsupported specifier.
 
-Excluded resources are identified through the provider's
-optional `isExcluded` operation. Available documents take
-precedence over exclusion policy results.
-
 `ResourceSpecifierResolver` maps a specifier and importing
-document URI to a target URI or undefined.
+document URI to a `ResourceSpecifierResolution`.
+
+| Outcome       | Meaning                                       |
+| ------------- | --------------------------------------------- |
+| `resolved`    | A target URI was determined.                  |
+| `missing`     | The referenced resource could not be located. |
+| `excluded`    | Resource access was excluded by policy.       |
+| `unsupported` | The reference cannot be resolved.             |
+
+A resolved outcome contains a target URI. Missing and excluded
+outcomes may contain a URI when the target identity is known.
+
+For resolved specifiers, the provider is queried for the target
+document. If no document is available, the provider's optional
+`isExcluded` operation distinguishes excluded and missing resources.
+
+Other resolution outcomes are preserved without querying the provider.
 
 Resolution does not acquire the target document.
+
+### Resource acquisition
+
+The optional `ResourceAcquirer` callback receives the importing
+`SourceDocument` and authored resource specifier.
+
+It asynchronously returns a `ResourceAcquisitionResult` containing
+either an acquired source document or a structured specifier
+resolution outcome.
+
+An acquired document is registered in the current project snapshot
+and analyzed using the available adapters. Supported references
+from acquired documents can trigger further acquisition.
+
+The consuming integration controls resource access, resolution
+policies and acquisition limits.
+
+The core engine does not perform filesystem access or package
+lookup itself.
+
+See [Node.js resource resolution](/docs/packages/node/resolution)
+for filesystem-based package acquisition.
 
 ### createLocalResourceResolver
 
@@ -957,7 +1003,7 @@ implementations.
 
 The core engine does not currently provide:
 
-- Automatic source acquisition or filesystem watching.
+- Built-in filesystem acquisition or filesystem watching.
 - Automatic language adapter discovery.
 - Complete runtime selector matching.
 - Complete component hierarchy and scope applicability.

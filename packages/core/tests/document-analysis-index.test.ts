@@ -114,6 +114,31 @@ describe('createDocumentAnalysisIndex', () => {
     ])
   })
 
+  it('invalidates cached analyses when document provenance changes', async () => {
+    const index = createDocumentAnalysisIndex()
+    const adapter = createStylingAdapter()
+    const provenance = {
+      origin: 'workspace' as const,
+      packageName: '@example/theme',
+      packageRootUri: 'file:///project/packages/theme',
+    }
+
+    await index.update(cssDocument, adapter)
+
+    const acquired = { ...cssDocument, provenance }
+
+    expect((await index.update(acquired, adapter)).kind).toBe('updated')
+    expect(index.get(cssDocument.uri)?.document.provenance).toEqual(provenance)
+
+    expect((await index.update({ ...acquired, provenance: { ...provenance } }, adapter)).kind).toBe(
+      'unchanged',
+    )
+
+    expect((await index.update(cssDocument, adapter)).kind).toBe('updated')
+    expect(index.get(cssDocument.uri)?.document.provenance).toBeUndefined()
+    expect(adapter.analyze).toHaveBeenCalledTimes(3)
+  })
+
   it('reuses unchanged document analyses and indexed findings', async () => {
     const index = createDocumentAnalysisIndex()
     const adapter = createStylingAdapter()

@@ -144,6 +144,31 @@ describe('createSourceDocumentIndex', () => {
     expect(Object.isFrozen(index.get(button.uri))).toBe(true)
   })
 
+  it('preserves immutable package provenance', () => {
+    const index = createSourceDocumentIndex()
+    const provenance = {
+      origin: 'dependency' as const,
+      packageName: 'theme',
+      packageRootUri: 'file:///project/node_modules/theme',
+    }
+
+    index.register({ ...button, provenance })
+
+    provenance.packageName = 'modified'
+
+    expect(index.get(button.uri)?.provenance).toEqual({
+      origin: 'dependency',
+      packageName: 'theme',
+      packageRootUri: 'file:///project/node_modules/theme',
+    })
+
+    expect(Object.isFrozen(index.get(button.uri)?.provenance)).toBe(true)
+
+    index.register(button)
+
+    expect(index.get(button.uri)).toEqual(button)
+  })
+
   it('returns an independent list snapshot', () => {
     const index = createSourceDocumentIndex()
 

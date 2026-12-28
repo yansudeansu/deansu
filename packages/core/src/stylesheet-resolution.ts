@@ -70,13 +70,14 @@ export function resolveStylesheetImports(
         continue
       }
 
-      const uri = resolveSpecifier(rule.specifier, document.uri)
+      const resolution = resolveSpecifier(rule.specifier, document.uri)
 
-      if (uri === undefined) {
-        report('stylesheet-import-unsupported', `Cannot resolve ${rule.specifier}`, rule)
+      if (resolution.kind !== 'resolved') {
+        report(`stylesheet-import-${resolution.kind}`, `Cannot resolve ${rule.specifier}`, rule)
         continue
       }
 
+      const { uri } = resolution
       const imported = available.get(uri)
 
       if (!imported) {

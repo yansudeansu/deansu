@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Expose shared static stylesheet import discovery through
+  `discoverStyleImports` for framework adapters.
+
 - Expose shared class token extraction for normalized and mapped strings.
 - Expose conservative primitive truthiness classification.
 - Analyze mapped string composition while preserving independently

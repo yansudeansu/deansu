@@ -1,7 +1,7 @@
 import { htmlAdapter } from '@deansu/adapter-html'
 import { vueAdapter } from '@deansu/adapter-vue'
 import type { SourceDocument } from '@deansu/contracts'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -23,9 +23,13 @@ function createDocument(name: string, languageId: string, content: string): Sour
 function createDiscovery(documents: readonly SourceDocument[] = []): ProjectDiscoveryResult {
   return {
     rootUri,
+    resources: { workspace: true, dependencies: true },
+    maxFileBytes: 1024 * 1024,
+    respectGitignore: true,
     documents,
     diagnostics: [],
     isExcluded: () => false,
+    isExplicitlyExcluded: () => false,
   }
 }
 
@@ -444,6 +448,136 @@ describe('analyzeProject', () => {
       expect(result.status).toBe('complete')
       expect(result.summary.documents.total).toBe(2)
       expect(result.summary.classes.relationships.source).toBe(1)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('selectively acquires workspace and dependency stylesheets', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-resources-'))
+
+    try {
+      const root = await realpath(directory)
+      const app = join(root, 'apps/site')
+      const workspace = join(root, 'packages/theme')
+      const dependency = join(app, 'node_modules/vendor-theme')
+
+      await mkdir(join(workspace, 'dist'), { recursive: true })
+      await mkdir(dependency, { recursive: true })
+
+      await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages: []', 'utf8')
+
+      await writeFile(
+        join(workspace, 'package.json'),
+        JSON.stringify({
+          name: 'workspace-theme',
+          exports: {
+            './styles.css': './dist/styles.css',
+            './alias.css': './dist/styles.css',
+          },
+        }),
+        'utf8',
+      )
+
+      await writeFile(
+        join(dependency, 'package.json'),
+        JSON.stringify({
+          name: 'vendor-theme',
+          exports: { './styles.css': './styles.css' },
+        }),
+        'utf8',
+      )
+
+      await symlink(workspace, join(app, 'node_modules/workspace-theme'), 'dir')
+
+      await writeFile(
+        join(app, 'main.ts'),
+        [
+          "import 'workspace-theme/styles.css'",
+          "import 'workspace-theme/alias.css'",
+          "import 'vendor-theme/styles.css'",
+        ].join('\n'),
+        'utf8',
+      )
+
+      await writeFile(
+        join(workspace, 'dist/styles.css'),
+        '@import "./tokens.css"; .workspace {}',
+        'utf8',
+      )
+
+      await writeFile(join(workspace, 'dist/tokens.css'), ':root { --theme-color: red; }', 'utf8')
+
+      await writeFile(join(workspace, 'dist/unused.css'), '.unused-workspace {}', 'utf8')
+
+      await writeFile(join(dependency, 'styles.css'), '.vendor {}', 'utf8')
+
+      await writeFile(join(dependency, 'unused.css'), '.unused-vendor {}', 'utf8')
+
+      const result = await analyzeProject(root)
+
+      const workspaceUri = pathToFileURL(workspace).href
+      const dependencyUri = pathToFileURL(dependency).href
+      const stylesUri = pathToFileURL(join(workspace, 'dist/styles.css')).href
+      const tokensUri = pathToFileURL(join(workspace, 'dist/tokens.css')).href
+      const vendorUri = pathToFileURL(join(dependency, 'styles.css')).href
+
+      expect(result.diagnostics).toEqual([])
+      expect(result.status).toBe('complete')
+      expect(result.documents).toHaveLength(4)
+
+      expect(result.documents).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            uri: stylesUri,
+            provenance: {
+              origin: 'workspace',
+              packageName: 'workspace-theme',
+              packageRootUri: workspaceUri,
+            },
+          }),
+          expect.objectContaining({
+            uri: tokensUri,
+            provenance: {
+              origin: 'workspace',
+              packageName: 'workspace-theme',
+              packageRootUri: workspaceUri,
+            },
+          }),
+          expect.objectContaining({
+            uri: vendorUri,
+            provenance: {
+              origin: 'dependency',
+              packageName: 'vendor-theme',
+              packageRootUri: dependencyUri,
+            },
+          }),
+        ]),
+      )
+
+      expect(result.documents.filter(({ uri }) => uri === stylesUri)).toHaveLength(1)
+
+      expect(result.resourceRelationships).toHaveLength(4)
+
+      expect(result.resourceRelationships.every(({ target }) => target.kind === 'resolved')).toBe(
+        true,
+      )
+
+      expect(result.documents.some(({ uri }) => uri.endsWith('/unused.css'))).toBe(false)
+
+      const disabled = await analyzeProject(root, {
+        resources: {
+          workspace: false,
+          dependencies: false,
+        },
+      })
+
+      expect(disabled.documents).toHaveLength(1)
+      expect(disabled.resourceRelationships).toHaveLength(3)
+
+      expect(disabled.resourceRelationships.every(({ target }) => target.kind === 'excluded')).toBe(
+        true,
+      )
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

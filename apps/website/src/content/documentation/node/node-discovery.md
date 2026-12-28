@@ -57,14 +57,15 @@ configuration file format, available settings and examples.
 Both project discovery and filesystem document provider
 creation accept `ProjectDiscoveryOptions`.
 
-| Option             | Default      | Purpose                                                |
-| ------------------ | ------------ | ------------------------------------------------------ |
-| `selectLanguageId` | Required     | Select files and assign language identifiers.          |
-| `respectGitignore` | `true`       | Respect applicable Gitignore rules.                    |
-| `include`          | Unrestricted | Include files matching project-relative glob patterns. |
-| `exclude`          | Empty array  | Additional project-relative exclusion patterns.        |
-| `languages`        | Unrestricted | Restrict selected language identifiers.                |
-| `maxFileBytes`     | 1048576      | Maximum size of an individual source file in bytes.    |
+| Option             | Default      | Purpose                                                  |
+| ------------------ | ------------ | -------------------------------------------------------- |
+| `selectLanguageId` | Required     | Select files and assign language identifiers.            |
+| `respectGitignore` | `true`       | Respect applicable Gitignore rules.                      |
+| `include`          | Unrestricted | Include files matching project-relative glob patterns.   |
+| `exclude`          | Empty array  | Additional project-relative exclusion patterns.          |
+| `languages`        | Unrestricted | Restrict selected language identifiers.                  |
+| `resources`        | Both enabled | Control subsequent workspace and dependency acquisition. |
+| `maxFileBytes`     | 1048576      | Maximum size of an individual source file in bytes.      |
 
 Explicit programmatic options override corresponding
 project configuration properties. Remaining properties
@@ -89,6 +90,13 @@ The maximum file size must be a positive safe integer.
 
 Inclusion patterns do not override exclusions.
 
+The `include` and `languages` filters control initial
+discovery. Selective package acquisition uses its supplied
+language selector, resource policies and configured exclusions.
+
+See [resource resolution](/docs/packages/node/resolution)
+for subsequent package resource acquisition.
+
 See [path exclusions](/docs/packages/node/exclusions) for
 glob matching and Gitignore behavior.
 
@@ -96,11 +104,17 @@ glob matching and Gitignore behavior.
 
 The returned `ProjectDiscoveryResult` contains:
 
-| Property      | Contents                                                |
-| ------------- | ------------------------------------------------------- |
-| `rootUri`     | Absolute project root URI.                              |
-| `documents`   | Successfully acquired source documents.                 |
-| `diagnostics` | Filesystem acquisition diagnostics.                     |
-| `isExcluded`  | Query whether a resource URI was excluded by discovery. |
+| Property               | Contents                                                 |
+| ---------------------- | -------------------------------------------------------- |
+| `rootUri`              | Absolute project root URI.                               |
+| `resources`            | Effective workspace and dependency acquisition settings. |
+| `maxFileBytes`         | Effective individual file size limit.                    |
+| `respectGitignore`     | Effective Gitignore policy.                              |
+| `isExplicitlyExcluded` | Query configured exclusions independently of discovery.  |
+| `documents`            | Successfully acquired source documents.                  |
+| `diagnostics`          | Filesystem acquisition diagnostics.                      |
+| `isExcluded`           | Query whether a resource URI was excluded by discovery.  |
 
-Discovery does not execute analysis adapters.
+Discovery does not execute analysis adapters or acquire
+referenced package resources. Package acquisition is a
+separate operation coordinated during project analysis.
