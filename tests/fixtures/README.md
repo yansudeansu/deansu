@@ -17,6 +17,7 @@ application data.
 | [React](projects/react/README.md) | JSX and TSX analysis, component ownership, inline styles and external stylesheets. |
 | [Vue](projects/vue/README.md) | Single-file component analysis, external resources and scoped styling. |
 | [Vue project](projects/vue-project/README.md) | Cross-document Vue project analysis and resource relationships. |
+| [Svelte](projects/svelte/README.md) | Component analysis, class expressions, global styling boundaries and contextual stylesheet imports. |
 | [Angular](projects/angular/README.md) | Component metadata, inline and external templates, class bindings, stylesheet resources and original source mapping. |
 
 The Dashboard and Editorial projects each contain two HTML documents

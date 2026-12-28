@@ -46,6 +46,10 @@ import vueTemplates from './adapter-vue/vue-templates.md?raw'
 import vueStyles from './adapter-vue/vue-styles.md?raw'
 import vueResources from './adapter-vue/vue-resources.md?raw'
 import vueBoundaries from './adapter-vue/vue-boundaries.md?raw'
+import svelte from './adapter-svelte/svelte.md?raw'
+import svelteTemplates from './adapter-svelte/svelte-templates.md?raw'
+import svelteStyles from './adapter-svelte/svelte-styles.md?raw'
+import svelteBoundaries from './adapter-svelte/svelte-boundaries.md?raw'
 import angular from './adapter-angular/angular.md?raw'
 import angularElements from './adapter-angular/angular-elements.md?raw'
 import angularComponents from './adapter-angular/angular-components.md?raw'
@@ -309,6 +313,27 @@ export const documentationGroups: readonly DocumentationGroup[] = [
         'documentation-frameworks-vue-boundaries',
         'frameworks/vue/boundaries',
         vueBoundaries,
+      ),
+    ],
+  },
+  {
+    label: '@deansu/adapter-svelte',
+    articles: [
+      createDocumentationArticle('documentation-frameworks-svelte', 'frameworks/svelte', svelte),
+      createDocumentationArticle(
+        'documentation-frameworks-svelte-templates',
+        'frameworks/svelte/templates',
+        svelteTemplates,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-svelte-styles',
+        'frameworks/svelte/styles',
+        svelteStyles,
+      ),
+      createDocumentationArticle(
+        'documentation-frameworks-svelte-boundaries',
+        'frameworks/svelte/boundaries',
+        svelteBoundaries,
       ),
     ],
   },

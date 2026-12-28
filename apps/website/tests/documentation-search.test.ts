@@ -123,6 +123,23 @@ describe('searchDocumentation', () => {
   })
 
   it.each([
+    { query: 'Svelte class directives', href: '/docs/frameworks/svelte/templates' },
+    { query: 'Svelte attribute spreads', href: '/docs/frameworks/svelte/templates' },
+    { query: 'Svelte stylesheet imports', href: '/docs/frameworks/svelte/styles' },
+    { query: 'Svelte global blocks', href: '/docs/frameworks/svelte/boundaries' },
+    { query: 'svelteSelectorArgumentPseudos', href: '/docs/frameworks/svelte/boundaries' },
+  ])('discovers Svelte documentation: $query', ({ query, href }) => {
+    expect(searchDocumentation(query)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          group: '@deansu/adapter-svelte',
+          href,
+        }),
+      ]),
+    )
+  })
+
+  it.each([
     { query: 'Vue class bindings', href: '/docs/frameworks/vue/templates' },
     { query: 'Vue dynamic attributes', href: '/docs/frameworks/vue/templates' },
     { query: 'v-bind', href: '/docs/frameworks/vue/templates' },

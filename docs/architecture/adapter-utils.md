@@ -8,10 +8,11 @@ for framework and styling adapters.
 It currently provides HTML attribute value decoding, JavaScript
 string decoding, and reusable relative source mapping utilities.
 
-HTML attribute value mapping is shared by the HTML, Vue, and
-Angular adapters.
+HTML attribute value mapping is shared by the HTML, Vue, Svelte,
+and Angular adapters.
 
-JavaScript string mapping is shared by the React and Angular adapters.
+JavaScript string mapping is shared by the React, Vue, Svelte,
+and Angular adapters.
 
 The package depends on `entities` for HTML character reference
 decoding and remains independent of concrete framework parsers.
@@ -23,6 +24,7 @@ flowchart LR
     HTML["@deansu/adapter-html"] --> Utils["@deansu/adapter-utils"]
     Vue["@deansu/adapter-vue"] --> Utils
     React["@deansu/adapter-react"] --> Utils
+    Svelte["@deansu/adapter-svelte"] --> Utils
     Angular["@deansu/adapter-angular"] --> Utils
     Utils --> Entities["entities"]
     Utils --> Contracts["@deansu/contracts"]
@@ -173,5 +175,6 @@ analysis modules.
 - [HTML adapter](./html-adapter.md)
 - [React adapter](./react-adapter.md)
 - [Vue adapter](./vue-adapter.md)
+- [Svelte adapter](./svelte-adapter.md)
 - [Angular adapter](./angular-adapter.md)
 - [Unified style analysis model](./style-model.md)

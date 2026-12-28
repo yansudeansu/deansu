@@ -1,7 +1,7 @@
 ---
 title: Analyzing source documents
 label: Analyzing documents
-description: Analyze individual CSS, HTML, React, Vue and Angular source documents using Deansu's public adapters.
+description: Analyze individual CSS, HTML, React, Vue, Svelte and Angular source documents using Deansu's public adapters.
 keywords:
   - source document
   - document analysis
@@ -11,6 +11,7 @@ keywords:
   - JSX
   - TSX
   - Vue adapter
+  - Svelte adapter
   - Angular adapter
   - TypeScript
   - source locations
@@ -59,6 +60,7 @@ files automatically.
 | React JSX | `javascriptreact` | `reactAdapter`   |
 | React TSX | `typescriptreact` | `reactAdapter`   |
 | Vue       | `vue`             | `vueAdapter`     |
+| Svelte    | `svelte`          | `svelteAdapter`  |
 | Angular   | `typescript`      | `angularAdapter` |
 
 Each adapter is available from its corresponding package.
@@ -191,6 +193,39 @@ and connect their findings with component markup.
 
 See [Vue single-file components](/docs/frameworks/vue) for supported
 Vue syntax, styling scopes, and framework-specific limitations.
+
+## Analyze Svelte
+
+```typescript
+import { svelteAdapter } from '@deansu/adapter-svelte'
+
+const result = await svelteAdapter.analyze({
+  uri: 'file:///project/Card.svelte',
+  languageId: 'svelte',
+  content: `
+    <article class="card">Available</article>
+
+    <style>
+      .card {
+        padding: 16px;
+      }
+    </style>
+  `,
+})
+
+console.log(result.classReferences)
+console.log(result.elements)
+console.log(result.diagnostics)
+```
+
+The Svelte adapter discovers authored template findings,
+class references, component ownership and embedded stylesheets.
+
+Use the shared project analyzer to analyze embedded stylesheets
+and connect their findings with component markup.
+
+See [Svelte components](/docs/frameworks/svelte) for supported
+Svelte syntax, styling scopes, and framework-specific limitations.
 
 ## Analyze Angular
 

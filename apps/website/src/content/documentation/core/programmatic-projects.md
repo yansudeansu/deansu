@@ -241,10 +241,11 @@ documents from a local directory.
 
 ```typescript
 import { extname } from 'node:path'
-import { cssAdapter } from '@deansu/adapter-css'
+import { createCssAdapter, cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
 import { reactAdapter } from '@deansu/adapter-react'
 import { vueAdapter } from '@deansu/adapter-vue'
+import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
 import { angularAdapter } from '@deansu/adapter-angular'
 import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
 import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
@@ -262,6 +263,8 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
         return 'typescriptreact'
       case '.vue':
         return 'vue'
+      case '.svelte':
+        return 'svelte'
       case '.ts':
         return 'typescript'
       default:
@@ -270,16 +273,33 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
   },
 })
 
+const svelteCssAdapter = createCssAdapter({
+  selectorArgumentPseudos: svelteSelectorArgumentPseudos,
+})
+
 const analyzer = createProjectAnalyzer({
   registry: createAdapterRegistry([
     cssAdapter,
     htmlAdapter,
     reactAdapter,
     vueAdapter,
+    svelteAdapter,
     angularAdapter,
   ]),
   provider: snapshot.provider,
   resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
+  selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
+    if (frameworkAdapterId === 'svelte' && block.languageId === 'css') {
+      return svelteCssAdapter
+    }
+    return undefined
+  },
+  selectImportedStylingAdapter(_origin, _importChain, target, frameworkAdapterId) {
+    if (frameworkAdapterId === 'svelte' && target.languageId === 'css') {
+      return svelteCssAdapter
+    }
+    return undefined
+  },
 })
 
 console.log(snapshot.diagnostics)
@@ -436,6 +456,7 @@ API. The CLI and interactive playground do not yet expose all
 of its capabilities.
 
 See [React JSX and TSX](/docs/frameworks/react),
-[Vue single-file components](/docs/frameworks/vue) and
+[Vue single-file components](/docs/frameworks/vue),
+[Svelte components](/docs/frameworks/svelte) and
 [Angular components and templates](/docs/frameworks/angular) for
 framework-specific analysis behavior.
