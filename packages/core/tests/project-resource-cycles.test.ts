@@ -168,6 +168,7 @@ describe('Project resource cycle detection', () => {
       { kind: 'unsupported' },
       { kind: 'incompatible', uri: uri('a') },
       { kind: 'unavailable', uri: uri('a') },
+      { kind: 'unsupported-language', uri: uri('a'), languageId: 'scss' },
     ]
 
     expect(

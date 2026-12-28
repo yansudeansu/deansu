@@ -1,11 +1,8 @@
 import type { AnalysisStatus } from '@deansu/contracts'
-import {
-  collectAnalysisFindings,
-  createDocumentAnalysisIndex,
-  type DocumentAnalysisIndex,
-} from '@deansu/core'
+import { createProjectAnalyzer, createSourceDocumentIndex } from '@deansu/core'
+import { createFilesystemResourceResolver } from '@deansu/node'
 
-import { selectAnalysisAdapter } from './adapters.js'
+import { adapterRegistry, selectContextualStylingAdapter } from './adapters.js'
 import {
   discoverProject,
   type ProjectDiscoveryOptions,
@@ -18,101 +15,122 @@ import {
   type ProjectDocumentAnalysis,
 } from './project-analysis-result.js'
 
-function getProjectStatus(
-  discovery: ProjectDiscoveryResult,
-  documents: readonly ProjectDocumentAnalysis[],
-): AnalysisStatus {
-  if (
-    discovery.diagnostics.some(({ severity }) => severity === 'error') ||
-    (documents.length > 0 && documents.every(({ status }) => status === 'failed'))
-  ) {
-    return 'failed'
-  }
-
-  if (discovery.diagnostics.length > 0 || documents.some(({ status }) => status !== 'complete')) {
-    return 'partial'
-  }
-
-  return 'complete'
-}
-
 export async function analyzeDiscoveredProject(
   discovery: ProjectDiscoveryResult,
-  index: DocumentAnalysisIndex = createDocumentAnalysisIndex(),
 ): Promise<ProjectAnalysisResult> {
-  index.list().forEach(({ document }) => {
-    index.remove(document.uri)
-  })
-
-  const documents: ProjectDocumentAnalysis[] = []
-  const diagnostics: ProjectAnalysisDiagnostic[] = [...discovery.diagnostics]
+  const provider = createSourceDocumentIndex()
 
   for (const document of discovery.documents) {
-    const adapter = selectAnalysisAdapter(document.languageId)
-
-    if (!adapter) {
-      documents.push({
-        uri: document.uri,
-        languageId: document.languageId,
-        adapterId: null,
-        kind: null,
-        status: 'failed',
-      })
-
-      diagnostics.push({
-        uri: document.uri,
-        code: 'cli-unsupported-language',
-        message: `No analysis adapter for language: ${document.languageId}`,
-        severity: 'error',
-        source: 'cli',
-      })
-
-      continue
-    }
-
-    const update = await index.update(document, adapter)
-
-    if (update.kind === 'superseded') {
-      throw new Error('Project analysis was superseded')
-    }
-
-    const { analysis } = update
-
-    documents.push({
-      uri: document.uri,
-      languageId: document.languageId,
-      adapterId: analysis.adapterId,
-      kind: analysis.kind,
-      status: analysis.result.status,
-    })
-
-    diagnostics.push(
-      ...analysis.result.diagnostics.map((diagnostic) => ({
-        ...diagnostic,
-        uri: document.uri,
-      })),
-    )
+    provider.register(document)
   }
 
-  const findings = collectAnalysisFindings(index)
+  const analyzer = createProjectAnalyzer({
+    registry: adapterRegistry,
+    provider,
+    resolveSpecifier: createFilesystemResourceResolver(discovery.rootUri),
+    selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
+      return selectContextualStylingAdapter(block.languageId, frameworkAdapterId)
+    },
+    selectExternalStylingAdapter(_importer, _reference, target, frameworkAdapterId) {
+      return selectContextualStylingAdapter(target.languageId, frameworkAdapterId)
+    },
+    selectImportedStylingAdapter(_origin, _importChain, target, frameworkAdapterId) {
+      return selectContextualStylingAdapter(target.languageId, frameworkAdapterId)
+    },
+  })
+
+  const update = await analyzer.analyze()
+
+  if (update.kind === 'superseded') {
+    throw new Error('Project analysis was superseded')
+  }
+
+  const result = update.result
+
+  const analyses = new Map(result.documents.map((analysis) => [analysis.document.uri, analysis]))
+
+  const effectiveUris = new Set(result.effectiveDocuments.map(({ document }) => document.uri))
+
+  const templatesByUri = new Map<string, ProjectDocumentAnalysis['contextualTemplates'][number][]>()
+
+  for (const template of result.externalTemplates) {
+    const interpretations = templatesByUri.get(template.targetUri) ?? []
+
+    interpretations.push({
+      adapterId: template.adapterId,
+      importerUri: template.importerUri,
+      reference: template.reference,
+      status: template.result.status,
+    })
+
+    templatesByUri.set(template.targetUri, interpretations)
+  }
+
+  const documents: ProjectDocumentAnalysis[] = discovery.documents.map((document) => {
+    const analysis = analyses.get(document.uri)
+    const effective = effectiveUris.has(document.uri)
+    const contextualTemplates = templatesByUri.get(document.uri) ?? []
+
+    const statuses: AnalysisStatus[] = contextualTemplates.map(({ status }) => status)
+
+    if (analysis && effective) {
+      statuses.push(analysis.result.status)
+    }
+
+    const status: AnalysisStatus =
+      statuses.length === 0 || statuses.every((status) => status === 'failed')
+        ? 'failed'
+        : statuses.every((status) => status === 'complete')
+          ? 'complete'
+          : 'partial'
+
+    return {
+      uri: document.uri,
+      languageId: document.languageId,
+      status,
+      standalone: analysis
+        ? {
+            adapterId: analysis.adapterId,
+            kind: analysis.kind,
+            status: analysis.result.status,
+            effective,
+          }
+        : null,
+      contextualTemplates,
+    }
+  })
+
+  const diagnostics: ProjectAnalysisDiagnostic[] = [
+    ...discovery.diagnostics,
+    ...result.diagnostics.map((diagnostic) => ({
+      ...diagnostic,
+      uri: diagnostic.location?.uri ?? diagnostic.documentUri ?? discovery.rootUri,
+    })),
+  ]
+
+  const status = discovery.diagnostics.some(({ severity }) => severity === 'error')
+    ? 'failed'
+    : discovery.diagnostics.length > 0 && result.status === 'complete'
+      ? 'partial'
+      : result.status
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     rootUri: discovery.rootUri,
-    status: getProjectStatus(discovery, documents),
+    status,
     documents,
     diagnostics,
-    findings,
-    summary: summarizeProjectAnalysis(documents, diagnostics, findings),
+    findings: result.findings,
+    contextualFindings: result.contextualFindings,
+    componentStyleBoundaries: result.componentStyleBoundaries,
+    resourceRelationships: result.resourceRelationships,
+    summary: summarizeProjectAnalysis(documents, diagnostics, result.findings),
   }
 }
 
 export async function analyzeProject(
   directory: string,
-  index: DocumentAnalysisIndex = createDocumentAnalysisIndex(),
   options: ProjectDiscoveryOptions = {},
 ): Promise<ProjectAnalysisResult> {
-  const discovery = await discoverProject(directory, options)
-
-  return analyzeDiscoveredProject(discovery, index)
+  return analyzeDiscoveredProject(await discoverProject(directory, options))
 }

@@ -5,6 +5,9 @@ import type {
   StylesheetImport,
 } from '@deansu/contracts'
 import { describe, expect, it, vi } from 'vitest'
+import { createAdapterRegistry } from '../src/adapter-registry.js'
+import type { DocumentProvider } from '@deansu/contracts'
+import type { ResourceSpecifierResolver } from '../src/resource-resolution.js'
 import type { DocumentAnalysis } from '../src/document-analysis.js'
 import type { EmbeddedStyleAnalysis } from '../src/embedded-style-analysis.js'
 import {
@@ -117,8 +120,28 @@ function resolveSpecifier(specifier: string): string | undefined {
   }
 }
 
-function resolveProjectResources(...args: Parameters<typeof discoverProjectResourceRelationships>) {
-  const relationships = discoverProjectResourceRelationships(...args)
+const registry = createAdapterRegistry([
+  {
+    id: 'css',
+    kind: 'styling',
+    supportedLanguageIds: ['css'],
+    analyze: createStylingResult,
+  },
+])
+
+function resolveProjectResources(
+  analyses: readonly DocumentAnalysis[],
+  embeddedStyles: readonly EmbeddedStyleAnalysis[],
+  provider: DocumentProvider,
+  resolveSpecifier: ResourceSpecifierResolver,
+) {
+  const relationships = discoverProjectResourceRelationships(
+    analyses,
+    embeddedStyles,
+    provider,
+    resolveSpecifier,
+    registry,
+  )
 
   return {
     relationships,
@@ -293,6 +316,56 @@ describe('Project resource resolution', () => {
       uri: stylesheet.uri,
     })
     expect(result.diagnostics[0]?.code).toBe('core-resource-unavailable')
+  })
+
+  it('distinguishes unsupported stylesheet languages from unavailable analyses', () => {
+    const provider = createProvider()
+    provider.register({
+      ...stylesheet,
+      languageId: 'scss',
+    })
+
+    const result = resolveProjectResources(
+      [createComponentAnalysis([styleReference])],
+      [],
+      provider,
+      resolveSpecifier,
+    )
+
+    expect(result.relationships[0]?.target).toEqual({
+      kind: 'unsupported-language',
+      uri: stylesheet.uri,
+      languageId: 'scss',
+    })
+
+    expect(result.diagnostics[0]).toMatchObject({
+      code: 'core-resource-unsupported-language',
+      message: 'Unsupported stylesheet language (scss): ./shared.css',
+      severity: 'warning',
+      location,
+    })
+  })
+
+  it('prioritizes explicit language mismatches over unsupported languages', () => {
+    const provider = createProvider()
+    provider.register({
+      ...stylesheet,
+      languageId: 'scss',
+    })
+
+    const result = resolveProjectResources(
+      [createComponentAnalysis([{ ...styleReference, languageId: 'css' }])],
+      [],
+      provider,
+      resolveSpecifier,
+    )
+
+    expect(result.relationships[0]?.target).toEqual({
+      kind: 'incompatible',
+      uri: stylesheet.uri,
+    })
+
+    expect(result.diagnostics[0]?.code).toBe('core-resource-incompatible')
   })
 
   it('reports failed target analyses as unavailable', () => {

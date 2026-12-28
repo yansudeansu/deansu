@@ -37,11 +37,15 @@
     "typescript"
   ],
   "engines": {
-    "node": ">=24"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "dependencies": {
+    "@deansu/adapter-angular": "workspace:^",
     "@deansu/adapter-css": "workspace:^",
     "@deansu/adapter-html": "workspace:^",
+    "@deansu/adapter-react": "workspace:^",
+    "@deansu/adapter-svelte": "workspace:^",
+    "@deansu/adapter-vue": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
     "@deansu/node": "workspace:^"

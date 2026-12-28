@@ -6,6 +6,7 @@ import type {
   StylesheetImport,
   StyleScope,
 } from '@deansu/contracts'
+import type { AdapterRegistry } from './adapter-registry.js'
 import { snapshotDiagnostic } from './analysis-snapshot.js'
 import type { DocumentAnalysis } from './document-analysis.js'
 import type { EmbeddedStyleAnalysis } from './embedded-style-analysis.js'
@@ -42,6 +43,11 @@ export type ProjectResourceTarget =
   | {
       readonly kind: 'incompatible'
       readonly uri: string
+    }
+  | {
+      readonly kind: 'unsupported-language'
+      readonly uri: string
+      readonly languageId: string
     }
   | {
       readonly kind: 'unavailable'
@@ -123,7 +129,10 @@ export function collectProjectResourceDiagnostics(
         snapshotDiagnostic({
           code: `core-resource-${target.kind}`,
           severity: 'warning',
-          message: `Resource ${target.kind}: ${resource.reference.specifier}`,
+          message:
+            target.kind === 'unsupported-language'
+              ? `Unsupported stylesheet language (${target.languageId}): ${resource.reference.specifier}`
+              : `Resource ${target.kind}: ${resource.reference.specifier}`,
           source: 'core',
           location: resource.reference.location,
         }),
@@ -143,6 +152,7 @@ export function discoverProjectResourceRelationships(
   embeddedStyles: readonly EmbeddedStyleAnalysis[],
   provider: DocumentProvider,
   resolveSpecifier: ResourceSpecifierResolver,
+  registry: AdapterRegistry,
 ): readonly ProjectResourceRelationship[] {
   const available = new Map(analyses.map((analysis) => [analysis.document.uri, analysis]))
 
@@ -175,19 +185,28 @@ export function discoverProjectResourceRelationships(
       return { kind: 'resolved', uri }
     }
 
-    const analysis = available.get(uri)
-
-    if (!analysis) {
-      return { kind: 'unavailable', uri }
-    }
-
     const languageId =
       resource.kind === 'stylesheet-import' ? undefined : resource.reference.languageId
 
-    if (
-      analysis.kind !== 'styling' ||
-      (languageId !== undefined && languageId !== document.languageId)
-    ) {
+    if (languageId !== undefined && languageId !== document.languageId) {
+      return { kind: 'incompatible', uri }
+    }
+
+    const analysis = available.get(uri)
+
+    if (!analysis) {
+      if (!registry.select(document.languageId, 'styling')) {
+        return {
+          kind: 'unsupported-language',
+          uri,
+          languageId: document.languageId,
+        }
+      }
+
+      return { kind: 'unavailable', uri }
+    }
+
+    if (analysis.kind !== 'styling') {
       return { kind: 'incompatible', uri }
     }
 

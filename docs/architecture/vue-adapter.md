@@ -519,8 +519,8 @@ and relationship analysis remain separate architectural responsibilities.
 The adapter analyzes authored source rather than compiling or
 executing applications.
 
-The adapter is currently available through the programmatic API
+The adapter is available through the programmatic API and CLI
 within the source workspace.
 
-Vue project analysis is not yet integrated into the CLI or
+Vue project analysis is not yet integrated into the
 interactive playground.

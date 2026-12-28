@@ -77,13 +77,4 @@ describe('createCli', () => {
       'Error: Unknown command: "\\u001b[31m"\nRun "deansu --help" for usage.',
     )
   })
-
-  it('initializes an independent analysis index for each CLI instance', () => {
-    const first = createTestCli().cli
-    const second = createTestCli().cli
-
-    expect(first.analysisIndex.size).toBe(0)
-    expect(second.analysisIndex.size).toBe(0)
-    expect(first.analysisIndex).not.toBe(second.analysisIndex)
-  })
 })

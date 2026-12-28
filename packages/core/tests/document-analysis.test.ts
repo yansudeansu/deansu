@@ -241,6 +241,7 @@ describe('analyzeDocument', () => {
         {
           code: 'core-adapter-failed',
           severity: 'error',
+          documentUri: cssDocument.uri,
           message: `Adapter returned findings for file:///unexpected.css instead of ${cssDocument.uri}`,
           source: 'core',
         },
@@ -265,6 +266,7 @@ describe('analyzeDocument', () => {
         {
           code: 'core-adapter-failed',
           severity: 'error',
+          documentUri: htmlDocument.uri,
           message: `Adapter returned findings for file:///unexpected.html instead of ${htmlDocument.uri}`,
           source: 'core',
         },
@@ -287,6 +289,7 @@ describe('analyzeDocument', () => {
       {
         code: 'core-adapter-failed',
         severity: 'error',
+        documentUri: cssDocument.uri,
         message: 'Unexpected adapter failure',
         source: 'core',
       },
@@ -306,6 +309,7 @@ describe('analyzeDocument', () => {
       {
         code: 'core-adapter-failed',
         severity: 'error',
+        documentUri: htmlDocument.uri,
         message: 'Asynchronous adapter failure',
         source: 'core',
       },
@@ -323,6 +327,7 @@ describe('analyzeDocument', () => {
       {
         code: 'core-adapter-failed',
         severity: 'error',
+        documentUri: cssDocument.uri,
         message: 'Non-Error adapter failure',
         source: 'core',
       },

@@ -854,8 +854,8 @@ The current adapter does not provide:
 - Angular build configuration interpretation.
 - Complete selector matching or cascade resolution.
 
-The adapter is currently available through the programmatic API
+The adapter is available through the programmatic API and CLI
 within the source workspace.
 
-Angular project analysis is not yet integrated into the CLI or
+Angular project analysis is not yet integrated into the
 interactive playground.

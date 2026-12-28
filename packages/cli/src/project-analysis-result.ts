@@ -4,20 +4,37 @@ import type {
   AnalysisStatus,
   DiagnosticSeverity,
   LanguageId,
+  ExternalTemplateReference,
 } from '@deansu/contracts'
 import type {
   AnalysisClassFindings,
   AnalysisCustomPropertyFindings,
   AnalysisFindings,
   DocumentAnalysisAdapter,
+  ComponentStyleBoundaryAnalysis,
+  ProjectResourceRelationship,
 } from '@deansu/core'
+
+export interface ProjectStandaloneAnalysis {
+  readonly adapterId: string
+  readonly kind: DocumentAnalysisAdapter['kind']
+  readonly status: AnalysisStatus
+  readonly effective: boolean
+}
+
+export interface ProjectContextualTemplateAnalysis {
+  readonly adapterId: string | null
+  readonly importerUri: string
+  readonly reference: ExternalTemplateReference
+  readonly status: AnalysisStatus
+}
 
 export interface ProjectDocumentAnalysis {
   readonly uri: string
   readonly languageId: LanguageId
-  readonly adapterId: string | null
-  readonly kind: DocumentAnalysisAdapter['kind'] | null
   readonly status: AnalysisStatus
+  readonly standalone: ProjectStandaloneAnalysis | null
+  readonly contextualTemplates: readonly ProjectContextualTemplateAnalysis[]
 }
 
 export interface ProjectAnalysisDiagnostic extends AnalysisDiagnostic {
@@ -53,12 +70,15 @@ export interface ProjectAnalysisSummary {
 }
 
 export interface ProjectAnalysisResult {
-  readonly schemaVersion: 1
+  readonly schemaVersion: 2
   readonly rootUri: string
   readonly status: AnalysisStatus
   readonly documents: readonly ProjectDocumentAnalysis[]
   readonly diagnostics: readonly ProjectAnalysisDiagnostic[]
   readonly findings: ProjectAnalysisFindings
+  readonly contextualFindings: ProjectAnalysisFindings
+  readonly componentStyleBoundaries: readonly ComponentStyleBoundaryAnalysis[]
+  readonly resourceRelationships: readonly ProjectResourceRelationship[]
   readonly summary: ProjectAnalysisSummary
 }
 

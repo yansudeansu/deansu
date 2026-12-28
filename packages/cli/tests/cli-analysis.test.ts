@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createCli } from '../src/cli.js'
+import * as projectAnalysis from '../src/project-analysis.js'
 
 const dashboard = fileURLToPath(
   new URL('../../../tests/fixtures/projects/dashboard/', import.meta.url),
@@ -72,7 +73,6 @@ describe('analyze command', () => {
     expect(output).toContain('Status: complete')
     expect(output).toContain('Potential style conflicts (inferred): 85')
     expect(writeError).not.toHaveBeenCalled()
-    expect(cli.analysisIndex.size).toBe(5)
   })
 
   it('writes a single structured JSON report without additional output', async () => {
@@ -85,7 +85,7 @@ describe('analyze command', () => {
     const output = writeOutput.mock.calls[0]?.[0] ?? ''
 
     expect(JSON.parse(output)).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       status: 'complete',
       diagnostics: [],
       summary: {
@@ -169,7 +169,7 @@ describe('analyze command', () => {
   it('reports unexpected analysis failures on standard error', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
 
-    vi.spyOn(cli.analysisIndex, 'update').mockRejectedValueOnce(
+    vi.spyOn(projectAnalysis, 'analyzeProject').mockRejectedValueOnce(
       new Error('\u001b[31mAnalysis failed'),
     )
 
@@ -182,7 +182,7 @@ describe('analyze command', () => {
   it('handles non-Error analysis failures', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
 
-    vi.spyOn(cli.analysisIndex, 'update').mockRejectedValueOnce('Analysis failed')
+    vi.spyOn(projectAnalysis, 'analyzeProject').mockRejectedValueOnce('Analysis failed')
 
     expect(await cli.run(['analyze', dashboard])).toBe(1)
     expect(writeOutput).not.toHaveBeenCalled()

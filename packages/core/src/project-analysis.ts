@@ -57,7 +57,11 @@ export interface ProjectAnalyzerOptions {
 
 export interface ProjectAnalysisResult {
   readonly status: AnalysisStatus
+  /** Standalone document analyses. */
   readonly documents: readonly DocumentAnalysis[]
+
+  /** Standalone analyses participating in the effective project interpretation. */
+  readonly effectiveDocuments: readonly DocumentAnalysis[]
   readonly embeddedStyles: readonly EmbeddedStyleAnalysis[]
 
   /** Embedded styles participating in effective project interpretations. */
@@ -225,6 +229,7 @@ export function createProjectAnalyzer({
         embeddedStyles,
         snapshotProvider,
         resolveSpecifier,
+        registry,
       )
 
       const externalTemplates = await analyzeExternalTemplates(analyses, discoveredRelationships, {
@@ -316,6 +321,7 @@ export function createProjectAnalyzer({
             ? 'partial'
             : status,
         documents: analyses,
+        effectiveDocuments: interpretation.documents,
         embeddedStyles,
         effectiveEmbeddedStyles: Object.freeze(effectiveEmbeddedStyles),
         externalStyles,
@@ -326,7 +332,13 @@ export function createProjectAnalyzer({
           [
             ...diagnostics,
             ...resourceDiagnostics,
-            ...interpretation.documents.flatMap(({ result }) => result.diagnostics),
+            ...interpretation.documents.flatMap(({ document, result }) =>
+              result.diagnostics.map((diagnostic) =>
+                diagnostic.location || diagnostic.documentUri
+                  ? diagnostic
+                  : { ...diagnostic, documentUri: document.uri },
+              ),
+            ),
             ...effectiveEmbeddedStyles.flatMap(({ result }) => result.diagnostics),
             ...externalStyles.flatMap(({ result }) => result.diagnostics),
             ...externalTemplates.flatMap(({ result }) => result.diagnostics),

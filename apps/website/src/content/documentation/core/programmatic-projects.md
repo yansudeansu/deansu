@@ -335,13 +335,14 @@ or a security sandbox.
 Resource relationships connect authored references with their
 available targets.
 
-| Target kind    | Meaning                                                |
-| -------------- | ------------------------------------------------------ |
-| `resolved`     | A compatible target is available.                      |
-| `missing`      | The resolved document URI is absent from the provider. |
-| `unsupported`  | The resource specifier cannot be resolved.             |
-| `incompatible` | The target does not satisfy the reference.             |
-| `unavailable`  | Required target analysis is unavailable.               |
+| Target kind            | Meaning                                                |
+| ---------------------- | ------------------------------------------------------ |
+| `resolved`             | A compatible target is available.                      |
+| `missing`              | The resolved document URI is absent from the provider. |
+| `unsupported`          | The resource specifier cannot be resolved.             |
+| `incompatible`         | The target does not satisfy the reference.             |
+| `unsupported-language` | No styling adapter supports the target language.       |
+| `unavailable`          | Required target analysis is unavailable.               |
 
 Resource relationships preserve authored reference information
 even when the target cannot be analyzed.
@@ -467,6 +468,7 @@ The project result also exposes individual analysis collections.
 | Property                   | Contents                                                          |
 | -------------------------- | ----------------------------------------------------------------- |
 | `documents`                | Standalone document analysis results.                             |
+| `effectiveDocuments`       | Standalone analyses used by effective project analysis.           |
 | `embeddedStyles`           | Embedded stylesheet analysis results.                             |
 | `effectiveEmbeddedStyles`  | Embedded stylesheet results used by effective project analysis.   |
 | `componentStyleBoundaries` | Available contextual component selector boundary interpretations. |
@@ -506,8 +508,12 @@ Project analysis does not currently provide:
 - Application execution or runtime style inspection.
 
 The shared project analyzer is available through the programmatic
-API. The CLI and interactive playground do not yet expose all
-of its capabilities.
+API and powers CLI project analysis. The programmatic API also
+provides configurable adapters, document providers and resource
+resolution.
+
+The interactive playground does not yet expose framework project
+analysis.
 
 See [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),

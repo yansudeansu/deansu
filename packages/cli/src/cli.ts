@@ -1,5 +1,4 @@
 import type { AnalysisStatus } from '@deansu/contracts'
-import { createDocumentAnalysisIndex, type DocumentAnalysisIndex } from '@deansu/core'
 
 import { parseAnalysisArguments } from './analysis-arguments.js'
 import { analyzeProject } from './project-analysis.js'
@@ -14,7 +13,6 @@ export interface CliOptions {
 export type CliExitCode = 0 | 1 | 2
 
 export interface DeansuCli {
-  readonly analysisIndex: DocumentAnalysisIndex
   readonly run: (args: readonly string[]) => Promise<CliExitCode>
 }
 
@@ -53,8 +51,6 @@ function analysisExitCode(status: AnalysisStatus): CliExitCode {
 }
 
 export function createCli(options: CliOptions): DeansuCli {
-  const analysisIndex = createDocumentAnalysisIndex()
-
   function fail(message: string): CliExitCode {
     options.writeError(`Error: ${escapeTerminalText(message)}\nRun "deansu --help" for usage.`)
 
@@ -75,7 +71,7 @@ export function createCli(options: CliOptions): DeansuCli {
     }
 
     try {
-      const result = await analyzeProject(parsed.directory, analysisIndex)
+      const result = await analyzeProject(parsed.directory)
 
       options.writeOutput(
         parsed.format === 'json' ? formatJsonReport(result) : formatTextReport(result),
@@ -92,8 +88,6 @@ export function createCli(options: CliOptions): DeansuCli {
   }
 
   return {
-    analysisIndex,
-
     async run(args) {
       const [command, ...remaining] = args
 

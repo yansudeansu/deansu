@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Minor Changes
+
+- Integrate React, Vue, Angular and Svelte project analysis
+  through the shared project analyzer.
+- Analyze supported embedded stylesheets, external templates,
+  external stylesheets and stylesheet imports.
+- Report component findings, dynamic class references,
+  contextual styling findings and resource relationships.
+- Introduce JSON report schema version 2 with effective document
+  status and contextual template metadata.
+- Preserve unsupported stylesheet language identifiers during
+  project discovery.
+- Require Node.js 24.15.0 or later within the 24.x release line,
+  or Node.js 26 or later.
+
 ### Patch Changes
 
 - Reuse shared filesystem discovery and source loading from

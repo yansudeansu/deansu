@@ -142,6 +142,20 @@ describe('Project analysis', () => {
           message: 'Incomplete styling analysis',
           source: 'test-css',
         },
+        {
+          code: 'test-attributed',
+          severity: 'warning',
+          message: 'Explicit document attribution',
+          source: 'test-css',
+          documentUri: markup.uri,
+        },
+        {
+          code: 'test-located',
+          severity: 'warning',
+          message: 'Explicit source location',
+          source: 'test-css',
+          location: createSourceLocationResolver(document)(0, 1),
+        },
       ],
     }))
 
@@ -150,7 +164,32 @@ describe('Project analysis', () => {
     expect(result.status).toBe('partial')
     expect(result.documents[0]?.result.status).toBe('partial')
     expect(result.findings.styleRules).toHaveLength(1)
-    expect(result.diagnostics).toMatchObject([{ code: 'test-partial' }])
+    expect(result.diagnostics).toEqual([
+      {
+        code: 'test-partial',
+        severity: 'warning',
+        message: 'Incomplete styling analysis',
+        source: 'test-css',
+        documentUri: stylesheet.uri,
+      },
+      {
+        code: 'test-attributed',
+        severity: 'warning',
+        message: 'Explicit document attribution',
+        source: 'test-css',
+        documentUri: markup.uri,
+      },
+      {
+        code: 'test-located',
+        severity: 'warning',
+        message: 'Explicit source location',
+        source: 'test-css',
+        location: createSourceLocationResolver(stylesheet)(0, 1),
+      },
+    ])
+
+    expect(result.documents[0]?.result.diagnostics[0]?.documentUri).toBeUndefined()
+    expect(result.diagnostics.every((diagnostic) => Object.isFrozen(diagnostic))).toBe(true)
   })
 
   it('excludes findings from failed analyses', async () => {
@@ -189,6 +228,7 @@ describe('Project analysis', () => {
         code: 'core-adapter-failed',
         severity: 'error',
         message: 'Styling adapter failed',
+        documentUri: stylesheet.uri,
       },
     ])
   })

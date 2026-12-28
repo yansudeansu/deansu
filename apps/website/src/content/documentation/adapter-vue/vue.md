@@ -15,9 +15,9 @@ keywords:
 Deansu provides a framework adapter for analyzing Vue single-file
 components without running the application.
 
-The Vue adapter is currently available through the programmatic API
-in the source workspace. Vue analysis is not yet available through
-the CLI or interactive playground.
+The Vue adapter is available through the programmatic API
+and the CLI in the source workspace. Vue analysis is not yet
+available through the interactive playground.
 
 ## Getting started
 
@@ -168,5 +168,5 @@ styling language adapter.
 Contextual findings preserve styling scopes but do not establish
 runtime stylesheet participation or selector applicability.
 
-CLI and interactive playground integration will be introduced
+Interactive playground integration will be introduced
 through subsequent framework intelligence features.

@@ -126,6 +126,7 @@ export async function analyzeDocument(
   } catch (error) {
     return failedAnalysis(document, adapter, {
       code: 'core-adapter-failed',
+      documentUri: document.uri,
       severity: 'error',
       message: error instanceof Error ? error.message : String(error),
       source: 'core',

@@ -36,16 +36,14 @@ JSON output for use in other tools.
 
 ## Supported languages
 
-The current CLI supports HTML and CSS source files.
-
-The analysis packages also support [React JSX and TSX](/docs/frameworks/react),
+The CLI and programmatic API support HTML and CSS source files,
+along with [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),
 [Svelte components](/docs/frameworks/svelte) and
-[Angular components and templates](/docs/frameworks/angular) through the
-programmatic API.
+[Angular components and templates](/docs/frameworks/angular).
 
-React, Vue, Svelte and Angular analysis are not yet available through the CLI
-or interactive playground.
+React, Vue, Svelte and Angular analysis are not yet available through
+the interactive playground.
 
 Support for additional frameworks, styling technologies and editor
 integrations will be introduced as Deansu develops.

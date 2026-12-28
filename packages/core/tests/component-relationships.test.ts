@@ -662,6 +662,7 @@ describe('Component custom property dependencies', () => {
     return {
       status: 'complete',
       documents: [],
+      effectiveDocuments: [],
       ...createResources(resources),
       effectiveEmbeddedStyles: resources,
       unsupportedDocuments: [],

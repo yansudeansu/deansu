@@ -1184,7 +1184,13 @@ describe('Angular representative project', () => {
 
     const expected = [
       ['App.ts', 'stylesheet-import', './styles/shared.css', 'resolved', 'styles/shared.css'],
-      ['App.ts', 'external-style', './styles/tokens.scss', 'unavailable', 'styles/tokens.scss'],
+      [
+        'App.ts',
+        'external-style',
+        './styles/tokens.scss',
+        'unsupported-language',
+        'styles/tokens.scss',
+      ],
       [
         'components/StatusCard.ts',
         'external-template',
@@ -1241,6 +1247,7 @@ describe('Angular representative project', () => {
         target: {
           kind: targetKind,
           uri: `${rootUri}${target}`,
+          ...(targetKind === 'unsupported-language' ? { languageId: 'scss' } : {}),
         },
       })),
     )
@@ -1252,11 +1259,11 @@ describe('Angular representative project', () => {
     const unsupportedUri = `${rootUri}styles/tokens.scss`
 
     const relationship = result.resourceRelationships.find(
-      ({ target }) => target.kind === 'unavailable' && target.uri === unsupportedUri,
+      ({ target }) => target.kind === 'unsupported-language' && target.uri === unsupportedUri,
     )
 
     if (!relationship || relationship.resource.kind !== 'external-style') {
-      throw new Error('Expected unavailable external SCSS stylesheet')
+      throw new Error('Expected unsupported external SCSS stylesheet')
     }
 
     expect(result.status).toBe('partial')
@@ -1285,9 +1292,9 @@ describe('Angular representative project', () => {
         },
       },
       {
-        code: 'core-resource-unavailable',
+        code: 'core-resource-unsupported-language',
         severity: 'warning',
-        message: 'Resource unavailable: ./styles/tokens.scss',
+        message: 'Unsupported stylesheet language (scss): ./styles/tokens.scss',
         source: 'core',
         location: relationship.resource.reference.location,
       },

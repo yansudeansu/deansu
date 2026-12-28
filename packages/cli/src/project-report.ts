@@ -34,6 +34,10 @@ export function formatTextReport(result: ProjectAnalysisResult): string {
   const { summary } = result
   const { documents, diagnostics, classes, customProperties } = summary
   const { relationships } = classes
+  const { components } = result.findings
+  const classReferences = result.findings.classes.references
+  const resources = result.resourceRelationships
+  const templates = result.documents.flatMap(({ contextualTemplates }) => contextualTemplates)
 
   return [
     'Deansu project analysis',
@@ -43,15 +47,28 @@ export function formatTextReport(result: ProjectAnalysisResult): string {
     `Documents: ${documents.total} (${documents.complete} complete, ${documents.partial} partial, ${documents.failed} failed)`,
     `Diagnostics: ${diagnostics.total} (${diagnostics.error} errors, ${diagnostics.warning} warnings, ${diagnostics.info} info, ${diagnostics.hint} hints)`,
     `Style rules: ${summary.styleRules}`,
-    `Embedded stylesheet blocks (not analyzed): ${summary.embeddedStyleBlocks}`,
+    `Embedded stylesheet blocks: ${summary.embeddedStyleBlocks}`,
+    '',
+    'Components:',
+    `  Declarations: ${components.declarations.length}`,
+    `  References: ${components.references.length}`,
     '',
     'Classes:',
     `  Definitions: ${classes.definitions}`,
     `  References: ${classes.references}`,
+    `    Static: ${classReferences.filter(({ kind }) => kind === 'static').length}`,
+    `    Possible: ${classReferences.filter(({ kind }) => kind === 'possible').length}`,
+    `    Unresolved: ${classReferences.filter(({ kind }) => kind === 'unresolved').length}`,
     `  Relationships: ${relationships.total}`,
     `    Source evidence: ${relationships.source}`,
     `    Inferred evidence: ${relationships.inferred}`,
     `    Runtime evidence: ${relationships.runtime}`,
+    '',
+    'Resources:',
+    `  Relationships: ${resources.length}`,
+    `  Resolved: ${resources.filter(({ target }) => target.kind === 'resolved').length}`,
+    `  Unresolved: ${resources.filter(({ target }) => target.kind !== 'resolved').length}`,
+    `  Contextual template interpretations: ${templates.length}`,
     '',
     'Custom properties:',
     `  Definitions: ${customProperties.definitions}`,

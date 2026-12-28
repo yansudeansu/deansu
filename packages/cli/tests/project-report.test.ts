@@ -1,7 +1,8 @@
 import type { SourceLocation } from '@deansu/contracts'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { analyzeDiscoveredProject } from '../src/project-analysis.js'
+import { analyzeDiscoveredProject, analyzeProject } from '../src/project-analysis.js'
 import type { ProjectAnalysisDiagnostic } from '../src/project-analysis-result.js'
 import { escapeTerminalText, formatJsonReport, formatTextReport } from '../src/project-report.js'
 
@@ -48,7 +49,7 @@ describe('formatTextReport', () => {
     expect(output).toContain('Documents: 0 (0 complete, 0 partial, 0 failed)')
     expect(output).toContain('Diagnostics: 0 (0 errors, 0 warnings, 0 info, 0 hints)')
     expect(output).toContain('Style rules: 0')
-    expect(output).toContain('Embedded stylesheet blocks (not analyzed): 0')
+    expect(output).toContain('Embedded stylesheet blocks: 0')
     expect(output).toContain('Potential style conflicts (inferred): 0')
     expect(output).not.toContain('Diagnostic details:')
   })
@@ -90,6 +91,45 @@ describe('formatTextReport', () => {
     expect(output).toContain(
       'Potential findings do not establish runtime applicability or cascade winners.',
     )
+  })
+
+  it('reports contextual Vue template findings', async () => {
+    const directory = fileURLToPath(
+      new URL('../../../tests/fixtures/projects/vue-project', import.meta.url),
+    )
+
+    const result = await analyzeProject(directory)
+    const output = formatTextReport(result)
+
+    expect(output).toContain('Status: complete')
+    expect(output).toContain('Documents: 5 (5 complete, 0 partial, 0 failed)')
+    expect(output).toContain('Embedded stylesheet blocks: 1')
+    expect(output).toContain('Declarations: 1')
+    expect(output).toContain('Static: 4')
+    expect(output).toContain('Possible: 1')
+    expect(output).toContain('Resolved: 5')
+    expect(output).toContain('Contextual template interpretations: 1')
+    expect(output).not.toContain('Diagnostic details:')
+    expect(output).not.toContain('not analyzed')
+  })
+
+  it('reports dynamic React findings and unsupported resources', async () => {
+    const directory = fileURLToPath(
+      new URL('../../../tests/fixtures/projects/react', import.meta.url),
+    )
+
+    const result = await analyzeProject(directory)
+    const output = formatTextReport(result)
+
+    expect(output).toContain('Status: partial')
+    expect(output).toContain('Declarations: 4')
+    expect(output).toContain('Static: 6')
+    expect(output).toContain('Possible: 8')
+    expect(output).toContain('Unresolved: 1')
+    expect(output).toContain('Resolved: 2')
+    expect(output).toContain('[core-resource-unsupported-language]')
+    expect(output).toContain('Unsupported stylesheet language (scss)')
+    expect(output).not.toContain('[core-resource-missing]')
   })
 
   it('formats diagnostic positions using one-based lines and columns', async () => {
@@ -161,7 +201,7 @@ describe('formatJsonReport', () => {
     const output = formatJsonReport(result)
 
     expect(JSON.parse(output)).toEqual(result)
-    expect(output).toContain('\n  "schemaVersion": 1')
+    expect(output).toContain('\n  "schemaVersion": 2')
   })
 
   it('preserves zero-based positions and diagnostic content', async () => {
