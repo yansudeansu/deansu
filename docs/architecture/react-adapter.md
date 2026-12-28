@@ -375,8 +375,9 @@ Ordinary stylesheet imports are represented with global scope.
 Stylesheet filenames matching the CSS Modules naming convention
 are represented with unknown scope.
 
-An imported stylesheet is not automatically associated with the
-scope of an individual React component.
+Stylesheet imports retain document-level resource relationships
+without automatically acquiring individual component ownership
+or component-specific styling scope.
 
 CSS Modules bindings, generated class names, and runtime stylesheet
 participation are not resolved.
@@ -451,6 +452,23 @@ snapshots and aggregated findings.
 Unsupported stylesheet languages retain their original language
 identifiers rather than being interpreted as CSS.
 
+Component consumption queries expose authored class references,
+component references, and inline styles associated with an
+individual component.
+
+Component styling queries do not infer stylesheet ownership from
+document-level imports.
+
+Class relationship queries can connect component-owned class
+references with discovered global stylesheet definitions without
+assigning ownership of those definitions to the component.
+
+Unknown stylesheet scopes retain uncertainty during scope
+compatibility evaluation.
+
+See [shared analysis findings](./analysis-findings.md) for component
+relationship semantics and scope compatibility.
+
 Resource acquisition remains a consumer responsibility.
 
 ## Validation
@@ -470,6 +488,10 @@ CSS Modules, and unsupported SCSS resources.
 Integration tests exercise adapter registration, external stylesheet
 analysis, component findings, class references, inline styles,
 resource relationships, and original source locations.
+
+Component relationship integration tests verify authored
+component consumption, global class relationships without inferred
+stylesheet ownership, and incremental relationship updates.
 
 The fixture is analyzed as source code and is not executed.
 

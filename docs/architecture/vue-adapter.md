@@ -437,6 +437,22 @@ The [project analyzer](./project-analysis.md) coordinates embedded
 stylesheet analysis, external template interpretation, external
 stylesheet analysis, and contextual stylesheet import traversal.
 
+The Vue adapter exposes its boundary analysis helper through
+the optional `analyzeStyleBoundaries` framework adapter capability.
+
+The project analyzer collects contextual boundary interpretations
+from supported component-associated styling results.
+
+Component class relationship queries use corresponding boundary
+evidence when evaluating styling scope compatibility.
+
+Boundary evidence remains associated with its original component
+and contextual styling interpretation. Potential relationships
+do not establish runtime descendant or slot relationships.
+
+See [shared analysis findings](./analysis-findings.md) for component
+relationship semantics and scope compatibility.
+
 Resource acquisition remains a consumer responsibility.
 
 ## Validation
@@ -459,7 +475,13 @@ stylesheet references, and Vue-specific selector syntax.
 Integration tests explicitly connect the framework adapter, configured
 CSS adapter, source location mapper, boundary analyzer, and class index.
 
-The boundary integration tests exercise explicit boundary analysis.
+Boundary integration tests exercise explicit boundary analysis
+and project-level collection of deep, global, and slotted findings.
+
+Component relationship integration tests verify potential
+cross-component class relationships with inferred boundary evidence,
+as well as potential custom property dependencies and external
+style overrides.
 
 The [project orchestration fixture](../../tests/fixtures/projects/vue-project/README.md)
 additionally verifies external templates, embedded and external

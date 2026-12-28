@@ -144,6 +144,20 @@ distinct styling contexts.
 Standalone stylesheet analysis remains available independently
 of these component-specific interpretations.
 
+Component resource queries can identify the templates and
+stylesheets explicitly associated with each Angular component,
+including components declared within the same source document.
+
+Component class relationship queries distinguish potential,
+restricted and uncertain relationships using available
+styling scope information.
+
+Shared stylesheet findings retain their original source
+locations across independent component contexts.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship queries.
+
 Available contextual template analysis takes precedence over
 standalone HTML interpretation in the aggregated project findings.
 

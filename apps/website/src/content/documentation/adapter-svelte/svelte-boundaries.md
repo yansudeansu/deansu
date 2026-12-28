@@ -91,8 +91,19 @@ scopes.
 Shared project analysis automatically translates embedded stylesheet
 findings back to their original component source locations.
 
-Svelte-specific styling boundary interpretation remains an explicit
-programmatic analysis step.
+The Svelte adapter provides boundary interpretation through its
+optional framework styling boundary capability.
+
+Shared project analysis collects available contextual boundary
+findings from associated stylesheet analyses, including
+supported stylesheet imports.
+
+The appropriate selector argument configuration is still
+required for discovering supported functional global
+selector arguments.
+
+Consumers can also invoke the standalone boundary analysis
+helper directly.
 
 ## Cross-component styling relationships
 
@@ -109,6 +120,19 @@ A shared class name does not prove that the components are related
 at runtime or that the selector matches a particular element.
 
 Cross-component styling is not inherently a conflict.
+
+Component class relationship queries use relevant contextual
+global selector boundary evidence when evaluating styling
+scope compatibility.
+
+The evidence must correspond to the relevant styling
+interpretation and class occurrence.
+
+Global selector evidence does not establish runtime
+component relationships or confirmed selector applicability.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship queries and scope compatibility.
 
 ## `analyzeSvelteStyleBoundaries`
 

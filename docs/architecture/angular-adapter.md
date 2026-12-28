@@ -768,9 +768,30 @@ interpretations without requiring duplicate standalone source analysis.
 Equivalent aggregate styling findings can be deduplicated without
 discarding distinct styling scopes or authored resource relationships.
 
-Angular boundary interpretation operates on contextual styling
-results through the exported boundary analysis helper. The shared
-project analyzer does not require Angular-specific selector logic.
+The Angular adapter exposes its boundary analysis helper through
+the optional `analyzeStyleBoundaries` framework adapter capability.
+
+The shared project analyzer collects Angular boundary interpretations
+from supported component-associated styling results without requiring
+Angular-specific selector logic in the core.
+
+Component relationship queries preserve independent component
+identities and contextual styling scopes when multiple components
+reference the same stylesheet.
+
+Matching class names can produce potential or restricted relationships
+depending on their contextual styling scopes.
+
+Host and host-context findings, and deep combinator findings without
+an explicit argument location, do not establish argument-based
+cross-component relationships.
+
+Consumers can supply known shadow-root context when evaluating
+component class relationships and potential external overrides.
+Component ownership alone does not establish that context.
+
+See [shared analysis findings](./analysis-findings.md) for component
+relationship semantics and scope compatibility.
 
 Resource acquisition remains a consumer responsibility.
 
@@ -801,6 +822,11 @@ Additional integration tests cover shared stylesheets referenced
 under different encapsulation modes, scope propagation across
 imports, boundary interpretation, and original selector locations
 across decoded TypeScript stylesheet content.
+
+Component relationship integration tests also cover independent
+component identities within one TypeScript document, shared stylesheet
+source locations, contextual scope compatibility, incremental updates,
+and component and resource removal.
 
 The fixture is analyzed as source code and is not executed.
 

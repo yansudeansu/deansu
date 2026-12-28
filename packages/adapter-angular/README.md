@@ -65,6 +65,13 @@ Use the shared project analyzer to analyze embedded stylesheets
 and connect Angular components with external templates and
 supported external stylesheet resources.
 
+The adapter exposes Angular boundary interpretation through the
+optional `analyzeStyleBoundaries` framework adapter capability.
+
+Shared component queries preserve independent component identities
+and contextual styling scopes when multiple components reference
+the same stylesheet.
+
 ## Public API
 
 | Export                          | Purpose                                        |
@@ -109,6 +116,10 @@ unknown styling scopes.
 
 Legacy deep combinators can be discovered as Angular boundary syntax,
 but their CSS specificity remains unsupported.
+
+Host and host-context findings, and deep combinator findings without
+an explicit argument location, do not establish argument-based
+cross-component class relationships.
 
 Styling scopes and selector boundaries describe authored styling
 context rather than confirmed runtime stylesheet participation

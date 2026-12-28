@@ -199,7 +199,11 @@ export function snapshotExternalTemplateResult(
   })
 }
 
-function snapshotEvidence(evidence: AnalysisEvidence): AnalysisEvidence {
+export function snapshotEvidence(
+  evidence: Extract<AnalysisEvidence, { readonly kind: 'inferred' }>,
+): Extract<AnalysisEvidence, { readonly kind: 'inferred' }>
+export function snapshotEvidence(evidence: AnalysisEvidence): AnalysisEvidence
+export function snapshotEvidence(evidence: AnalysisEvidence): AnalysisEvidence {
   return Object.freeze({
     ...evidence,
     locations: Object.freeze(evidence.locations.map(snapshotLocation)),

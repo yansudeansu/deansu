@@ -118,8 +118,12 @@ flowchart TD
     Relationships --> External[Contextual external stylesheet analysis]
     External --> Imports[Contextual stylesheet import analysis]
     Embedded --> Imports
+    Imports --> Boundaries[Component style boundary analysis]
+    Embedded --> Boundaries
+    External --> Boundaries
     Imports --> Aggregate[Findings and diagnostics]
-    Aggregate --> Result[Project analysis result]
+    Boundaries --> Result[Project analysis result]
+    Aggregate --> Result
 ```
 
 Each analysis run captures the available source documents and selects
@@ -135,8 +139,9 @@ External templates are analyzed before selecting effective document
 interpretations. Contextual external stylesheets and their imports
 are then analyzed using those interpretations.
 
-The analyzer collects findings, resource relationships, and diagnostics
-into a project analysis result.
+The analyzer collects findings, resource relationships, component
+style boundary interpretations, and diagnostics into a project
+analysis result.
 
 ## Embedded stylesheets
 
@@ -297,6 +302,61 @@ resolved, noncyclic contextual import occurrences.
 
 Import traversal order does not establish CSS cascade precedence.
 
+## Component resource associations
+
+Component declarations are identified by their original source
+document URI and source range.
+
+The core resolves authored component ownership against the available
+component declarations without assuming that a source document
+contains exactly one component.
+
+Component resource associations can include embedded stylesheets,
+external templates, external stylesheets, and contextual stylesheet
+imports originating from associated stylesheets.
+
+Multiple components can reference the same resource. Resource
+association does not establish exclusive ownership or runtime
+stylesheet applicability.
+
+The project result exposes effective embedded stylesheet results
+through `effectiveEmbeddedStyles`.
+
+Component queries use these effective results rather than
+reintroducing embedded styles from superseded interpretations.
+
+Unavailable resources retain their discovery relationships.
+Failed styling analyses do not contribute component styling findings.
+
+## Component style boundary analysis
+
+The project analyzer collects framework-specific styling boundary
+interpretations through the optional `analyzeStyleBoundaries`
+framework adapter capability.
+
+Boundary interpretation operates on normalized styling rules and
+their surrounding scopes after source location translation and
+contextual scope propagation.
+
+The originating framework adapter interprets supported boundaries
+in embedded, external, and imported stylesheet results associated
+with explicit component ownership information.
+
+The project result exposes these interpretations through
+`componentStyleBoundaries`.
+
+Each interpretation preserves its component identity, styling
+result, surrounding scopes, and boundary findings.
+
+Equivalent interpretations are deduplicated while distinct
+component identities and styling contexts remain available.
+
+Boundary interpretations are preserved in immutable analysis
+snapshots.
+
+Unavailable boundary interpretation does not imply unrestricted
+styling applicability.
+
 ## Project findings
 
 The project result exposes two aggregate finding collections.
@@ -328,8 +388,19 @@ represent an exclusive set of styles applied at runtime.
 Class relationships, custom property dependencies, and potential
 style conflicts remain conservative static analysis findings.
 
+Component relationship queries build on the effective framework
+findings, contextual stylesheet interpretations, resource
+relationships, and component style boundary findings.
+
+These queries expose component resource associations, authored
+consumption, associated styling findings, class relationships,
+custom property dependencies, and potential external overrides.
+
+They do not replace the underlying project finding collections.
+
 See [shared analysis findings](./analysis-findings.md) for the
-available aggregate finding categories.
+available aggregate finding categories and component relationship
+semantics.
 
 ## Incremental analysis
 
@@ -361,8 +432,16 @@ sequenceDiagram
 Unchanged successful document analyses can be reused across runs.
 Removed documents are removed from the retained analysis index.
 
-Contextual resource relationships and aggregate project findings
-are recalculated for each run.
+Contextual resource relationships, component style boundary
+interpretations, and aggregate project findings are recalculated
+for each run.
+
+Component relationship queries operate on the supplied project
+result rather than maintaining a separate mutable relationship
+index.
+
+Updated project results reflect component and resource changes
+without modifying previously returned analysis snapshots.
 
 External and imported stylesheet analysis can share a contextual
 analysis cache within the same run.
@@ -528,6 +607,19 @@ findings.
 Provider equivalence tests compare project analysis results from
 in-memory and filesystem-backed source documents.
 
+Component relationship tests cover authored ownership, shared
+resources, contextual identity, styling scope compatibility,
+boundary interpretation, custom property dependencies, and
+potential external overrides.
+
+Cross-framework integration tests verify equivalent ownership
+scenarios, multiple components within a source document, shared
+stylesheet interpretations, incremental updates, and resource
+removal.
+
+Existing HTML and CSS analysis remains available without
+requiring component ownership information.
+
 ## Current limitations
 
 Project analysis does not currently provide:
@@ -539,11 +631,15 @@ Project analysis does not currently provide:
 - Recursive contextual template resource discovery.
 - Preprocessor compilation or arbitrary compiler-generated source mapping.
 - Complete runtime component hierarchy or scope applicability.
+- Full CSS Modules binding resolution or stylesheet transformation.
+- Automatic reconstruction of consumer shadow-root context.
 - Complete CSS cascade resolution.
 - Application execution or runtime style inspection.
 
-Contextual resource analysis is available through the programmatic
-API. Migration of the CLI and interactive playground to the shared
+Contextual resource analysis and component relationship queries
+are available through the programmatic API.
+
+Migration of the CLI and interactive playground to the shared
 project analyzer is separate integration work.
 
 ## Related analysis architecture

@@ -218,6 +218,28 @@ syntax location, component owner and available argument location.
 The helper interprets existing styling analysis results. It does
 not parse stylesheet source or acquire external resources.
 
+The Angular adapter also provides this interpretation through
+its optional framework styling boundary capability.
+
+Shared project analysis collects available contextual boundary
+findings from associated embedded, external and imported
+stylesheets.
+
+Host and host-context findings do not establish cross-component
+class relationships. Angular deep selector syntax is recognized,
+but does not currently provide the argument locations required
+for argument-based boundary relationships.
+
+When investigating component class relationships or potential
+external style overrides, consumers can explicitly supply
+known Shadow DOM context.
+
+This context is not automatically inferred from stylesheet
+ownership or encapsulation metadata.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship queries and scope compatibility.
+
 See [Angular component analysis](/docs/frameworks/angular/components)
 for component ownership and
 [external resources](/docs/frameworks/angular/resources)

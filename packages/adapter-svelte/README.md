@@ -43,6 +43,13 @@ console.log(result.styleBlocks)
 Use the shared project analyzer to connect components with
 their embedded stylesheets and supported stylesheet imports.
 
+The adapter exposes Svelte boundary interpretation through the
+optional `analyzeStyleBoundaries` framework adapter capability.
+
+Shared component queries can use contextual global boundary
+evidence when evaluating potential class relationships across
+component styling scopes.
+
 ## Public API
 
 | Export                          | Purpose                                           |

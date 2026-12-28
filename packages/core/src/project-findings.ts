@@ -5,19 +5,7 @@ import { createCustomPropertyIndex } from './custom-property-index.js'
 import type { DocumentAnalysis } from './document-analysis.js'
 import type { EmbeddedStyleAnalysis } from './embedded-style-analysis.js'
 import type { ExternalTemplateAnalysis } from './external-template-analysis.js'
-
-/**
- * Identifies equivalent normalized styling interpretations independently
- * of diagnostics and resource discovery metadata.
- */
-function getStylingFindingsKey(result: StylingAnalysisResult): string {
-  return JSON.stringify([
-    result.documentUri,
-    result.rules,
-    result.classDefinitions,
-    result.customProperties,
-  ])
-}
+import { getStylingFindingsKey } from './style-identity.js'
 
 export function collectProjectFindings(
   documents: readonly DocumentAnalysis[],

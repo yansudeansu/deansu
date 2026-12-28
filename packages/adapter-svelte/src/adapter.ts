@@ -10,6 +10,7 @@ import { parseSvelteDocument } from './parser.js'
 import { extractClassReferences } from './reference.js'
 import { createSvelteSource } from './source.js'
 import { discoverStyles } from './style-block.js'
+import { analyzeSvelteStyleBoundaries } from './style-boundary.js'
 
 function failedResult(
   document: SourceDocument,
@@ -31,6 +32,7 @@ export function createSvelteAdapter(): FrameworkAdapter {
   return {
     id: 'svelte',
     kind: 'framework',
+    analyzeStyleBoundaries: analyzeSvelteStyleBoundaries,
     supportedLanguageIds: ['svelte'],
     analyze(document): FrameworkAnalysisResult {
       if (document.languageId !== 'svelte') {

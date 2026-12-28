@@ -82,6 +82,25 @@ Custom properties can also reference each other:
 Deansu can identify potential dependency cycles and the declarations
 involved.
 
+## Investigate dependencies across components
+
+A component can reference custom properties defined in shared
+stylesheets. Other stylesheets can also reference custom
+properties defined in its associated styling resources.
+
+The programmatic API can identify potential dependencies
+involving definitions or references in a component's
+associated styling findings.
+
+Component ownership does not establish custom property
+inheritance or prevent dependencies across styling boundaries.
+
+Use the original source locations and contextual styling
+information to investigate these relationships.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for programmatic component relationship queries.
+
 ## Current limitations
 
 These findings help you investigate the relationship, but do not

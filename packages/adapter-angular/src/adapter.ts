@@ -6,6 +6,7 @@ import type {
 import { createAnalysisFailureDiagnostic } from './analysis-diagnostic.js'
 import { analyzeAngularDocument } from './document-analysis.js'
 import { analyzeAngularExternalTemplate } from './external-template-analysis.js'
+import { analyzeAngularStyleBoundaries } from './style-boundary.js'
 
 /**
  * Creates a framework adapter for Angular component source documents.
@@ -14,6 +15,7 @@ export function createAngularAdapter(): FrameworkAdapter {
   return {
     id: 'angular',
     kind: 'framework',
+    analyzeStyleBoundaries: analyzeAngularStyleBoundaries,
     supportedLanguageIds: ['typescript'],
     externalTemplates: {
       supportedLanguageIds: ['html'],

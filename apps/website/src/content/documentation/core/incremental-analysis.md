@@ -128,6 +128,21 @@ relationships associated with otherwise unchanged markup.
 Contextual external and imported stylesheet analyses can share
 analysis results within the same request.
 
+Component resource associations, contextual selector boundary
+interpretations and aggregate styling relationships reflect
+the current completed project analysis.
+
+Updating a shared stylesheet can affect multiple component
+contexts. Removing a component or styling resource can remove
+its associated findings and relationships from subsequent results.
+
+Run component relationship queries against the latest completed
+project result when investigating the current source collection.
+
+Previously returned project results retain their earlier analysis
+information. They do not automatically acquire relationships
+from subsequent analysis requests.
+
 ## Handle overlapping requests
 
 An integration may request another analysis before an earlier

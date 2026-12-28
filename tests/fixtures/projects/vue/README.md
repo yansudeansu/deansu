@@ -31,6 +31,8 @@ The fixture supports regression testing of:
 - Class definitions within supported selector arguments.
 - Potential component and slot scope attribute candidates.
 - Potential cross-component styling relationships.
+- Contextual styling boundary collection through shared project analysis.
+- Component class relationship queries with inferred boundary evidence.
 - Embedded source location mapping.
 - Shared framework adapter contracts and core indexing.
 
@@ -51,8 +53,9 @@ without resolving component state or executing expressions.
 SCSS blocks and references preserve language and ownership metadata
 without interpreting preprocessor semantics.
 
-This fixture focuses on framework discovery and explicit styling
-boundary interpretation.
+This fixture exercises framework discovery, standalone styling
+boundary interpretation and contextual component class relationships
+through shared project analysis.
 
 The separate [Vue project fixture](../vue-project/README.md) exercises
 shared project orchestration, contextual external templates,

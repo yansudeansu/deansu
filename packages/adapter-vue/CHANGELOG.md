@@ -4,6 +4,10 @@
 
 ### Minor Changes
 
+- Register Vue styling boundary interpretation through the
+  optional framework adapter capability for contextual boundary
+  collection in shared project analysis.
+
 - Discover class references from supported string concatenation and
   template literal substitutions.
 - Preserve independently identifiable class tokens within partially

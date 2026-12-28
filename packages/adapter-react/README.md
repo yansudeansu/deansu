@@ -41,8 +41,15 @@ console.log(result.inlineStyles)
 console.log(result.externalStyleReferences)
 ```
 
-Use the shared project analyzer to connect React components with
-supported external stylesheet resources.
+Use the shared project analyzer to analyze React components and
+their document-level external stylesheet resources.
+
+Shared component queries expose authored consumption findings
+and potential class relationships with discovered stylesheet
+definitions.
+
+Document-level stylesheet imports do not automatically acquire
+individual component ownership.
 
 ## Public API
 
@@ -77,6 +84,9 @@ participation, component scope, or cascade order.
 
 CSS Modules are discovered as external stylesheet resources with
 unknown scope. Imported class bindings are not resolved.
+
+Unknown styling scopes retain uncertainty during component
+class relationship evaluation.
 
 Inline style findings preserve authored properties and supported
 literal values without establishing computed styles.

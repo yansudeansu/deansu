@@ -4,6 +4,10 @@
 
 ### Minor Changes
 
+- Extend framework adapters with an optional
+  `analyzeStyleBoundaries` capability for interpreting normalized
+  style rules and their surrounding styling scopes.
+
 - Introduce the `SelectorCombinator` contract and optional combinator
   syntax evidence on normalized style selectors.
 - Extend selector boundary kinds with `host` and `host-context`

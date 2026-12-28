@@ -7,6 +7,10 @@ import type {
 import type { AdapterRegistry } from './adapter-registry.js'
 import type { AnalysisFindings } from './analysis-findings.js'
 import { snapshotDiagnostic } from './analysis-snapshot.js'
+import {
+  collectComponentStyleBoundaries,
+  type ComponentStyleBoundaryAnalysis,
+} from './component-style-boundaries.js'
 import { createContextualStyleCache } from './contextual-style-cache.js'
 import type { DocumentAnalysis } from './document-analysis.js'
 import { createDocumentAnalysisIndex } from './document-analysis-index.js'
@@ -55,6 +59,9 @@ export interface ProjectAnalysisResult {
   readonly status: AnalysisStatus
   readonly documents: readonly DocumentAnalysis[]
   readonly embeddedStyles: readonly EmbeddedStyleAnalysis[]
+
+  /** Embedded styles participating in effective project interpretations. */
+  readonly effectiveEmbeddedStyles: readonly EmbeddedStyleAnalysis[]
   readonly externalStyles: readonly ExternalStyleAnalysis[]
   readonly externalTemplates: readonly ExternalTemplateAnalysis[]
   readonly importedStyles: readonly ImportedStyleAnalysis[]
@@ -71,6 +78,9 @@ export interface ProjectAnalysisResult {
    * establish runtime scope applicability.
    */
   readonly contextualFindings: AnalysisFindings
+
+  /** Framework boundary evidence associated with contextual stylesheets. */
+  readonly componentStyleBoundaries: readonly ComponentStyleBoundaryAnalysis[]
   readonly resourceRelationships: readonly ProjectResourceRelationship[]
 }
 
@@ -307,6 +317,7 @@ export function createProjectAnalyzer({
             : status,
         documents: analyses,
         embeddedStyles,
+        effectiveEmbeddedStyles: Object.freeze(effectiveEmbeddedStyles),
         externalStyles,
         externalTemplates,
         importedStyles: imported.styles,
@@ -336,6 +347,15 @@ export function createProjectAnalyzer({
             ...externalStyles.map(({ result }) => result),
             ...imported.styles.map(({ result }) => result),
           ],
+        ),
+        componentStyleBoundaries: Object.freeze(
+          collectComponentStyleBoundaries(
+            interpretation.documents,
+            effectiveEmbeddedStyles,
+            externalStyles,
+            imported.styles,
+            registry,
+          ),
         ),
         resourceRelationships,
       })
