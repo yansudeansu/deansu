@@ -1,0 +1,77 @@
+{
+  "components": {
+    "molecules-file-tabs": {
+      "id": "molecules-file-tabs",
+      "name": "UiFileTabs",
+      "path": "./stories/molecules/UiFileTabs.stories.ts",
+      "stories": {
+        "molecules-file-tabs--default": {
+          "id": "molecules-file-tabs--default",
+          "name": "Default",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--single-file": {
+          "id": "molecules-file-tabs--single-file",
+          "name": "Single File",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--with-editor": {
+          "id": "molecules-file-tabs--with-editor",
+          "name": "With Editor",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--overflow": {
+          "id": "molecules-file-tabs--overflow",
+          "name": "Overflow",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--keyboard-navigation": {
+          "id": "molecules-file-tabs--keyboard-navigation",
+          "name": "Keyboard Navigation",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--editor-state": {
+          "id": "molecules-file-tabs--editor-state",
+          "name": "Editor State",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--rename-file": {
+          "id": "molecules-file-tabs--rename-file",
+          "name": "Rename File",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--cancel-rename": {
+          "id": "molecules-file-tabs--cancel-rename",
+          "name": "Cancel Rename",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--filename-validation": {
+          "id": "molecules-file-tabs--filename-validation",
+          "name": "Filename Validation",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--remove-empty-file": {
+          "id": "molecules-file-tabs--remove-empty-file",
+          "name": "Remove Empty File",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--confirm-removal": {
+          "id": "molecules-file-tabs--confirm-removal",
+          "name": "Confirm Removal",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--remove-inactive-file": {
+          "id": "molecules-file-tabs--remove-inactive-file",
+          "name": "Remove Inactive File",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--final-stylesheet": {
+          "id": "molecules-file-tabs--final-stylesheet",
+          "name": "Final Stylesheet",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
