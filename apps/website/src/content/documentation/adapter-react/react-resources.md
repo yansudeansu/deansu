@@ -97,8 +97,20 @@ For example, `className={styles.card}` remains an unresolved
 class expression even when the corresponding stylesheet import
 has been discovered.
 
+Stylesheet imports are discovered at the source document level.
 An imported stylesheet is not automatically associated with
 an individual component implementation.
+
+Component resource queries therefore do not assign these
+imports to individual components solely because they appear
+in the same source document.
+
+Component class relationship queries can still identify
+potential relationships between authored class references
+and available global stylesheet definitions.
+
+Unknown CSS Modules scopes retain their uncertainty rather
+than being treated as global styling.
 
 Styling scope information does not establish runtime stylesheet
 participation or selector applicability.

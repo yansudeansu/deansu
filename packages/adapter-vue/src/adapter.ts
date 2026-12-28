@@ -12,6 +12,7 @@ import { extractClassReferences } from './reference.js'
 import { createVueSource } from './source.js'
 import { discoverStyles } from './style-block.js'
 import { discoverTemplates } from './template.js'
+import { analyzeVueStyleBoundaries } from './style-boundary.js'
 
 function failedResult(
   document: SourceDocument,
@@ -33,6 +34,7 @@ export function createVueAdapter(): FrameworkAdapter {
   return {
     id: 'vue',
     kind: 'framework',
+    analyzeStyleBoundaries: analyzeVueStyleBoundaries,
     supportedLanguageIds: ['vue'],
     externalTemplates: createVueExternalTemplateAnalyzer(),
     analyze(document): FrameworkAnalysisResult {

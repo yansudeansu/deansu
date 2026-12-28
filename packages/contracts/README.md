@@ -36,6 +36,20 @@ const document: SourceDocument = {
 | Analysis findings        | Class relationships, custom properties, and potential conflicts. |
 | Diagnostics and evidence | Analysis status, limitations, and supporting evidence.           |
 
+### Framework adapter capabilities
+
+Framework adapters can optionally provide `analyzeStyleBoundaries`
+to interpret normalized stylesheet rules and their surrounding
+styling scopes using framework-specific semantics.
+
+An unavailable capability is represented by an undefined property,
+rather than an empty collection of boundary findings.
+
+Component ownership identifies authored source relationships.
+Ownership and resource associations remain independent of styling
+scope and do not establish runtime component hierarchy or
+exclusive stylesheet ownership.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

@@ -288,6 +288,21 @@ Shared project analysis handles:
 Framework-specific boundary interpretation remains in the Svelte
 adapter.
 
+The adapter exposes its boundary analysis helper through the
+optional `analyzeStyleBoundaries` framework adapter capability.
+
+The shared project analyzer collects contextual boundary
+interpretations from supported component-associated styling results.
+
+Component class relationship queries can use corresponding global
+boundary evidence when evaluating styling scope compatibility.
+
+These relationships preserve contextual styling information and
+inferred evidence without establishing runtime selector matches.
+
+See [shared analysis findings](./analysis-findings.md) for component
+relationship semantics and scope compatibility.
+
 See [Project analysis](project-analysis.md) for shared project
 orchestration and resource resolution.
 
@@ -303,6 +318,10 @@ and potential cross-component styling relationships.
 
 Integration tests also verify unsupported stylesheet languages
 and the current limitations of global block discovery.
+
+Component relationship integration tests exercise project-level
+global boundary collection and potential cross-component class
+relationships with inferred evidence.
 
 ## Current limitations
 

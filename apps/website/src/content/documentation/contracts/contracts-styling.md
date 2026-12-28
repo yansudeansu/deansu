@@ -102,7 +102,17 @@ systems without changing the shared data model.
 
 Component ownership does not independently establish a styling
 boundary. A component-associated stylesheet can have an unknown
-styling scope.
+or global styling scope.
+
+A shared stylesheet can also participate in multiple component
+contexts while retaining its original source locations.
+
+The core component relationship queries evaluate available
+styling scopes against consumer context without treating
+unknown scopes as global.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for interpreting styling scope compatibility.
 
 The presence of a contract does not establish that an existing
 adapter implements every represented capability.

@@ -65,7 +65,8 @@ The [Angular adapter](./angular-adapter.md) extends framework analysis
 to TypeScript component declarations and their inline and external
 templates.
 
-Future implementations may include a Svelte adapter.
+The [Svelte adapter](./svelte-adapter.md) extends framework analysis
+to Svelte components and their authored styling contexts.
 
 ### Styling adapters
 
@@ -292,6 +293,29 @@ through the shared styling boundary contracts:
 Boundary interpretation operates on normalized styling information
 and surrounding styling scopes.
 
+Framework adapters can expose boundary interpretation through
+the optional `FrameworkAdapter.analyzeStyleBoundaries` capability.
+
+The capability receives normalized styling rules and their
+surrounding styling scopes and returns `StyleBoundaryFindings`.
+
+An unavailable capability is distinct from an available capability
+that produces no boundary findings.
+
+The shared project analyzer invokes this capability for supported
+embedded, external, and imported stylesheet interpretations
+associated with explicit component ownership information.
+
+The originating framework adapter provides the framework-specific
+interpretation after original source locations and contextual
+styling scopes have been established.
+
+Boundary interpretations retain their component identity and
+contextual styling information in the project result.
+
+The core coordinates interpretation without importing concrete
+framework implementations.
+
 Discovered combinator syntax is independent of supported selector
 patterns. Combinators without available source locations are not
 included in the syntax evidence collection.
@@ -307,12 +331,38 @@ across distinct known component owners.
 These relationships use inferred evidence. They do not establish
 runtime selector matches, component hierarchy, or styling conflicts.
 
+The core also provides component-oriented relationship queries over
+shared project analysis results.
+
+These queries combine authored ownership, contextual styling
+findings, normalized scope constraints, and available framework
+boundary evidence.
+
+Boundary evidence remains associated with its corresponding
+contextual interpretation.
+
+Unavailable boundary evidence does not establish unrestricted
+styling applicability.
+
+See [shared analysis findings](./analysis-findings.md) for
+component relationship semantics and scope compatibility.
+
 Framework discovery, styling language analysis, boundary
 interpretation, and relationship analysis remain independent
 responsibilities.
 
-See the [Vue adapter](./vue-adapter.md) for the initial framework
-boundary implementation.
+Framework-specific boundary interpretation is available through
+the following adapters:
+
+- [Vue adapter](./vue-adapter.md)
+- [Svelte adapter](./svelte-adapter.md)
+- [Angular adapter](./angular-adapter.md)
+
+Each adapter documents its supported boundary syntax and
+interpretation limitations.
+
+See [project analysis](./project-analysis.md) for contextual
+boundary collection and component resource associations.
 
 ## Inline style findings
 
@@ -484,8 +534,8 @@ malformed input, and failure handling.
 
 ## Current limitations
 
-The CSS, HTML, React, Vue, and Angular adapters provide concrete
-implementations of the shared adapter contracts.
+The CSS, HTML, React, Vue, Svelte, and Angular adapters provide
+concrete implementations of the shared adapter contracts.
 
 The following capabilities belong to subsequent implementation work:
 

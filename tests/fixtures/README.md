@@ -39,6 +39,10 @@ stylesheet resource references.
 Document acquisition and resource resolution are provided by the consuming
 integration rather than individual analysis adapters.
 
+Component relationship integration tests also exercise contextual
+styling boundary collection and class relationship queries against
+representative framework fixtures.
+
 ## Expected findings
 
 Some fixtures intentionally contain class names without matching definitions,

@@ -395,6 +395,47 @@ precedence over standalone framework findings for the same
 template document. Failed contextual analysis does not suppress
 available standalone findings.
 
+## Investigate component resource associations
+
+Components are identified by their declaration source locations,
+including the document URI and source range.
+
+A source document can contain multiple component declarations.
+Document membership alone does not establish component ownership.
+
+The project analyzer preserves explicit component associations
+for embedded stylesheets, external stylesheets, supported
+stylesheet imports and external templates.
+
+A resource can be associated with multiple components without
+changing its original source identity.
+
+Component association does not establish exclusive ownership
+or component-specific styling scope. For example, a component
+can have an associated stylesheet with global scope.
+
+Use the component resource and styling queries described in the
+[core API reference](/docs/packages/core) to investigate these
+associations.
+
+## Understand component style boundaries
+
+Framework adapters can optionally interpret selector boundaries
+using normalized style rules and their surrounding styling scopes.
+
+The project analyzer collects available boundary interpretations
+for embedded, external and imported stylesheet analyses with
+explicit component ownership information.
+
+These interpretations retain their originating component,
+styling context and selector boundary evidence.
+
+Component class relationship queries use relevant contextual
+boundary evidence when evaluating styling scope compatibility.
+
+Boundary evidence does not establish runtime component hierarchy,
+selector matching or stylesheet applicability.
+
 ## Choose a finding collection
 
 The project analysis result provides two aggregate collections.
@@ -423,19 +464,30 @@ at runtime.
 
 The project result also exposes individual analysis collections.
 
-| Property                | Contents                                                   |
-| ----------------------- | ---------------------------------------------------------- |
-| `documents`             | Standalone document analysis results.                      |
-| `embeddedStyles`        | Embedded stylesheet analysis results.                      |
-| `externalTemplates`     | Contextual external template results.                      |
-| `externalStyles`        | Contextual external stylesheet results.                    |
-| `importedStyles`        | Contextual stylesheet import occurrences.                  |
-| `resourceRelationships` | Discovered resource relationships and target states.       |
-| `unsupportedDocuments`  | Documents without an available effective analysis adapter. |
-| `diagnostics`           | Project analysis diagnostics.                              |
+| Property                   | Contents                                                          |
+| -------------------------- | ----------------------------------------------------------------- |
+| `documents`                | Standalone document analysis results.                             |
+| `embeddedStyles`           | Embedded stylesheet analysis results.                             |
+| `effectiveEmbeddedStyles`  | Embedded stylesheet results used by effective project analysis.   |
+| `componentStyleBoundaries` | Available contextual component selector boundary interpretations. |
+| `externalTemplates`        | Contextual external template results.                             |
+| `externalStyles`           | Contextual external stylesheet results.                           |
+| `importedStyles`           | Contextual stylesheet import occurrences.                         |
+| `resourceRelationships`    | Discovered resource relationships and target states.              |
+| `unsupportedDocuments`     | Documents without an available effective analysis adapter.        |
+| `diagnostics`              | Project analysis diagnostics.                                     |
 
 These collections provide additional evidence when investigating
 individual findings or building custom analysis tools.
+
+Component resource queries use effective embedded stylesheet
+results when available. Individual resource occurrences remain
+available even when equivalent styling interpretations are
+deduplicated by component styling queries.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for guidance on investigating component consumption and styling
+relationships.
 
 ## Current limitations
 
@@ -448,6 +500,8 @@ Project analysis does not currently provide:
 - Recursive contextual template resource discovery.
 - Preprocessor compilation or general transformed source mapping.
 - Complete runtime component hierarchy or scope applicability.
+- Complete CSS Modules binding and generated class resolution.
+- Automatic inference of runtime Shadow DOM consumer context.
 - Complete CSS cascade resolution.
 - Application execution or runtime style inspection.
 

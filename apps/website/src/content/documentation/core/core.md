@@ -13,6 +13,10 @@ keywords:
   - declaration priority
   - source mapping
   - resource resolution
+  - component ownership
+  - component relationships
+  - styling scope compatibility
+  - external style overrides
 ---
 
 The `@deansu/core` package coordinates source documents,
@@ -621,6 +625,221 @@ class and boundary evidence.
 These relationships do not establish component ownership,
 runtime selector reach or confirmed style applicability.
 
+## Component ownership and resources
+
+Component queries identify components by their declaration
+source locations rather than their names or document membership.
+
+### createComponentLookup
+
+Creates a read-only lookup from a collection of component
+declarations.
+
+The lookup identifies declarations using their document URI
+and source range.
+
+### resolveComponentOwner
+
+Resolves an available component ownership location against
+a component lookup.
+
+Arguments:
+
+- Component lookup.
+- Component ownership location or undefined.
+
+Returns the corresponding component declaration or undefined
+when ownership cannot be resolved.
+
+Ownership is not inferred from source range containment
+or document membership.
+
+### findComponentResources
+
+Returns the resources explicitly associated with a component.
+
+Arguments:
+
+- Project analysis result or compatible resource collection.
+- Component declaration source location.
+
+The returned `ComponentResources` contains associated embedded
+stylesheets, external stylesheets, imported stylesheets and
+external templates.
+
+Individual resource occurrences remain available when a
+stylesheet participates in multiple contexts.
+
+### findComponentStylingResults
+
+Returns the available styling analysis results associated
+with a component.
+
+Arguments:
+
+- Project analysis result or compatible resource collection.
+- Component declaration source location.
+
+Effective embedded stylesheet results are preferred when
+available.
+
+Failed styling results are excluded. Equivalent styling
+interpretations are deduplicated while distinct contextual
+interpretations remain available.
+
+### findComponentStylingFindings
+
+Collects normalized styling findings associated with a component.
+
+Arguments:
+
+- Project analysis result or compatible resource collection.
+- Component declaration source location.
+
+The returned `ComponentStylingFindings` contains:
+
+| Property                    | Contents                                |
+| --------------------------- | --------------------------------------- |
+| `rules`                     | Associated normalized style rules.      |
+| `classDefinitions`          | Associated class definitions.           |
+| `customPropertyDefinitions` | Associated custom property definitions. |
+| `customPropertyReferences`  | Associated custom property references.  |
+
+Component association does not establish exclusive resource
+ownership or component-specific styling scope.
+
+## Component styling relationships
+
+### findComponentConsumption
+
+Collects authored consumption findings associated with
+a component.
+
+Arguments:
+
+- Compatible aggregate analysis findings.
+- Component declaration source location.
+
+The returned `ComponentConsumption` contains:
+
+| Property              | Contents                        |
+| --------------------- | ------------------------------- |
+| `classReferences`     | Authored class references.      |
+| `componentReferences` | Authored component references.  |
+| `inlineStyles`        | Authored inline style findings. |
+
+Use the project's `contextualFindings` collection when
+investigating contextual project relationships.
+
+### findComponentClassRelationships
+
+Returns contextual class relationships involving references
+owned by the specified component.
+
+Arguments:
+
+- Project analysis result or compatible collection containing
+  contextual findings and component style boundaries.
+- Component declaration source location.
+- Optional Shadow DOM consumer location.
+
+Each `ComponentClassRelationship` includes the class definition
+and reference, scope compatibility, relevant selector boundaries
+and supporting inferred evidence.
+
+Restricted and uncertain relationships remain available
+for investigation.
+
+### findComponentCustomPropertyDependencies
+
+Returns potential custom property dependencies involving
+definitions or references in a component's associated
+styling findings.
+
+Arguments:
+
+- Project analysis result.
+- Component declaration source location.
+
+Dependencies can connect associated styling findings with
+findings outside the component's associated resources.
+
+These relationships do not establish runtime inheritance
+or computed custom property values.
+
+### findPotentialComponentStyleOverrides
+
+Returns potential style conflicts between associated
+component styling and external styling candidates.
+
+Arguments:
+
+- Project analysis result.
+- Component declaration source location.
+- Optional Shadow DOM consumer location.
+
+Each `PotentialComponentStyleOverride` retains the component
+location, associated and external candidates, scope compatibility
+and original potential conflict.
+
+External candidates are outside the component's associated
+styling interpretations and are not necessarily located
+in another source document.
+
+These findings do not establish unintended overrides
+or confirmed cascade winners.
+
+## Styling scope compatibility
+
+### evaluateClassScopeCompatibility
+
+Evaluates available styling scopes against a supplied
+consumer context.
+
+Arguments:
+
+- Collection of styling scopes.
+- Consumer context.
+
+The `ClassScopeContext` can include component ownership,
+Shadow DOM context and relevant boundary owners.
+
+The returned `ScopeCompatibility` distinguishes:
+
+| Result       | Meaning                                                                 |
+| ------------ | ----------------------------------------------------------------------- |
+| `potential`  | Available scope information does not exclude the relationship.          |
+| `restricted` | Available scope information indicates a boundary restriction.           |
+| `uncertain`  | Available scope information is insufficient to establish compatibility. |
+
+Known restrictions take precedence over uncertainty when
+multiple scopes are evaluated.
+
+CSS Modules, CSS scoping and unknown scopes can introduce
+uncertainty.
+
+Shadow DOM consumer context must be supplied when known.
+It is not automatically inferred from component resource
+associations.
+
+Compatibility does not establish complete selector matching
+or runtime stylesheet applicability.
+
+### Contextual component boundaries
+
+The `ComponentStyleBoundaryAnalysis` type describes available
+framework selector boundary interpretations associated with
+a component and its surrounding styling scopes.
+
+Completed project results expose these interpretations
+through `componentStyleBoundaries`.
+
+Component class relationship queries use relevant contextual
+boundary evidence when evaluating scope compatibility.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship usage examples.
+
 ## Resource resolution
 
 ### resolveResource
@@ -737,6 +956,8 @@ The core engine does not currently provide:
 - Automatic language adapter discovery.
 - Complete runtime selector matching.
 - Complete component hierarchy and scope applicability.
+- Complete CSS Modules binding and generated class resolution.
+- Automatic inference of runtime Shadow DOM consumer context.
 - Complete cascade and computed-value resolution.
 - Application execution or runtime style inspection.
 

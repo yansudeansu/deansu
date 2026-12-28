@@ -6,6 +6,8 @@ import type { LanguageId } from './language.js'
 import type { ClassReference } from './reference.js'
 import type { MappedSourceContent, SourceDocument, SourceLocation } from './source.js'
 import type { MarkupElement } from './markup.js'
+import type { StyleRule } from './rule.js'
+import type { StyleBoundaryFindings } from './style-boundary.js'
 
 /**
  * Represents a stylesheet embedded within a source document.
@@ -138,6 +140,17 @@ export interface FrameworkAdapter extends AdapterMetadata {
   readonly kind: 'framework'
 
   readonly externalTemplates?: ExternalTemplateAnalyzer
+
+  /**
+   * Interprets normalized stylesheet boundaries using framework semantics.
+   *
+   * Receives rules with authored source locations and their surrounding
+   * styling scopes. Undefined indicates unavailable boundary interpretation.
+   */
+  readonly analyzeStyleBoundaries?: (
+    rules: readonly StyleRule[],
+    scopes: readonly StyleScope[],
+  ) => StyleBoundaryFindings
 
   readonly analyze: (
     document: SourceDocument,

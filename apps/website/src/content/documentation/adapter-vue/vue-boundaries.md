@@ -77,8 +77,18 @@ style rules together with their surrounding styling scopes.
 Shared project analysis automatically translates embedded stylesheet
 findings back to their original component source locations.
 
-Vue-specific styling boundary interpretation remains an explicit
-programmatic analysis step.
+The Vue adapter provides boundary interpretation through its
+optional framework styling boundary capability.
+
+Shared project analysis collects available contextual boundary
+findings from associated embedded, external and imported
+stylesheets.
+
+The appropriate selector argument configuration is still
+required for discovering supported Vue selector arguments.
+
+Consumers can also invoke the standalone boundary analysis
+helper directly.
 
 ## Scope attributes
 
@@ -109,6 +119,19 @@ A shared class name does not prove that the components are related
 at runtime or that the selector matches a particular element.
 
 Cross-component styling is not inherently a conflict.
+
+Component class relationship queries use relevant contextual
+deep, global and slotted boundary evidence when evaluating
+styling scope compatibility.
+
+The evidence must correspond to the relevant styling
+interpretation and class occurrence.
+
+These relationships do not establish runtime component
+hierarchy, descendant relationships or slot participation.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship queries and scope compatibility.
 
 ## `analyzeVueStyleBoundaries`
 

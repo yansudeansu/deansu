@@ -202,6 +202,99 @@ source document.
 These findings do not establish resolved component references,
 runtime instances or component hierarchy.
 
+## Investigate component styling relationships
+
+Component-oriented queries connect authored consumption evidence
+with associated styling resources and contextual relationships.
+
+```typescript
+import {
+  findComponentResources,
+  findComponentConsumption,
+  findComponentStylingFindings,
+  findComponentClassRelationships,
+  findComponentCustomPropertyDependencies,
+  findPotentialComponentStyleOverrides,
+} from '@deansu/core'
+
+const update = await analyzer.analyze()
+
+if (update.kind === 'updated') {
+  const project = update.result
+
+  for (const component of project.contextualFindings.components.declarations) {
+    const location = component.location
+
+    console.log(findComponentResources(project, location))
+    console.log(findComponentConsumption(project.contextualFindings, location))
+    console.log(findComponentStylingFindings(project, location))
+    console.log(findComponentClassRelationships(project, location))
+    console.log(findComponentCustomPropertyDependencies(project, location))
+    console.log(findPotentialComponentStyleOverrides(project, location))
+  }
+}
+```
+
+The example assumes an existing project analyzer with the
+appropriate framework and styling adapters registered.
+
+Resource associations identify embedded stylesheets, external
+stylesheets, imported stylesheets and external templates
+explicitly associated with a component.
+
+Consumption findings include authored class references,
+component references and inline styles.
+
+Associated styling findings include normalized rules,
+class definitions, custom property definitions and
+custom property references.
+
+Equivalent styling interpretations are deduplicated without
+discarding individual resource occurrences.
+
+### Interpret styling scope compatibility
+
+Component class relationships and potential external style
+overrides include a compatibility classification.
+
+| Compatibility | Meaning                                                                 |
+| ------------- | ----------------------------------------------------------------------- |
+| `potential`   | Available scope information does not exclude the relationship.          |
+| `restricted`  | Available scope information indicates a styling boundary restriction.   |
+| `uncertain`   | Available scope information is insufficient to establish compatibility. |
+
+Restricted and uncertain relationships remain available
+for investigation.
+
+Component class relationships also retain relevant contextual
+selector boundary evidence when available.
+
+CSS Modules, CSS scoping and unknown styling contexts can
+introduce uncertainty. Known Shadow DOM consumer context
+can be supplied explicitly to the class relationship and
+external override queries.
+
+Compatibility does not establish runtime selector matching
+or stylesheet applicability.
+
+### Interpret dependencies and external overrides
+
+Component custom property dependencies involve definitions
+or references in the component's associated styling findings.
+
+These dependencies can extend beyond associated resources.
+They do not establish runtime inheritance or effective values.
+
+Potential external style overrides identify competing
+declarations where one candidate belongs to the component's
+associated styling interpretations and the other does not.
+
+External styles are not inherently incorrect. These findings
+do not establish cascade winners or confirmed runtime overrides.
+
+See the [core API reference](/docs/packages/core) for the
+available component query functions.
+
 ## Investigate inline styles
 
 Inline style findings describe authored styling associated

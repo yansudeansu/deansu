@@ -161,6 +161,28 @@ and ngClass bindings.
 Calls to helpers such as clsx and classnames remain unresolved.
 Deansu does not infer helper behavior from function names.
 
+## Investigate classes across components
+
+When investigating framework projects through the programmatic
+API, you can examine which components contain authored class
+references and which styling resources are associated with them.
+
+A class definition can originate in an associated stylesheet,
+a shared stylesheet or another component's styling resources.
+
+Matching class names alone do not establish that a definition
+can style a particular component.
+
+Component class relationships include available styling scope
+information and relevant selector boundary evidence.
+
+Use this information to distinguish potential relationships
+from restricted relationships and those whose compatibility
+remains uncertain.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for programmatic component relationship queries.
+
 ## Current limitations
 
 An absence of discovered references does not necessarily mean a class

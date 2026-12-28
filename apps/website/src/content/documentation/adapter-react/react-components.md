@@ -90,6 +90,19 @@ component location remains unavailable.
 Component ownership does not establish runtime component
 hierarchy, component instances or stylesheet applicability.
 
+Through shared project analysis, component consumption queries
+can collect authored class references, component references
+and inline styles for an individual React component.
+
+Component class relationship queries can also connect its
+class references with available stylesheet definitions.
+
+These relationships do not require the stylesheet to be
+owned by the consuming component.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship queries.
+
 ## Source locations and evidence
 
 Component declarations and references retain original source

@@ -114,6 +114,15 @@ The returned findings refer to locations in the supplied source text.
 Use the project analyzer when relationships between source
 documents are important.
 
+The programmatic API also provides component-oriented queries
+for investigating associated styling resources, authored class
+references, custom property dependencies and potential external
+style overrides.
+
+See [programmatic project analysis](/docs/programmatic/projects)
+and [analysis results and diagnostics](/docs/programmatic/results)
+for component relationship investigation.
+
 ## Understand the results
 
 Deansu reports information discovered directly in source documents

@@ -25,6 +25,8 @@ The fixture exercises:
 - Contextual component styling scopes.
 - Original source locations.
 - Potential cross-component styling relationships.
+- Contextual styling boundary collection through shared project analysis.
+- Component class relationship queries with inferred global boundary evidence.
 
 The fixture is analyzed through the shared framework and styling
 adapter contracts.

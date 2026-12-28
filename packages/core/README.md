@@ -44,6 +44,66 @@ console.log(documents.list())
 Additional public utilities support source mapping, selector
 comparison, declaration priority, and styling boundaries.
 
+### Component ownership and relationships
+
+| Export                                    | Purpose                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `createComponentLookup`                   | Index component declarations by authored source identity.                   |
+| `resolveComponentOwner`                   | Resolve an explicitly supplied component owner.                             |
+| `findComponentResources`                  | Collect component-associated resource analyses.                             |
+| `findComponentStylingResults`             | Collect distinct contextual styling interpretations.                        |
+| `findComponentStylingFindings`            | Collect associated rules, class definitions, and custom property findings.  |
+| `findComponentConsumption`                | Collect authored class references, component references, and inline styles. |
+| `findComponentClassRelationships`         | Evaluate contextual class relationships consumed by a component.            |
+| `findComponentCustomPropertyDependencies` | Collect potential dependencies involving associated styles.                 |
+| `findPotentialComponentStyleOverrides`    | Identify potentially competing associated and external styles.              |
+| `evaluateClassScopeCompatibility`         | Evaluate styling scopes against available consumer context.                 |
+
+Component queries identify declarations by their authored source
+locations rather than component names or document membership.
+
+Given a project analysis result, consumers can inspect component
+resources, styling findings, consumption, and potential relationships:
+
+```typescript
+import {
+  findComponentResources,
+  findComponentStylingFindings,
+  findComponentConsumption,
+  findComponentClassRelationships,
+  findComponentCustomPropertyDependencies,
+  findPotentialComponentStyleOverrides,
+  type ProjectAnalysisResult,
+} from '@deansu/core'
+
+function inspectComponents(project: ProjectAnalysisResult) {
+  return project.findings.components.declarations.map(({ location }) => ({
+    component: location,
+    resources: findComponentResources(project, location),
+    styling: findComponentStylingFindings(project, location),
+    consumption: findComponentConsumption(project.contextualFindings, location),
+    classes: findComponentClassRelationships(project, location),
+    customProperties: findComponentCustomPropertyDependencies(project, location),
+    overrides: findPotentialComponentStyleOverrides(project, location),
+  }))
+}
+```
+
+Resource associations preserve authored source locations and do not
+establish exclusive ownership or styling scope applicability.
+
+Equivalent normalized styling interpretations can be deduplicated
+without discarding distinct contextual scopes or resource occurrences.
+
+Class relationships and potential external overrides report scope
+compatibility as `potential`, `restricted`, or `uncertain`.
+
+Project analysis also collects contextual boundary findings when
+the originating framework adapter provides boundary interpretation.
+
+See the shared analysis findings and project analysis documentation
+for detailed relationship semantics.
+
 ## Requirements
 
 - Node.js 24 or later for package development.
@@ -57,6 +117,19 @@ of filesystem APIs and concrete language parsers.
 Static analysis findings do not establish complete runtime
 selector matching, stylesheet applicability, cascade resolution,
 or computed styles.
+
+Component ownership does not establish runtime component identity,
+hierarchy, or shadow-root membership.
+
+Consumers can supply known shadow-root context when querying class
+relationships and potential external overrides.
+
+Unknown styling scopes and unresolved CSS Modules relationships
+retain uncertainty.
+
+Potential custom property dependencies do not establish runtime
+inheritance. Potential external overrides do not establish cascade
+winners or indicate inherently incorrect styling.
 
 The core does not acquire files, fetch remote resources, or
 execute application code.

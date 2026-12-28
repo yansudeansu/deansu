@@ -1,4 +1,12 @@
-import type { SourceLocation, StyleDeclaration, StyleScope } from '@deansu/contracts'
+import type {
+  ClassDefinition,
+  CustomPropertyDefinition,
+  CustomPropertyReference,
+  SourceLocation,
+  StyleDeclaration,
+  StyleScope,
+  StylingAnalysisResult,
+} from '@deansu/contracts'
 
 /**
  * Identifies an authored source range independently of its interpretation.
@@ -51,4 +59,57 @@ export function getContextualDeclarationKey(
   scopes: readonly StyleScope[],
 ): string {
   return JSON.stringify([getDeclarationSourceKey(declaration), getStyleScopesKey(scopes)])
+}
+
+/**
+ * Identifies equivalent normalized styling interpretations independently
+ * of diagnostics and resource discovery metadata.
+ */
+export function getStylingFindingsKey(result: StylingAnalysisResult): string {
+  return JSON.stringify([
+    result.documentUri,
+    result.rules,
+    result.classDefinitions,
+    result.customProperties,
+  ])
+}
+
+/**
+ * Identifies a class definition within its contextual styling scopes.
+ */
+export function getClassDefinitionKey(definition: ClassDefinition): string {
+  return JSON.stringify([
+    definition.name,
+    getSourceLocationKey(definition.location),
+    getSourceLocationKey(definition.selectorLocation),
+    getStyleScopesKey(definition.scopes),
+    definition.provenance,
+  ])
+}
+
+/**
+ * Identifies a contextual custom property definition.
+ */
+export function getCustomPropertyDefinitionKey(definition: CustomPropertyDefinition): string {
+  return JSON.stringify([
+    definition.name,
+    getSourceLocationKey(definition.location),
+    getContextualDeclarationKey(definition.declaration, definition.context.scopes),
+    definition.context,
+    definition.declaration,
+  ])
+}
+
+/**
+ * Identifies a contextual custom property reference.
+ */
+export function getCustomPropertyReferenceKey(reference: CustomPropertyReference): string {
+  return JSON.stringify([
+    reference.name,
+    getSourceLocationKey(reference.location),
+    getSourceLocationKey(reference.functionLocation),
+    getContextualDeclarationKey(reference.declaration, reference.context.scopes),
+    reference.context,
+    reference.declaration,
+  ])
 }

@@ -8,6 +8,7 @@ keywords:
   - FrameworkAdapter
   - AnalysisStatus
   - ExternalTemplateAnalyzer
+  - analyzeStyleBoundaries
   - resource references
 ---
 
@@ -73,6 +74,26 @@ references.
 
 The availability of these categories depends on the adapter
 and the analyzed source document.
+
+## Framework styling boundary analysis
+
+A `FrameworkAdapter` can optionally provide the
+`analyzeStyleBoundaries` capability.
+
+The capability receives normalized `StyleRule` entries and
+their surrounding `StyleScope` entries. It returns
+`StyleBoundaryFindings` using framework-specific semantics.
+
+An undefined capability indicates that boundary interpretation
+is unavailable. This differs from an available capability
+that returns no boundary findings.
+
+The core project analyzer uses this capability to collect
+contextual selector boundary interpretations for associated
+component stylesheets.
+
+See [analysis finding contracts](/docs/packages/contracts/findings)
+for the shared boundary finding types.
 
 ## Resource references
 

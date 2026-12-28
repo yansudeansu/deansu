@@ -4,6 +4,23 @@
 
 ### Minor Changes
 
+- Introduce component ownership and resource queries using
+  authored component declaration locations.
+- Expose associated styling findings and authored component
+  consumption through component-oriented queries.
+- Introduce contextual component class relationships with
+  potential, restricted and uncertain scope compatibility.
+- Expose potential custom property dependencies and external
+  style overrides involving associated component styling.
+- Collect framework-specific styling boundary interpretations
+  through shared project analysis.
+- Preserve contextual component boundary findings in immutable
+  project analysis snapshots.
+- Expose effective embedded stylesheet analyses in completed
+  project results.
+- Preserve distinct normalized styling contexts while
+  deduplicating equivalent component styling interpretations.
+
 - Preserve selector combinator evidence in immutable styling snapshots
   and source location projection.
 - Exclude host and host-context boundary findings from potential

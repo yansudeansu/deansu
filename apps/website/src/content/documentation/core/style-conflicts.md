@@ -71,6 +71,28 @@ Potential style conflict findings can provide information about:
 Use this information to locate and investigate the declarations
 rather than searching through every stylesheet manually.
 
+## Investigate potential component style overrides
+
+When a component has associated styling resources, declarations
+from other stylesheets can potentially compete with its styles.
+
+The programmatic API can identify potential conflicts between
+associated component styling and external styling candidates.
+
+External candidates are styles outside the component's
+associated styling interpretations. They are not necessarily
+located in a different source document.
+
+The results retain the competing declarations, original
+conflict evidence and available scope compatibility.
+
+Shared themes and global styles can intentionally override
+component styles. An external candidate does not necessarily
+indicate an unintended override.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for programmatic component relationship queries.
+
 ## Stylesheet order
 
 Declarations may be distributed across multiple stylesheets.

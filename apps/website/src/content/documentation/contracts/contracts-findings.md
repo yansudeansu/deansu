@@ -53,8 +53,21 @@ available names and analysis evidence.
 Component references retain their authored names, source
 locations, available component ownership and analysis evidence.
 
+Component ownership refers to the source location of the
+owning component declaration.
+
+The core component queries use the document URI and source
+range to identify declarations. Multiple components can
+therefore retain distinct identities within the same document.
+
+Unavailable ownership does not imply ownership by another
+component in the same document.
+
 A component reference does not establish a resolved declaration
 or runtime component hierarchy.
+
+See [analysis results and diagnostics](/docs/programmatic/results)
+for component ownership and relationship queries.
 
 ## Inline style findings
 
@@ -117,6 +130,14 @@ Selector boundary kinds include `deep`, `global`, `slotted`,
 Boundary findings describe inferred styling context rather than
 confirmed runtime selector applicability. Host and host-context
 findings do not establish cross-component styling relationships.
+
+Contextual component class relationship queries use boundary
+evidence associated with the relevant styling interpretation
+and class occurrence.
+
+Argument-based boundary relationships require an available
+argument source location. Discovering boundary syntax alone
+does not establish such a relationship.
 
 A scope attribute candidate does not establish generated
 provenance or confirmed component ownership.

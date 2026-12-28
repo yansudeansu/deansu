@@ -44,6 +44,13 @@ console.log(result.externalTemplateReferences)
 Use the shared project analyzer to connect components with
 their embedded stylesheets and supported external resources.
 
+The adapter exposes Vue boundary interpretation through the
+optional `analyzeStyleBoundaries` framework adapter capability.
+
+Shared component queries can use contextual deep, global, and
+slotted boundary evidence when evaluating potential class
+relationships across component styling scopes.
+
 ## Public API
 
 | Export                       | Purpose                                        |
@@ -79,6 +86,9 @@ scripts or rendering applications.
 
 Authored component ownership and styling boundaries do not
 establish runtime hierarchy or selector applicability.
+
+Potential boundary relationships do not establish runtime
+descendant or slot relationships.
 
 ## Documentation
 

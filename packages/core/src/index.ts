@@ -10,6 +10,27 @@ export type { ClassIndexView, CustomPropertyIndexView } from './analysis-index-v
 export type { ClassDocumentFindings, NamedClassReference } from './class-findings.js'
 export { createClassIndex, type ClassIndex } from './class-index.js'
 export { traceColorInheritance, type ColorTraceStep } from './color-inheritance.js'
+export {
+  findPotentialComponentStyleOverrides,
+  type PotentialComponentStyleOverride,
+} from './component-overrides.js'
+export {
+  createComponentLookup,
+  findComponentResources,
+  findComponentStylingResults,
+  resolveComponentOwner,
+  type ComponentResources,
+} from './component-ownership.js'
+export {
+  findComponentClassRelationships,
+  findComponentConsumption,
+  findComponentCustomPropertyDependencies,
+  findComponentStylingFindings,
+  type ComponentClassRelationship,
+  type ComponentConsumption,
+  type ComponentStylingFindings,
+} from './component-relationships.js'
+export type { ComponentStyleBoundaryAnalysis } from './component-style-boundaries.js'
 export type { CustomPropertyDocumentFindings } from './custom-property-findings.js'
 export { createCustomPropertyIndex, type CustomPropertyIndex } from './custom-property-index.js'
 export {
@@ -69,6 +90,11 @@ export {
   type ResourceResolution,
   type ResourceSpecifierResolver,
 } from './resource-resolution.js'
+export {
+  evaluateClassScopeCompatibility,
+  type ClassScopeContext,
+  type ScopeCompatibility,
+} from './scope-compatibility.js'
 export { matchSelectorPattern, type SelectorMatch } from './selector-match.js'
 export { createSourceDocumentIndex, type SourceDocumentIndex } from './source-document-index.js'
 export {
