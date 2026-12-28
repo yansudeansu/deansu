@@ -102,17 +102,32 @@ if (args[0] === 'api') {
       JSON.stringify(args),
     )
     output({})
+  } else if (endpoint.includes('/pulls/123/commits?')) {
+    output([[{ sha: commit }, {
+      sha: mode === 'reuse-unrelated' ? 'd'.repeat(40) : 'c'.repeat(40),
+    }]])
   } else if (endpoint.includes('/deployments?')) {
-    output(mode === 'pending' ? [[]] : [[{
+    const requested = new URLSearchParams(endpoint.split('?')[1]).get('sha')
+    const reuse = mode.startsWith('reuse-')
+    const missing = mode === 'pending' ||
+      (reuse && mode !== 'reuse-current' && requested === commit)
+
+    output(missing ? [[]] : [[{
       id: 42,
-      sha: commit,
+      sha: requested,
+      environment: mode === 'wrong-environment' ? 'Production' : 'Preview',
       creator: {
-        login: mode === 'untrusted' ? 'other[bot]' : 'vercel[bot]',
+        login: ['untrusted', 'reuse-untrusted'].includes(mode)
+          ? 'other[bot]' : 'vercel[bot]',
       },
     }]])
   } else if (endpoint.includes('/deployments/42/statuses?')) {
     output([{
-      state: mode === 'failed' ? 'failure' : 'success',
+      state: ['failed', 'reuse-failed', 'reuse-current'].includes(mode)
+        ? 'failure' : 'success',
+      creator: {
+        login: mode === 'untrusted-status' ? 'other[bot]' : 'vercel[bot]',
+      },
       environment_url: {
         'unsafe-url': 'https://example.com/',
         'unsafe-protocol': 'http://deansu-preview.vercel.app/',
@@ -337,6 +352,13 @@ describe('Preview status resolution', () => {
             const decision = {
               website: ${affected},
               storybook: ${affected},
+              websiteCommit: ${JSON.stringify(
+                mode === 'reuse-invalid'
+                  ? 'invalid'
+                  : mode.startsWith('reuse-')
+                    ? 'c'.repeat(40)
+                    : undefined,
+              )},
             }
 
             console.log(JSON.stringify({
@@ -386,6 +408,8 @@ describe('Preview status resolution', () => {
   it.each([
     'pending',
     'untrusted',
+    'untrusted-status',
+    'wrong-environment',
     'unsafe-url',
     'unsafe-protocol',
     'unsafe-credentials',
@@ -395,6 +419,24 @@ describe('Preview status resolution', () => {
     'unsafe-fragment',
   ])('does not expose unverified website previews: %s', (mode) => {
     expect(statuses(mode).website).toEqual({ status: 'pending' })
+  })
+
+  it('reuses a verified deployment from the current PR history', () => {
+    expect(statuses('reuse-ready').website).toEqual({
+      status: 'ready',
+      url: 'https://deansu-preview.vercel.app/',
+    })
+  })
+
+  it.each(['reuse-invalid', 'reuse-unrelated', 'reuse-untrusted', 'reuse-failed'])(
+    'does not reuse invalid or unavailable deployments: %s',
+    (mode) => {
+      expect(statuses(mode).website).toEqual({ status: 'pending' })
+    },
+  )
+
+  it('prefers the current deployment over an older reusable deployment', () => {
+    expect(statuses('reuse-current').website).toEqual({ status: 'failed' })
   })
 
   it('reports failed website deployments', () => {

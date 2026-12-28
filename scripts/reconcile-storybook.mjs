@@ -141,7 +141,10 @@ export function readPreviewDecision(target, run) {
       decision.commit !== target.commit ||
       decision.base !== target.base ||
       typeof decision.website !== 'boolean' ||
-      typeof decision.storybook !== 'boolean'
+      typeof decision.storybook !== 'boolean' ||
+      (decision.websiteCommit !== undefined &&
+        (typeof decision.websiteCommit !== 'string' ||
+          !/^[a-f0-9]{40}$/.test(decision.websiteCommit)))
     ) {
       return undefined
     }

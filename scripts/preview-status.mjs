@@ -11,22 +11,46 @@ export function websiteStatus(target, decision) {
     return { status: 'unaffected' }
   }
 
-  const deployments = api(`deployments?sha=${target.commit}&per_page=100`, [
-    '--paginate',
-    '--slurp',
-  ])
-    .flat()
-    .filter(
-      (deployment) =>
-        deployment.sha === target.commit && deployment.creator?.login === 'vercel[bot]',
-    )
+  function findDeployments(commit) {
+    return api(`deployments?sha=${commit}&environment=Preview&per_page=100`, [
+      '--paginate',
+      '--slurp',
+    ])
+      .flat()
+      .filter(
+        (deployment) =>
+          deployment.sha === commit &&
+          deployment.environment === 'Preview' &&
+          deployment.creator?.login === 'vercel[bot]' &&
+          Number.isSafeInteger(deployment.id) &&
+          deployment.id > 0,
+      )
+  }
+
+  let deployments = findDeployments(target.commit)
+
+  if (
+    deployments.length === 0 &&
+    typeof decision.websiteCommit === 'string' &&
+    /^[a-f0-9]{40}$/.test(decision.websiteCommit) &&
+    decision.websiteCommit !== target.commit
+  ) {
+    const commits = api(`pulls/${target.number}/commits?per_page=100`, [
+      '--paginate',
+      '--slurp',
+    ]).flat()
+
+    if (commits.some((commit) => commit.sha === decision.websiteCommit)) {
+      deployments = findDeployments(decision.websiteCommit)
+    }
+  }
 
   for (const deployment of deployments) {
     const statuses = api(`deployments/${deployment.id}/statuses?per_page=1`)
 
     const latest = statuses[0]
 
-    if (!latest) {
+    if (!latest || latest.creator?.login !== 'vercel[bot]') {
       continue
     }
 
@@ -51,7 +75,7 @@ export function websiteStatus(target, decision) {
       }
     }
 
-    if (['error', 'failure'].includes(latest.state)) {
+    if (deployment.sha === target.commit && ['error', 'failure'].includes(latest.state)) {
       return { status: 'failed' }
     }
 
