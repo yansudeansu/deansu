@@ -163,10 +163,10 @@ describe('React project styling boundaries', () => {
         },
       },
       {
-        code: 'core-resource-unavailable',
+        code: 'core-resource-unsupported-language',
         severity: 'warning',
         source: 'core',
-        message: 'Resource unavailable: ./styles/tokens.scss',
+        message: 'Unsupported stylesheet language (scss): ./styles/tokens.scss',
         location: {
           uri: 'file:///tests/fixtures/projects/react/App.tsx',
         },
@@ -203,7 +203,7 @@ describe('React project styling boundaries', () => {
     }
   })
 
-  it('preserves stylesheet relationships and distinguishes unavailable analyses', async () => {
+  it('preserves stylesheet relationships and distinguishes unsupported stylesheet languages', async () => {
     const result = await analyzeProject()
     const rootUri = 'file:///tests/fixtures/projects/react/'
 
@@ -236,7 +236,7 @@ describe('React project styling boundaries', () => {
           },
         },
         target: {
-          kind: 'unavailable',
+          kind: 'unsupported-language',
           uri: `${rootUri}styles/tokens.scss`,
         },
       },

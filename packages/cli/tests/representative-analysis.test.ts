@@ -80,7 +80,7 @@ describe.each(projects)('$name project analysis', ({ name, className, expected }
     const report: ProjectAnalysisResult = JSON.parse(formatJsonReport(result))
 
     expect(report).toEqual(result)
-    expect(report.schemaVersion).toBe(1)
+    expect(report.schemaVersion).toBe(2)
     expect(report.status).toBe('complete')
     expect(report.diagnostics).toEqual([])
 

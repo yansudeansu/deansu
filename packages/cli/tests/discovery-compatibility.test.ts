@@ -83,7 +83,7 @@ describe('CLI discovery compatibility', () => {
     })
   })
 
-  it('preserves CSS and HTML language selection', async () => {
+  it('preserves CSS and HTML discovery alongside framework languages', async () => {
     const directory = await createDirectory()
 
     await mkdir(join(directory, 'src'))
@@ -97,7 +97,12 @@ describe('CLI discovery compatibility', () => {
 
     const result = await discoverProject(directory)
 
-    expect(result.documents.map(({ languageId }) => languageId)).toEqual(['html', 'css'])
+    expect(result.documents.map(({ languageId }) => languageId)).toEqual([
+      'vue',
+      'html',
+      'css',
+      'scss',
+    ])
 
     expect(result.diagnostics).toEqual([])
   })

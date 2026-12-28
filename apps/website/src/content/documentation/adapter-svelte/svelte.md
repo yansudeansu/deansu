@@ -15,9 +15,9 @@ keywords:
 Deansu provides a framework adapter for analyzing Svelte components
 without running the application.
 
-The Svelte adapter is currently available through the programmatic API
-in the source workspace. Svelte analysis is not yet available through
-the CLI or interactive playground.
+The Svelte adapter is available through the programmatic API
+and the CLI in the source workspace. Svelte analysis is not yet
+available through the interactive playground.
 
 ## Getting started
 

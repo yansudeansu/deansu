@@ -4,9 +4,10 @@ Command-line interface for the Deansu CSS intelligence toolkit.
 
 ## Overview
 
-The CLI analyzes local HTML and CSS projects and reports class
-relationships, custom property dependencies, potential style
-conflicts, and analysis diagnostics.
+The CLI analyzes local HTML, CSS, React, Vue, Angular and Svelte
+projects. It reports component findings, class relationships,
+custom property dependencies, resource relationships, potential
+style conflicts, and analysis diagnostics.
 
 ## Usage
 
@@ -37,18 +38,25 @@ analysis reports, diagnostics, and exit codes.
 
 ## Requirements
 
-- Node.js 24 or later.
+- Node.js 24.15.0 or later within the 24.x release line, or Node.js 26 or later.
 - A built Deansu workspace.
 
-The CLI uses the CSS and HTML adapters, shared contracts,
-the core engine, and Node.js filesystem utilities.
+The CLI uses the CSS, HTML, React, Vue, Angular and Svelte
+adapters, shared contracts, the core project analyzer, and
+Node.js filesystem utilities.
 
 ## Current limitations
 
-The CLI currently analyzes HTML and CSS files.
+The CLI supports embedded and external stylesheets, external
+templates and stylesheet imports where supported by the
+corresponding adapters.
 
-Vue project analysis is available through the programmatic API
-but is not yet integrated into the CLI.
+Analysis is static and does not execute application code.
+Preprocessor languages, complete CSS Modules resolution and
+runtime cascade evaluation are not supported.
+
+Configuration files and configurable discovery exclusions
+are not yet available through the CLI.
 
 Analysis reports may contain project paths and source-derived
 information. Review reports before sharing them.

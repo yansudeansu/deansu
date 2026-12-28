@@ -84,7 +84,26 @@ Review them before sharing them with others.
 
 ## Supported files
 
-Deansu currently discovers `.html` and `.css` files.
+Deansu discovers source files for the following languages and frameworks:
+
+| Language or framework | File extensions |
+| --------------------- | --------------- |
+| CSS                   | `.css`          |
+| HTML                  | `.html`         |
+| React                 | `.jsx`, `.tsx`  |
+| Vue                   | `.vue`          |
+| Angular               | `.ts`           |
+| Svelte                | `.svelte`       |
+
+File extensions are matched case-insensitively. Angular components
+are identified from their declarations rather than their filenames.
+
+Supported embedded stylesheets, external stylesheets, external
+templates and stylesheet imports are analyzed automatically.
+
+SCSS, Sass and Less files are discovered so unsupported stylesheet
+languages can be reported explicitly. Their contents are not
+interpreted by a preprocessor.
 
 Common dependency and generated-output directories, including
 `node_modules`, `dist`, `build` and `coverage`, are excluded by default.

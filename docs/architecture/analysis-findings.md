@@ -282,12 +282,12 @@ command-line report format or browser-specific interaction model.
 
 ## CLI integration
 
-The `@deansu/cli` package uses shared findings collection
-as part of its project analysis workflow.
+The `@deansu/cli` package obtains effective and contextual
+findings through the shared project analyzer.
 
-Project discovery, command execution, analysis status,
-summary counts and report serialization remain CLI
-responsibilities.
+Filesystem discovery integration, command execution,
+discovery status reconciliation, summary counts and report
+serialization remain CLI responsibilities.
 
 The shared findings model does not replace the CLI's
 project analysis result contract.

@@ -1,6 +1,6 @@
 import { htmlAdapter } from '@deansu/adapter-html'
+import { vueAdapter } from '@deansu/adapter-vue'
 import type { SourceDocument } from '@deansu/contracts'
-import { createDocumentAnalysisIndex } from '@deansu/core'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -56,7 +56,7 @@ describe('analyzeDiscoveredProject', () => {
 
     const result = await analyzeDiscoveredProject(createDiscovery([css, html]))
 
-    expect(result.schemaVersion).toBe(1)
+    expect(result.schemaVersion).toBe(2)
     expect(result.rootUri).toBe(rootUri)
     expect(result.status).toBe('complete')
     expect(result.diagnostics).toEqual([])
@@ -65,16 +65,26 @@ describe('analyzeDiscoveredProject', () => {
       {
         uri: css.uri,
         languageId: 'css',
-        adapterId: 'css',
-        kind: 'styling',
         status: 'complete',
+        standalone: {
+          adapterId: 'css',
+          kind: 'styling',
+          status: 'complete',
+          effective: true,
+        },
+        contextualTemplates: [],
       },
       {
         uri: html.uri,
         languageId: 'html',
-        adapterId: 'html',
-        kind: 'framework',
         status: 'complete',
+        standalone: {
+          adapterId: 'html',
+          kind: 'framework',
+          status: 'complete',
+          effective: true,
+        },
+        contextualTemplates: [],
       },
     ])
 
@@ -167,7 +177,7 @@ describe('analyzeDiscoveredProject', () => {
     ])
   })
 
-  it('preserves embedded stylesheet locations without analyzing them as rules', async () => {
+  it('analyzes embedded stylesheets while preserving source locations', async () => {
     const document = createDocument(
       'index.html',
       'html',
@@ -177,8 +187,8 @@ describe('analyzeDiscoveredProject', () => {
     const result = await analyzeDiscoveredProject(createDiscovery([document]))
 
     expect(result.status).toBe('complete')
-    expect(result.findings.styleRules).toEqual([])
-    expect(result.findings.classes.definitions).toEqual([])
+    expect(result.findings.styleRules).toHaveLength(1)
+    expect(result.findings.classes.definitions).toHaveLength(1)
     expect(result.summary.embeddedStyleBlocks).toBe(1)
 
     const [block] = result.findings.embeddedStyleBlocks
@@ -237,7 +247,7 @@ describe('analyzeDiscoveredProject', () => {
   })
 
   it('reports unsupported source languages', async () => {
-    const document = createDocument('component.vue', 'vue', '<template></template>')
+    const document = createDocument('styles.scss', 'scss', '.example {}')
 
     const result = await analyzeDiscoveredProject(createDiscovery([document]))
 
@@ -246,20 +256,19 @@ describe('analyzeDiscoveredProject', () => {
     expect(result.documents).toEqual([
       {
         uri: document.uri,
-        languageId: 'vue',
-        adapterId: null,
-        kind: null,
+        languageId: 'scss',
         status: 'failed',
+        standalone: null,
+        contextualTemplates: [],
       },
     ])
 
-    expect(result.diagnostics).toEqual([
+    expect(result.diagnostics).toMatchObject([
       {
         uri: document.uri,
-        code: 'cli-unsupported-language',
-        message: 'No analysis adapter for language: vue',
-        severity: 'error',
-        source: 'cli',
+        code: 'core-unsupported-project-language',
+        severity: 'warning',
+        source: 'core',
       },
     ])
   })
@@ -288,33 +297,130 @@ describe('analyzeDiscoveredProject', () => {
     ])
   })
 
-  it('removes previously indexed documents when analyzing another project', async () => {
-    const index = createDocumentAnalysisIndex()
+  it('isolates findings between project analysis runs', async () => {
     const first = createDocument('first.css', 'css', '.first {}')
     const second = createDocument('second.html', 'html', createHtml('<div class="first"></div>'))
 
-    await analyzeDiscoveredProject(createDiscovery([first]), index)
+    await analyzeDiscoveredProject(createDiscovery([first]))
 
-    const result = await analyzeDiscoveredProject(createDiscovery([second]), index)
+    const result = await analyzeDiscoveredProject(createDiscovery([second]))
 
-    expect(index.has(first.uri)).toBe(false)
-    expect(index.has(second.uri)).toBe(true)
     expect(result.documents).toHaveLength(1)
     expect(result.findings.classes.definitions).toEqual([])
     expect(result.findings.classes.relationships).toEqual([])
   })
+})
 
-  it('rejects a superseded analysis instead of reporting stale findings', async () => {
-    const index = createDocumentAnalysisIndex()
-    const document = createDocument('styles.css', 'css', '.example {}')
+describe('Contextual template metadata', () => {
+  const template = createDocument('card.html', 'html', '<article class="card"></article>')
 
-    vi.spyOn(index, 'update').mockResolvedValueOnce({
-      kind: 'superseded',
+  const first = createDocument('Card.vue', 'vue', '<template src="./card.html" />')
+
+  const second = createDocument('Summary.vue', 'vue', '<template src="./card.html" />')
+
+  it('uses effective contextual status instead of standalone status', async () => {
+    const result = await analyzeDiscoveredProject(createDiscovery([first, template]))
+
+    expect(result.status).toBe('complete')
+    expect(result.documents.find(({ uri }) => uri === template.uri)).toMatchObject({
+      status: 'complete',
+      standalone: {
+        adapterId: 'html',
+        status: 'partial',
+        effective: false,
+      },
+      contextualTemplates: [
+        {
+          adapterId: 'vue',
+          importerUri: first.uri,
+          status: 'complete',
+          reference: {
+            specifier: './card.html',
+            component: { uri: first.uri },
+          },
+        },
+      ],
     })
 
-    await expect(analyzeDiscoveredProject(createDiscovery([document]), index)).rejects.toThrow(
-      'Project analysis was superseded',
-    )
+    expect(result.summary.documents.complete).toBe(2)
+    expect(result.findings.classes.references).toHaveLength(1)
+  })
+
+  it('preserves independent interpretations of a shared template', async () => {
+    const result = await analyzeDiscoveredProject(createDiscovery([first, second, template]))
+
+    expect(result.status).toBe('complete')
+    expect(result.documents.find(({ uri }) => uri === template.uri)).toMatchObject({
+      status: 'complete',
+      standalone: { effective: false },
+      contextualTemplates: [
+        {
+          importerUri: first.uri,
+          status: 'complete',
+          reference: { component: { uri: first.uri } },
+        },
+        {
+          importerUri: second.uri,
+          status: 'complete',
+          reference: { component: { uri: second.uri } },
+        },
+      ],
+    })
+
+    expect(result.findings.classes.references.map(({ component }) => component?.uri)).toEqual([
+      first.uri,
+      second.uri,
+    ])
+  })
+
+  it('retains standalone interpretation when contextual analysis fails', async () => {
+    const analyzer = vueAdapter.externalTemplates
+
+    if (!analyzer) {
+      throw new Error('Expected Vue external template support')
+    }
+
+    vi.spyOn(analyzer, 'analyze').mockImplementationOnce(() => {
+      throw new Error('Contextual template failed')
+    })
+
+    const result = await analyzeDiscoveredProject(createDiscovery([first, template]))
+
+    expect(result.status).toBe('partial')
+    expect(result.documents.find(({ uri }) => uri === template.uri)).toMatchObject({
+      status: 'partial',
+      standalone: { effective: true },
+      contextualTemplates: [{ status: 'failed' }],
+    })
+
+    expect(result.findings.classes.references).toHaveLength(1)
+  })
+
+  it('reports mixed contextual outcomes without restoring standalone findings', async () => {
+    const analyzer = vueAdapter.externalTemplates
+
+    if (!analyzer) {
+      throw new Error('Expected Vue external template support')
+    }
+
+    vi.spyOn(analyzer, 'analyze').mockImplementationOnce(() => {
+      throw new Error('Contextual template failed')
+    })
+
+    const result = await analyzeDiscoveredProject(createDiscovery([first, second, template]))
+
+    expect(result.status).toBe('partial')
+    expect(result.documents.find(({ uri }) => uri === template.uri)).toMatchObject({
+      status: 'partial',
+      standalone: { effective: false },
+      contextualTemplates: [
+        { importerUri: first.uri, status: 'failed' },
+        { importerUri: second.uri, status: 'complete' },
+      ],
+    })
+
+    expect(result.findings.classes.references).toHaveLength(1)
+    expect(result.findings.classes.references[0]?.component?.uri).toBe(second.uri)
   })
 })
 

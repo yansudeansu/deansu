@@ -124,6 +124,7 @@ function createProject(
   return {
     status: 'complete',
     documents: [],
+    effectiveDocuments: [],
     embeddedStyles: resources,
     effectiveEmbeddedStyles: resources,
     externalStyles: [],

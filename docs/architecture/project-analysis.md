@@ -190,13 +190,14 @@ file URI normalization for Node.js consumers.
 
 Resource relationships distinguish between:
 
-| Target kind    | Meaning                                    |
-| -------------- | ------------------------------------------ |
-| `resolved`     | A compatible target is available.          |
-| `missing`      | The resolved URI is not in the provider.   |
-| `unsupported`  | The resource specifier cannot be resolved. |
-| `incompatible` | The target does not satisfy the reference. |
-| `unavailable`  | Required target analysis is unavailable.   |
+| Target kind            | Meaning                                          |
+| ---------------------- | ------------------------------------------------ |
+| `resolved`             | A compatible target is available.                |
+| `missing`              | The resolved URI is not in the provider.         |
+| `unsupported`          | The resource specifier cannot be resolved.       |
+| `incompatible`         | The target does not satisfy the reference.       |
+| `unsupported-language` | No styling adapter supports the target language. |
+| `unavailable`          | Required target analysis is unavailable.         |
 
 Unresolved relationships retain their authored reference information
 and produce analysis diagnostics.
@@ -319,8 +320,12 @@ Multiple components can reference the same resource. Resource
 association does not establish exclusive ownership or runtime
 stylesheet applicability.
 
-The project result exposes effective embedded stylesheet results
-through `effectiveEmbeddedStyles`.
+The project result exposes standalone document analyses through
+`documents` and the standalone analyses participating in the
+effective project interpretation through `effectiveDocuments`.
+
+Effective embedded stylesheet results are exposed through
+`effectiveEmbeddedStyles`.
 
 Component queries use these effective results rather than
 reintroducing embedded styles from superseded interpretations.
@@ -639,8 +644,9 @@ Project analysis does not currently provide:
 Contextual resource analysis and component relationship queries
 are available through the programmatic API.
 
-Migration of the CLI and interactive playground to the shared
-project analyzer is separate integration work.
+The CLI uses the shared project analyzer for filesystem-based
+project analysis. Interactive playground integration remains
+separate integration work.
 
 ## Related analysis architecture
 

@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Expose effective standalone document analyses through
+  `effectiveDocuments`.
+- Distinguish unsupported stylesheet resource languages from
+  missing, incompatible and unavailable resources.
+- Preserve document attribution for project analysis diagnostics
+  without precise source locations.
+
 - Introduce component ownership and resource queries using
   authored component declaration locations.
 - Expose associated styling findings and authored component

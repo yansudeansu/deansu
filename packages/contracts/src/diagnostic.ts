@@ -28,6 +28,12 @@ export interface AnalysisDiagnostic {
   readonly source: string
 
   /**
+   * The associated document URI, when available.
+   * Does not imply a precise source location.
+   */
+  readonly documentUri?: string
+
+  /**
    * The primary source location, when available.
    */
   readonly location?: SourceLocation

@@ -107,8 +107,8 @@ See [React elements and class references](/docs/frameworks/react/elements)
 and [Svelte template analysis](/docs/frameworks/svelte/templates)
 for framework-specific discovery behavior.
 
-React, Vue, Angular and Svelte analysis are not yet available through the CLI
-or interactive playground.
+React, Vue, Angular and Svelte analysis are available through the CLI
+and programmatic API, but not yet through the interactive playground.
 
 ## Dynamic class expressions
 

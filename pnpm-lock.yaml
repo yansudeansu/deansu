@@ -461,12 +461,24 @@ importers:
 
   packages/cli:
     dependencies:
+      '@deansu/adapter-angular':
+        specifier: workspace:^
+        version: link:../adapter-angular
       '@deansu/adapter-css':
         specifier: workspace:^
         version: link:../adapter-css
       '@deansu/adapter-html':
         specifier: workspace:^
         version: link:../adapter-html
+      '@deansu/adapter-react':
+        specifier: workspace:^
+        version: link:../adapter-react
+      '@deansu/adapter-svelte':
+        specifier: workspace:^
+        version: link:../adapter-svelte
+      '@deansu/adapter-vue':
+        specifier: workspace:^
+        version: link:../adapter-vue
       '@deansu/contracts':
         specifier: workspace:^
         version: link:../contracts

@@ -133,8 +133,9 @@ human-readable summaries.
 A project analysis fails when the project root cannot be discovered
 or all discovered documents fail analysis.
 
-Discovery warnings and incomplete individual document analyses
-produce partial project results unless the project has failed.
+Discovery warnings, incomplete analyses and unresolved project
+resources can produce partial project results unless the project
+has failed.
 
 An empty, successfully discovered project is considered complete.
 
@@ -149,12 +150,27 @@ The CLI delegates filesystem acquisition to `@deansu/node`.
 Its internal discovery wrapper supplies the CLI-specific language
 selector and preserves existing filesystem diagnostic codes.
 
-Supported file extensions are:
+Discovered file extensions are:
 
 | Extension | Language identifier |
 | --------- | ------------------- |
 | `.css`    | `css`               |
 | `.html`   | `html`              |
+| `.jsx`    | `javascriptreact`   |
+| `.tsx`    | `typescriptreact`   |
+| `.ts`     | `typescript`        |
+| `.vue`    | `vue`               |
+| `.svelte` | `svelte`            |
+| `.scss`   | `scss`              |
+| `.sass`   | `sass`              |
+| `.less`   | `less`              |
+
+TypeScript documents are passed to the Angular adapter, which
+identifies Angular components from their authored declarations.
+
+SCSS, Sass and Less are discovered to preserve their language
+identifiers and distinguish unsupported resources from missing
+resources. These languages do not have registered styling adapters.
 
 Extension matching is case-insensitive.
 
@@ -171,48 +187,48 @@ exclusions, bounded file loading, and diagnostic behavior.
 
 ## Analysis engine integration
 
-The CLI currently retains its existing analysis orchestration.
-Migration to the [shared project analyzer](./project-analysis.md)
-is separate integration work.
+The CLI delegates project analysis to the
+[shared project analyzer](./project-analysis.md) in `@deansu/core`.
 
-Each CLI instance owns an independent document analysis index created
-through `createDocumentAnalysisIndex()` from `@deansu/core`.
+The adapter registry contains the CSS, HTML, React, Vue, Angular
+and Svelte adapters. Contextual styling adapter selection supplies
+framework-specific CSS selector argument grammars for Vue and Svelte.
 
 Project analysis:
 
-1. Discovers supported source documents.
-2. Selects an adapter using each document's language identifier.
-3. Registers and analyzes documents through the document analysis index.
-4. Collects shared analysis findings through the core analysis engine.
-5. Collects document and discovery diagnostics.
-6. Builds a structured project result and summary.
+1. Discovers source documents through `@deansu/node`.
+2. Registers discovered documents in a source document index.
+3. Creates a shared project analyzer with the adapter registry,
+   document provider and local filesystem resource resolver.
+4. Analyzes documents and supported embedded stylesheets,
+   external templates, external stylesheets and stylesheet imports.
+5. Collects effective findings, contextual findings, resource
+   relationships, component styling boundaries and diagnostics.
+6. Builds CLI document metadata and summary counts.
 7. Formats the result for the selected output mode.
 
-The CLI clears previously indexed documents before starting a new
-project analysis. This prevents findings from a previous project
-from being included in the next report.
+Each project analysis uses an independent document provider and
+project analyzer. Findings from previous invocations are not retained.
 
-Commands using the same CLI instance are intended to execute
-sequentially.
+Resource resolution operates on the discovered document snapshot.
+The CLI does not acquire remote resources, execute application code
+or load framework build configurations.
 
-Unsupported document languages produce `cli-unsupported-language`
-diagnostics. Adapter failures and partial results are preserved
-through the existing core analysis contracts.
+Unsupported document languages produce
+`core-unsupported-project-language` diagnostics. Unsupported
+stylesheet resources are distinguished from missing, incompatible
+and unavailable resources.
 
-Failed document analyses do not contribute findings.
+Failed analyses do not contribute findings.
 
 The CLI does not implement parsing, class discovery, custom property
-dependency tracing, or style conflict detection itself.
+dependency tracing or style conflict detection itself.
 
 These capabilities remain the responsibility of the analysis core
 and its adapters.
 
 Shared findings collection is described in
 [shared analysis findings](./analysis-findings.md).
-
-The CLI currently reports project-wide findings rather than
-element-specific declaration priority or resolved stylesheet
-participation.
 
 ## Human-readable reporting
 
@@ -221,8 +237,11 @@ Text output summarizes:
 - Project analysis status and document counts.
 - Diagnostic counts by severity.
 - Normalized style rules and embedded stylesheet blocks.
-- Class definitions, references, and relationships.
-- Custom property definitions, references, dependencies, and cycles.
+- Component declarations and references.
+- Class definitions, static, possible and unresolved references,
+  and relationships.
+- Resource resolution outcomes and contextual template interpretations.
+- Custom property definitions, references, dependencies and cycles.
 - Potential style conflicts.
 
 Diagnostic details include source locations when available.
@@ -239,30 +258,66 @@ escaped before untrusted values are written to the terminal.
 ## JSON reporting
 
 The structured JSON report uses a top-level `schemaVersion` field,
-currently set to `1`.
+currently set to `2`.
 
 The report schema version is independent of the package version.
 
-| Field           | Description                                |
-| --------------- | ------------------------------------------ |
-| `schemaVersion` | Version of the report structure.           |
-| `rootUri`       | URI of the analyzed project root.          |
-| `status`        | Complete, partial, or failed analysis.     |
-| `documents`     | Per-document metadata and analysis status. |
-| `diagnostics`   | Filesystem and analysis diagnostics.       |
-| `findings`      | Detailed normalized analysis findings.     |
-| `summary`       | Counts derived from the analysis findings. |
+| Field                      | Description                                        |
+| -------------------------- | -------------------------------------------------- |
+| `schemaVersion`            | Version of the report structure.                   |
+| `rootUri`                  | URI of the analyzed project root.                  |
+| `status`                   | Complete, partial or failed analysis.              |
+| `documents`                | Document metadata and effective analysis status.   |
+| `diagnostics`              | Filesystem and analysis diagnostics.               |
+| `findings`                 | Effective normalized project findings.             |
+| `contextualFindings`       | Findings including contextual stylesheet analysis. |
+| `componentStyleBoundaries` | Component styling boundary interpretations.        |
+| `resourceRelationships`    | Discovered project resource relationships.         |
+| `summary`                  | Counts derived from effective project findings.    |
 
 The `findings` object contains normalized style rules, embedded
-stylesheet block locations, class findings, custom property findings,
-and potential style conflicts.
+stylesheet blocks, class findings, component findings, inline
+styles, custom property findings and potential style conflicts.
+
+Contextual stylesheet interpretations preserve their component
+associations without duplicating authored stylesheet declarations
+in the effective project findings.
+
+### Document metadata
+
+Each discovered document includes its URI, language identifier,
+effective analysis status, standalone analysis metadata and
+contextual template interpretations.
+
+The `standalone` field contains the adapter identifier, adapter
+kind, analysis status and an `effective` flag. It is `null` when
+no standalone analysis is available.
+
+The `contextualTemplates` array contains the adapter identifier,
+importing document URI, authored template reference and analysis
+status for each contextual interpretation.
+
+Successful or partial contextual template interpretations replace
+the standalone framework interpretation in effective findings.
+Failed contextual interpretations remain visible in document
+metadata.
+
+Document status reflects the effective standalone analysis and
+contextual template outcomes. Project status additionally accounts
+for stylesheet analysis, resource resolution and discovery.
+
+### Source locations
 
 Source positions retain the zero-based line and column numbering
 and UTF-16 offsets defined by the shared source contracts.
 
+Diagnostics preserve their original source locations and explicit
+document attribution. Diagnostics without either receive an
+associated document URI when available.
+
 Original source documents are not duplicated in the report.
 Normalized findings still contain source-derived text, including
-selectors, declarations, and fallback values, as well as file URIs.
+selectors, declarations and fallback values, as well as file URIs.
 
 Consumers should handle reports as potentially sensitive project data.
 
@@ -289,8 +344,9 @@ facts.
 
 The CLI does not yet provide:
 
-- Framework adapters beyond CSS and HTML.
-- Independent analysis of embedded stylesheets.
+- SCSS, Sass or Less preprocessing.
+- Complete CSS Modules resolution or framework build configuration resolution.
+- Remote resource acquisition or application execution.
 - Runtime selector matching or complete cascade resolution.
 - Configuration file loading or configurable discovery options
   through command-line arguments.

@@ -339,13 +339,13 @@ describe('React filesystem project orchestration', () => {
         },
         {
           specifier: './styles/tokens.scss',
-          kind: 'unavailable',
+          kind: 'unsupported-language',
         },
       ]),
     )
 
     for (const { target } of result.resourceRelationships) {
-      if (target.kind !== 'resolved' && target.kind !== 'unavailable') {
+      if (target.kind !== 'resolved' && target.kind !== 'unsupported-language') {
         throw new Error('Expected an acquired stylesheet resource')
       }
 
@@ -353,7 +353,7 @@ describe('React filesystem project orchestration', () => {
     }
 
     expect(result.diagnostics.map(({ code }) => code).sort()).toEqual([
-      'core-resource-unavailable',
+      'core-resource-unsupported-language',
       'core-unsupported-project-language',
     ])
 
@@ -577,7 +577,7 @@ describe('Angular filesystem project orchestration', () => {
     ).toHaveLength(8)
 
     expect(
-      result.resourceRelationships.filter(({ target }) => target.kind === 'unavailable'),
+      result.resourceRelationships.filter(({ target }) => target.kind === 'unsupported-language'),
     ).toMatchObject([
       {
         importerUri: `${rootUri}App.ts`,
@@ -589,7 +589,7 @@ describe('Angular filesystem project orchestration', () => {
           },
         },
         target: {
-          kind: 'unavailable',
+          kind: 'unsupported-language',
           uri: unsupportedUri,
         },
       },
@@ -598,7 +598,7 @@ describe('Angular filesystem project orchestration', () => {
     for (const { importerUri, target } of result.resourceRelationships) {
       expect(snapshot.provider.get(importerUri)).toBeDefined()
 
-      if (target.kind !== 'resolved' && target.kind !== 'unavailable') {
+      if (target.kind !== 'resolved' && target.kind !== 'unsupported-language') {
         throw new Error('Expected acquired Angular resource')
       }
 
@@ -606,7 +606,7 @@ describe('Angular filesystem project orchestration', () => {
     }
 
     expect(result.diagnostics.map(({ code }) => code).sort()).toEqual([
-      'core-resource-unavailable',
+      'core-resource-unsupported-language',
       'core-unsupported-project-language',
     ])
 

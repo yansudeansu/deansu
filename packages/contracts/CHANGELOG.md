@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Extend analysis diagnostics with optional document URI
+  attribution independent of precise source locations.
+
 - Extend framework adapters with an optional
   `analyzeStyleBoundaries` capability for interpreting normalized
   style rules and their surrounding styling scopes.

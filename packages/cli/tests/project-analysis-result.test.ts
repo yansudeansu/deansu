@@ -74,30 +74,50 @@ describe('summarizeProjectAnalysis', () => {
       {
         uri: 'file:///styles.css',
         languageId: 'css',
-        adapterId: 'css',
-        kind: 'styling',
         status: 'complete',
+        standalone: {
+          adapterId: 'css',
+          kind: 'styling',
+          status: 'complete',
+          effective: true,
+        },
+        contextualTemplates: [],
       },
       {
         uri: 'file:///index.html',
         languageId: 'html',
-        adapterId: 'html',
-        kind: 'framework',
         status: 'complete',
+        standalone: {
+          adapterId: 'html',
+          kind: 'framework',
+          status: 'complete',
+          effective: true,
+        },
+        contextualTemplates: [],
       },
       {
         uri: 'file:///partial.css',
         languageId: 'css',
-        adapterId: 'css',
-        kind: 'styling',
         status: 'partial',
+        standalone: {
+          adapterId: 'css',
+          kind: 'styling',
+          status: 'partial',
+          effective: true,
+        },
+        contextualTemplates: [],
       },
       {
         uri: 'file:///failed.css',
         languageId: 'css',
-        adapterId: 'css',
-        kind: 'styling',
         status: 'failed',
+        standalone: {
+          adapterId: 'css',
+          kind: 'styling',
+          status: 'failed',
+          effective: true,
+        },
+        contextualTemplates: [],
       },
     ]
 

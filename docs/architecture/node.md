@@ -236,8 +236,12 @@ cross-language analysis example.
 
 ## CLI integration
 
-The CLI delegates filesystem discovery to this package while retaining
-its own language selection and diagnostic compatibility layer.
+The CLI delegates filesystem discovery and local resource resolution
+to this package while retaining its own language selection and
+diagnostic compatibility layer.
+
+Discovered documents are registered with a source document index
+and analyzed through the shared project analyzer.
 
 Node.js discovery diagnostics use the `node-` code prefix and
 `node` diagnostic source.
