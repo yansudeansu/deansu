@@ -182,7 +182,8 @@ export function createProjectAnalyzer({
         adapter: registry.select(document.languageId),
       }))
 
-      const currentRevision = ++revision
+      revision += 1
+      const currentRevision = revision
       const snapshotProvider = createSourceDocumentIndex()
 
       for (const document of documents) {

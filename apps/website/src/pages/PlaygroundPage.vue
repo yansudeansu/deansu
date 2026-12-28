@@ -194,7 +194,7 @@ function loadWorkspace(next: PlaygroundWorkspace, selected = 1): void {
   analyzedWorkspace = null
   result.value = null
   status.value = 'pending'
-  editorRevision.value++
+  editorRevision.value += 1
 }
 
 function selectExample(id: string): void {
@@ -249,7 +249,7 @@ function addFile(): void {
   let name = 'stylesheet-' + suffix + '.css'
 
   while (fileTabs.value.some((file) => file.label.toLowerCase() === name.toLowerCase())) {
-    suffix++
+    suffix += 1
     name = 'stylesheet-' + suffix + '.css'
   }
 

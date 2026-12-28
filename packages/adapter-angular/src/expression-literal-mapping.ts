@@ -51,8 +51,8 @@ function createLiteralSource(
       return undefined
     }
 
-    startOffset++
-    endOffset--
+    startOffset += 1
+    endOffset -= 1
   }
 
   const raw = source.value.slice(startOffset, endOffset)

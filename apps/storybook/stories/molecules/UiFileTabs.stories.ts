@@ -248,10 +248,12 @@ const meta = {
       }
 
       function addFile(): void {
-        let id = nextFileId++
+        let id = nextFileId
+        nextFileId += 1
 
         while (validateRename(id, `stylesheet-${id}.css`)) {
-          id = nextFileId++
+          id = nextFileId
+          nextFileId += 1
         }
 
         const file: UiFileTab = {

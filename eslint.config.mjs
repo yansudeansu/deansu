@@ -20,6 +20,11 @@ export default defineConfig([
   ...tseslint.configs.strict,
   ...tseslint.configs.stylistic,
   {
+    rules: {
+      'no-plusplus': 'error',
+    },
+  },
+  {
     files: ['**/*.vue'],
     extends: [vue.configs['flat/recommended-error'], eslintConfigPrettier],
     languageOptions: {

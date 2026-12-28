@@ -19,14 +19,14 @@ export function createStringMapping() {
 
       while (remainingCodeUnits > 0) {
         ranges.push(range)
-        remainingCodeUnits--
+        remainingCodeUnits -= 1
       }
     },
 
     appendLiteral(value: string, startOffset: number): void {
       parts.push(value)
 
-      for (let index = 0; index < value.length; index++) {
+      for (let index = 0; index < value.length; index += 1) {
         ranges.push({
           startOffset: startOffset + index,
           endOffset: startOffset + index + 1,

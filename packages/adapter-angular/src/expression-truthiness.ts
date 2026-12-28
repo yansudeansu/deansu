@@ -15,7 +15,7 @@ export function classifyExpressionTruthiness(expression: AST): ExpressionTruthin
     }
 
     current = current.expression
-    depth++
+    depth += 1
   }
 
   if (current instanceof LiteralPrimitive) {

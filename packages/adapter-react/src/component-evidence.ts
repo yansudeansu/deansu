@@ -18,7 +18,7 @@ export function isFunctionBoundary(node: Node): boolean {
 export function findJSXReturningFunction(ancestors: TraversalAncestors): Node | undefined {
   let hasReturn = false
 
-  for (let index = ancestors.length - 1; index >= 0; index--) {
+  for (let index = ancestors.length - 1; index >= 0; index -= 1) {
     const ancestor = ancestors[index]
 
     if (!ancestor) {

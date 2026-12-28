@@ -77,7 +77,8 @@ export function createPlaygroundAnalysis(): PlaygroundAnalysis {
 
   return {
     async analyze(sources) {
-      const currentRevision = ++revision
+      revision += 1
+      const currentRevision = revision
       const files = sourceDocuments(sources)
       const nextUris = new Set(files.map((file) => file.uri))
 
