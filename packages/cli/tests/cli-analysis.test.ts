@@ -85,7 +85,7 @@ describe('analyze command', () => {
     const output = writeOutput.mock.calls[0]?.[0] ?? ''
 
     expect(JSON.parse(output)).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       status: 'complete',
       diagnostics: [],
       summary: {

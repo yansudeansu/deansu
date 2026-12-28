@@ -8,7 +8,7 @@ import { discoverComponents } from './component.js'
 import { discoverMarkup } from './markup.js'
 import { parseReactDocument } from './parser.js'
 import { createReactSource } from './source.js'
-import { discoverStyleImports } from './style-import.js'
+import { discoverStyleImports } from '@deansu/adapter-utils'
 
 function failedResult(
   document: SourceDocument,

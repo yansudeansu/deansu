@@ -123,6 +123,7 @@ function createProject(
 
   return {
     status: 'complete',
+    sourceDocuments: [],
     documents: [],
     effectiveDocuments: [],
     embeddedStyles: resources,

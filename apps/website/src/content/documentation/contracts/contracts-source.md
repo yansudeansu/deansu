@@ -4,6 +4,7 @@ label: Source documents
 description: Represent source documents, original source locations and document providers.
 keywords:
   - SourceDocument
+  - SourceDocumentProvenance
   - SourceLocation
   - SourceRange
   - SourceOffsetRange
@@ -41,20 +42,37 @@ Use type imports when consuming the public contracts.
 
 ## Source documents
 
-| Export             | Purpose                                                 |
-| ------------------ | ------------------------------------------------------- |
-| `SourceDocument`   | Document URI, language identifier and original content. |
-| `LanguageId`       | Open-ended source language identifier.                  |
-| `SourcePosition`   | Line, column and UTF-16 offset.                         |
-| `SourceRange`      | Inclusive start and exclusive end positions.            |
-| `SourceLocation`   | Document URI and source range.                          |
-| `DocumentProvider` | Read-only access to available source documents.         |
+| Export                     | Purpose                                                 |
+| -------------------------- | ------------------------------------------------------- |
+| `SourceDocument`           | Document URI, language identifier and original content. |
+| `SourceDocumentProvenance` | Optional package acquisition provenance.                |
+| `LanguageId`               | Open-ended source language identifier.                  |
+| `SourcePosition`           | Line, column and UTF-16 offset.                         |
+| `SourceRange`              | Inclusive start and exclusive end positions.            |
+| `SourceLocation`           | Document URI and source range.                          |
+| `DocumentProvider`         | Read-only access to available source documents.         |
 
 Language identifiers should use lowercase canonical names,
 such as `css`, `html` and `vue`.
 
 The language identifier contract is not restricted to the
 languages currently supported by Deansu.
+
+### Source document provenance
+
+A source document can include an optional `provenance` object
+identifying the package from which it was acquired.
+
+| Property         | Meaning                           |
+| ---------------- | --------------------------------- |
+| `origin`         | `workspace` or `dependency`.      |
+| `packageName`    | Name of the referenced package.   |
+| `packageRootUri` | URI identifying the package root. |
+
+Provenance describes the document's acquisition origin.
+It does not replace the document URI or alter source locations.
+
+Ordinarily discovered documents do not require package provenance.
 
 ### Source position conventions
 

@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Document selective workspace and dependency resource acquisition,
+  configuration policies and package provenance.
+- Document JSON report schema version 3 and indexed style conflict
+  candidate references.
+- Update programmatic project analysis examples and resource
+  resolution documentation.
+- Document Angular module-level stylesheet imports.
+
 - Introduce a project configuration guide in Getting started.
 - Document Gitignore integration, configurable source discovery,
   programmatic configuration precedence and excluded resource

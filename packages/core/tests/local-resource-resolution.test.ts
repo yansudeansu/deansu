@@ -42,35 +42,41 @@ describe('createLocalResourceResolver', () => {
     ['./Theme.css', 'file:///project/src/Theme.css'],
     ['./theme', 'file:///project/src/theme'],
   ])('resolves %s to %s', (specifier, expected) => {
-    expect(createResolver()(specifier, importerUri)).toBe(expected)
+    expect(createResolver()(specifier, importerUri)).toEqual({ kind: 'resolved', uri: expected })
   })
 
   it('accepts a project root with a trailing slash', () => {
-    expect(createResolver('file:///project/')('./theme.css', importerUri)).toBe(
-      'file:///project/src/theme.css',
-    )
+    expect(createResolver('file:///project/')('./theme.css', importerUri)).toEqual({
+      kind: 'resolved',
+      uri: 'file:///project/src/theme.css',
+    })
   })
 
   it('supports virtual project documents', () => {
     const resolve = createResolver('playground:///workspace')
 
-    expect(resolve('../styles/theme.scss', 'playground:///workspace/src/App.vue')).toBe(
-      'playground:///workspace/styles/theme.scss',
-    )
+    expect(resolve('../styles/theme.scss', 'playground:///workspace/src/App.vue')).toEqual({
+      kind: 'resolved',
+      uri: 'playground:///workspace/styles/theme.scss',
+    })
   })
 
   it('supports a virtual root directory', () => {
     const resolve = createResolver('playground:///')
 
-    expect(resolve('./theme.css', 'playground:///App.vue')).toBe('playground:///theme.css')
+    expect(resolve('./theme.css', 'playground:///App.vue')).toEqual({
+      kind: 'resolved',
+      uri: 'playground:///theme.css',
+    })
   })
 
   it('supports project directories containing encoded spaces', () => {
     const resolve = createResolver('file:///my%20project')
 
-    expect(resolve('./theme.css', 'file:///my%20project/App.vue')).toBe(
-      'file:///my%20project/theme.css',
-    )
+    expect(resolve('./theme.css', 'file:///my%20project/App.vue')).toEqual({
+      kind: 'resolved',
+      uri: 'file:///my%20project/theme.css',
+    })
   })
 
   it.each([
@@ -104,7 +110,7 @@ describe('createLocalResourceResolver', () => {
     './',
     '../',
   ])('rejects unsupported reference %j', (specifier) => {
-    expect(createResolver()(specifier, importerUri)).toBeUndefined()
+    expect(createResolver()(specifier, importerUri)).toEqual({ kind: 'unsupported' })
   })
 
   it.each([
@@ -117,7 +123,7 @@ describe('createLocalResourceResolver', () => {
     'file:///project/src/App.vue?query',
     'file:///project/src/App.vue#fragment',
   ])('rejects an unsupported importer %s', (importer) => {
-    expect(createResolver()('./theme.css', importer)).toBeUndefined()
+    expect(createResolver()('./theme.css', importer)).toEqual({ kind: 'unsupported' })
   })
 
   it('rejects a root that cannot be normalized', () => {
@@ -152,7 +158,7 @@ describe('createLocalResourceResolver', () => {
         specifier === importerUri ? undefined : normalizeUri(specifier, baseUri),
     })
 
-    expect(resolve('./theme.css', importerUri)).toBeUndefined()
+    expect(resolve('./theme.css', importerUri)).toEqual({ kind: 'unsupported' })
   })
 
   it('rejects a target that cannot be normalized', () => {
@@ -162,7 +168,7 @@ describe('createLocalResourceResolver', () => {
         specifier === './theme.css' ? undefined : normalizeUri(specifier, baseUri),
     })
 
-    expect(resolve('./theme.css', importerUri)).toBeUndefined()
+    expect(resolve('./theme.css', importerUri)).toEqual({ kind: 'unsupported' })
   })
 
   it('rejects a normalized target containing a query or fragment', () => {
@@ -174,7 +180,7 @@ describe('createLocalResourceResolver', () => {
           : normalizeUri(specifier, baseUri),
     })
 
-    expect(resolve('./theme.css', importerUri)).toBeUndefined()
+    expect(resolve('./theme.css', importerUri)).toEqual({ kind: 'unsupported' })
   })
 
   it('does not normalize unsupported specifiers', () => {
@@ -186,7 +192,7 @@ describe('createLocalResourceResolver', () => {
 
     normalize.mockClear()
 
-    expect(resolve('https://example.com/theme.css', importerUri)).toBeUndefined()
+    expect(resolve('https://example.com/theme.css', importerUri)).toEqual({ kind: 'unsupported' })
     expect(normalize).not.toHaveBeenCalled()
   })
 })

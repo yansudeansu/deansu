@@ -85,10 +85,12 @@ export type {
   ProjectResourceRelationship,
   ProjectResourceTarget,
 } from './project-resources.js'
+export type { ResourceAcquirer, ResourceAcquisitionResult } from './resource-acquisition.js'
 export {
   resolveResource,
   type ResourceResolution,
   type ResourceSpecifierResolver,
+  type ResourceSpecifierResolution,
 } from './resource-resolution.js'
 export {
   evaluateClassScopeCompatibility,

@@ -78,6 +78,13 @@ describe('discoverProject', () => {
     expect(await discoverProject(directory)).toEqual({
       rootUri: pathToFileURL(directory).href,
       isExcluded: expect.any(Function),
+      isExplicitlyExcluded: expect.any(Function),
+      resources: {
+        workspace: true,
+        dependencies: true,
+      },
+      maxFileBytes: 1024 * 1024,
+      respectGitignore: true,
       diagnostics: [],
       documents: [
         {
@@ -175,6 +182,13 @@ describe('discoverProject', () => {
     expect(await discoverProject(directory)).toEqual({
       rootUri: pathToFileURL(directory).href,
       isExcluded: expect.any(Function),
+      isExplicitlyExcluded: expect.any(Function),
+      resources: {
+        workspace: true,
+        dependencies: true,
+      },
+      maxFileBytes: 1024 * 1024,
+      respectGitignore: true,
       documents: [],
       diagnostics: [],
     })
@@ -225,6 +239,13 @@ describe('discoverProject', () => {
     expect(await discoverProject(missing)).toEqual({
       rootUri: pathToFileURL(missing).href,
       isExcluded: expect.any(Function),
+      isExplicitlyExcluded: expect.any(Function),
+      resources: {
+        workspace: true,
+        dependencies: true,
+      },
+      maxFileBytes: 1024 * 1024,
+      respectGitignore: true,
       documents: [],
       diagnostics: [
         {
@@ -412,6 +433,13 @@ describe('configurable language selection', () => {
     ).toEqual({
       rootUri: pathToFileURL(directory).href,
       isExcluded: expect.any(Function),
+      isExplicitlyExcluded: expect.any(Function),
+      resources: {
+        workspace: true,
+        dependencies: true,
+      },
+      maxFileBytes: 1024 * 1024,
+      respectGitignore: true,
       documents: [],
       diagnostics: [],
     })

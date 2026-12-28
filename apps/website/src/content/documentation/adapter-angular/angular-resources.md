@@ -6,6 +6,8 @@ keywords:
   - 'Angular'
   - 'external templates'
   - 'external stylesheets'
+  - 'stylesheet imports'
+  - 'package stylesheets'
   - 'templateUrl'
   - 'styleUrl'
   - 'styleUrls'
@@ -114,6 +116,32 @@ The Angular adapter does not read the referenced files.
 See [Angular style analysis](/docs/frameworks/angular/styles)
 for stylesheet language and scope information.
 
+## Module-level stylesheet imports
+
+Angular TypeScript documents can also reference stylesheets
+through static module imports:
+
+```typescript
+import './global.css'
+import '@example/theme/styles.css'
+```
+
+These references are available through
+`result.externalStyleReferences`, independently of component
+stylesheet metadata.
+
+Ordinary stylesheet imports have global styling scope.
+CSS Module references retain unknown styling scope.
+
+Type-only imports are ignored. The adapter does not resolve
+package specifiers or interpret CSS Module bindings.
+
+During CLI project analysis, supported workspace and dependency
+stylesheet references can be acquired automatically.
+
+See [project configuration](/docs/configuration) for resource
+acquisition settings.
+
 ## Project analysis
 
 The programmatic project analysis API connects Angular components
@@ -124,6 +152,8 @@ are available, Deansu can:
 
 - Analyze embedded stylesheets.
 - Resolve supported local external templates and stylesheets.
+- Acquire referenced package resources when resource acquisition
+  is configured.
 - Analyze external templates in their referencing component context.
 - Follow supported stylesheet imports.
 - Preserve component styling scopes across embedded, external
@@ -169,4 +199,5 @@ Project analysis does not execute component scripts, compile
 preprocessors, transform Angular stylesheets or render the application.
 
 See [programmatic project analysis](/docs/programmatic/projects)
-for adapter registration, document providers and resource resolution.
+for adapter registration, document providers, resource resolution
+and resource acquisition.

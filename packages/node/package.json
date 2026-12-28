@@ -45,7 +45,8 @@
   "dependencies": {
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
-    "ignore": "^7.0.18"
+    "ignore": "^7.0.18",
+    "resolve.exports": "^2.0.4"
   },
   "publishConfig": {
     "access": "public"

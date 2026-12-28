@@ -661,6 +661,7 @@ describe('Component custom property dependencies', () => {
 
     return {
       status: 'complete',
+      sourceDocuments: [],
       documents: [],
       effectiveDocuments: [],
       ...createResources(resources),

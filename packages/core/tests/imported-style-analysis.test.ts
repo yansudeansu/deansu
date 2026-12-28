@@ -135,7 +135,9 @@ async function createFixture(
       registry,
       provider,
       resolveSpecifier: (specifier: string) =>
-        specifier.startsWith('./') ? `${root}${specifier.slice(2)}` : undefined,
+        specifier.startsWith('./')
+          ? { kind: 'resolved' as const, uri: `${root}${specifier.slice(2)}` }
+          : { kind: 'unsupported' as const },
     },
   }
 }

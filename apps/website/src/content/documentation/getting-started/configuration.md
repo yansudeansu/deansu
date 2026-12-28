@@ -10,6 +10,9 @@ keywords:
   - exclude
   - languages
   - file size limit
+  - workspace resources
+  - dependency resources
+  - package resolution
 ---
 
 Deansu can analyze a project without any configuration.
@@ -153,6 +156,53 @@ The value must be a positive safe integer.
 Files exceeding the configured limit are skipped with
 a diagnostic.
 
+## Resource acquisition settings
+
+Deansu can resolve supported resource references to files
+in workspace packages and installed dependencies.
+
+Resources are acquired when referenced rather than by
+recursively scanning dependency or build-output directories.
+
+| Setting        | Default | Purpose                                  |
+| -------------- | ------- | ---------------------------------------- |
+| `workspace`    | `true`  | Acquire referenced workspace resources.  |
+| `dependencies` | `true`  | Acquire referenced dependency resources. |
+
+### Control package resource acquisition
+
+To analyze workspace resources without acquiring resources
+from installed dependencies, use:
+
+```json
+{
+  "resources": {
+    "workspace": true,
+    "dependencies": false
+  }
+}
+```
+
+Both settings can be disabled independently.
+
+### Resource acquisition and exclusions
+
+Dependency and generated-output directories remain excluded
+from initial project discovery.
+
+Referenced package resources, including exported stylesheets
+in generated-output directories, can be acquired selectively.
+
+Configured exclusions and individual file size limits
+continue to apply to acquired resources.
+
+Applicable Gitignore rules are respected for ordinary
+workspace resources. Referenced generated package resources
+can be acquired even when their output directories are ignored.
+
+See [resource resolution](/docs/packages/node/resolution)
+for supported package references and resolution limitations.
+
 ## Configuration diagnostics
 
 Configuration must contain valid JSON with recognized
@@ -171,7 +221,7 @@ and partial analysis results.
 ## Programmatic configuration
 
 Applications using the Node.js filesystem integration can
-also supply discovery settings programmatically.
+also supply discovery and resource acquisition settings programmatically.
 
 Explicit programmatic options override corresponding
 configuration file properties.

@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Introduce optional asynchronous resource acquisition during
+  shared project analysis.
+- Support structured resource specifier resolution outcomes.
+- Analyze selectively acquired documents and their supported resource
+  references within the current project snapshot.
+- Expose participating source documents through `sourceDocuments`
+  and preserve package provenance in immutable analysis snapshots.
+
 - Distinguish excluded resources from missing resources during
   resource resolution and project analysis.
 - Preserve provider exclusion policies in project analysis snapshots

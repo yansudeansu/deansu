@@ -5,8 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { analyzeProject } from '../src/project-analysis.js'
-import type { ProjectAnalysisResult } from '../src/project-analysis-result.js'
-import { formatJsonReport } from '../src/project-report.js'
+import { formatJsonReport, type JsonProjectAnalysisReport } from '../src/project-report.js'
 
 const fixturesDirectory = fileURLToPath(
   new URL('../../../tests/fixtures/projects/', import.meta.url),
@@ -77,10 +76,44 @@ describe.each(projects)('$name project analysis', ({ name, className, expected }
   it('preserves expected findings, evidence, and source locations in JSON output', async () => {
     const directory = join(fixturesDirectory, name)
     const result = await analyzeProject(directory)
-    const report: ProjectAnalysisResult = JSON.parse(formatJsonReport(result))
+    const output = formatJsonReport(result)
+    const report: JsonProjectAnalysisReport = JSON.parse(output)
 
-    expect(report).toEqual(result)
-    expect(report.schemaVersion).toBe(2)
+    function restoreFindings(findings: JsonProjectAnalysisReport['findings']) {
+      function restore(candidate: (typeof findings.potentialStyleConflicts)[number]['first']) {
+        const rule = findings.styleRules[candidate.rule]
+        const selector = rule?.selectors[candidate.selector]
+        const declaration = rule?.declarations[candidate.declaration]
+
+        if (!rule || !selector || !declaration) {
+          throw new Error('Invalid style conflict candidate reference')
+        }
+
+        return { rule, selector, declaration }
+      }
+
+      return {
+        ...findings,
+        potentialStyleConflicts: findings.potentialStyleConflicts.map(
+          ({ first, second, ...conflict }) => ({
+            first: restore(first),
+            second: restore(second),
+            ...conflict,
+          }),
+        ),
+      }
+    }
+
+    expect({
+      ...report,
+      schemaVersion: 2,
+      findings: restoreFindings(report.findings),
+      contextualFindings: restoreFindings(report.contextualFindings),
+    }).toEqual(result)
+
+    expect(report.schemaVersion).toBe(3)
+    expect(formatJsonReport(result)).toBe(output)
+    expect(output.length).toBeLessThan(JSON.stringify(result).length)
     expect(report.status).toBe('complete')
     expect(report.diagnostics).toEqual([])
 

@@ -17,7 +17,7 @@ tools, server-side integrations or other Node.js applications
 that analyze source files.
 
 The package requires Node.js 24 or later and depends on
-`@deansu/contracts`, `@deansu/core` and `ignore`.
+`@deansu/contracts`, `@deansu/core`, `ignore` and `resolve.exports`.
 
 It is not intended for browser-only applications.
 
@@ -35,31 +35,46 @@ import { reactAdapter } from '@deansu/adapter-react'
 import { vueAdapter } from '@deansu/adapter-vue'
 import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
 import { angularAdapter } from '@deansu/adapter-angular'
-import { createAdapterRegistry, createProjectAnalyzer } from '@deansu/core'
-import { createFilesystemDocumentProvider, createFilesystemResourceResolver } from '@deansu/node'
+import {
+  createAdapterRegistry,
+  createProjectAnalyzer,
+  createSourceDocumentIndex,
+} from '@deansu/core'
+import {
+  discoverProject,
+  createFilesystemResourceResolver,
+  createFilesystemResourceAcquisition,
+} from '@deansu/node'
 
-const snapshot = await createFilesystemDocumentProvider('./project', {
-  selectLanguageId(relativePath) {
-    switch (extname(relativePath).toLowerCase()) {
-      case '.css':
-        return 'css'
-      case '.html':
-        return 'html'
-      case '.jsx':
-        return 'javascriptreact'
-      case '.tsx':
-        return 'typescriptreact'
-      case '.vue':
-        return 'vue'
-      case '.svelte':
-        return 'svelte'
-      case '.ts':
-        return 'typescript'
-      default:
-        return undefined
-    }
-  },
+function selectLanguageId(relativePath: string) {
+  switch (extname(relativePath).toLowerCase()) {
+    case '.css':
+      return 'css'
+    case '.html':
+      return 'html'
+    case '.jsx':
+      return 'javascriptreact'
+    case '.tsx':
+      return 'typescriptreact'
+    case '.vue':
+      return 'vue'
+    case '.svelte':
+      return 'svelte'
+    case '.ts':
+      return 'typescript'
+    default:
+      return undefined
+  }
+}
+
+const discovery = await discoverProject('./project', {
+  selectLanguageId,
   exclude: ['examples/**', '**/generated/**'],
+})
+
+const acquisition = await createFilesystemResourceAcquisition({
+  discovery,
+  selectLanguageId,
 })
 
 const registry = createAdapterRegistry([
@@ -75,10 +90,21 @@ const svelteCssAdapter = createCssAdapter({
   selectorArgumentPseudos: svelteSelectorArgumentPseudos,
 })
 
+const provider = createSourceDocumentIndex()
+
+for (const document of discovery.documents) {
+  provider.register(document)
+}
+
 const analyzer = createProjectAnalyzer({
   registry,
-  provider: snapshot.provider,
-  resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
+  provider: {
+    get: provider.get,
+    list: provider.list,
+    isExcluded: discovery.isExcluded,
+  },
+  resolveSpecifier: createFilesystemResourceResolver(discovery.rootUri),
+  acquireResource: acquisition.acquireResource,
   selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
     if (frameworkAdapterId === 'svelte' && block.languageId === 'css') {
       return svelteCssAdapter
@@ -93,9 +119,11 @@ const analyzer = createProjectAnalyzer({
   },
 })
 
-console.log(snapshot.diagnostics)
+console.log(discovery.diagnostics)
 
 const update = await analyzer.analyze()
+
+console.log(acquisition.diagnostics)
 
 if (update.kind === 'updated') {
   console.log(update.result.status)
@@ -106,7 +134,7 @@ if (update.kind === 'updated') {
 ```
 
 The filesystem package acquires source documents and resolves
-supported local resource specifiers.
+supported local, workspace and installed package resource specifiers.
 
 The core engine coordinates analysis, while the registered
 adapters interpret individual source languages.
@@ -132,30 +160,34 @@ For framework-specific analysis behavior, see
 - [Path exclusions](/docs/packages/node/exclusions) — Configure default and additional filesystem exclusion patterns.
 - [Source loading](/docs/packages/node/loading) — Load individual source documents using configurable file size limits and bounded reads.
 - [Document providers](/docs/packages/node/providers) — Acquire read-only filesystem document snapshots for project analysis.
-- [Resource resolution](/docs/packages/node/resolution) — Resolve supported relative resource specifiers within a filesystem project root.
+- [Resource resolution](/docs/packages/node/resolution) — Resolve local references and selectively acquire referenced package resources.
 - [Acquisition diagnostics](/docs/packages/node/diagnostics) — Interpret filesystem acquisition diagnostics separately from analysis diagnostics.
 
 ## Public API summary
 
-| Export                             | Purpose                                      |
-| ---------------------------------- | -------------------------------------------- |
-| `discoverProject`                  | Discover selected source documents.          |
-| `createFilesystemDocumentProvider` | Acquire a read-only document snapshot.       |
-| `createFilesystemResourceResolver` | Resolve supported local resource specifiers. |
-| `createExclusionMatcher`           | Match excluded project-relative paths.       |
-| `loadSourceDocument`               | Load an individual bounded source document.  |
-| `validateMaxFileBytes`             | Validate a configured file size limit.       |
-| `defaultMaxFileBytes`              | Default individual source file size limit.   |
+| Export                                | Purpose                                           |
+| ------------------------------------- | ------------------------------------------------- |
+| `discoverProject`                     | Discover selected source documents.               |
+| `createFilesystemDocumentProvider`    | Acquire a read-only document snapshot.            |
+| `createFilesystemResourceResolver`    | Resolve supported local resource specifiers.      |
+| `createFilesystemResourceAcquisition` | Selectively acquire referenced package resources. |
+| `createExclusionMatcher`              | Match excluded project-relative paths.            |
+| `loadSourceDocument`                  | Load an individual bounded source document.       |
+| `validateMaxFileBytes`                | Validate a configured file size limit.            |
+| `defaultMaxFileBytes`                 | Default individual source file size limit.        |
 
 ### Public types
 
-| Export                       | Purpose                                                      |
-| ---------------------------- | ------------------------------------------------------------ |
-| `ProjectDiscoveryOptions`    | Discovery and acquisition configuration.                     |
-| `ProjectDiscoveryResult`     | Root URI, source documents, diagnostics and exclusion query. |
-| `ProjectDiscoveryDiagnostic` | Filesystem acquisition diagnostic.                           |
-| `FilesystemDocumentSnapshot` | Read-only document provider snapshot.                        |
-| `SourceLoadResult`           | Loaded or skipped source acquisition outcome.                |
+| Export                                 | Purpose                                                      |
+| -------------------------------------- | ------------------------------------------------------------ |
+| `ProjectDiscoveryOptions`              | Discovery and acquisition configuration.                     |
+| `ProjectDiscoveryResult`               | Root URI, source documents, diagnostics and exclusion query. |
+| `ProjectDiscoveryDiagnostic`           | Filesystem acquisition diagnostic.                           |
+| `FilesystemDocumentSnapshot`           | Read-only document provider snapshot.                        |
+| `ResourceConfiguration`                | Workspace and dependency acquisition settings.               |
+| `FilesystemResourceAcquisition`        | Resource acquisition callback and diagnostics.               |
+| `FilesystemResourceAcquisitionOptions` | Discovery result and language selector.                      |
+| `SourceLoadResult`                     | Loaded or skipped source acquisition outcome.                |
 
 ## Current limitations
 
@@ -163,12 +195,12 @@ Filesystem integration does not currently provide:
 
 - Automatic filesystem watching or snapshot refresh.
 - Remote resource acquisition.
-- Package or bundler resource resolution.
+- Complete Node.js or bundler resolution emulation.
 - Project configuration execution.
 - Atomic filesystem snapshots.
-- Project-wide memory or document count limits.
+- Project-wide memory or document count limits for initial discovery.
 
-Bounded reads, file identity checks and lexical resource
+Bounded reads, file identity checks and resource
 containment do not provide a complete security sandbox.
 
 Consumers remain responsible for selecting appropriate

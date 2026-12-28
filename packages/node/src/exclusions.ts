@@ -17,14 +17,24 @@ const defaultExcludedDirectories = new Set([
   'storybook-static',
 ])
 
-export function createExclusionMatcher(
+export function isDefaultExcluded(relativePath: string): boolean {
+  return defaultExcludedDirectories.has(posix.basename(relativePath))
+}
+
+export function createExplicitExclusionMatcher(
   exclusions: readonly string[] = [],
 ): (relativePath: string) => boolean {
   const patterns = exclusions.flatMap((pattern) =>
     pattern.endsWith('/**') ? [pattern, pattern.slice(0, -3)] : [pattern],
   )
 
-  return (relativePath) =>
-    defaultExcludedDirectories.has(posix.basename(relativePath)) ||
-    patterns.some((pattern) => posix.matchesGlob(relativePath, pattern))
+  return (relativePath) => patterns.some((pattern) => posix.matchesGlob(relativePath, pattern))
+}
+
+export function createExclusionMatcher(
+  exclusions: readonly string[] = [],
+): (relativePath: string) => boolean {
+  const isExplicitlyExcluded = createExplicitExclusionMatcher(exclusions)
+
+  return (relativePath) => isDefaultExcluded(relativePath) || isExplicitlyExcluded(relativePath)
 }

@@ -1,6 +1,7 @@
 import { extractCssImports } from '@deansu/adapter-css'
 import {
   resolveStylesheetImports,
+  type ResourceSpecifierResolution,
   type StylesheetImportDocument,
   type StylesheetImportResolution,
 } from '@deansu/core'
@@ -14,10 +15,12 @@ export interface PlaygroundStylesheetResolution extends StylesheetImportResoluti
 /**
  * Resolves filenames within the flat, in-memory workspace.
  */
-function resolveSpecifier(specifier: string): string | undefined {
+function resolveSpecifier(specifier: string): ResourceSpecifierResolution {
   const name = specifier.replace(/^(?:\.\/|\/)/, '')
 
-  return playgroundStylesheetUri(name)
+  const uri = playgroundStylesheetUri(name)
+
+  return uri === undefined ? { kind: 'unsupported' } : { kind: 'resolved', uri }
 }
 
 /**

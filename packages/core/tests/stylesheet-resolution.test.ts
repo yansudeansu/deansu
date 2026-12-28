@@ -35,8 +35,12 @@ function stylesheet(name: string, ...specifiers: string[]): StylesheetImportDocu
 function resolve(...documents: StylesheetImportDocument[]) {
   return resolveStylesheetImports(uri('index.css'), documents, (specifier, importerUri) =>
     /^[a-zA-Z0-9_.-]+\.css$/.test(specifier) || /^\.\/[a-zA-Z0-9_.-]+\.css$/.test(specifier)
-      ? importerUri.slice(0, importerUri.lastIndexOf('/') + 1) + specifier.replace(/^\.\//, '')
-      : undefined,
+      ? {
+          kind: 'resolved',
+          uri:
+            importerUri.slice(0, importerUri.lastIndexOf('/') + 1) + specifier.replace(/^\.\//, ''),
+        }
+      : { kind: 'unsupported' },
   )
 }
 

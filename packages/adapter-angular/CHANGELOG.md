@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Discover static module-level stylesheet imports independently
+  of Angular component stylesheet metadata.
+- Preserve authored resource locations and distinguish ordinary
+  stylesheet imports from CSS Module references.
+
 - Register Angular styling boundary interpretation through the
   optional framework adapter capability for contextual boundary
   collection in shared project analysis.

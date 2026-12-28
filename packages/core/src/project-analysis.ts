@@ -1,3 +1,4 @@
+import { snapshotSourceDocument } from './source-document-snapshot.js'
 import type {
   AnalysisDiagnostic,
   AnalysisStatus,
@@ -39,9 +40,13 @@ import {
 } from './project-interpretation.js'
 import {
   collectProjectResourceDiagnostics,
+  collectProjectResourceReferences,
   discoverProjectResourceRelationships,
   type ProjectResourceRelationship,
 } from './project-resources.js'
+import type { ResourceAcquirer } from './resource-acquisition.js'
+import { getStylesheetImportDiagnostic } from './stylesheet-import-eligibility.js'
+import { createResourceAcquisitionSession } from './resource-acquisition-session.js'
 import type { ResourceSpecifierResolver } from './resource-resolution.js'
 import { createSourceLocationResolver } from './source.js'
 import { createSourceDocumentIndex } from './source-document-index.js'
@@ -50,6 +55,7 @@ export interface ProjectAnalyzerOptions {
   readonly registry: AdapterRegistry
   readonly provider: DocumentProvider
   readonly resolveSpecifier?: ResourceSpecifierResolver
+  readonly acquireResource?: ResourceAcquirer
   readonly selectEmbeddedStylingAdapter?: EmbeddedStylingAdapterSelector
   readonly selectExternalStylingAdapter?: ExternalStylingAdapterSelector
   readonly selectImportedStylingAdapter?: ImportedStylingAdapterSelector
@@ -57,6 +63,10 @@ export interface ProjectAnalyzerOptions {
 
 export interface ProjectAnalysisResult {
   readonly status: AnalysisStatus
+
+  /** All source documents participating in the project snapshot. */
+  readonly sourceDocuments: readonly SourceDocument[]
+
   /** Standalone document analyses. */
   readonly documents: readonly DocumentAnalysis[]
 
@@ -132,13 +142,15 @@ function getProjectStatus(
 /**
  * Coordinates static analysis of documents supplied by a consumer.
  *
- * The analyzer retains its document index between runs and never
- * acquires resources or executes application code.
+ * The analyzer retains its document index between runs.
+ * Resource acquisition is delegated to the consumer when enabled.
+ * The analyzer never executes application code.
  */
 export function createProjectAnalyzer({
   registry,
   provider,
-  resolveSpecifier = () => undefined,
+  resolveSpecifier = () => ({ kind: 'unsupported' }),
+  acquireResource,
   selectEmbeddedStylingAdapter,
   selectExternalStylingAdapter,
   selectImportedStylingAdapter,
@@ -157,13 +169,7 @@ export function createProjectAnalyzer({
 
   return Object.freeze({
     async analyze(): Promise<ProjectAnalysisUpdate> {
-      const documents = provider.list().map((document) =>
-        Object.freeze({
-          uri: document.uri,
-          languageId: document.languageId,
-          content: document.content,
-        }),
-      )
+      const documents = provider.list().map(snapshotSourceDocument)
 
       const currentUris = new Set<string>()
 
@@ -221,167 +227,278 @@ export function createProjectAnalyzer({
         return { kind: 'superseded' }
       }
 
-      const analyses = Object.freeze(
-        updates.flatMap((update) =>
-          update && update.kind !== 'superseded' ? [update.analysis] : [],
-        ),
+      const collectedAnalyses = updates.flatMap((update) =>
+        update && update.kind !== 'superseded' ? [update.analysis] : [],
       )
 
-      const embeddedStyles = Object.freeze(
-        analyses.flatMap(({ document }) => index.listEmbeddedStyles(document.uri)),
-      )
+      const acquisition = acquireResource
+        ? createResourceAcquisitionSession({
+            documents: snapshotIndex,
+            acquireResource,
+            resolveSpecifier,
+            isCurrent: () => currentRevision === revision,
+          })
+        : undefined
 
-      const discoveredRelationships = discoverProjectResourceRelationships(
-        analyses,
-        embeddedStyles,
-        snapshotProvider,
-        resolveSpecifier,
-        registry,
-      )
+      const projectResolver = acquisition?.resolve ?? resolveSpecifier
 
-      const externalTemplates = await analyzeExternalTemplates(analyses, discoveredRelationships, {
-        registry,
-        provider: snapshotProvider,
-      })
+      async function acquireAndAnalyze(importer: SourceDocument, specifier: string): Promise<void> {
+        if (!acquisition || currentRevision !== revision) {
+          return
+        }
+
+        const document = await acquisition.acquire(importer, specifier)
+
+        if (currentRevision !== revision || !document) {
+          return
+        }
+
+        currentUris.add(document.uri)
+
+        const adapter = registry.select(document.languageId)
+
+        if (!adapter) {
+          index.remove(document.uri)
+          standaloneUnsupportedDocuments.push(document)
+          return
+        }
+
+        const update = await index.update(document, adapter)
+
+        if (currentRevision !== revision || update.kind === 'superseded') {
+          return
+        }
+
+        collectedAnalyses.push(update.analysis)
+      }
+
+      let processedAnalyses = 0
+
+      async function acquirePendingReferences(): Promise<void> {
+        if (!acquisition) {
+          return
+        }
+
+        while (processedAnalyses < collectedAnalyses.length) {
+          const analysis = collectedAnalyses[processedAnalyses]
+
+          if (!analysis || currentRevision !== revision) {
+            return
+          }
+
+          processedAnalyses += 1
+          const references = collectProjectResourceReferences(
+            analysis,
+            index.listEmbeddedStyles(analysis.document.uri),
+          )
+
+          for (const resource of references) {
+            if (
+              resource.kind === 'stylesheet-import' &&
+              getStylesheetImportDiagnostic(resource.reference)
+            ) {
+              continue
+            }
+
+            await acquireAndAnalyze(analysis.document, resource.reference.specifier)
+
+            if (currentRevision !== revision) {
+              return
+            }
+          }
+        }
+      }
+
+      await acquirePendingReferences()
 
       if (currentRevision !== revision) {
         return { kind: 'superseded' }
       }
-
-      const interpretation = selectProjectInterpretation(analyses, externalTemplates)
-
-      const effectiveUris = new Set(interpretation.documents.map(({ document }) => document.uri))
-
-      const effectiveEmbeddedStyles = Object.freeze(
-        embeddedStyles.filter(({ block }) => effectiveUris.has(block.location.uri)),
-      )
-
-      const resourceRelationships = selectProjectResourceRelationships(
-        interpretation,
-        discoveredRelationships,
-      )
-
-      const resourceDiagnostics = collectProjectResourceDiagnostics(resourceRelationships)
 
       const contextualCache = createContextualStyleCache()
 
-      const externalStyles = await analyzeExternalStyles(
-        interpretation.documents,
-        resourceRelationships,
-        {
+      for (;;) {
+        const acquisitionVersion = acquisition?.version
+
+        const analyses = Object.freeze([...collectedAnalyses])
+
+        const embeddedStyles = Object.freeze(
+          analyses.flatMap(({ document }) => index.listEmbeddedStyles(document.uri)),
+        )
+
+        const discoveredRelationships = discoverProjectResourceRelationships(
+          analyses,
+          embeddedStyles,
+          snapshotProvider,
+          projectResolver,
           registry,
-          ...(selectExternalStylingAdapter
-            ? { selectStylingAdapter: selectExternalStylingAdapter }
-            : {}),
-        },
-        contextualCache,
-      )
+        )
 
-      if (currentRevision !== revision) {
-        return { kind: 'superseded' }
-      }
+        const externalTemplates = await analyzeExternalTemplates(
+          analyses,
+          discoveredRelationships,
+          {
+            registry,
+            provider: snapshotProvider,
+          },
+        )
 
-      const imported = await analyzeImportedStyles(
-        interpretation.documents,
-        effectiveEmbeddedStyles,
-        externalStyles,
-        {
-          registry,
-          provider: snapshotProvider,
-          resolveSpecifier,
-          ...(selectImportedStylingAdapter
-            ? { selectStylingAdapter: selectImportedStylingAdapter }
-            : {}),
-        },
-        contextualCache,
-      )
+        if (currentRevision !== revision) {
+          return { kind: 'superseded' }
+        }
 
-      if (currentRevision !== revision) {
-        return { kind: 'superseded' }
-      }
+        const interpretation = selectProjectInterpretation(analyses, externalTemplates)
 
-      const unsupportedDocuments = standaloneUnsupportedDocuments.filter(
-        ({ uri }) => !interpretation.contextualTemplateUris.has(uri),
-      )
+        const effectiveUris = new Set(interpretation.documents.map(({ document }) => document.uri))
 
-      const diagnostics: AnalysisDiagnostic[] = unsupportedDocuments.map((document) => ({
-        code: 'core-unsupported-project-language',
-        severity: 'warning',
-        message: `No analysis adapter supports language: ${document.languageId}`,
-        source: 'core',
-        location: createSourceLocationResolver(document)(0, 0),
-      }))
+        const effectiveEmbeddedStyles = Object.freeze(
+          embeddedStyles.filter(({ block }) => effectiveUris.has(block.location.uri)),
+        )
 
-      const status = getProjectStatus(
-        interpretation.documents,
-        effectiveEmbeddedStyles,
-        externalStyles,
-        externalTemplates,
-        imported.styles,
-        unsupportedDocuments,
-      )
+        const resourceRelationships = selectProjectResourceRelationships(
+          interpretation,
+          discoveredRelationships,
+        )
 
-      const result: ProjectAnalysisResult = Object.freeze({
-        status:
-          status === 'complete' &&
-          (resourceDiagnostics.length > 0 || imported.diagnostics.length > 0)
-            ? 'partial'
-            : status,
-        documents: analyses,
-        effectiveDocuments: interpretation.documents,
-        embeddedStyles,
-        effectiveEmbeddedStyles: Object.freeze(effectiveEmbeddedStyles),
-        externalStyles,
-        externalTemplates,
-        importedStyles: imported.styles,
-        unsupportedDocuments: Object.freeze(unsupportedDocuments),
-        diagnostics: Object.freeze(
-          [
-            ...diagnostics,
-            ...resourceDiagnostics,
-            ...interpretation.documents.flatMap(({ document, result }) =>
-              result.diagnostics.map((diagnostic) =>
-                diagnostic.location || diagnostic.documentUri
-                  ? diagnostic
-                  : { ...diagnostic, documentUri: document.uri },
+        const resourceDiagnostics = collectProjectResourceDiagnostics(resourceRelationships)
+
+        const externalStyles = await analyzeExternalStyles(
+          interpretation.documents,
+          resourceRelationships,
+          {
+            registry,
+            ...(selectExternalStylingAdapter
+              ? { selectStylingAdapter: selectExternalStylingAdapter }
+              : {}),
+          },
+          contextualCache,
+        )
+
+        if (currentRevision !== revision) {
+          return { kind: 'superseded' }
+        }
+
+        const imported = await analyzeImportedStyles(
+          interpretation.documents,
+          effectiveEmbeddedStyles,
+          externalStyles,
+          {
+            registry,
+            provider: snapshotProvider,
+            resolveSpecifier: projectResolver,
+            ...(acquisition
+              ? {
+                  prepareResource: async (specifier: string, importerUri: string) => {
+                    const importer = snapshotIndex.get(importerUri)
+
+                    if (!importer || currentRevision !== revision) {
+                      return
+                    }
+
+                    await acquireAndAnalyze(importer, specifier)
+                    await acquirePendingReferences()
+                  },
+                }
+              : {}),
+            ...(selectImportedStylingAdapter
+              ? { selectStylingAdapter: selectImportedStylingAdapter }
+              : {}),
+          },
+          contextualCache,
+        )
+
+        if (currentRevision !== revision) {
+          return { kind: 'superseded' }
+        }
+
+        if (acquisition?.version !== acquisitionVersion) {
+          continue
+        }
+
+        const unsupportedDocuments = standaloneUnsupportedDocuments.filter(
+          ({ uri }) => !interpretation.contextualTemplateUris.has(uri),
+        )
+
+        const diagnostics: AnalysisDiagnostic[] = unsupportedDocuments.map((document) => ({
+          code: 'core-unsupported-project-language',
+          severity: 'warning',
+          message: `No analysis adapter supports language: ${document.languageId}`,
+          source: 'core',
+          location: createSourceLocationResolver(document)(0, 0),
+        }))
+
+        const status = getProjectStatus(
+          interpretation.documents,
+          effectiveEmbeddedStyles,
+          externalStyles,
+          externalTemplates,
+          imported.styles,
+          unsupportedDocuments,
+        )
+
+        const result: ProjectAnalysisResult = Object.freeze({
+          status:
+            status === 'complete' &&
+            (resourceDiagnostics.length > 0 || imported.diagnostics.length > 0)
+              ? 'partial'
+              : status,
+          sourceDocuments: Object.freeze(snapshotIndex.list()),
+          documents: analyses,
+          effectiveDocuments: interpretation.documents,
+          embeddedStyles,
+          effectiveEmbeddedStyles: Object.freeze(effectiveEmbeddedStyles),
+          externalStyles,
+          externalTemplates,
+          importedStyles: imported.styles,
+          unsupportedDocuments: Object.freeze(unsupportedDocuments),
+          diagnostics: Object.freeze(
+            [
+              ...diagnostics,
+              ...resourceDiagnostics,
+              ...interpretation.documents.flatMap(({ document, result }) =>
+                result.diagnostics.map((diagnostic) =>
+                  diagnostic.location || diagnostic.documentUri
+                    ? diagnostic
+                    : { ...diagnostic, documentUri: document.uri },
+                ),
               ),
-            ),
-            ...effectiveEmbeddedStyles.flatMap(({ result }) => result.diagnostics),
-            ...externalStyles.flatMap(({ result }) => result.diagnostics),
-            ...externalTemplates.flatMap(({ result }) => result.diagnostics),
-            ...imported.diagnostics,
-            ...imported.styles.flatMap(({ result }) => result.diagnostics),
-          ].map((diagnostic) => snapshotDiagnostic(diagnostic)),
-        ),
-        findings: collectProjectFindings(
-          interpretation.documents,
-          effectiveEmbeddedStyles,
-          externalTemplates,
-        ),
-        contextualFindings: collectProjectFindings(
-          interpretation.documents,
-          effectiveEmbeddedStyles,
-          externalTemplates,
-          [
-            ...externalStyles.map(({ result }) => result),
-            ...imported.styles.map(({ result }) => result),
-          ],
-        ),
-        componentStyleBoundaries: Object.freeze(
-          collectComponentStyleBoundaries(
+              ...effectiveEmbeddedStyles.flatMap(({ result }) => result.diagnostics),
+              ...externalStyles.flatMap(({ result }) => result.diagnostics),
+              ...externalTemplates.flatMap(({ result }) => result.diagnostics),
+              ...imported.diagnostics,
+              ...imported.styles.flatMap(({ result }) => result.diagnostics),
+            ].map((diagnostic) => snapshotDiagnostic(diagnostic)),
+          ),
+          findings: collectProjectFindings(
             interpretation.documents,
             effectiveEmbeddedStyles,
-            externalStyles,
-            imported.styles,
-            registry,
+            externalTemplates,
           ),
-        ),
-        resourceRelationships,
-      })
+          contextualFindings: collectProjectFindings(
+            interpretation.documents,
+            effectiveEmbeddedStyles,
+            externalTemplates,
+            [
+              ...externalStyles.map(({ result }) => result),
+              ...imported.styles.map(({ result }) => result),
+            ],
+          ),
+          componentStyleBoundaries: Object.freeze(
+            collectComponentStyleBoundaries(
+              interpretation.documents,
+              effectiveEmbeddedStyles,
+              externalStyles,
+              imported.styles,
+              registry,
+            ),
+          ),
+          resourceRelationships,
+        })
 
-      return {
-        kind: 'updated',
-        result,
+        return {
+          kind: 'updated',
+          result,
+        }
       }
     },
   })

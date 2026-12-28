@@ -51,6 +51,10 @@ describe.each(projects)('$name project discovery', ({ name, files }) => {
     expect(await discoverProject(directory)).toEqual({
       rootUri: pathToFileURL(directory).href,
       isExcluded: expect.any(Function),
+      isExplicitlyExcluded: expect.any(Function),
+      resources: { workspace: true, dependencies: true },
+      maxFileBytes: 1048576,
+      respectGitignore: true,
       documents: expectedDocuments,
       diagnostics: [],
     })

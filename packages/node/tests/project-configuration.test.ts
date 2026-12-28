@@ -44,6 +44,83 @@ afterEach(async () => {
 })
 
 describe('project configuration', () => {
+  it('enables resource acquisition by default', async () => {
+    const directory = await createProject({
+      'styles.css': '.example {}',
+    })
+
+    const result = await discover(directory)
+
+    expect(result.resources).toEqual({
+      workspace: true,
+      dependencies: true,
+    })
+    expect(result.maxFileBytes).toBe(1024 * 1024)
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('applies resource configuration independently of discovery', async () => {
+    const directory = await createProject({
+      'deansu.config.json': JSON.stringify({
+        resources: {
+          workspace: false,
+          dependencies: false,
+        },
+      }),
+      'styles.css': '.example {}',
+    })
+
+    const result = await discover(directory)
+
+    expect(result.resources).toEqual({
+      workspace: false,
+      dependencies: false,
+    })
+    expect(result.documents).toHaveLength(1)
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('allows individual resource policy overrides', async () => {
+    const directory = await createProject({
+      'deansu.config.json': JSON.stringify({
+        discovery: { maxFileBytes: 512 },
+        resources: {
+          workspace: false,
+          dependencies: false,
+        },
+      }),
+      'styles.css': '.example {}',
+    })
+
+    const result = await discover(directory, {
+      resources: { workspace: true },
+      maxFileBytes: 1024,
+    })
+
+    expect(result.resources).toEqual({
+      workspace: true,
+      dependencies: false,
+    })
+    expect(result.maxFileBytes).toBe(1024)
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('defaults omitted resource policies independently', async () => {
+    const directory = await createProject({
+      'deansu.config.json': JSON.stringify({
+        resources: { dependencies: false },
+      }),
+    })
+
+    const result = await discover(directory)
+
+    expect(result.resources).toEqual({
+      workspace: true,
+      dependencies: false,
+    })
+    expect(result.diagnostics).toEqual([])
+  })
+
   it('applies configured inclusion, exclusion and language filters', async () => {
     const directory = await createProject({
       'deansu.config.json': JSON.stringify({
@@ -156,6 +233,12 @@ describe('project configuration', () => {
     '[]',
     '{"unknown":true}',
     '{"discovery":null}',
+    '{"resources":null}',
+    '{"resources":[]}',
+    '{"resources":{"unknown":true}}',
+    '{"resources":{"workspace":"false"}}',
+    '{"resources":{"dependencies":1}}',
+    '{"resources":{"workspace":null}}',
     '{"discovery":{"unknown":true}}',
     '{"discovery":{"respectGitignore":"false"}}',
     '{"discovery":{"include":"src/**"}}',

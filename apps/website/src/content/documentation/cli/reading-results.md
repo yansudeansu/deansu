@@ -28,7 +28,7 @@ project:
 
 - **Complete:** The analysis completed successfully.
 - **Partial:** Some documents or resources could not be fully
-  analyzed, or recoverable discovery problems occurred.
+  analyzed, or recoverable discovery or resource acquisition problems occurred.
 - **Failed:** Deansu could not discover the project root, load valid
   project configuration or successfully analyze any of its discovered
   documents.
@@ -75,7 +75,7 @@ For more detailed information, generate a JSON report:
 deansu analyze . --json > deansu-report.json
 ```
 
-The JSON report uses schema version 2 and contains document
+The JSON report uses schema version 3 and contains document
 information, diagnostics, analysis findings and summary counts.
 
 The `findings` object contains the effective project findings.
@@ -86,6 +86,48 @@ authored stylesheet in different component contexts.
 Component styling boundaries and resource relationships are
 available through `componentStyleBoundaries` and
 `resourceRelationships`.
+
+### Resource provenance
+
+Selectively acquired package documents include a `provenance`
+object with the following properties:
+
+| Property         | Purpose                            |
+| ---------------- | ---------------------------------- |
+| `origin`         | `workspace` or `dependency`.       |
+| `packageName`    | Name of the referenced package.    |
+| `packageRootUri` | URI of the package root directory. |
+
+Ordinarily discovered documents do not include package
+acquisition provenance.
+
+### Style conflict references
+
+Each potential style conflict contains `first` and `second`
+candidate references rather than repeated copies of style rules.
+
+For example, a candidate reference may contain:
+
+```json
+{
+  "rule": 0,
+  "selector": 0,
+  "declaration": 1
+}
+```
+
+All three indices are zero-based. The `rule` index identifies
+an entry in the containing findings collection's `styleRules`
+array. The `selector` and `declaration` indices identify
+entries in that rule's `selectors` and `declarations` arrays.
+
+Resolve references within their own findings collection,
+either `findings` or `contextualFindings`.
+
+This representation avoids duplicating style rules while
+preserving conflict evidence and source information.
+
+### Document interpretations
 
 Document metadata distinguishes standalone analysis from
 contextual template interpretations. A shared external template

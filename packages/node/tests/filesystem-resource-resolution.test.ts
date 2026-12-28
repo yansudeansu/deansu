@@ -22,29 +22,37 @@ describe('createFilesystemResourceResolver', () => {
   it.each([rootUri, `${rootUri}/`])('normalizes the project root %s', (root) => {
     const resolve = createFilesystemResourceResolver(root)
 
-    expect(resolve('./card.css', importerUri)).toBe('file:///project/components/card.css')
+    expect(resolve('./card.css', importerUri)).toEqual({
+      kind: 'resolved',
+      uri: 'file:///project/components/card.css',
+    })
   })
 
   it('resolves parent-relative resources within the project', () => {
     const resolve = createFilesystemResourceResolver(rootUri)
 
-    expect(resolve('../styles/theme.css', importerUri)).toBe('file:///project/styles/theme.css')
+    expect(resolve('../styles/theme.css', importerUri)).toEqual({
+      kind: 'resolved',
+      uri: 'file:///project/styles/theme.css',
+    })
   })
 
   it('supports encoded project directory names', () => {
     const resolve = createFilesystemResourceResolver('file:///my%20project')
 
-    expect(resolve('./styles.css', 'file:///my%20project/Card.vue')).toBe(
-      'file:///my%20project/styles.css',
-    )
+    expect(resolve('./styles.css', 'file:///my%20project/Card.vue')).toEqual({
+      kind: 'resolved',
+      uri: 'file:///my%20project/styles.css',
+    })
   })
 
   it('normalizes Unicode resource names', () => {
     const resolve = createFilesystemResourceResolver(rootUri)
 
-    expect(resolve('./日本語.css', importerUri)).toBe(
-      'file:///project/components/%E6%97%A5%E6%9C%AC%E8%AA%9E.css',
-    )
+    expect(resolve('./日本語.css', importerUri)).toEqual({
+      kind: 'resolved',
+      uri: 'file:///project/components/%E6%97%A5%E6%9C%AC%E8%AA%9E.css',
+    })
   })
 
   it.each([
@@ -66,7 +74,7 @@ describe('createFilesystemResourceResolver', () => {
   ])('rejects unsupported importer URIs: %s', (importer) => {
     const resolve = createFilesystemResourceResolver(rootUri)
 
-    expect(resolve('./card.css', importer)).toBeUndefined()
+    expect(resolve('./card.css', importer)).toEqual({ kind: 'unsupported' })
   })
 
   it.each([
@@ -81,7 +89,7 @@ describe('createFilesystemResourceResolver', () => {
   ])('rejects unsupported resource specifiers: %s', (specifier) => {
     const resolve = createFilesystemResourceResolver(rootUri)
 
-    expect(resolve(specifier, importerUri)).toBeUndefined()
+    expect(resolve(specifier, importerUri)).toEqual({ kind: 'unsupported' })
   })
 
   it('resolves resources already acquired by the filesystem provider', async () => {

@@ -4,6 +4,12 @@
 
 ### Minor Changes
 
+- Automatically acquire supported referenced workspace and dependency
+  resources without recursively scanning installed packages.
+- Include package provenance in acquired document metadata.
+- Report recoverable resource acquisition diagnostics while preserving
+  existing command-line and exit code conventions.
+
 - Support project configuration and automatic Gitignore filtering
   through shared filesystem discovery.
 - Report invalid configuration, ignore file acquisition problems
@@ -16,8 +22,9 @@
   external stylesheets and stylesheet imports.
 - Report component findings, dynamic class references,
   contextual styling findings and resource relationships.
-- Introduce JSON report schema version 2 with effective document
-  status and contextual template metadata.
+- Introduce compact JSON report schema version 3 with indexed
+  style conflict candidate references, effective document status
+  and contextual template metadata.
 - Preserve unsupported stylesheet language identifiers during
   project discovery.
 - Require Node.js 24.15.0 or later within the 24.x release line,

@@ -20,7 +20,7 @@ describe('resolveResource', () => {
     const provider = createSourceDocumentIndex()
     provider.register(stylesheet)
 
-    const resolveSpecifier = vi.fn(() => stylesheet.uri)
+    const resolveSpecifier = vi.fn(() => ({ kind: 'resolved' as const, uri: stylesheet.uri }))
     const result = resolveResource('../styles/theme.scss', importerUri, provider, resolveSpecifier)
 
     expect(result).toEqual({
@@ -35,12 +35,10 @@ describe('resolveResource', () => {
     const provider = createSourceDocumentIndex()
     provider.register(stylesheet)
 
-    const result = resolveResource(
-      '../styles/theme.scss',
-      importerUri,
-      provider,
-      () => stylesheet.uri,
-    )
+    const result = resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+      kind: 'resolved' as const,
+      uri: stylesheet.uri,
+    }))
 
     expect(result.kind).toBe('resolved')
 
@@ -54,7 +52,10 @@ describe('resolveResource', () => {
     const provider = createSourceDocumentIndex()
 
     expect(
-      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+      resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+        kind: 'resolved' as const,
+        uri: stylesheet.uri,
+      })),
     ).toEqual({
       kind: 'missing',
       uri: stylesheet.uri,
@@ -69,7 +70,10 @@ describe('resolveResource', () => {
     }
 
     expect(
-      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+      resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+        kind: 'resolved' as const,
+        uri: stylesheet.uri,
+      })),
     ).toEqual({
       kind: 'excluded',
       uri: stylesheet.uri,
@@ -86,7 +90,10 @@ describe('resolveResource', () => {
     }
 
     expect(
-      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+      resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+        kind: 'resolved' as const,
+        uri: stylesheet.uri,
+      })),
     ).toEqual({
       kind: 'missing',
       uri: stylesheet.uri,
@@ -101,7 +108,10 @@ describe('resolveResource', () => {
     }
 
     expect(
-      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+      resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+        kind: 'resolved' as const,
+        uri: stylesheet.uri,
+      })),
     ).toEqual({
       kind: 'resolved',
       document: stylesheet,
@@ -117,7 +127,9 @@ describe('resolveResource', () => {
     }
 
     expect(
-      resolveResource('https://example.com/styles.css', importerUri, provider, () => undefined),
+      resolveResource('https://example.com/styles.css', importerUri, provider, () => ({
+        kind: 'unsupported',
+      })),
     ).toEqual({
       kind: 'unsupported',
     })
@@ -126,13 +138,41 @@ describe('resolveResource', () => {
     expect(provider.list).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { kind: 'missing' },
+    { kind: 'excluded' },
+    { kind: 'missing', uri: stylesheet.uri },
+    { kind: 'excluded', uri: stylesheet.uri },
+  ] as const)('preserves explicit resolution outcome %j', (outcome) => {
+    const provider = {
+      get: vi.fn(() => stylesheet),
+      list: vi.fn(() => [stylesheet]),
+      isExcluded: vi.fn(() => false),
+    }
+
+    const result = resolveResource(
+      '@example/styles/theme.css',
+      importerUri,
+      provider,
+      () => outcome,
+    )
+
+    expect(result).toEqual(outcome)
+    expect(provider.get).not.toHaveBeenCalled()
+    expect(provider.list).not.toHaveBeenCalled()
+    expect(provider.isExcluded).not.toHaveBeenCalled()
+  })
+
   it('queries only the resolved document URI', () => {
     const provider = {
       get: vi.fn(() => stylesheet),
       list: vi.fn(() => [stylesheet]),
     }
 
-    resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri)
+    resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+      kind: 'resolved' as const,
+      uri: stylesheet.uri,
+    }))
 
     expect(provider.get).toHaveBeenCalledExactlyOnceWith(stylesheet.uri)
     expect(provider.list).not.toHaveBeenCalled()
@@ -144,7 +184,12 @@ describe('resolveResource', () => {
 
     const uri = 'file:///project/styles/Theme.scss'
 
-    expect(resolveResource('../styles/Theme.scss', importerUri, provider, () => uri)).toEqual({
+    expect(
+      resolveResource('../styles/Theme.scss', importerUri, provider, () => ({
+        kind: 'resolved' as const,
+        uri: uri,
+      })),
+    ).toEqual({
       kind: 'missing',
       uri,
     })
@@ -154,7 +199,10 @@ describe('resolveResource', () => {
     const provider = createSourceDocumentIndex()
 
     const resolve = () =>
-      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri)
+      resolveResource('../styles/theme.scss', importerUri, provider, () => ({
+        kind: 'resolved' as const,
+        uri: stylesheet.uri,
+      }))
 
     expect(resolve().kind).toBe('missing')
 
@@ -177,7 +225,10 @@ describe('resolveResource', () => {
     provider.register(document)
 
     expect(
-      resolveResource('./styles/theme.scss', 'playground:///App.vue', provider, () => document.uri),
+      resolveResource('./styles/theme.scss', 'playground:///App.vue', provider, () => ({
+        kind: 'resolved' as const,
+        uri: document.uri,
+      })),
     ).toEqual({
       kind: 'resolved',
       document,

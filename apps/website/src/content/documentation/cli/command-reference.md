@@ -75,7 +75,7 @@ deansu analyze -- -project
 
 ## Project configuration
 
-Discovery settings are supplied through `deansu.config.json`
+Discovery and resource acquisition settings are supplied through `deansu.config.json`
 in the analyzed directory rather than command-line flags.
 
 See [project configuration](/docs/configuration) for available settings and examples.

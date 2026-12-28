@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { createExclusionMatcher } from '../src/exclusions.js'
+import {
+  createExclusionMatcher,
+  createExplicitExclusionMatcher,
+  isDefaultExcluded,
+} from '../src/exclusions.js'
 
 describe('createExclusionMatcher', () => {
   it.each([
@@ -106,5 +110,31 @@ describe('createExclusionMatcher', () => {
 
     expect(isExcluded('examples')).toBe(true)
     expect(isExcluded('src')).toBe(false)
+  })
+})
+
+describe('isDefaultExcluded', () => {
+  it('identifies built-in exclusions independently', () => {
+    expect(isDefaultExcluded('packages/ui/dist')).toBe(true)
+    expect(isDefaultExcluded('apps/site/node_modules')).toBe(true)
+    expect(isDefaultExcluded('packages/ui/src')).toBe(false)
+  })
+})
+
+describe('createExplicitExclusionMatcher', () => {
+  it('does not implicitly exclude build output or dependencies', () => {
+    const isExcluded = createExplicitExclusionMatcher()
+
+    expect(isExcluded('packages/ui/dist')).toBe(false)
+    expect(isExcluded('apps/site/node_modules')).toBe(false)
+  })
+
+  it('allows explicitly excluding build output and dependencies', () => {
+    const isExcluded = createExplicitExclusionMatcher(['**/dist/**', '**/node_modules/**'])
+
+    expect(isExcluded('packages/ui/dist')).toBe(true)
+    expect(isExcluded('packages/ui/dist/styles.css')).toBe(true)
+    expect(isExcluded('apps/site/node_modules')).toBe(true)
+    expect(isExcluded('packages/ui/src/styles.css')).toBe(false)
   })
 })

@@ -1,6 +1,12 @@
 import type { AnalysisStatus } from '@deansu/contracts'
 import { createProjectAnalyzer, createSourceDocumentIndex } from '@deansu/core'
-import { createFilesystemResourceResolver } from '@deansu/node'
+import {
+  createFilesystemResourceAcquisition,
+  createFilesystemResourceResolver,
+  type FilesystemResourceAcquisition,
+} from '@deansu/node'
+import { toCliDiscoveryDiagnostic } from './discovery-diagnostic.js'
+import { getSourceLanguageId } from './source-language.js'
 
 import { adapterRegistry, selectContextualStylingAdapter } from './adapters.js'
 import {
@@ -17,6 +23,7 @@ import {
 
 export async function analyzeDiscoveredProject(
   discovery: ProjectDiscoveryResult,
+  acquisition?: FilesystemResourceAcquisition,
 ): Promise<ProjectAnalysisResult> {
   const provider = createSourceDocumentIndex()
 
@@ -25,6 +32,7 @@ export async function analyzeDiscoveredProject(
   }
 
   const analyzer = createProjectAnalyzer({
+    ...(acquisition ? { acquireResource: acquisition.acquireResource } : {}),
     registry: adapterRegistry,
     provider: {
       get: provider.get,
@@ -70,7 +78,7 @@ export async function analyzeDiscoveredProject(
     templatesByUri.set(template.targetUri, interpretations)
   }
 
-  const documents: ProjectDocumentAnalysis[] = discovery.documents.map((document) => {
+  const documents: ProjectDocumentAnalysis[] = result.sourceDocuments.map((document) => {
     const analysis = analyses.get(document.uri)
     const effective = effectiveUris.has(document.uri)
     const contextualTemplates = templatesByUri.get(document.uri) ?? []
@@ -91,6 +99,7 @@ export async function analyzeDiscoveredProject(
     return {
       uri: document.uri,
       languageId: document.languageId,
+      ...(document.provenance ? { provenance: document.provenance } : {}),
       status,
       standalone: analysis
         ? {
@@ -106,6 +115,7 @@ export async function analyzeDiscoveredProject(
 
   const diagnostics: ProjectAnalysisDiagnostic[] = [
     ...discovery.diagnostics,
+    ...(acquisition?.diagnostics.map(toCliDiscoveryDiagnostic) ?? []),
     ...result.diagnostics.map((diagnostic) => ({
       ...diagnostic,
       uri: diagnostic.location?.uri ?? diagnostic.documentUri ?? discovery.rootUri,
@@ -114,7 +124,8 @@ export async function analyzeDiscoveredProject(
 
   const status = discovery.diagnostics.some(({ severity }) => severity === 'error')
     ? 'failed'
-    : discovery.diagnostics.length > 0 && result.status === 'complete'
+    : (discovery.diagnostics.length > 0 || (acquisition?.diagnostics.length ?? 0) > 0) &&
+        result.status === 'complete'
       ? 'partial'
       : result.status
 
@@ -136,5 +147,12 @@ export async function analyzeProject(
   directory: string,
   options: ProjectDiscoveryOptions = {},
 ): Promise<ProjectAnalysisResult> {
-  return analyzeDiscoveredProject(await discoverProject(directory, options))
+  const discovery = await discoverProject(directory, options)
+
+  const acquisition = await createFilesystemResourceAcquisition({
+    discovery,
+    selectLanguageId: getSourceLanguageId,
+  })
+
+  return analyzeDiscoveredProject(discovery, acquisition)
 }

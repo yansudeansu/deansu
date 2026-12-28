@@ -72,6 +72,7 @@ export interface ImportedStyleAnalysisOptions {
   readonly registry: AdapterRegistry
   readonly provider: DocumentProvider
   readonly resolveSpecifier: ResourceSpecifierResolver
+  readonly prepareResource?: (specifier: string, importerUri: string) => Promise<void>
   readonly selectStylingAdapter?: ImportedStylingAdapterSelector
 }
 
@@ -86,7 +87,7 @@ const maxOccurrences = 1024
  * Expands supported stylesheet imports within authored framework contexts.
  *
  * Expansion preserves individual occurrences without modifying standalone
- * document findings or acquiring additional resources.
+ * document findings. Resource preparation is delegated to the optional hook.
  */
 export async function analyzeImportedStyles(
   analyses: readonly DocumentAnalysis[],
@@ -143,6 +144,10 @@ export async function analyzeImportedStyles(
         }
 
         return
+      }
+
+      if (options.prepareResource) {
+        await options.prepareResource(reference.specifier, importerUri)
       }
 
       const resolution = resolveResource(

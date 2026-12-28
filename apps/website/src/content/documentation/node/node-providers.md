@@ -54,6 +54,15 @@ that a referenced file exists.
 The provider does not expose document registration or
 removal operations.
 
+This snapshot contains initially discovered documents.
+It does not acquire additional referenced package resources.
+
+For selective package acquisition during project analysis,
+use `discoverProject` with `createFilesystemResourceAcquisition`.
+
+See [resource resolution](/docs/packages/node/resolution)
+for the acquisition API.
+
 ### Snapshot lifecycle
 
 Filesystem snapshots retain the source content and

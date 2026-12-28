@@ -181,3 +181,35 @@ describe('Contextual styling analysis cache', () => {
     expect(adapter.analyze).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('Contextual styling provenance', () => {
+  it('invalidates cached analysis when document provenance changes', async () => {
+    const cache = createContextualStyleCache()
+    const adapter = createAdapter()
+
+    const acquired = {
+      ...stylesheet,
+      provenance: {
+        origin: 'dependency' as const,
+        packageName: 'shared',
+        packageRootUri: 'file:///project/',
+      },
+    }
+
+    const first = await cache.analyze(stylesheet, adapter)
+    const second = await cache.analyze(acquired, adapter)
+    const third = await cache.analyze(
+      {
+        ...acquired,
+        provenance: { ...acquired.provenance },
+      },
+      adapter,
+    )
+    const fourth = await cache.analyze(stylesheet, adapter)
+
+    expect(second).not.toBe(first)
+    expect(third).toBe(second)
+    expect(fourth).not.toBe(second)
+    expect(adapter.analyze).toHaveBeenCalledTimes(3)
+  })
+})

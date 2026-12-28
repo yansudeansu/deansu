@@ -9,6 +9,7 @@ import type {
   MarkupElement,
   SourceDocument,
 } from '@deansu/contracts'
+import { discoverStyleImports } from '@deansu/adapter-utils'
 import { analyzeComponent } from './component-analysis.js'
 import { discoverComponents } from './component.js'
 import { parseAngularDocument } from './parser.js'
@@ -36,7 +37,9 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
   const classReferences: ClassReference[] = []
   const elements: MarkupElement[] = []
   const styleBlocks: EmbeddedStyleBlock[] = []
-  const externalStyleReferences: ExternalStyleReference[] = []
+  const externalStyleReferences: ExternalStyleReference[] = [
+    ...discoverStyleImports(parsed.ast, source),
+  ]
   const externalTemplateReferences: ExternalTemplateReference[] = []
   const diagnostics: AnalysisDiagnostic[] = [...parsed.diagnostics]
 
