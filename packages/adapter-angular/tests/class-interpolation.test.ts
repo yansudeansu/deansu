@@ -287,6 +287,36 @@ describe('extractClassInterpolation', () => {
     })
   })
 
+  describe('composed expression values', () => {
+    it.each([
+      ["{{ 'card-' + 'active' }}", [['static', 'card-active', "card-' + 'active"]]],
+      ["{{ `card-${'active'}` }}", [['static', 'card-active', "card-${'active"]]],
+      ['{{ `card-${variant}` }}', [['unresolved', 'variant', 'variant']]],
+      [
+        'surface {{ `card ${variant} active` }}',
+        [
+          ['static', 'surface', 'surface'],
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      [
+        "{{ enabled ? 'card-' + 'active' : 'hidden' }}",
+        [
+          ['possible', 'card-active', "card-' + 'active"],
+          ['possible', 'hidden', 'hidden'],
+        ],
+      ],
+      [
+        "prefix-{{ 'card-' + 'active' }}",
+        [['unresolved', "prefix-{{ 'card-' + 'active' }}", "prefix-{{ 'card-' + 'active' }}"]],
+      ],
+    ] as const)('extracts composition evidence in %s', (value, expected) => {
+      expectReferences(value, expected)
+    })
+  })
+
   describe('unsupported expression values', () => {
     it.each([
       "['card', 'surface']",
@@ -299,7 +329,6 @@ describe('extractClassInterpolation', () => {
       'getClasses()',
       'classes | transform',
       'first + second',
-      '`card-${variant}`',
     ])('preserves %s as unresolved', (expression) => {
       expectReferences(`{{ ${expression} }}`, [['unresolved', expression, expression]])
     })

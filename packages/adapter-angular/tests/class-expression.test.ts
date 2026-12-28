@@ -233,14 +233,29 @@ describe('extractClassExpression', () => {
     })
 
     it.each([
-      '`card-${variant}`',
-      '`${classes}`',
-      '`${first} ${second}`',
-      "`${'card'}`",
-      '`card ${variant}`',
-    ])('preserves substitutions as unresolved in %j', (expression) => {
-      expectReferences(external(expression), [['unresolved', expression, expression]])
-    })
+      ['`card-${variant}`', [['unresolved', 'variant', 'variant']]],
+      ['`${classes}`', [['unresolved', 'classes', 'classes']]],
+      [
+        '`${first} ${second}`',
+        [
+          ['unresolved', 'first', 'first'],
+          ['unresolved', 'second', 'second'],
+        ],
+      ],
+      ["`${'card'}`", [['static', 'card', 'card']]],
+      [
+        '`card ${variant}`',
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+        ],
+      ],
+    ] satisfies [string, ExpectedReference[]][])(
+      'analyzes template substitutions in %j',
+      (expression, expected) => {
+        expectReferences(external(expression), expected)
+      },
+    )
   })
 
   describe('conditional expressions', () => {
@@ -359,6 +374,169 @@ describe('extractClassExpression', () => {
     })
   })
 
+  describe('string composition', () => {
+    it.each([
+      ["'card-' + 'active'", [['static', 'card-active', "card-' + 'active"]]],
+      [
+        "'card ' + 'active'",
+        [
+          ['static', 'card', 'card'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      [
+        "'card ' + variant",
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+        ],
+      ],
+      ["'card-' + variant", [['unresolved', 'variant', 'variant']]],
+      [
+        "prefix + ' active'",
+        [
+          ['unresolved', 'prefix', 'prefix'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      ["prefix + 'active'", [['unresolved', 'prefix', 'prefix']]],
+      [
+        "'card-' + variant + ' active'",
+        [
+          ['unresolved', 'variant', 'variant'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      [
+        "'card ' + (variant + ' active')",
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      [
+        "'card ' + (first + second)",
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', '(first + second)', '(first + second)'],
+        ],
+      ],
+      ['first + second', [['unresolved', 'first + second', 'first + second']]],
+      ['1 + 2', [['unresolved', '1 + 2', '1 + 2']]],
+      [
+        "1 + 2 + ' card'",
+        [
+          ['unresolved', '1 + 2', '1 + 2'],
+          ['static', 'card', 'card'],
+        ],
+      ],
+      ["'card' - 'active'", [['unresolved', "'card' - 'active'", "'card' - 'active'"]]],
+      [
+        '`card ${variant} active`',
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      ["`card-${'active'}`", [['static', 'card-active', "card-${'active"]]],
+      ["`card${'-' + 'active'}`", [['static', 'card-active', "card${'-' + 'active"]]],
+      [
+        '`${first}${second}`',
+        [
+          ['unresolved', 'first', 'first'],
+          ['unresolved', 'second', 'second'],
+        ],
+      ],
+      [
+        '`${first}middle${second}`',
+        [
+          ['unresolved', 'first', 'first'],
+          ['unresolved', 'second', 'second'],
+        ],
+      ],
+      [
+        '`card ${getVariant()} active`',
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'getVariant()', 'getVariant()'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      [
+        '`card ${42} active`',
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', '42', '42'],
+          ['static', 'active', 'active'],
+        ],
+      ],
+      [
+        "selected ? 'card-' + 'active' : `card ${variant}`",
+        [
+          ['possible', 'card-active', "card-' + 'active"],
+          ['possible', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+        ],
+      ],
+      [
+        "enabled &amp;&amp; ('card-' + 'active')",
+        [
+          ['unresolved', 'enabled', 'enabled'],
+          ['possible', 'card-active', "card-' + 'active"],
+        ],
+      ],
+      ["'' + ''", []],
+      ["`card${''}`", [['static', 'card', 'card']]],
+      [String.raw`'c&#97;' + 'r\u0064'`, [['static', 'card', String.raw`c&#97;' + 'r\u0064`]]],
+      [
+        String.raw`'card\u0020' + variant`,
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+        ],
+      ],
+    ] satisfies [string, ExpectedReference[]][])(
+      'analyzes composition in %j',
+      (expression, expected) => {
+        expectReferences(external(expression), expected)
+      },
+    )
+
+    it('preserves composition through all three decoding layers', () => {
+      const result = inline(
+        String.raw`'<div [class]="&quot;c\\u0061&quot; + &quot;r\u0064&quot;"></div>'`,
+      )
+
+      expectReferences(
+        result,
+        [['static', 'card', String.raw`c\\u0061&quot; + &quot;r\u0064`]],
+        result.component,
+      )
+    })
+
+    it('preserves ownership for partially unresolved compositions', () => {
+      const result = inline('\'<div [class]="&#96;card ${variant} active&#96;"></div>\'')
+
+      expectReferences(
+        result,
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+          ['static', 'active', 'active'],
+        ],
+        result.component,
+      )
+    })
+
+    it('preserves uncertainty beyond the composition depth limit', () => {
+      const nested = '('.repeat(65) + "'card-'" + ')'.repeat(65)
+
+      expectReferences(external(`${nested} + 'active'`), [['unresolved', nested, nested]])
+    })
+  })
+
   describe('unsupported expressions', () => {
     it.each([
       'classes',
@@ -377,7 +555,6 @@ describe('extractClassExpression', () => {
       '!enabled',
       'count &gt; 0',
       'first === second',
-      "'card-' + variant",
       "['card', 'surface']",
       '{ active: true }',
       String.raw`'c\x61rd'`,
@@ -614,7 +791,6 @@ describe('extractClassExpression with collections', () => {
       '42',
       'getClasses()',
       'classes | transform',
-      '`card-${variant}`',
     ])('preserves unsupported entry %j', (entry) => {
       expectCollection(`['card', ${entry}]`, [
         ['static', 'card', 'card'],
@@ -631,6 +807,21 @@ describe('extractClassExpression with collections', () => {
         ])
       },
     )
+
+    it('extracts composed string entries', () => {
+      expectCollection("['card-' + 'active', `surface ${variant}`]", [
+        ['static', 'card-active', "card-' + 'active"],
+        ['static', 'surface', 'surface'],
+        ['unresolved', 'variant', 'variant'],
+      ])
+    })
+
+    it('preserves uncertainty in composed array entries', () => {
+      expectCollection("['card', `card-${variant}`]", [
+        ['static', 'card', 'card'],
+        ['unresolved', 'variant', 'variant'],
+      ])
+    })
 
     it('does not enable nested collections through parentheses', () => {
       expectCollection("[(['card'])]", [['unresolved', "['card']", "['card']"]])

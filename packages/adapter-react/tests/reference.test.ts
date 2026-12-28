@@ -565,6 +565,211 @@ describe('React TypeScript class expressions', () => {
   })
 })
 
+describe('React composed class expressions', () => {
+  it.each([
+    ["'card-' + 'active'", [['static', 'card-active']]],
+    [
+      "'card ' + 'active'",
+      [
+        ['static', 'card'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + suffix",
+      [
+        ['static', 'card'],
+        ['unresolved', 'suffix'],
+      ],
+    ],
+    ["'card-' + suffix", [['unresolved', 'suffix']]],
+    [
+      "prefix + ' active'",
+      [
+        ['unresolved', 'prefix'],
+        ['static', 'active'],
+      ],
+    ],
+    ["prefix + 'active'", [['unresolved', 'prefix']]],
+    [
+      "'card-' + variant + ' active'",
+      [
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + (variant + ' active')",
+      [
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + (first + second)",
+      [
+        ['static', 'card'],
+        ['unresolved', 'first + second'],
+      ],
+    ],
+    ['first + second', [['unresolved', 'first + second']]],
+    ['1 + 2', [['unresolved', '1 + 2']]],
+    [
+      "1 + 2 + ' card'",
+      [
+        ['unresolved', '1 + 2'],
+        ['static', 'card'],
+      ],
+    ],
+    ["'card' - 'active'", [['unresolved', "'card' - 'active'"]]],
+    [
+      '`card ${variant} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    ['`card-${variant}`', [['unresolved', 'variant']]],
+    ["`card-${'active'}`", [['static', 'card-active']]],
+    ["`card${'-' + 'active'}`", [['static', 'card-active']]],
+    [
+      '`${first}${second}`',
+      [
+        ['unresolved', 'first'],
+        ['unresolved', 'second'],
+      ],
+    ],
+    [
+      '`${first}middle${second}`',
+      [
+        ['unresolved', 'first'],
+        ['unresolved', 'second'],
+      ],
+    ],
+    [
+      '`card ${getVariant()} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', 'getVariant()'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      '`card ${42} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', '42'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "selected ? 'card-' + 'active' : `card ${variant}`",
+      [
+        ['possible', 'card-active'],
+        ['possible', 'card'],
+        ['unresolved', 'variant'],
+      ],
+    ],
+    [
+      "enabled && ('card-' + 'active')",
+      [
+        ['unresolved', 'enabled'],
+        ['possible', 'card-active'],
+      ],
+    ],
+    ["'' + ''", []],
+    ["`card${''}`", [['static', 'card']]],
+  ])('analyzes string composition in %s', async (expression, expected) => {
+    const references = await analyzeReferences(`const view = <div className={${expression}} />`)
+
+    expect(
+      references.map((reference) => [
+        reference.kind,
+        reference.kind === 'unresolved' ? reference.expression : reference.name,
+      ]),
+    ).toEqual(expected)
+  })
+
+  it('preserves authored ranges spanning composed string fragments', async () => {
+    const content = `const view = <div className={'card-' + 'active'} />`
+    const references = await analyzeReferences(content)
+
+    expect(references).toMatchObject([{ kind: 'static', name: 'card-active' }])
+
+    expect(
+      references.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(["card-' + 'active"])
+  })
+
+  it('preserves decoded escapes across composed string fragments', async () => {
+    const content = String.raw`const view = <div className={'c\u0061' + 'rd'} />`
+    const references = await analyzeReferences(content)
+
+    expect(references).toMatchObject([{ kind: 'static', name: 'card' }])
+
+    expect(
+      references.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual([String.raw`c\u0061' + 'rd`])
+  })
+
+  it('preserves authored ranges around unresolved substitutions', async () => {
+    const content = 'const view = <div className={`card ${variant} active`} />'
+    const references = await analyzeReferences(content)
+
+    expect(
+      references.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(['card', 'variant', 'active'])
+  })
+
+  it('preserves string composition through TypeScript wrappers', async () => {
+    const references = await analyzeReferences(
+      `const view = <div className={('card-' as string) + ('active'!)} />`,
+      'typescriptreact',
+    )
+
+    expect(references).toMatchObject([{ kind: 'static', name: 'card-active' }])
+  })
+
+  it('preserves unresolved evidence beyond the composition depth limit', async () => {
+    const expression = "'card-'" + ' as string'.repeat(65)
+    const content = `const view = <div className={(${expression}) + 'active'} />`
+    const references = await analyzeReferences(content, 'typescriptreact')
+
+    expect(references).toHaveLength(1)
+    expect(references[0]).toMatchObject({ kind: 'unresolved' })
+  })
+
+  it('preserves component ownership for composed class references', async () => {
+    const document: SourceDocument = {
+      uri: 'file:///Example',
+      languageId: 'javascriptreact',
+      content: 'const Card = () => <section className={`card ${variant} active`} />',
+    }
+
+    const result = await reactAdapter.analyze(document)
+    const component = result.componentDeclarations?.[0]?.location
+
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+    expect(result.componentDeclarations).toHaveLength(1)
+    expect(component).toBeDefined()
+
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'card', component },
+      { kind: 'unresolved', expression: 'variant', component },
+      { kind: 'static', name: 'active', component },
+    ])
+  })
+})
+
 describe('React unresolved class references', () => {
   it.each([
     'className',
@@ -573,10 +778,8 @@ describe('React unresolved class references', () => {
     'styles?.card',
     "clsx('card', active && 'active')",
     "classNames('card', { active })",
-    "'card ' + suffix",
     "['card', 'active']",
     '{ card: true }',
-    '`card-${variant}`',
     'getClassName()',
     'true',
     'false',

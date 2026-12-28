@@ -319,11 +319,24 @@ The adapter distinguishes three kinds of class reference:
 Supported expression patterns include:
 
 - String literals.
-- Template literals without substitutions.
+- Template literals, including supported string substitutions.
+- String concatenation with statically recognizable string operands.
 - Parenthesized expressions.
 - Conditional expression branches.
 - Supported logical expressions.
 - Supported array and object literals in applicable binding contexts.
+
+String composition preserves independently identifiable class tokens
+within partially unresolved expressions. Unknown fragments do not
+establish class token boundaries.
+
+Composed tokens retain original authored source ranges, including
+intervening expression syntax where necessary.
+
+Class composition helper calls remain unresolved.
+
+See [Class discovery](./class-discovery.md#dynamic-class-expressions)
+for shared composition semantics and framework support.
 
 For example:
 
@@ -801,7 +814,7 @@ Complete cross-browser runtime verification remains outstanding.
 The current adapter does not provide:
 
 - Arbitrary TypeScript or Angular expression evaluation.
-- Complete dynamic class expression analysis.
+- Binding-aware class composition helper recognition.
 - General TypeScript semantic analysis or import resolution.
 - Complete Angular component metadata validation.
 - Component selector resolution or component reference findings.

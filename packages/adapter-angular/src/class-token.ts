@@ -1,3 +1,4 @@
+import { extractClassTokens as tokenizeClasses } from '@deansu/adapter-utils'
 import type { ClassReference, SourceLocation } from '@deansu/contracts'
 
 interface ClassTokenSource {
@@ -11,11 +12,11 @@ export function extractClassTokens(
   component?: SourceLocation,
 ): readonly ClassReference[] {
   return Array.from(
-    source.value.matchAll(/[^\t\n\f\r ]+/g),
-    ({ 0: name, index }): ClassReference => ({
+    tokenizeClasses(source.value),
+    ({ name, startOffset, endOffset }): ClassReference => ({
       kind,
       name,
-      location: source.location(index, index + name.length),
+      location: source.location(startOffset, endOffset),
       ...(component === undefined ? {} : { component }),
     }),
   )

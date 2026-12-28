@@ -90,6 +90,18 @@ class references.
 | `class="card-{{ variant }}"`               | Unresolved class expression.                                       |
 | `[class]="getClassName()"`                 | Unresolved expression.                                             |
 
+Supported string concatenation and template literal substitutions
+can also contribute class references.
+
+```html
+<div [class]="'card-' + 'active'"></div>
+<div [class]="`card ${variant} active`"></div>
+```
+
+The first binding produces a static reference to `card-active`.
+The second preserves static references to `card` and `active`,
+together with an unresolved reference to `variant`.
+
 Supported conditional and logical expressions are analyzed
 without evaluating component state or executing application code.
 

@@ -4,6 +4,12 @@
 
 ### Minor Changes
 
+- Discover class references from supported string concatenation and
+  template literal substitutions in class binding expressions.
+- Preserve independently identifiable class tokens within partially
+  unresolved expressions and original template source ranges.
+- Reuse shared class token extraction and primitive truthiness utilities.
+
 - Resolve statically recognizable Angular view encapsulation metadata
   for embedded and external component stylesheets.
   - Represent default and explicit emulated encapsulation through

@@ -13,6 +13,11 @@ It distinguishes static, possible, and unresolved class references
 and associates authored findings with inferred source components
 where supported.
 
+Supported string concatenation and template literal substitutions
+can contribute class references. Partially unresolved expressions
+preserve independently identifiable class names and original source
+locations.
+
 ## Usage
 
 ```typescript

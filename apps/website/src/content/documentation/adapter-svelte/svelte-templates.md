@@ -95,9 +95,10 @@ class references.
 
 ## Class expressions
 
-Supported expressions include string literals, static template
-literals, arrays, object literals, conditional expressions,
-logical expressions and supported TypeScript expression wrappers.
+Supported expressions include string literals, template literals
+with supported substitutions, string concatenation, arrays, object
+literals, conditional expressions, logical expressions and supported
+TypeScript expression wrappers.
 
 ```svelte
 <div class={['card', 'surface', { active: enabled }]}>
@@ -107,6 +108,18 @@ logical expressions and supported TypeScript expression wrappers.
 
 Deansu discovers `card` and `surface` as static references
 and `active` as a possible reference.
+
+String composition can also preserve independently identifiable
+class names.
+
+```svelte
+<div class={'card-' + 'active'}></div>
+<div class={`card ${variant} active`}></div>
+```
+
+The first expression produces a static reference to `card-active`.
+The second preserves static references to `card` and `active`,
+together with an unresolved reference to `variant`.
 
 Expressions requiring additional evaluation remain unresolved.
 

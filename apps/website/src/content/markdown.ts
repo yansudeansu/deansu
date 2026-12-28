@@ -69,3 +69,9 @@ markdown.renderer.rules.fence = (tokens, index) => {
 
 markdown.renderer.rules.code_block = (tokens, index) =>
   renderCodeBlock(tokens[index]?.content ?? '', '')
+
+markdown.renderer.rules.table_open = (tokens, index, options, _env, self) =>
+  '<div class="markdown-table">' + self.renderToken(tokens, index, options)
+
+markdown.renderer.rules.table_close = (tokens, index, options, _env, self) =>
+  self.renderToken(tokens, index, options) + '</div>\n'

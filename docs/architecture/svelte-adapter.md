@@ -71,11 +71,24 @@ Class discovery supports:
 
 - Static class attributes.
 - Class directives.
-- String literals and static template literals.
+- String literals and template literals with supported substitutions.
+- String concatenation with statically recognizable string operands.
 - Supported array and object expressions.
 - Conditional and logical expressions.
 - Supported TypeScript expression wrappers.
 - Statically discoverable class properties in attribute spreads.
+
+String composition preserves independently identifiable class tokens
+within partially unresolved expressions. Unknown fragments do not
+establish class token boundaries.
+
+Composed tokens retain original authored source ranges, including
+intervening expression syntax where necessary.
+
+Class composition helper calls remain unresolved.
+
+See [Class discovery](./class-discovery.md#dynamic-class-expressions)
+for shared composition semantics and framework support.
 
 Class findings use the shared static, possible and unresolved
 reference representations.

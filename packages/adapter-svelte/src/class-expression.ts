@@ -1,6 +1,8 @@
+import { classifyPrimitiveTruthiness } from '@deansu/adapter-utils'
 import type { ClassReference } from '@deansu/contracts'
 import type { AST } from 'svelte/compiler'
 import { readAstRange } from './ast-location.js'
+import { extractComposedClasses } from './class-composition.js'
 import { extractJavaScriptClasses } from './class-literal.js'
 import type { ClassCertainty } from './class-literal.js'
 import { unwrapExpression } from './expression.js'
@@ -102,7 +104,14 @@ export function extractClassExpression(
         return unresolved(node)
 
       case 'TemplateLiteral':
-        return literal(node, kind) ?? unresolved(node)
+        return (
+          literal(node, kind) ??
+          extractComposedClasses(node, source, kind, depth) ??
+          unresolved(node)
+        )
+
+      case 'BinaryExpression':
+        return extractComposedClasses(node, source, kind, depth) ?? unresolved(node)
 
       case 'ArrayExpression':
         return node.elements.flatMap((element) => {
@@ -174,18 +183,14 @@ export function extractClassExpression(
 
           const value = property.value
 
-          if (
-            value.type === 'Literal' &&
-            (value.value === false ||
-              value.value === null ||
-              value.value === 0 ||
-              value.value === '')
-          ) {
+          const truthiness =
+            value.type === 'Literal' ? classifyPrimitiveTruthiness(value.value) : 'unknown'
+
+          if (truthiness === 'falsy') {
             return []
           }
 
-          const propertyCertainty =
-            !uncertainKeys && value.type === 'Literal' && value.value === true ? kind : 'possible'
+          const propertyCertainty = !uncertainKeys && truthiness === 'truthy' ? kind : 'possible'
 
           if (key.type !== 'Identifier' && key.type !== 'Literal') {
             return unresolved(property)

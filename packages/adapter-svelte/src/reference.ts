@@ -1,3 +1,4 @@
+import { classifyPrimitiveTruthiness } from '@deansu/adapter-utils'
 import type { AnalysisDiagnostic, ClassReference } from '@deansu/contracts'
 import type { AST } from 'svelte/compiler'
 import { extractAttributeObjectClasses } from './attribute-object.js'
@@ -101,19 +102,17 @@ export function extractClassReferences(
           const end = start + attribute.name.length
           const expression = attribute.expression
 
-          if (
-            expression.type === 'Literal' &&
-            (expression.value === false ||
-              expression.value === null ||
-              expression.value === 0 ||
-              expression.value === '')
-          ) {
+          const truthiness =
+            expression.type === 'Literal'
+              ? classifyPrimitiveTruthiness(expression.value)
+              : 'unknown'
+
+          if (truthiness === 'falsy') {
             continue
           }
 
           references.push({
-            kind:
-              expression.type === 'Literal' && expression.value === true ? 'static' : 'possible',
+            kind: truthiness === 'truthy' ? 'static' : 'possible',
             name: attribute.name,
             location: source.location(start, end),
             component: source.component,
