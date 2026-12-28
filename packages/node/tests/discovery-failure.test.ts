@@ -63,6 +63,9 @@ async function createProject(files: Readonly<Record<string, string>> = {}): Prom
 }
 
 afterEach(async () => {
+  vi.mocked(lstat).mockReset()
+  vi.mocked(lstat).mockImplementation(actualFs.lstat)
+
   await Promise.all(
     directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   )
@@ -121,7 +124,13 @@ describe('project discovery failures', () => {
 
     const metadata = await actualFs.lstat(join(directory, 'styles.css'))
 
-    vi.mocked(lstat).mockImplementationOnce(actualFs.lstat).mockResolvedValueOnce(metadata)
+    vi.mocked(lstat).mockImplementation(async (filePath, options) => {
+      if (filePath === join(directory, 'nested')) {
+        return metadata
+      }
+
+      return actualFs.lstat(filePath, options)
+    })
 
     const result = await discoverProject(directory)
 
@@ -171,7 +180,7 @@ describe('project discovery failures', () => {
     })
 
     const result = await discoverProject(directory, {
-      exclusions: ['generated/**'],
+      exclude: ['generated/**'],
     })
 
     expect(result.documents.map(({ uri }) => uri)).toEqual([

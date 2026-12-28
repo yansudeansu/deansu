@@ -110,7 +110,7 @@ export function extractComposedClasses(
             return undefined
           }
 
-          start++
+          start += 1
         }
 
         if (index === node.elements.length - 1) {
@@ -118,7 +118,7 @@ export function extractComposedClasses(
             return undefined
           }
 
-          end--
+          end -= 1
         }
 
         const text = known(start, end, element.text, 'template')

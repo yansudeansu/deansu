@@ -182,11 +182,18 @@ export function createProjectAnalyzer({
         adapter: registry.select(document.languageId),
       }))
 
-      const currentRevision = ++revision
-      const snapshotProvider = createSourceDocumentIndex()
+      revision += 1
+      const currentRevision = revision
+      const snapshotIndex = createSourceDocumentIndex()
 
       for (const document of documents) {
-        snapshotProvider.register(document)
+        snapshotIndex.register(document)
+      }
+
+      const snapshotProvider: DocumentProvider = {
+        get: snapshotIndex.get,
+        list: snapshotIndex.list,
+        ...(provider.isExcluded ? { isExcluded: provider.isExcluded } : {}),
       }
 
       for (const uri of trackedUris) {

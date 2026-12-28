@@ -48,7 +48,7 @@ export function extractClassInterpolation(
         break
       }
 
-      expressionIndex++
+      expressionIndex += 1
     }
 
     const expression = expressions[expressionIndex]

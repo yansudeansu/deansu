@@ -52,6 +52,8 @@ It does not:
 - Establish physical filesystem containment.
 
 The project analyzer determines target availability
-through its document provider.
+through its document provider. Excluded resources can be
+distinguished from missing resources when the provider
+supplies an exclusion policy.
 
 See [programmatic project analysis](/docs/programmatic/projects).

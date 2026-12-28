@@ -225,6 +225,117 @@ describe('Filesystem project failure handling', () => {
     }
   })
 
+  it.each(['gitignore', 'configuration'])(
+    'distinguishes resources excluded by %s from missing resources',
+    async (policy) => {
+      const directory = await mkdtemp(join(tmpdir(), 'deansu-project-'))
+
+      try {
+        const stylesheet = join(directory, 'main.css')
+        const excluded = join(directory, 'excluded.css')
+
+        await Promise.all([
+          writeFile(stylesheet, '@import "./excluded.css"; .available {}', 'utf8'),
+          writeFile(excluded, '.excluded {}', 'utf8'),
+          policy === 'gitignore'
+            ? writeFile(join(directory, '.gitignore'), 'excluded.css\n', 'utf8')
+            : writeFile(
+                join(directory, 'deansu.config.json'),
+                JSON.stringify({ discovery: { exclude: ['excluded.css'] } }),
+                'utf8',
+              ),
+        ])
+
+        const { snapshot, result } = await analyzeProject(directory)
+
+        expect(snapshot.diagnostics).toEqual([])
+        expect(snapshot.provider.list()).toHaveLength(1)
+        expect(result.status).toBe('partial')
+
+        expect(result.resourceRelationships).toMatchObject([
+          {
+            importerUri: pathToFileURL(stylesheet).href,
+            resource: { kind: 'stylesheet-import' },
+            target: {
+              kind: 'excluded',
+              uri: pathToFileURL(excluded).href,
+            },
+          },
+        ])
+
+        expect(result.diagnostics).toMatchObject([
+          {
+            code: 'core-resource-excluded',
+            severity: 'warning',
+            location: { uri: pathToFileURL(stylesheet).href },
+          },
+        ])
+
+        expect(result.findings.classes.definitions.map(({ name }) => name)).toEqual(['available'])
+      } finally {
+        await rm(directory, { recursive: true, force: true })
+      }
+    },
+  )
+
+  it('reports excluded external component resources', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-project-'))
+
+    try {
+      const component = join(directory, 'App.vue')
+      const stylesheet = join(directory, 'styles.css')
+      const template = join(directory, 'template.html')
+
+      await Promise.all([
+        writeFile(
+          component,
+          '<template src="./template.html"></template>\n<style src="./styles.css"></style>',
+          'utf8',
+        ),
+        writeFile(stylesheet, '.excluded {}', 'utf8'),
+        writeFile(template, '<div class="excluded"></div>', 'utf8'),
+        writeFile(join(directory, '.gitignore'), 'styles.css\ntemplate.html\n', 'utf8'),
+      ])
+
+      const { snapshot, result } = await analyzeProject(directory)
+
+      expect(snapshot.diagnostics).toEqual([])
+      expect(snapshot.provider.list()).toHaveLength(1)
+      expect(result.status).toBe('partial')
+      expect(result.externalStyles).toEqual([])
+      expect(result.externalTemplates).toEqual([])
+
+      expect(result.resourceRelationships).toHaveLength(2)
+      expect(result.resourceRelationships).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            importerUri: pathToFileURL(component).href,
+            resource: expect.objectContaining({ kind: 'external-style' }),
+            target: {
+              kind: 'excluded',
+              uri: pathToFileURL(stylesheet).href,
+            },
+          }),
+          expect.objectContaining({
+            importerUri: pathToFileURL(component).href,
+            resource: expect.objectContaining({ kind: 'external-template' }),
+            target: {
+              kind: 'excluded',
+              uri: pathToFileURL(template).href,
+            },
+          }),
+        ]),
+      )
+
+      expect(result.diagnostics.map(({ code }) => code)).toEqual([
+        'core-resource-excluded',
+        'core-resource-excluded',
+      ])
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
   it('preserves discovery diagnostics for resources that could not be acquired', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'deansu-project-'))
 

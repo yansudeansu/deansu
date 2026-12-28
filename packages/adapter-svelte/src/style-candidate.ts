@@ -8,7 +8,7 @@ export interface SvelteStyleCandidate {
 function findOpeningTagEnd(content: string, start: number): number | undefined {
   let quote: string | undefined
 
-  for (let offset = start; offset < content.length; offset++) {
+  for (let offset = start; offset < content.length; offset += 1) {
     const character = content[offset]
 
     if (quote !== undefined) {

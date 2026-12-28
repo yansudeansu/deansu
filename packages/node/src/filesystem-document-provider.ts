@@ -27,6 +27,7 @@ export async function createFilesystemDocumentProvider(
 
   const provider: DocumentProvider = Object.freeze({
     get: index.get,
+    isExcluded: discovery.isExcluded,
     list: () => Object.freeze(index.list()),
   })
 

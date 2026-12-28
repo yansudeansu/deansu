@@ -44,7 +44,7 @@ export function mapJavaScriptString(
       continue
     }
 
-    offset++
+    offset += 1
   }
 
   mapping.appendLiteral(raw.slice(literalStart), literalStart)

@@ -38,6 +38,10 @@ export type ProjectResourceTarget =
       readonly uri: string
     }
   | {
+      readonly kind: 'excluded'
+      readonly uri: string
+    }
+  | {
       readonly kind: 'unsupported'
     }
   | {

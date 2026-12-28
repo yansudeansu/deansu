@@ -1,21 +1,29 @@
 import type { LanguageId, SourceDocument } from '@deansu/contracts'
 import type { Dirent } from 'node:fs'
 import { lstat, readdir } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ProjectDiscoveryDiagnostic } from './discovery-diagnostic.js'
 import { createExclusionMatcher } from './exclusions.js'
+import {
+  findGitignoreRoot,
+  gitignoreRelativePath,
+  loadAncestorGitignore,
+  loadGitignore,
+  type GitignoreMatcher,
+} from './gitignore.js'
 import { defaultMaxFileBytes, loadSourceDocument, validateMaxFileBytes } from './source-loader.js'
 
-export interface ProjectDiscoveryOptions {
+import { loadProjectConfiguration, type DiscoveryConfiguration } from './project-configuration.js'
+
+export interface ProjectDiscoveryOptions extends DiscoveryConfiguration {
   readonly selectLanguageId: (relativePath: string) => LanguageId | undefined
-  readonly exclusions?: readonly string[]
-  readonly maxFileBytes?: number
 }
 
 export interface ProjectDiscoveryResult {
   readonly rootUri: string
   readonly documents: readonly SourceDocument[]
+  readonly isExcluded: (uri: string) => boolean
   readonly diagnostics: readonly ProjectDiscoveryDiagnostic[]
 }
 
@@ -25,13 +33,69 @@ export async function discoverProject(
 ): Promise<ProjectDiscoveryResult> {
   const rootPath = resolve(directory)
   const rootUri = pathToFileURL(rootPath).href
-  const maxFileBytes = options.maxFileBytes ?? defaultMaxFileBytes
-  const isExcluded = createExclusionMatcher(options.exclusions)
+  if (options.maxFileBytes !== undefined) {
+    validateMaxFileBytes(options.maxFileBytes)
+  }
 
-  validateMaxFileBytes(maxFileBytes)
+  let maxFileBytes = defaultMaxFileBytes
+  let isExcluded = createExclusionMatcher()
+  let include: readonly string[] | undefined
+  let languages: ReadonlySet<LanguageId> | undefined
+  let respectGitignore = true
+  let gitignoreRoot = rootPath
 
   const documents: SourceDocument[] = []
   const diagnostics: ProjectDiscoveryDiagnostic[] = []
+  const excludedFiles = new Set<string>()
+  const excludedDirectories = new Set<string>()
+
+  function recordExclusion(filePath: string, entry: Dirent): void {
+    if (entry.isDirectory()) {
+      excludedDirectories.add(filePath)
+    } else if (entry.isFile()) {
+      excludedFiles.add(filePath)
+    }
+  }
+
+  function isResourceExcluded(uri: string): boolean {
+    let filePath: string
+
+    try {
+      filePath = fileURLToPath(uri)
+    } catch {
+      return false
+    }
+
+    const relativePath = relative(rootPath, filePath)
+
+    if (isAbsolute(relativePath) || relativePath === '..' || relativePath.startsWith(`..${sep}`)) {
+      return false
+    }
+
+    if (excludedFiles.has(filePath)) {
+      return true
+    }
+
+    let directory = filePath
+
+    while (true) {
+      if (excludedDirectories.has(directory)) {
+        return true
+      }
+
+      if (directory === rootPath) {
+        return false
+      }
+
+      const parent = dirname(directory)
+
+      if (parent === directory) {
+        return false
+      }
+
+      directory = parent
+    }
+  }
 
   async function readDirectory(directoryPath: string, isRoot: boolean): Promise<readonly Dirent[]> {
     const uri = pathToFileURL(directoryPath).href
@@ -66,8 +130,64 @@ export async function discoverProject(
     }
   }
 
-  async function visitDirectory(directoryPath: string, prefix: string): Promise<void> {
+  async function visitDirectory(
+    directoryPath: string,
+    prefix: string,
+    inherited?: GitignoreMatcher,
+  ): Promise<void> {
+    const diagnosticCount = diagnostics.length
     const entries = await readDirectory(directoryPath, prefix === '')
+
+    if (diagnostics.length !== diagnosticCount) {
+      return
+    }
+
+    let matcher = inherited
+
+    if (prefix === '') {
+      const result = await loadProjectConfiguration(rootPath)
+
+      if (result.kind === 'invalid') {
+        diagnostics.push(result.diagnostic)
+        return
+      }
+
+      const configuration = result.configuration
+
+      maxFileBytes = options.maxFileBytes ?? configuration.maxFileBytes ?? defaultMaxFileBytes
+
+      isExcluded = createExclusionMatcher(options.exclude ?? configuration.exclude)
+
+      const includedPatterns = options.include ?? configuration.include
+      include = includedPatterns === undefined ? undefined : [...includedPatterns]
+
+      const selectedLanguages = options.languages ?? configuration.languages
+      languages = selectedLanguages === undefined ? undefined : new Set(selectedLanguages)
+
+      respectGitignore = options.respectGitignore ?? configuration.respectGitignore ?? true
+
+      if (respectGitignore) {
+        gitignoreRoot = await findGitignoreRoot(rootPath)
+
+        const ancestors = await loadAncestorGitignore(gitignoreRoot, rootPath, diagnostics)
+
+        if (ancestors.excluded) {
+          excludedDirectories.add(rootPath)
+          return
+        }
+
+        matcher = ancestors.matcher
+      }
+    }
+
+    if (respectGitignore) {
+      matcher = await loadGitignore(
+        directoryPath,
+        gitignoreRelativePath(gitignoreRoot, directoryPath),
+        matcher,
+        diagnostics,
+      )
+    }
 
     const orderedEntries = entries.toSorted(
       (first, second) => Number(first.name > second.name) - Number(first.name < second.name),
@@ -76,14 +196,24 @@ export async function discoverProject(
     for (const entry of orderedEntries) {
       const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name
 
+      const filePath = join(directoryPath, entry.name)
+
       if (isExcluded(relativePath)) {
+        recordExclusion(filePath, entry)
         continue
       }
 
-      const filePath = join(directoryPath, entry.name)
+      if (matcher !== undefined) {
+        const ignorePath = gitignoreRelativePath(gitignoreRoot, filePath)
+
+        if (matcher.ignores(entry.isDirectory() ? `${ignorePath}/` : ignorePath)) {
+          recordExclusion(filePath, entry)
+          continue
+        }
+      }
 
       if (entry.isDirectory()) {
-        await visitDirectory(filePath, relativePath)
+        await visitDirectory(filePath, relativePath, matcher)
 
         continue
       }
@@ -92,9 +222,22 @@ export async function discoverProject(
         continue
       }
 
+      if (
+        include !== undefined &&
+        !include.some((pattern) => posix.matchesGlob(relativePath, pattern))
+      ) {
+        excludedFiles.add(filePath)
+        continue
+      }
+
       const languageId = options.selectLanguageId(relativePath)
 
       if (languageId === undefined) {
+        continue
+      }
+
+      if (languages !== undefined && !languages.has(languageId)) {
+        excludedFiles.add(filePath)
         continue
       }
 
@@ -114,5 +257,6 @@ export async function discoverProject(
     rootUri,
     documents,
     diagnostics,
+    isExcluded: isResourceExcluded,
   }
 }

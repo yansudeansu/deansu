@@ -44,7 +44,8 @@
   },
   "dependencies": {
     "@deansu/contracts": "workspace:^",
-    "@deansu/core": "workspace:^"
+    "@deansu/core": "workspace:^",
+    "ignore": "^7.0.18"
   },
   "publishConfig": {
     "access": "public"

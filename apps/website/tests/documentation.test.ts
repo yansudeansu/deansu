@@ -24,6 +24,9 @@ describe('website documentation', () => {
       const installationLink = navigation?.querySelector<HTMLAnchorElement>(
         'a[href="/docs/installation"]',
       )
+      const configurationLink = navigation?.querySelector<HTMLAnchorElement>(
+        'a[href="/docs/configuration"]',
+      )
       const reactLink = navigation?.querySelector<HTMLAnchorElement>(
         'a[href="/docs/frameworks/react"]',
       )
@@ -39,6 +42,8 @@ describe('website documentation', () => {
       expect(navigation?.querySelector('a[aria-current="page"]')?.textContent).toBe('Introduction')
       expect(container.querySelector('main article h1')?.textContent).toBe('Documentation')
       expect(installationLink).not.toBeNull()
+      expect(configurationLink).not.toBeNull()
+      expect(container.querySelector('main article a[href="/docs/configuration"]')).not.toBeNull()
       expect(reactLink).not.toBeNull()
       expect(
         container.querySelector('main article a[href="/docs/frameworks/react"]'),
@@ -66,6 +71,20 @@ describe('website documentation', () => {
 
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(container.querySelector('main article pre code')?.textContent).toContain('git clone')
+
+      configurationLink?.click()
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.name).toBe('documentation-configuration')
+        expect(container.querySelector('main article h1')?.textContent).toBe(
+          'Project configuration',
+        )
+        expect(configurationLink?.getAttribute('aria-current')).toBe('page')
+      })
+
+      expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
+      expect(installationLink?.hasAttribute('aria-current')).toBe(false)
+      expect(container.querySelector('main article')?.textContent).toContain('deansu.config.json')
 
       reactLink?.click()
 

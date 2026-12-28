@@ -116,7 +116,7 @@ function diagnosticSummary(items: readonly PlaygroundDiagnostic[], inferred: num
   }
 
   for (const item of items) {
-    counts[item.severity]++
+    counts[item.severity] += 1
   }
 
   return (

@@ -509,6 +509,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
+      ignore:
+        specifier: ^7.0.18
+        version: 7.0.18
     devDependencies:
       '@types/node':
         specifier: 24.19.5

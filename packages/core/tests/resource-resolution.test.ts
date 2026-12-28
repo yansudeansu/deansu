@@ -61,6 +61,55 @@ describe('resolveResource', () => {
     })
   })
 
+  it('reports resources excluded by the document provider', () => {
+    const provider = {
+      get: vi.fn(() => undefined),
+      list: vi.fn(() => []),
+      isExcluded: vi.fn(() => true),
+    }
+
+    expect(
+      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+    ).toEqual({
+      kind: 'excluded',
+      uri: stylesheet.uri,
+    })
+
+    expect(provider.isExcluded).toHaveBeenCalledExactlyOnceWith(stylesheet.uri)
+  })
+
+  it('reports missing resources when the provider does not exclude them', () => {
+    const provider = {
+      get: vi.fn(() => undefined),
+      list: vi.fn(() => []),
+      isExcluded: vi.fn(() => false),
+    }
+
+    expect(
+      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+    ).toEqual({
+      kind: 'missing',
+      uri: stylesheet.uri,
+    })
+  })
+
+  it('prioritizes available documents over exclusion metadata', () => {
+    const provider = {
+      get: vi.fn(() => stylesheet),
+      list: vi.fn(() => [stylesheet]),
+      isExcluded: vi.fn(() => true),
+    }
+
+    expect(
+      resolveResource('../styles/theme.scss', importerUri, provider, () => stylesheet.uri),
+    ).toEqual({
+      kind: 'resolved',
+      document: stylesheet,
+    })
+
+    expect(provider.isExcluded).not.toHaveBeenCalled()
+  })
+
   it('does not query the provider for unsupported references', () => {
     const provider = {
       get: vi.fn(() => undefined),

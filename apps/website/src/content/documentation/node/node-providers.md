@@ -44,13 +44,20 @@ The provider implements the shared DocumentProvider contract.
 Use its get operation to retrieve a document by URI and
 its list operation to retrieve available documents.
 
+The provider also implements the optional `isExcluded(uri)`
+operation to identify known excluded files and paths within
+excluded directories.
+
+This operation does not access the filesystem or establish
+that a referenced file exists.
+
 The provider does not expose document registration or
 removal operations.
 
 ### Snapshot lifecycle
 
-Filesystem snapshots retain the source content acquired
-during discovery.
+Filesystem snapshots retain the source content and
+exclusion policy recorded during discovery.
 
 Subsequent filesystem changes do not automatically update
 existing snapshots.

@@ -855,7 +855,12 @@ Arguments:
 - Resource specifier resolver.
 
 The returned `ResourceResolution` distinguishes a resolved
-document, a missing document and an unsupported specifier.
+document, a missing document, an excluded resource and an
+unsupported specifier.
+
+Excluded resources are identified through the provider's
+optional `isExcluded` operation. Available documents take
+precedence over exclusion policy results.
 
 `ResourceSpecifierResolver` maps a specifier and importing
 document URI to a target URI or undefined.

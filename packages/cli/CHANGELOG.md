@@ -4,6 +4,12 @@
 
 ### Minor Changes
 
+- Support project configuration and automatic Gitignore filtering
+  through shared filesystem discovery.
+- Report invalid configuration, ignore file acquisition problems
+  and excluded resource references while preserving existing
+  command-line and exit code conventions.
+
 - Integrate React, Vue, Angular and Svelte project analysis
   through the shared project analyzer.
 - Analyze supported embedded stylesheets, external templates,

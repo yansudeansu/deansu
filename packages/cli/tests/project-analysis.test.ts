@@ -25,6 +25,7 @@ function createDiscovery(documents: readonly SourceDocument[] = []): ProjectDisc
     rootUri,
     documents,
     diagnostics: [],
+    isExcluded: () => false,
   }
 }
 

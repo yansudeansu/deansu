@@ -26,7 +26,11 @@ export async function analyzeDiscoveredProject(
 
   const analyzer = createProjectAnalyzer({
     registry: adapterRegistry,
-    provider,
+    provider: {
+      get: provider.get,
+      list: provider.list,
+      isExcluded: discovery.isExcluded,
+    },
     resolveSpecifier: createFilesystemResourceResolver(discovery.rootUri),
     selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
       return selectContextualStylingAdapter(block.languageId, frameworkAdapterId)

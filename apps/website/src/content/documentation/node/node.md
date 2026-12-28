@@ -17,7 +17,7 @@ tools, server-side integrations or other Node.js applications
 that analyze source files.
 
 The package requires Node.js 24 or later and depends on
-`@deansu/contracts` and `@deansu/core`.
+`@deansu/contracts`, `@deansu/core` and `ignore`.
 
 It is not intended for browser-only applications.
 
@@ -59,7 +59,7 @@ const snapshot = await createFilesystemDocumentProvider('./project', {
         return undefined
     }
   },
-  exclusions: ['examples/**', '**/generated/**'],
+  exclude: ['examples/**', '**/generated/**'],
 })
 
 const registry = createAdapterRegistry([
@@ -115,6 +115,11 @@ The language selector determines which source files are acquired.
 Registering an adapter does not automatically configure
 filesystem language selection.
 
+Discovery automatically loads
+[project configuration](/docs/configuration) and respects
+applicable Gitignore rules. Explicit programmatic options
+override corresponding configuration properties.
+
 For framework-specific analysis behavior, see
 [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),
@@ -144,20 +149,19 @@ For framework-specific analysis behavior, see
 
 ### Public types
 
-| Export                       | Purpose                                       |
-| ---------------------------- | --------------------------------------------- |
-| `ProjectDiscoveryOptions`    | Discovery and acquisition configuration.      |
-| `ProjectDiscoveryResult`     | Root URI, source documents and diagnostics.   |
-| `ProjectDiscoveryDiagnostic` | Filesystem acquisition diagnostic.            |
-| `FilesystemDocumentSnapshot` | Read-only document provider snapshot.         |
-| `SourceLoadResult`           | Loaded or skipped source acquisition outcome. |
+| Export                       | Purpose                                                      |
+| ---------------------------- | ------------------------------------------------------------ |
+| `ProjectDiscoveryOptions`    | Discovery and acquisition configuration.                     |
+| `ProjectDiscoveryResult`     | Root URI, source documents, diagnostics and exclusion query. |
+| `ProjectDiscoveryDiagnostic` | Filesystem acquisition diagnostic.                           |
+| `FilesystemDocumentSnapshot` | Read-only document provider snapshot.                        |
+| `SourceLoadResult`           | Loaded or skipped source acquisition outcome.                |
 
 ## Current limitations
 
 Filesystem integration does not currently provide:
 
 - Automatic filesystem watching or snapshot refresh.
-- Gitignore integration.
 - Remote resource acquisition.
 - Package or bundler resource resolution.
 - Project configuration execution.

@@ -84,7 +84,7 @@ They do not represent general compiler source maps.
 
 ### Document providers
 
-A document provider exposes two operations:
+A document provider exposes two required operations:
 
 ```typescript
 import type { DocumentProvider, SourceDocument } from '@deansu/contracts'
@@ -96,6 +96,12 @@ const provider: DocumentProvider = {
   list: () => [...documents.values()],
 }
 ```
+
+Providers can optionally implement `isExcluded(uri)` to
+identify resources omitted by their acquisition policy.
+
+An excluded URI does not necessarily identify an existing
+resource.
 
 Resource acquisition and document mutation remain the
 responsibility of the consuming application.

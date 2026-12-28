@@ -26,15 +26,18 @@ not be imported into browser-only applications.
 
 ## Package structure
 
-| Module                              | Responsibility                            |
-| ----------------------------------- | ----------------------------------------- |
-| `discovery.ts`                      | Project traversal and document discovery. |
-| `discovery-diagnostic.ts`           | Filesystem diagnostic contracts.          |
-| `exclusions.ts`                     | Default and configurable path exclusions. |
-| `source-loader.ts`                  | Bounded source document loading.          |
-| `filesystem-document-provider.ts`   | Read-only filesystem document snapshots.  |
-| `filesystem-resource-resolution.ts` | Local file URI resolution.                |
-| `index.ts`                          | Public package API.                       |
+| Module                              | Responsibility                                  |
+| ----------------------------------- | ----------------------------------------------- |
+| `discovery.ts`                      | Project traversal and document discovery.       |
+| `discovery-diagnostic.ts`           | Filesystem diagnostic contracts.                |
+| `exclusions.ts`                     | Default and configurable path exclusions.       |
+| `project-configuration.ts`          | Declarative project configuration loading.      |
+| `gitignore.ts`                      | Applicable Gitignore rule loading and matching. |
+| `bounded-file-reader.ts`            | Shared bounded filesystem reads.                |
+| `source-loader.ts`                  | Bounded source document loading.                |
+| `filesystem-document-provider.ts`   | Read-only filesystem document snapshots.        |
+| `filesystem-resource-resolution.ts` | Local file URI resolution.                      |
+| `index.ts`                          | Public package API.                             |
 
 ## Public API
 
@@ -57,7 +60,7 @@ Relative project paths are resolved against the current working
 directory.
 
 Discovery returns the project root URI, discovered source documents,
-and filesystem diagnostics.
+filesystem diagnostics, and an exclusion policy query.
 
 Consumers supply a `selectLanguageId` function that receives a
 project-relative path using forward slashes.
@@ -76,17 +79,46 @@ depth-first filename order.
 
 ### Configuration
 
-Discovery supports two optional settings:
+Discovery optionally loads a `deansu.config.json` file from the
+requested project root.
 
-| Setting        | Default         | Description                         |
-| -------------- | --------------- | ----------------------------------- |
-| `exclusions`   | Empty array     | Additional path exclusion patterns. |
-| `maxFileBytes` | 1,048,576 bytes | Maximum size of an individual file. |
+```json
+{
+  "discovery": {
+    "respectGitignore": true,
+    "include": ["src/**"],
+    "exclude": ["**/*.test.ts"],
+    "languages": ["css", "html", "typescriptreact"],
+    "maxFileBytes": 1048576
+  }
+}
+```
+
+All configuration properties are optional.
+
+| Setting            | Default         | Description                                            |
+| ------------------ | --------------- | ------------------------------------------------------ |
+| `respectGitignore` | `true`          | Apply applicable Gitignore rules.                      |
+| `include`          | Unrestricted    | Include files matching project-relative glob patterns. |
+| `exclude`          | Empty array     | Exclude matching project-relative paths.               |
+| `languages`        | Unrestricted    | Restrict selected language identifiers.                |
+| `maxFileBytes`     | 1,048,576 bytes | Maximum size of an individual source file.             |
+
+Explicit programmatic options override corresponding configuration
+properties. Omitted properties use their defaults.
+
+Language filtering restricts the identifiers returned by the
+consumer's language selector. An empty inclusion or language
+array selects no source documents.
 
 The maximum file size must be a positive safe integer.
 
-These settings are available through the public discovery and
-filesystem document provider APIs.
+Configuration is declarative JSON. Unknown properties, invalid
+values and unreadable configuration files produce error diagnostics.
+Configuration files are limited to 1 MiB and are not executed.
+
+Configuration is not inherited from ancestor directories or loaded
+from nested project directories.
 
 ### Default exclusions
 
@@ -114,7 +146,7 @@ For example:
 
 ```typescript
 {
-  exclusions: ['**/*.test.css', 'examples/**', '**/generated/**'],
+  exclude: ['**/*.test.css', 'examples/**', '**/generated/**'],
   maxFileBytes: 2 * 1024 * 1024,
 }
 ```
@@ -128,7 +160,33 @@ roots, allowing excluded subtrees to be skipped before traversal.
 Non-excluded hidden directories remain eligible for discovery.
 Wildcard matching follows the native Node.js glob behavior.
 
-Gitignore-style negation and re-inclusion are not supported.
+Configured glob patterns do not support Gitignore-style negation
+or re-inclusion.
+
+Inclusion patterns filter files without overriding built-in exclusions,
+configured exclusions or applicable Gitignore rules.
+
+### Gitignore integration
+
+Applicable `.gitignore` files are respected by default.
+
+Discovery uses the nearest Git repository boundary, identified by
+a `.git` directory or file, to determine applicable ancestor rules.
+Outside a Git repository, rule loading starts at the project root.
+
+Nested ignore files apply relative to their containing directories.
+Rules support Gitignore negation, directory-relative matching and
+directory-only patterns. Descendants of excluded directories cannot
+be re-included without re-including their parent directories.
+
+Set `respectGitignore` to `false` to disable this behavior.
+Built-in and configured exclusions remain active.
+
+Global Git excludes, repository-local `info/exclude` rules and
+tracked-file exceptions are not evaluated.
+
+Ignore files are loaded using bounded reads with a 1 MiB limit.
+Acquisition failures produce recoverable warning diagnostics.
 
 ### File loading
 
@@ -151,16 +209,19 @@ File handles are closed after loading, including when reading fails.
 Filesystem problems are represented as analysis diagnostics with an
 additional URI identifying the affected file or directory.
 
-| Code                        | Meaning                                   |
-| --------------------------- | ----------------------------------------- |
-| `node-not-directory`        | The path is not a regular directory.      |
-| `node-unreadable-directory` | The directory could not be read.          |
-| `node-not-regular-file`     | The source path is not a regular file.    |
-| `node-file-changed`         | The opened file identity or type changed. |
-| `node-file-too-large`       | The file exceeds the configured limit.    |
-| `node-unreadable-file`      | The source file could not be read.        |
+| Code                         | Meaning                                                 |
+| ---------------------------- | ------------------------------------------------------- |
+| `node-invalid-configuration` | Project configuration could not be loaded or validated. |
+| `node-invalid-gitignore`     | An ignore file could not be loaded or parsed.           |
+| `node-not-directory`         | The path is not a regular directory.                    |
+| `node-unreadable-directory`  | The directory could not be read.                        |
+| `node-not-regular-file`      | The source path is not a regular file.                  |
+| `node-file-changed`          | The opened file identity or type changed.               |
+| `node-file-too-large`        | The file exceeds the configured limit.                  |
+| `node-unreadable-file`       | The source file could not be read.                      |
 
-Invalid or unreadable project roots produce error diagnostics.
+Invalid or unreadable project roots and invalid project
+configuration produce error diagnostics.
 
 Recoverable problems affecting individual files or subdirectories
 produce warning diagnostics and do not prevent discovery from
@@ -191,7 +252,13 @@ flowchart TD
 The snapshot retains the project root URI, document provider,
 and acquisition diagnostics.
 
-Its provider exposes read-only access to the acquired documents.
+Its provider exposes read-only access to the acquired documents
+and the exclusion policy recorded during discovery.
+
+The `isExcluded(uri)` query identifies known excluded files and
+paths within excluded directories without accessing the filesystem.
+An excluded URI does not necessarily identify an existing file.
+
 Subsequent filesystem changes do not automatically update the snapshot.
 
 Consumers must acquire a new snapshot to observe filesystem changes.
@@ -208,7 +275,8 @@ Resolution does not read files, check filesystem existence,
 or acquire missing documents.
 
 The project analyzer determines target availability through its
-document provider.
+document provider. Resources omitted by the acquisition policy
+can be distinguished from missing resources.
 
 Lexical URI containment does not establish physical filesystem
 containment or provide a security sandbox.
@@ -256,7 +324,6 @@ See [CLI architecture](./cli.md) for command behavior and reporting.
 Filesystem integration does not currently provide:
 
 - Automatic filesystem watching or snapshot refresh.
-- Gitignore integration.
 - Remote resource acquisition.
 - Project configuration execution.
 - Atomic filesystem snapshots.

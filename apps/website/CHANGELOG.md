@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Introduce a project configuration guide in Getting started.
+- Document Gitignore integration, configurable source discovery,
+  programmatic configuration precedence and excluded resource
+  diagnostics across the CLI and package documentation.
+
 - Document implicit CSS nesting support and descendant selector
   discovery within Svelte global styling blocks.
 

@@ -34,6 +34,10 @@ You can analyze a local project using the Deansu command-line interface.
 The CLI provides a human-readable report and can also produce structured
 JSON output for use in other tools.
 
+Deansu respects applicable Gitignore rules by default.
+You can customize source discovery through optional
+[project configuration](/docs/configuration).
+
 ## Supported languages
 
 The CLI and programmatic API support HTML and CSS source files,

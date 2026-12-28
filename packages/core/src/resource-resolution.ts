@@ -21,6 +21,10 @@ export type ResourceResolution =
       readonly uri: string
     }
   | {
+      readonly kind: 'excluded'
+      readonly uri: string
+    }
+  | {
       readonly kind: 'unsupported'
     }
 
@@ -44,7 +48,10 @@ export function resolveResource(
   const document = provider.get(uri)
 
   if (document === undefined) {
-    return { kind: 'missing', uri }
+    return {
+      kind: provider.isExcluded?.(uri) ? 'excluded' : 'missing',
+      uri,
+    }
   }
 
   return { kind: 'resolved', document }

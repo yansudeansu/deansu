@@ -14,6 +14,9 @@ keywords:
   - supported files
   - excluded directories
   - file size limit
+  - deansu.config.json
+  - project configuration
+  - gitignore
 ---
 
 Use the `analyze` command to discover CSS relationships and potential
@@ -107,5 +110,16 @@ interpreted by a preprocessor.
 
 Common dependency and generated-output directories, including
 `node_modules`, `dist`, `build` and `coverage`, are excluded by default.
-Files exceeding the current 1 MiB individual file size limit are skipped
-with a diagnostic.
+Applicable `.gitignore` files are also respected by default.
+
+Files exceeding the default 1 MiB individual file size limit are
+skipped with a diagnostic.
+
+## Configure project discovery
+
+Deansu optionally loads `deansu.config.json` from the
+directory passed to the analyze command.
+
+Use [project configuration](/docs/configuration) to customize
+source inclusion, exclusions, Gitignore filtering, language
+selection and individual file size limits.
