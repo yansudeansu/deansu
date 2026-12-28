@@ -101,6 +101,28 @@ describe('extractClassExpression', () => {
     ["{ ' __proto__': true }", [['static', '__proto__']]],
     ["{ '__proto__': prototype }", [['unresolved', "'__proto__': prototype"]]],
     ['{ active: null }', []],
+    ['{ active: 0 }', []],
+    ['{ active: 1 }', [['static', 'active']]],
+    ["{ active: '' }", []],
+    ["{ active: 'yes' }", [['static', 'active']]],
+    ["{ active: 'false' }", [['static', 'active']]],
+    ["{ active: '0' }", [['static', 'active']]],
+    ['{ active: true, active: 0 }', []],
+    ['{ active: false, active: 1 }', [['static', 'active']]],
+    [
+      '{ active: 1, ...classes }',
+      [
+        ['possible', 'active'],
+        ['unresolved', '...classes'],
+      ],
+    ],
+    [
+      "selected ? { active: 1 } : { inactive: 'yes' }",
+      [
+        ['possible', 'active'],
+        ['possible', 'inactive'],
+      ],
+    ],
     ['{ active }', [['possible', 'active']]],
     [
       "{ 'card active': selected }",
@@ -160,7 +182,6 @@ describe('extractClassExpression', () => {
       ],
     ],
     ['getClasses()', [['unresolved', 'getClasses()']]],
-    ['`card-${variant}`', [['unresolved', '`card-${variant}`']]],
     ['{ [name]: true }', [['unresolved', '[name]: true']]],
     ['{ ...classes }', [['unresolved', '...classes']]],
     ['[...classes]', [['unresolved', '...classes']]],
@@ -201,5 +222,205 @@ describe('extractClassExpression', () => {
 
     expect(extract(raw)).toHaveLength(1)
     expect(extract(raw)[0]?.kind).toBe('unresolved')
+  })
+})
+
+describe('Vue composed class expressions', () => {
+  it.each([
+    ["'card-' + 'active'", [['static', 'card-active']]],
+    [
+      "'card ' + 'active'",
+      [
+        ['static', 'card'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + suffix",
+      [
+        ['static', 'card'],
+        ['unresolved', 'suffix'],
+      ],
+    ],
+    ["'card-' + suffix", [['unresolved', 'suffix']]],
+    [
+      "prefix + ' active'",
+      [
+        ['unresolved', 'prefix'],
+        ['static', 'active'],
+      ],
+    ],
+    ["prefix + 'active'", [['unresolved', 'prefix']]],
+    [
+      "'card-' + variant + ' active'",
+      [
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + (variant + ' active')",
+      [
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + (first + second)",
+      [
+        ['static', 'card'],
+        ['unresolved', '(first + second)'],
+      ],
+    ],
+    ['first + second', [['unresolved', 'first + second']]],
+    ['1 + 2', [['unresolved', '1 + 2']]],
+    [
+      "1 + 2 + ' card'",
+      [
+        ['unresolved', '1 + 2'],
+        ['static', 'card'],
+      ],
+    ],
+    ["'card' - 'active'", [['unresolved', "'card' - 'active'"]]],
+    [
+      '`card ${variant} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    ['`card-${variant}`', [['unresolved', 'variant']]],
+    ["`card-${'active'}`", [['static', 'card-active']]],
+    ["`card${'-' + 'active'}`", [['static', 'card-active']]],
+    [
+      '`${first}${second}`',
+      [
+        ['unresolved', 'first'],
+        ['unresolved', 'second'],
+      ],
+    ],
+    [
+      '`${first}middle${second}`',
+      [
+        ['unresolved', 'first'],
+        ['unresolved', 'second'],
+      ],
+    ],
+    [
+      '`card ${getVariant()} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', 'getVariant()'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      '`card ${42} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', '42'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "selected ? 'card-' + 'active' : `card ${variant}`",
+      [
+        ['possible', 'card-active'],
+        ['possible', 'card'],
+        ['unresolved', 'variant'],
+      ],
+    ],
+    [
+      "enabled && ('card-' + 'active')",
+      [
+        ['unresolved', 'enabled'],
+        ['possible', 'card-active'],
+      ],
+    ],
+    ["'' + ''", []],
+    ["`card${''}`", [['static', 'card']]],
+    [
+      "['card-' + 'active', { selected: true }]",
+      [
+        ['static', 'card-active'],
+        ['static', 'selected'],
+      ],
+    ],
+    [
+      "['surface', [`card ${variant} active`]]",
+      [
+        ['static', 'surface'],
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "selected ? ['card-' + 'active'] : { inactive: true }",
+      [
+        ['possible', 'card-active'],
+        ['possible', 'inactive'],
+      ],
+    ],
+    ["('card-' as string) + ('active'!)", [['static', 'card-active']]],
+    ["(&lt;string&gt;'card-') + 'active'", [['static', 'card-active']]],
+  ])('analyzes string composition in %s', (raw, expected) => {
+    expect(extract(raw).map((reference) => [reference.kind, reference.value])).toEqual(expected)
+  })
+
+  it('preserves authored ranges spanning composed string fragments', () => {
+    expect(extract("'card-' + 'active'")).toEqual([
+      {
+        kind: 'static',
+        value: 'card-active',
+        raw: "card-' + 'active",
+      },
+    ])
+  })
+
+  it('preserves HTML entities and JavaScript escapes across fragments', () => {
+    expect(extract(String.raw`'c&#97;' + 'r\u0064'`)).toEqual([
+      {
+        kind: 'static',
+        value: 'card',
+        raw: String.raw`c&#97;' + 'r\u0064`,
+      },
+    ])
+  })
+
+  it('preserves authored ranges around unresolved substitutions', () => {
+    expect(extract('`c&#97;rd ${variant} active`')).toEqual([
+      { kind: 'static', value: 'card', raw: 'c&#97;rd' },
+      { kind: 'unresolved', value: 'variant', raw: 'variant' },
+      { kind: 'static', value: 'active', raw: 'active' },
+    ])
+  })
+
+  it('preserves encoded unresolved substitution text', () => {
+    expect(extract('`card ${getClass(&quot;active&quot;)}`')).toEqual([
+      { kind: 'static', value: 'card', raw: 'card' },
+      {
+        kind: 'unresolved',
+        value: 'getClass(&quot;active&quot;)',
+        raw: 'getClass(&quot;active&quot;)',
+      },
+    ])
+  })
+
+  it('recognizes whitespace introduced by HTML entity decoding', () => {
+    expect(extract("'card&#32;' + variant")).toEqual([
+      { kind: 'static', value: 'card', raw: 'card' },
+      { kind: 'unresolved', value: 'variant', raw: 'variant' },
+    ])
+  })
+
+  it('preserves unresolved evidence beyond the composition depth limit', () => {
+    const expression = "'card-'" + ' as string'.repeat(65)
+    const references = extract(`(${expression}) + 'active'`)
+
+    expect(references).toHaveLength(1)
+    expect(references[0]?.kind).toBe('unresolved')
   })
 })

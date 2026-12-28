@@ -7,7 +7,8 @@ Shared utilities for Deansu analysis adapters.
 This package provides reusable normalization and source mapping
 utilities independently of concrete framework parsers.
 
-Its current functionality is shared by the HTML and Vue adapters.
+Its utilities are shared by the HTML, React, Vue, Angular, and Svelte
+adapters according to their normalization and expression analysis needs.
 
 ## Usage
 
@@ -29,11 +30,21 @@ console.log(mapped.ranges)
 
 ## Public API
 
-| Export              | Purpose                                                                    |
-| ------------------- | -------------------------------------------------------------------------- |
-| `mapAttributeValue` | Normalize an HTML attribute value while preserving original source ranges. |
+| Export                        | Purpose                                                     |
+| ----------------------------- | ----------------------------------------------------------- |
+| `mapAttributeValue`           | Normalize HTML attribute values and preserve source ranges. |
+| `mapJavaScriptString`         | Map decoded JavaScript string content.                      |
+| `createStringMapping`         | Construct decoded content and relative source ranges.       |
+| `extractClassTokens`          | Extract class names and relative source offsets.            |
+| `extractMappedClassTokens`    | Extract class names with mapped source offsets.             |
+| `classifyPrimitiveTruthiness` | Classify supported primitive truthiness.                    |
+| `analyzeStringComposition`    | Analyze known and unknown string fragments.                 |
 
-Each UTF-16 code unit in the normalized value retains its
+Exported types include `MappedString`, `StringSourceRange`,
+`ClassToken`, `ExpressionTruthiness`, `StringCompositionFragment`,
+and `StringCompositionFinding`.
+
+Each UTF-16 code unit in a mapped string retains its
 corresponding authored source range.
 
 ## Requirements

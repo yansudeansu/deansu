@@ -64,7 +64,8 @@ documents before changing or renaming a class.
 ## Framework class references
 
 The programmatic API also supports class discovery in
-React JSX and TSX, Vue single-file components and Angular templates.
+React JSX and TSX, Vue single-file components, Angular templates
+and Svelte components.
 
 For example, a React element can contain a conditional class
 expression:
@@ -101,12 +102,64 @@ Unresolved expressions can remain relevant when investigating
 whether a class is unused.
 
 See [React elements and class references](/docs/frameworks/react/elements)
-[Vue template analysis](/docs/frameworks/vue/templates) and
-[Angular elements and class references](/docs/frameworks/angular/elements)
+[Vue template analysis](/docs/frameworks/vue/templates),
+[Angular elements and class references](/docs/frameworks/angular/elements),
+and [Svelte template analysis](/docs/frameworks/svelte/templates)
 for framework-specific discovery behavior.
 
-React, Vue and Angular analysis are not yet available through the CLI
+React, Vue, Angular and Svelte analysis are not yet available through the CLI
 or interactive playground.
+
+## Dynamic class expressions
+
+Deansu can discover class names within supported string expressions,
+including string concatenation and template literal substitutions.
+
+For example:
+
+```jsx
+<div className={'card-' + 'active'} />
+<div className={`card ${variant} active`} />
+<div className={`card-${variant}`} />
+```
+
+| Expression                     | Available findings                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `'card-' + 'active'`           | Static reference to `card-active`.                                             |
+| `` `card ${variant} active` `` | Static references to `card` and `active`, and unresolved expression `variant`. |
+| `` `card-${variant}` ``        | Unresolved expression `variant`, without an inferred class name.               |
+
+Unknown values do not establish class token boundaries.
+Deansu preserves known class names where they can be identified
+independently of unresolved values.
+
+### Framework support
+
+| Expression pattern             | React          | Vue            | Angular    | Svelte     |
+| ------------------------------ | -------------- | -------------- | ---------- | ---------- |
+| String literals                | Supported      | Supported      | Supported  | Supported  |
+| Static template literals       | Supported      | Supported      | Supported  | Supported  |
+| Template literal substitutions | Partial        | Partial        | Partial    | Partial    |
+| String concatenation           | Partial        | Partial        | Partial    | Partial    |
+| Conditional expressions        | Supported      | Supported      | Supported  | Supported  |
+| Logical expressions            | Supported      | Supported      | Supported  | Supported  |
+| Class arrays                   | Not applicable | Supported      | Supported  | Supported  |
+| Class objects                  | Not applicable | Supported      | Supported  | Supported  |
+| Individual class toggles       | Not applicable | Not applicable | Supported  | Supported  |
+| Composition helper calls       | Unresolved     | Unresolved     | Unresolved | Unresolved |
+
+Partial support preserves recognizable class names and unresolved
+expressions where possible.
+
+Not applicable indicates that the expression is not a native class
+composition mechanism in the corresponding binding context.
+
+Supported patterns remain subject to framework-specific binding rules.
+For example, Angular collection expressions are supported in class
+and ngClass bindings.
+
+Calls to helpers such as clsx and classnames remain unresolved.
+Deansu does not infer helper behavior from function names.
 
 ## Current limitations
 

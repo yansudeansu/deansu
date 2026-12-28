@@ -1,5 +1,7 @@
 import type { Node } from '@babel/types'
+import { classifyPrimitiveTruthiness } from '@deansu/adapter-utils'
 import type { ClassReference } from '@deansu/contracts'
+import { extractComposedClasses } from './class-composition.js'
 import { extractLiteralClasses } from './class-literal.js'
 import type { VueExpression } from './expression.js'
 
@@ -35,8 +37,17 @@ export function extractClassExpression(expression: VueExpression): readonly Clas
 
     switch (node.type) {
       case 'StringLiteral':
-      case 'TemplateLiteral':
         return extractLiteralClasses(node, expression, kind) ?? unresolved(node)
+
+      case 'TemplateLiteral':
+        return (
+          extractLiteralClasses(node, expression, kind) ??
+          extractComposedClasses(node, expression, kind, depth) ??
+          unresolved(node)
+        )
+
+      case 'BinaryExpression':
+        return extractComposedClasses(node, expression, kind, depth) ?? unresolved(node)
 
       case 'ArrayExpression':
         return node.elements.flatMap((element) => (element ? visit(element, kind, depth + 1) : []))
@@ -89,12 +100,20 @@ export function extractClassExpression(expression: VueExpression): readonly Clas
             return []
           }
 
-          if ((value.type === 'BooleanLiteral' && !value.value) || value.type === 'NullLiteral') {
+          const truthiness =
+            value.type === 'NullLiteral'
+              ? classifyPrimitiveTruthiness(null)
+              : value.type === 'BooleanLiteral' ||
+                  value.type === 'NumericLiteral' ||
+                  value.type === 'StringLiteral'
+                ? classifyPrimitiveTruthiness(value.value)
+                : 'unknown'
+
+          if (truthiness === 'falsy') {
             return []
           }
 
-          const certainty =
-            !uncertainKeys && value.type === 'BooleanLiteral' && value.value ? kind : 'possible'
+          const certainty = !uncertainKeys && truthiness === 'truthy' ? kind : 'possible'
 
           return extractLiteralClasses(key, expression, certainty) ?? unresolved(property)
         })

@@ -4,6 +4,12 @@
 
 ### Minor Changes
 
+- Discover class references from supported string concatenation and
+  template literal substitutions.
+- Preserve independently identifiable class tokens within partially
+  unresolved expressions and existing attribute override uncertainty.
+- Reuse shared class token extraction and primitive truthiness utilities.
+
 - Introduce static analysis of Svelte components using the shared
   framework adapter contracts.
 - Discover authored template elements, static attributes and

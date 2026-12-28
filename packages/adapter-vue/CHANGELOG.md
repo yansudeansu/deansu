@@ -4,6 +4,12 @@
 
 ### Minor Changes
 
+- Discover class references from supported string concatenation and
+  template literal substitutions.
+- Preserve independently identifiable class tokens within partially
+  unresolved expressions and composed source mappings.
+- Reuse shared class token extraction and primitive truthiness utilities.
+
 - Preserve supported named and object-wide Vue attribute bindings
   in normalized markup.
 - Discover static, possible and unresolved class references from

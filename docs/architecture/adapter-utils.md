@@ -6,7 +6,8 @@ The `@deansu/adapter-utils` package provides reusable utilities
 for framework and styling adapters.
 
 It currently provides HTML attribute value decoding, JavaScript
-string decoding, and reusable relative source mapping utilities.
+string decoding, reusable relative source mapping, class token
+extraction, primitive truthiness, and string composition utilities.
 
 HTML attribute value mapping is shared by the HTML, Vue, Svelte,
 and Angular adapters.
@@ -108,6 +109,49 @@ document source locations.
 
 Adapters and the core engine translate these ranges into original
 document locations where required.
+
+## Class token extraction
+
+The `extractClassTokens` operation extracts class names using HTML
+ASCII whitespace separation.
+
+Each token retains its name and inclusive start and exclusive end
+offsets. Repeated names remain distinct tokens.
+
+The `extractMappedClassTokens` operation translates token offsets
+through a supplied `MappedString`. It returns undefined when a
+required source range is unavailable.
+
+Both operations return `ClassToken` values.
+
+## Primitive truthiness
+
+The `classifyPrimitiveTruthiness` operation classifies supported
+primitive values as `truthy`, `falsy`, or `unknown`.
+
+The result is represented by `ExpressionTruthiness`.
+
+Objects, functions, and other unsupported values remain unknown.
+The operation does not invoke object coercion or evaluate expressions.
+
+## String composition
+
+The `analyzeStringComposition` operation accepts an ordered
+collection of `StringCompositionFragment` values.
+
+Known fragments contain mapped string content and its relative
+start offset. Unknown fragments retain their original source ranges.
+
+Adjacent known fragments are combined before class token extraction.
+Unknown fragments do not establish class token boundaries.
+
+The operation returns `StringCompositionFinding` values representing
+independently identifiable class names and unresolved fragment ranges.
+
+Inconsistent source mappings produce an undefined result.
+
+Expression parsing and interpretation remain the responsibility
+of the corresponding framework adapter.
 
 ## Programmatic analysis
 

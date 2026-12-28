@@ -18,6 +18,11 @@ authored component ownership.
 The adapter also provides Svelte-specific styling boundary
 interpretation.
 
+Supported string concatenation and template literal substitutions
+can contribute class references. Partially unresolved expressions
+preserve independently identifiable class names and original source
+locations.
+
 ## Usage
 
 ```typescript
@@ -58,8 +63,8 @@ Styling analysis requires appropriate styling language adapters.
 
 ## Current limitations
 
-Class expressions requiring variable resolution or advanced
-expression analysis remain unresolved.
+Indeterminate expression fragments and class composition helper
+calls remain unresolved.
 
 Inline style property findings and component target resolution
 are not currently supported.

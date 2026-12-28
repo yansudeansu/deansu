@@ -4,6 +4,12 @@
 
 ### Minor Changes
 
+- Discover class references from supported string concatenation and
+  template literal substitutions.
+- Preserve independently identifiable class tokens within partially
+  unresolved expressions, including authored ranges and component ownership.
+- Reuse shared class token extraction utilities.
+
 - Reuse shared JavaScript string source mapping utilities while
   preserving existing class reference analysis and source locations.
 

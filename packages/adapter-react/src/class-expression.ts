@@ -1,5 +1,6 @@
 import type { Expression } from '@babel/types'
 import type { ClassReference, SourceLocation } from '@deansu/contracts'
+import { extractComposedClasses } from './class-composition.js'
 import { extractStringLiteralClasses, extractTemplateLiteralClasses } from './class-literal.js'
 import type { createJSXStringMapper } from './jsx-string.js'
 import { getNodeLocation, getNodeText } from './node-source.js'
@@ -48,7 +49,14 @@ export function extractClassExpression(
         )
 
       case 'TemplateLiteral':
-        return extractTemplateLiteralClasses(node, source, kind, component) ?? unresolved(node)
+        return (
+          extractTemplateLiteralClasses(node, source, kind, component) ??
+          extractComposedClasses(node, source, kind, component, depth) ??
+          unresolved(node)
+        )
+
+      case 'BinaryExpression':
+        return extractComposedClasses(node, source, kind, component, depth) ?? unresolved(node)
 
       case 'ConditionalExpression':
         return [

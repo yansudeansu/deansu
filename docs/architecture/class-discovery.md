@@ -18,16 +18,17 @@ filesystem access, or runtime inspection.
 
 ## Architecture
 
-| Package                   | Responsibility                                                                          |
-| ------------------------- | --------------------------------------------------------------------------------------- |
-| `@deansu/contracts`       | Defines class occurrences, relationships, and evidence.                                 |
-| `@deansu/adapter-css`     | Extracts class definitions from CSS selectors.                                          |
-| `@deansu/adapter-html`    | Extracts class references from HTML attributes.                                         |
-| `@deansu/adapter-react`   | Extracts class references from JSX attributes and supported expressions.                |
-| `@deansu/adapter-vue`     | Extracts class references from Vue templates and supported bindings.                    |
-| `@deansu/adapter-svelte`  | Extracts class references from Svelte attributes, directives and supported expressions. |
-| `@deansu/adapter-angular` | Extracts class references from Angular templates and supported bindings.                |
-| `@deansu/core`            | Indexes findings and produces class relationships.                                      |
+| Package                   | Responsibility                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `@deansu/contracts`       | Defines class occurrences, relationships, and evidence.                                         |
+| `@deansu/adapter-css`     | Extracts class definitions from CSS selectors.                                                  |
+| `@deansu/adapter-html`    | Extracts class references from HTML attributes.                                                 |
+| `@deansu/adapter-react`   | Extracts class references from JSX attributes and supported expressions.                        |
+| `@deansu/adapter-vue`     | Extracts class references from Vue templates and supported bindings.                            |
+| `@deansu/adapter-svelte`  | Extracts class references from Svelte attributes, directives and supported expressions.         |
+| `@deansu/adapter-angular` | Extracts class references from Angular templates and supported bindings.                        |
+| `@deansu/adapter-utils`   | Provides shared class token extraction, primitive truthiness, and string composition utilities. |
+| `@deansu/core`            | Indexes findings and produces class relationships.                                              |
 
 Concrete adapters remain independent of one another.
 
@@ -155,6 +156,108 @@ including when multiple components share an external template.
 
 See the [Angular adapter](./angular-adapter.md) for supported
 expression patterns and analysis limitations.
+
+## Dynamic class expressions
+
+Framework adapters analyze supported class expressions without
+executing application code.
+
+The reference kind describes the certainty of the discovered
+source-level class name:
+
+- `static`: the class name is established by the supported expression.
+- `possible`: the class name is known, but its applicability is uncertain.
+- `unresolved`: the expression cannot be resolved into known class names.
+
+Static references do not establish runtime class usage.
+
+### Supported expression patterns
+
+| Expression pattern                      | React          | Vue            | Angular    | Svelte     |
+| --------------------------------------- | -------------- | -------------- | ---------- | ---------- |
+| String literals                         | Supported      | Supported      | Supported  | Supported  |
+| Template literals without substitutions | Supported      | Supported      | Supported  | Supported  |
+| Template literals with substitutions    | Partial        | Partial        | Partial    | Partial    |
+| String concatenation                    | Partial        | Partial        | Partial    | Partial    |
+| Conditional expressions                 | Supported      | Supported      | Supported  | Supported  |
+| Logical expressions                     | Supported      | Supported      | Supported  | Supported  |
+| Array-based class composition           | Not applicable | Supported      | Supported  | Supported  |
+| Object-based class composition          | Not applicable | Supported      | Supported  | Supported  |
+| Individual class toggles                | Not applicable | Not applicable | Supported  | Supported  |
+| Mixed attribute interpolation           | Not applicable | Not applicable | Partial    | Partial    |
+| Class composition helper calls          | Unresolved     | Unresolved     | Unresolved | Unresolved |
+
+Supported patterns are subject to the expression and binding rules
+of the corresponding framework adapter.
+
+Partial support means that statically recognizable portions can be
+analyzed while indeterminate portions remain unresolved.
+
+Not applicable indicates that the pattern is not a native class
+composition mechanism in the analyzed binding context.
+
+Angular array and object composition applies to class and
+ngClass bindings rather than class attribute bindings.
+
+### String composition
+
+Framework adapters share class token extraction and mapped string
+composition utilities provided by `@deansu/adapter-utils`.
+Vue, Angular, and Svelte also share primitive truthiness classification.
+
+Parser-specific expression traversal remains within each adapter.
+
+For example, the following expressions establish the same static
+class reference:
+
+```javascript
+const concatenated = 'card-' + 'active'
+const interpolated = `card-${'active'}`
+```
+
+Both produce the class name `card-active`.
+
+Partially unresolved expressions preserve independently identifiable
+class tokens:
+
+```javascript
+const classes = `card ${variant} active`
+```
+
+This expression produces static references to `card` and `active`,
+together with an unresolved reference to `variant`.
+
+Unknown values do not establish class token boundaries:
+
+```javascript
+const classes = `card-${variant}`
+```
+
+The unresolved substitution is preserved without inventing a class
+name or treating the incomplete prefix as an independent class.
+
+Conditional and logical expression analysis preserves uncertainty
+when discovering classes from alternative expression branches.
+
+Composed class tokens retain original authored source ranges.
+A range spanning multiple string fragments can include intervening
+string delimiters, operators, or template substitution syntax.
+
+HTML character references, JavaScript string escapes, and supported
+template literal line endings are mapped before class token extraction.
+
+### Composition helpers
+
+Calls to class composition helpers such as clsx and classnames
+currently remain unresolved.
+
+Recognizing these helpers reliably requires identifying their
+bindings and accounting for import aliases, shadowing, and
+helper-specific argument semantics.
+
+Function names alone are not sufficient evidence of helper identity.
+Helper recognition has been evaluated but is deferred until reliable
+binding-aware analysis can be introduced.
 
 ## Class index
 
@@ -394,6 +497,10 @@ Class discovery includes tests covering:
 - Angular class bindings, toggles, and interpolation.
 - Component ownership across shared external templates.
 - Supported conditional and logical class expressions.
+- Shared class token extraction and primitive truthiness classification.
+- String concatenation and template literal composition.
+- Known class tokens within partially unresolved expressions.
+- Cross-framework class relationship and incremental indexing consistency.
 - Escaped identifiers and decoded character references.
 - Exact name comparison.
 - Original source location preservation.
@@ -409,7 +516,13 @@ Cross-package integration tests are maintained under
 `tests/integration`.
 
 These tests exercise the public source entry points of the
-CSS adapter, HTML adapter, and core class index together.
+styling and framework adapters together with the core class index
+and document analysis index.
+
+Equivalent dynamic class scenarios are verified across React, Vue,
+Angular, and Svelte, including reference certainty, source locations,
+component ownership, relationship evidence, document replacement,
+and removal.
 
 They are included in the repository's normal test, typecheck,
 lint, and coverage commands.
@@ -425,7 +538,7 @@ Class discovery does not currently perform:
 - Stylesheet dependency resolution.
 - CSS Module name resolution.
 - Component visibility or scope resolution.
-- Complete framework-specific dynamic class expression analysis.
+- Binding-aware class composition helper recognition.
 - Cross-file expression evaluation.
 - Conditional style evaluation.
 - Complete cascade resolution.

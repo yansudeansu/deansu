@@ -186,6 +186,72 @@ describe('Svelte class expressions', () => {
     ])
   })
 
+  it.each([
+    ['true', 'static'],
+    ['false', undefined],
+    ['null', undefined],
+    ['0', undefined],
+    ['1', 'static'],
+    ['0.5', 'static'],
+    ["''", undefined],
+    ["'yes'", 'static'],
+    ["'false'", 'static'],
+    ["'0'", 'static'],
+    ['selected', 'possible'],
+  ])('classifies object property truthiness for %s', (value, kind) => {
+    const references = analyzeClasses(`<div class={{ active: ${value} }} />`)
+
+    if (kind === undefined) {
+      expect(references).toEqual([])
+    } else {
+      expect(references).toMatchObject([{ kind, name: 'active', authored: 'active' }])
+    }
+  })
+
+  it('preserves duplicate key semantics for primitive values', () => {
+    expect(
+      analyzeClasses(`<div class={{ active: true, active: 0, fixed: false, fixed: 1 }} />`),
+    ).toMatchObject([{ kind: 'static', name: 'fixed', authored: 'fixed' }])
+  })
+
+  it('preserves spread uncertainty for truthy primitive values', () => {
+    expect(analyzeClasses(`<div class={{ active: 1, ...classes }} />`)).toMatchObject([
+      { kind: 'possible', name: 'active', authored: 'active' },
+      { kind: 'unresolved', expression: '...classes' },
+    ])
+  })
+
+  it('preserves conditional certainty for truthy object properties', () => {
+    expect(
+      analyzeClasses(`<div class={selected ? { active: 1 } : { inactive: 'yes' }} />`),
+    ).toMatchObject([
+      { kind: 'possible', name: 'active', authored: 'active' },
+      { kind: 'possible', name: 'inactive', authored: 'inactive' },
+    ])
+  })
+
+  it.each([
+    ['true', 'static'],
+    ['false', undefined],
+    ['null', undefined],
+    ['0', undefined],
+    ['1', 'static'],
+    ['0.5', 'static'],
+    ["''", undefined],
+    ["'yes'", 'static'],
+    ["'false'", 'static'],
+    ["'0'", 'static'],
+    ['selected', 'possible'],
+  ])('classifies directive truthiness for %s', (value, kind) => {
+    const references = analyzeClasses(`<div class:active={${value}} />`)
+
+    if (kind === undefined) {
+      expect(references).toEqual([])
+    } else {
+      expect(references).toMatchObject([{ kind, name: 'active', authored: 'active' }])
+    }
+  })
+
   it('discovers multiple classes in quoted object keys', () => {
     expect(analyzeClasses(`<div class={{ 'card active': enabled }} />`)).toMatchObject([
       { kind: 'possible', name: 'card', authored: 'card' },
@@ -223,7 +289,7 @@ describe('Svelte class expressions', () => {
     ])
   })
 
-  it.each(['classes', 'getClasses()', 'styles.card', '`card-${variant}`', "'card-' + variant"])(
+  it.each(['classes', 'getClasses()', 'styles.card'])(
     'preserves unsupported expressions: %s',
     (expression) => {
       expect(analyzeClasses(`<div class={${expression}} />`)).toMatchObject([
@@ -278,6 +344,244 @@ describe('Svelte class expressions', () => {
         severity: 'error',
         source: 'svelte',
       },
+    ])
+  })
+})
+
+describe('Svelte composed class expressions', () => {
+  it.each([
+    ["'card-' + 'active'", [['static', 'card-active']]],
+    [
+      "'card ' + 'active'",
+      [
+        ['static', 'card'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + suffix",
+      [
+        ['static', 'card'],
+        ['unresolved', 'suffix'],
+      ],
+    ],
+    ["'card-' + suffix", [['unresolved', 'suffix']]],
+    [
+      "prefix + ' active'",
+      [
+        ['unresolved', 'prefix'],
+        ['static', 'active'],
+      ],
+    ],
+    ["prefix + 'active'", [['unresolved', 'prefix']]],
+    [
+      "'card-' + variant + ' active'",
+      [
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + (variant + ' active')",
+      [
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "'card ' + (first + second)",
+      [
+        ['static', 'card'],
+        ['unresolved', 'first + second'],
+      ],
+    ],
+    ['first + second', [['unresolved', 'first + second']]],
+    ['1 + 2', [['unresolved', '1 + 2']]],
+    [
+      "1 + 2 + ' card'",
+      [
+        ['unresolved', '1 + 2'],
+        ['static', 'card'],
+      ],
+    ],
+    ["'card' - 'active'", [['unresolved', "'card' - 'active'"]]],
+    [
+      '`card ${variant} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', 'variant'],
+        ['static', 'active'],
+      ],
+    ],
+    ['`card-${variant}`', [['unresolved', 'variant']]],
+    ["`card-${'active'}`", [['static', 'card-active']]],
+    ["`card${'-' + 'active'}`", [['static', 'card-active']]],
+    [
+      '`${first}${second}`',
+      [
+        ['unresolved', 'first'],
+        ['unresolved', 'second'],
+      ],
+    ],
+    [
+      '`${first}middle${second}`',
+      [
+        ['unresolved', 'first'],
+        ['unresolved', 'second'],
+      ],
+    ],
+    [
+      '`card ${getVariant()} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', 'getVariant()'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      '`card ${42} active`',
+      [
+        ['static', 'card'],
+        ['unresolved', '42'],
+        ['static', 'active'],
+      ],
+    ],
+    [
+      "selected ? 'card-' + 'active' : `card ${variant}`",
+      [
+        ['possible', 'card-active'],
+        ['possible', 'card'],
+        ['unresolved', 'variant'],
+      ],
+    ],
+    [
+      "enabled && ('card-' + 'active')",
+      [
+        ['unresolved', 'enabled'],
+        ['possible', 'card-active'],
+      ],
+    ],
+    ["'' + ''", []],
+    ["`card${''}`", [['static', 'card']]],
+    [
+      "['card-' + 'active', ['surface ' + variant], { fixed: true }]",
+      [
+        ['static', 'card-active'],
+        ['static', 'surface'],
+        ['unresolved', 'variant'],
+        ['static', 'fixed'],
+      ],
+    ],
+    [
+      "selected ? ['card-' + 'active'] : { hidden: true }",
+      [
+        ['possible', 'card-active'],
+        ['possible', 'hidden'],
+      ],
+    ],
+    [
+      "`card ${variant} active` || 'fallback'",
+      [
+        ['possible', 'card'],
+        ['unresolved', 'variant'],
+        ['possible', 'active'],
+        ['possible', 'fallback'],
+      ],
+    ],
+    [
+      "['card-' + variant, 'surface']",
+      [
+        ['unresolved', 'variant'],
+        ['static', 'surface'],
+      ],
+    ],
+  ])('analyzes string composition in %s', (expression, expected) => {
+    const references = analyzeClasses(`<div class={${expression}} />`)
+
+    expect(
+      references.map((reference) => [
+        reference.kind,
+        reference.kind === 'unresolved' ? reference.expression : reference.name,
+      ]),
+    ).toEqual(expected)
+  })
+
+  it('preserves authored ranges spanning composed string fragments', () => {
+    expect(analyzeClasses(`<div class={'card-' + 'active'} />`)).toMatchObject([
+      { kind: 'static', name: 'card-active', authored: "card-' + 'active" },
+    ])
+  })
+
+  it('preserves decoded escapes across composed string fragments', () => {
+    expect(analyzeClasses(String.raw`<div class={'c\u0061' + 'rd'} />`)).toMatchObject([
+      { kind: 'static', name: 'card', authored: String.raw`c\u0061' + 'rd` },
+    ])
+  })
+
+  it('preserves authored ranges around unresolved substitutions', () => {
+    expect(analyzeClasses('<div class={`card ${variant} active`} />')).toMatchObject([
+      { kind: 'static', name: 'card', authored: 'card' },
+      { kind: 'unresolved', expression: 'variant', authored: 'variant' },
+      { kind: 'static', name: 'active', authored: 'active' },
+    ])
+  })
+
+  it('recognizes escaped whitespace beside unknown fragments', () => {
+    expect(analyzeClasses(String.raw`<div class={'card\u0020' + variant} />`)).toMatchObject([
+      { kind: 'static', name: 'card', authored: 'card' },
+      { kind: 'unresolved', expression: 'variant', authored: 'variant' },
+    ])
+  })
+
+  it('preserves nonbreaking spaces within composed tokens', () => {
+    expect(analyzeClasses(String.raw`<div class={'card\u00a0' + 'active'} />`)).toMatchObject([
+      {
+        kind: 'static',
+        name: 'card\u00a0active',
+        authored: String.raw`card\u00a0' + 'active`,
+      },
+    ])
+  })
+
+  it('preserves string composition through TypeScript wrappers', () => {
+    expect(
+      analyzeClasses(
+        `<script lang="ts"></script><div class={('card-' as string) + ('active'!)} />`,
+      ),
+    ).toMatchObject([{ kind: 'static', name: 'card-active' }])
+  })
+
+  it('preserves unresolved evidence beyond the composition depth limit', () => {
+    const expression = "'card-'" + ' as string'.repeat(65)
+    const references = analyzeClasses(
+      `<script lang="ts"></script><div class={(${expression}) + 'active'} />`,
+    )
+
+    expect(references).toHaveLength(1)
+    expect(references[0]).toMatchObject({ kind: 'unresolved' })
+  })
+
+  it('discovers composition in class-bearing attribute spreads', () => {
+    expect(analyzeClasses(`<div {...{ class: 'card-' + 'active' }} />`)).toMatchObject([
+      { kind: 'static', name: 'card-active', authored: "card-' + 'active" },
+    ])
+  })
+
+  it('preserves override uncertainty for composed classes', () => {
+    expect(analyzeClasses('<div class={`card ${variant} active`} {...props} />')).toMatchObject([
+      { kind: 'possible', name: 'card', authored: 'card' },
+      { kind: 'unresolved', expression: 'variant', authored: 'variant' },
+      { kind: 'possible', name: 'active', authored: 'active' },
+    ])
+  })
+
+  it('preserves composition alongside independent class directives', () => {
+    expect(
+      analyzeClasses(`<div class={'card-' + 'active'} class:selected={enabled} />`),
+    ).toMatchObject([
+      { kind: 'static', name: 'card-active', authored: "card-' + 'active" },
+      { kind: 'possible', name: 'selected', authored: 'selected' },
     ])
   })
 })

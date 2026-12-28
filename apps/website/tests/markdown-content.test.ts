@@ -21,6 +21,98 @@ function mountMarkdown(source: string) {
 }
 
 describe('MarkdownContent', () => {
+  it('renders semantic tables inside scrollable containers', () => {
+    const source = [
+      '| Expression | React | Vue |',
+      '| --- | --- | --- |',
+      '| String literals | Supported | Supported |',
+      '| Class arrays | Not applicable | Supported |',
+    ].join('\n')
+
+    const { container, unmount } = mountMarkdown(source)
+
+    try {
+      const wrapper = container.querySelector('.markdown-table')
+      const table = wrapper?.querySelector('table')
+
+      expect(table?.parentElement).toBe(wrapper)
+      expect(table?.querySelectorAll('thead th')).toHaveLength(3)
+      expect(table?.querySelectorAll('tbody tr')).toHaveLength(2)
+      expect(table?.querySelectorAll('tbody td')).toHaveLength(6)
+      expect(table?.querySelector('tbody td:nth-child(2)')?.textContent).toBe('Supported')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('renders independent containers for multiple tables', () => {
+    const source = [
+      '| First |',
+      '| --- |',
+      '| One |',
+      '',
+      'Between tables.',
+      '',
+      '| Second |',
+      '| --- |',
+      '| Two |',
+    ].join('\n')
+
+    const { container, unmount } = mountMarkdown(source)
+
+    try {
+      const wrappers = container.querySelectorAll('.markdown-table')
+
+      expect(wrappers).toHaveLength(2)
+      expect(wrappers[0]?.querySelector('th')?.textContent).toBe('First')
+      expect(wrappers[1]?.querySelector('th')?.textContent).toBe('Second')
+      expect(wrappers[0]?.nextElementSibling?.textContent).toBe('Between tables.')
+      expect(container.querySelector('.markdown-table .markdown-table')).toBeNull()
+    } finally {
+      unmount()
+    }
+  })
+
+  it('preserves table containers when heading anchors are enabled', async () => {
+    const source = [
+      '## Framework support',
+      '',
+      '| Framework | Status |',
+      '| --- | --- |',
+      '| React | Supported |',
+      '',
+      '## Next section',
+      '',
+      'Additional content.',
+    ].join('\n')
+
+    const container = document.createElement('div')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: MarkdownContent }],
+    })
+    const app = createApp(MarkdownContent, { source, anchors: true })
+
+    app.use(router)
+    await router.push('/')
+    await router.isReady()
+
+    document.body.append(container)
+    app.mount(container)
+
+    try {
+      expect(container.querySelector('h2#framework-support')).not.toBeNull()
+      expect(container.querySelector('.markdown-table > table')).not.toBeNull()
+      expect(container.querySelector('.markdown-table tbody td')?.textContent).toBe('React')
+      expect(container.querySelector('h2#next-section')).not.toBeNull()
+      expect(container.querySelector('.markdown-table h2')).toBeNull()
+      expect(container.querySelector('.markdown-table p')).toBeNull()
+    } finally {
+      app.unmount()
+      container.remove()
+    }
+  })
+
   it('provides an accessible permalink for an empty heading', async () => {
     const container = document.createElement('div')
     const router = createRouter({

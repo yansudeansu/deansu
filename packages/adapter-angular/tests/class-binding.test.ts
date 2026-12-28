@@ -179,8 +179,33 @@ describe('extractClassBinding', () => {
     })
 
     it('preserves authored entity spelling in unresolved expressions', () => {
-      expectReferences(binding('first + &quot;card&quot;'), [
-        ['unresolved', 'first + &quot;card&quot;', 'first + &quot;card&quot;'],
+      expectReferences(binding('lookup(&quot;card&quot;)'), [
+        ['unresolved', 'lookup(&quot;card&quot;)', 'lookup(&quot;card&quot;)'],
+      ])
+    })
+
+    it('does not infer class boundaries beside unknown values', () => {
+      expectReferences(binding('first + &quot;card&quot;'), [['unresolved', 'first', 'first']])
+    })
+
+    it('extracts composed tokens through encoded string delimiters', () => {
+      expectReferences(binding('&quot;card-&quot; + &quot;active&quot;'), [
+        ['static', 'card-active', 'card-&quot; + &quot;active'],
+      ])
+    })
+
+    it('preserves authored entities in partially unresolved compositions', () => {
+      expectReferences(binding("'card ' + state&#46;variant"), [
+        ['static', 'card', 'card'],
+        ['unresolved', 'state&#46;variant', 'state&#46;variant'],
+      ])
+    })
+
+    it('extracts independent tokens from template substitutions', () => {
+      expectReferences(binding('`card ${variant} active`'), [
+        ['static', 'card', 'card'],
+        ['unresolved', 'variant', 'variant'],
+        ['static', 'active', 'active'],
       ])
     })
 

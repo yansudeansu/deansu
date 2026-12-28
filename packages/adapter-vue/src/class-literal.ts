@@ -1,5 +1,5 @@
 import type { Identifier, StringLiteral, TemplateLiteral } from '@babel/types'
-import { mapJavaScriptString } from '@deansu/adapter-utils'
+import { extractMappedClassTokens, mapJavaScriptString } from '@deansu/adapter-utils'
 import type { ClassReference } from '@deansu/contracts'
 import type { VueExpression } from './expression.js'
 
@@ -73,16 +73,14 @@ export function extractLiteralClasses(
 
   const references: ClassReference[] = []
 
-  for (const match of mapped.value.matchAll(/[^\t\n\f\r ]+/g)) {
-    const name = match[0]
-    const first = mapped.ranges[match.index]
-    const last = mapped.ranges[match.index + name.length - 1]
+  const tokens = extractMappedClassTokens(mapped)
 
-    if (!first || !last) {
-      return undefined
-    }
+  if (!tokens) {
+    return undefined
+  }
 
-    const location = expression.location(start + first.startOffset, start + last.endOffset)
+  for (const { name, startOffset, endOffset } of tokens) {
+    const location = expression.location(start + startOffset, start + endOffset)
 
     if (!location) {
       return undefined

@@ -27,6 +27,11 @@ Normalized stylesheet rules can be interpreted for Angular-specific
 selector boundaries while preserving authored selector syntax and
 source locations.
 
+Supported string concatenation and template literal substitutions
+can contribute class references. Partially unresolved expressions
+preserve independently identifiable class names and original source
+locations.
+
 ## Usage
 
 ```typescript

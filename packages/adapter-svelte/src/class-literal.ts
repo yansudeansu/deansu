@@ -1,4 +1,8 @@
-import { mapAttributeValue, mapJavaScriptString } from '@deansu/adapter-utils'
+import {
+  extractMappedClassTokens,
+  mapAttributeValue,
+  mapJavaScriptString,
+} from '@deansu/adapter-utils'
 import type { MappedString } from '@deansu/adapter-utils'
 import type { ClassReference } from '@deansu/contracts'
 import type { SvelteSource } from './source.js'
@@ -13,19 +17,17 @@ function extractMappedClasses(
 ): readonly ClassReference[] | undefined {
   const references: ClassReference[] = []
 
-  for (const match of mapped.value.matchAll(/[^\t\n\f\r ]+/g)) {
-    const name = match[0]
-    const first = mapped.ranges[match.index]
-    const last = mapped.ranges[match.index + name.length - 1]
+  const tokens = extractMappedClassTokens(mapped)
 
-    if (!first || !last) {
-      return undefined
-    }
+  if (!tokens) {
+    return undefined
+  }
 
+  for (const { name, startOffset, endOffset } of tokens) {
     references.push({
       kind,
       name,
-      location: source.location(start + first.startOffset, start + last.endOffset),
+      location: source.location(start + startOffset, start + endOffset),
       component: source.component,
     })
   }

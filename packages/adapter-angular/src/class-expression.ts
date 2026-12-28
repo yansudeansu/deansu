@@ -10,6 +10,7 @@ import {
 } from '@angular/compiler'
 import type { ClassReference, SourceLocation } from '@deansu/contracts'
 import type { AngularAttributeValueSource } from './attribute-value-mapping.js'
+import { extractComposedClasses } from './class-composition.js'
 import { extractClassTokens } from './class-token.js'
 import {
   createMapPropertySource,
@@ -130,7 +131,9 @@ export function extractClassExpression(
     if (node instanceof TemplateLiteral) {
       const literal = createTemplateLiteralSource(node, source)
 
-      return literal === undefined ? unresolved(node) : extractClassTokens(literal, kind, component)
+      return literal === undefined
+        ? (extractComposedClasses(node, source, kind, component, depth) ?? unresolved(node))
+        : extractClassTokens(literal, kind, component)
     }
 
     if (node instanceof ParenthesizedExpression) {
@@ -145,6 +148,10 @@ export function extractClassExpression(
     }
 
     if (node instanceof Binary) {
+      if (node.operation === '+') {
+        return extractComposedClasses(node, source, kind, component, depth) ?? unresolved(node)
+      }
+
       if (node.operation === '&&') {
         return combine(unresolved(node.left), visit(node.right, 'possible', depth + 1, collections))
       }

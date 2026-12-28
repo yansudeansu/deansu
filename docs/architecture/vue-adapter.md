@@ -108,12 +108,25 @@ class references.
 
 The extraction pipeline recognizes:
 
-- String literals and template literals without interpolation.
+- String literals and template literals with supported substitutions.
+- String concatenation with statically recognizable string operands.
 - Arrays containing supported class expressions.
 - Object properties with recognizable class names.
 - Conditional and basic logical expressions.
 - Supported parenthesized and TypeScript expression wrappers.
 - Explicit class properties in supported object-wide attribute bindings.
+
+String composition preserves independently identifiable class tokens
+within partially unresolved expressions. Unknown fragments do not
+establish class token boundaries.
+
+Composed tokens retain original authored source ranges, including
+intervening expression syntax where necessary.
+
+Class composition helper calls remain unresolved.
+
+See [Class discovery](./class-discovery.md#dynamic-class-expressions)
+for shared composition semantics and framework support.
 
 Object properties with literal false or null values do not produce
 class references. Recognizable conditional class names retain possible

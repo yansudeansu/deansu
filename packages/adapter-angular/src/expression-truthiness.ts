@@ -1,6 +1,7 @@
 import { LiteralPrimitive, ParenthesizedExpression, type AST } from '@angular/compiler'
+import { classifyPrimitiveTruthiness, type ExpressionTruthiness } from '@deansu/adapter-utils'
 
-export type ExpressionTruthiness = 'truthy' | 'falsy' | 'unknown'
+export type { ExpressionTruthiness } from '@deansu/adapter-utils'
 
 const maxExpressionDepth = 64
 
@@ -18,7 +19,7 @@ export function classifyExpressionTruthiness(expression: AST): ExpressionTruthin
   }
 
   if (current instanceof LiteralPrimitive) {
-    return current.value ? 'truthy' : 'falsy'
+    return classifyPrimitiveTruthiness(current.value)
   }
 
   return 'unknown'

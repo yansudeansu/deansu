@@ -92,8 +92,17 @@ The conditional class names `active` and `inactive` are possible
 references. The call to `getClasses()` remains unresolved.
 
 Supported expression forms include string literals, template literals
-without interpolation, arrays, object properties, conditional
-expressions and basic logical expressions.
+with supported substitutions, string concatenation, arrays, object
+properties, conditional expressions and basic logical expressions.
+
+```vue
+<div :class="'card-' + 'active'" />
+<div :class="`card ${variant} active`" />
+```
+
+The first binding produces a static reference to `card-active`.
+The second preserves static references to `card` and `active`,
+together with an unresolved reference to `variant`.
 
 Unknown spreads and computed properties are handled conservatively.
 The adapter does not resolve variables or execute expressions.

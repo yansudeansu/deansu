@@ -61,6 +61,14 @@ original source ranges.
 | `createStringMapping()`                         | Construct a decoded string and its original source ranges.                 |
 | `MappedString`                                  | Alias for the shared `MappedSourceContent` contract.                       |
 | `StringSourceRange`                             | Alias for the shared `SourceOffsetRange` contract.                         |
+| `extractClassTokens(value)`                     | Extract class tokens and relative source offsets.                          |
+| `extractMappedClassTokens(mapped)`              | Extract class tokens with mapped source offsets.                           |
+| `classifyPrimitiveTruthiness(value)`            | Classify supported primitive truthiness.                                   |
+| `analyzeStringComposition(fragments)`           | Analyze known and unknown string fragments.                                |
+| `ClassToken`                                    | Class name and relative source range.                                      |
+| `ExpressionTruthiness`                          | Truthy, falsy, or unknown classification.                                  |
+| `StringCompositionFragment`                     | Known mapped content or an unknown source fragment.                        |
+| `StringCompositionFinding`                      | Known class token or unresolved fragment range.                            |
 
 ### `mapAttributeValue`
 
@@ -111,6 +119,44 @@ corresponding source ranges.
 
 The shared mapping types are available as `MappedString` and
 `StringSourceRange`.
+
+### `extractClassTokens`
+
+Extracts class tokens from a string using HTML ASCII whitespace
+separation.
+
+```typescript
+import { extractClassTokens } from '@deansu/adapter-utils'
+
+const tokens = extractClassTokens('card active')
+```
+
+Each token contains its name, start offset and end offset.
+Repeated class names remain distinct tokens.
+
+### `extractMappedClassTokens`
+
+Extracts class tokens from a mapped string and preserves their
+original source offsets.
+
+Returns undefined when required source ranges are unavailable.
+
+### `classifyPrimitiveTruthiness`
+
+Classifies supported primitive values as `truthy`, `falsy`, or
+`unknown` without invoking object coercion.
+
+### `analyzeStringComposition`
+
+Analyzes ordered known and unknown string fragments.
+
+Known fragments provide mapped string content and relative start
+offsets. Unknown fragments preserve their original source ranges.
+
+The operation preserves independently identifiable class tokens
+without assuming that unknown fragments establish token boundaries.
+
+Inconsistent source mappings produce an undefined result.
 
 ## Current limitations
 

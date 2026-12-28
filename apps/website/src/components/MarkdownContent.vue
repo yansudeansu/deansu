@@ -109,10 +109,17 @@ async function copyCode(event: MouseEvent): Promise<void> {
   margin-top: var(--deansu-space-8);
 }
 
+.markdown-content :deep(.markdown-table) {
+  max-width: 100%;
+  margin-block: 0 var(--deansu-space-24);
+  overflow-x: auto;
+}
+
 .markdown-content :deep(table) {
   width: 100%;
-  margin-block: 0 var(--deansu-space-24);
   border-collapse: collapse;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .markdown-content :deep(th),

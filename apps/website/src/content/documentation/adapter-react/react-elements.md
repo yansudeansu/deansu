@@ -83,6 +83,20 @@ class references.
 | `className={styles.card}`                    | Unresolved expression.                                             |
 | `className={getClassName()}`                 | Unresolved expression.                                             |
 
+Supported string concatenation and template literal substitutions
+can also contribute class references.
+
+```jsx
+<div className={'card-' + 'active'} />
+<div className={`card ${variant} active`} />
+```
+
+The first expression produces a static reference to `card-active`.
+The second produces static references to `card` and `active`,
+together with an unresolved reference to `variant`.
+
+Composition helper calls remain unresolved.
+
 Supported conditional and logical expressions are analyzed
 without evaluating their conditions or executing application code.
 
