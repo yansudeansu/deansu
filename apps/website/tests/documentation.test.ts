@@ -28,6 +28,9 @@ describe('website documentation', () => {
         'a[href="/docs/frameworks/react"]',
       )
       const vueLink = navigation?.querySelector<HTMLAnchorElement>('a[href="/docs/frameworks/vue"]')
+      const svelteLink = navigation?.querySelector<HTMLAnchorElement>(
+        'a[href="/docs/frameworks/svelte"]',
+      )
       const angularLink = navigation?.querySelector<HTMLAnchorElement>(
         'a[href="/docs/frameworks/angular"]',
       )
@@ -42,6 +45,11 @@ describe('website documentation', () => {
       ).not.toBeNull()
       expect(vueLink).not.toBeNull()
       expect(container.querySelector('main article a[href="/docs/frameworks/vue"]')).not.toBeNull()
+
+      expect(svelteLink).not.toBeNull()
+      expect(
+        container.querySelector('main article a[href="/docs/frameworks/svelte"]'),
+      ).not.toBeNull()
 
       expect(angularLink).not.toBeNull()
       expect(
@@ -105,6 +113,33 @@ describe('website documentation', () => {
         codeExamples.some((example) => example.textContent?.includes('@deansu/adapter-vue')),
       ).toBe(true)
 
+      svelteLink?.click()
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.name).toBe('documentation-frameworks-svelte')
+        expect(container.querySelector('main article h1')?.textContent).toBe('Svelte components')
+        expect(svelteLink?.getAttribute('aria-current')).toBe('page')
+      })
+
+      expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
+      expect(vueLink?.hasAttribute('aria-current')).toBe(false)
+      expect(container.querySelector('main article')?.textContent).toContain(
+        'Svelte analysis is not yet available',
+      )
+
+      expect(
+        Array.from(container.querySelectorAll('main article pre code')).some((example) =>
+          example.textContent?.includes('@deansu/adapter-svelte'),
+        ),
+      ).toBe(true)
+
+      for (const section of ['templates', 'styles', 'boundaries']) {
+        const href = `/docs/frameworks/svelte/${section}`
+
+        expect(navigation?.querySelector(`a[href="${href}"]`)).not.toBeNull()
+        expect(container.querySelector(`main article a[href="${href}"]`)).not.toBeNull()
+      }
+
       angularLink?.click()
 
       await vi.waitFor(() => {
@@ -138,40 +173,42 @@ describe('website documentation', () => {
     }
   })
 
-  it.each(['/docs/frameworks/react', '/docs/frameworks/vue', '/docs/frameworks/angular'])(
-    'opens the active sidebar group for a direct section URL: %s',
-    async (path) => {
-      const container = document.createElement('div')
-      const router = createWebsiteRouter(createMemoryHistory())
-      const app = createApp(App)
+  it.each([
+    '/docs/frameworks/react',
+    '/docs/frameworks/vue',
+    '/docs/frameworks/svelte',
+    '/docs/frameworks/angular',
+  ])('opens the active sidebar group for a direct section URL: %s', async (path) => {
+    const container = document.createElement('div')
+    const router = createWebsiteRouter(createMemoryHistory())
+    const app = createApp(App)
 
-      document.body.append(container)
-      app.use(router)
+    document.body.append(container)
+    app.use(router)
 
-      await router.push(`${path}#getting-started`)
-      await router.isReady()
+    await router.push(`${path}#getting-started`)
+    await router.isReady()
 
-      app.mount(container)
+    app.mount(container)
 
-      try {
-        const activeLink = container.querySelector(
-          'nav[aria-label="Documentation navigation"] a[aria-current="page"]',
-        )
-        const group = activeLink?.closest('details')
-        const heading = container.querySelector('main article h2#getting-started')
+    try {
+      const activeLink = container.querySelector(
+        'nav[aria-label="Documentation navigation"] a[aria-current="page"]',
+      )
+      const group = activeLink?.closest('details')
+      const heading = container.querySelector('main article h2#getting-started')
 
-        expect(activeLink?.getAttribute('href')).toBe(path)
-        expect(group?.open).toBe(true)
-        expect(heading).not.toBeNull()
-        expect(router.currentRoute.value.hash).toBe('#getting-started')
-      } finally {
-        app.unmount()
-        container.remove()
-        window.localStorage.removeItem('deansu-theme')
-        document.documentElement.removeAttribute('data-theme')
-      }
-    },
-  )
+      expect(activeLink?.getAttribute('href')).toBe(path)
+      expect(group?.open).toBe(true)
+      expect(heading).not.toBeNull()
+      expect(router.currentRoute.value.hash).toBe('#getting-started')
+    } finally {
+      app.unmount()
+      container.remove()
+      window.localStorage.removeItem('deansu-theme')
+      document.documentElement.removeAttribute('data-theme')
+    }
+  })
 
   it('navigates through heading text while preserving query parameters', async () => {
     const container = document.createElement('div')

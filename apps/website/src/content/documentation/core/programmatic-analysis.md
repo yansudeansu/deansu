@@ -45,6 +45,7 @@ The analysis engine does not require your application to run.
 | `@deansu/adapter-html`    | HTML markup analysis.                                                      |
 | `@deansu/adapter-react`   | React JSX and TSX analysis.                                                |
 | `@deansu/adapter-vue`     | Vue single-file component analysis.                                        |
+| `@deansu/adapter-svelte`  | Svelte component analysis.                                                 |
 | `@deansu/adapter-angular` | Angular component and template analysis.                                   |
 | `@deansu/adapter-utils`   | Shared normalization and source mapping utilities for adapter development. |
 
@@ -137,6 +138,7 @@ The programmatic API may provide capabilities that are not yet
 available through the CLI or interactive playground.
 
 See [React JSX and TSX](/docs/frameworks/react),
-[Vue single-file components](/docs/frameworks/vue) and
+[Vue single-file components](/docs/frameworks/vue),
+[Svelte components](/docs/frameworks/svelte) and
 [Angular components and templates](/docs/frameworks/angular) for
 framework-specific capabilities and limitations.

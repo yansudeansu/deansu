@@ -4,9 +4,13 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { angularAdapter } from '../../packages/adapter-angular/src/index.js'
-import { cssAdapter } from '../../packages/adapter-css/src/index.js'
+import { createCssAdapter, cssAdapter } from '../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../packages/adapter-react/src/index.js'
+import {
+  svelteAdapter,
+  svelteSelectorArgumentPseudos,
+} from '../../packages/adapter-svelte/src/index.js'
 import { vueAdapter } from '../../packages/adapter-vue/src/index.js'
 import { createAdapterRegistry, createProjectAnalyzer } from '../../packages/core/src/index.js'
 import {
@@ -34,6 +38,7 @@ async function analyzeProject(
         case 'css':
         case 'html':
         case 'vue':
+        case 'svelte':
         case 'scss':
           return extension
         case 'jsx':
@@ -49,16 +54,33 @@ async function analyzeProject(
     ...options,
   })
 
+  const svelteCssAdapter = createCssAdapter({
+    selectorArgumentPseudos: svelteSelectorArgumentPseudos,
+  })
+
   const analyzer = createProjectAnalyzer({
     registry: createAdapterRegistry([
       cssAdapter,
       htmlAdapter,
       reactAdapter,
       vueAdapter,
+      svelteAdapter,
       angularAdapter,
     ]),
     provider: snapshot.provider,
     resolveSpecifier: createFilesystemResourceResolver(snapshot.rootUri),
+    selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
+      if (frameworkAdapterId === 'svelte' && block.languageId === 'css') {
+        return svelteCssAdapter
+      }
+      return undefined
+    },
+    selectImportedStylingAdapter(_origin, _importChain, target, frameworkAdapterId) {
+      if (frameworkAdapterId === 'svelte' && target.languageId === 'css') {
+        return svelteCssAdapter
+      }
+      return undefined
+    },
   })
 
   const update = await analyzer.analyze()
@@ -851,5 +873,146 @@ describe('Angular project provider equivalence', () => {
       filesystem.contextualFindings,
       memory.contextualFindings,
     )
+  })
+})
+
+describe('Svelte filesystem project orchestration', () => {
+  const svelteDirectory = fileURLToPath(new URL('../fixtures/projects/svelte/', import.meta.url))
+
+  it('discovers Svelte components and resolves stylesheet imports', async () => {
+    const { snapshot, result } = await analyzeProject(svelteDirectory)
+
+    expect(snapshot.diagnostics).toEqual([])
+    expect(snapshot.provider.list()).toHaveLength(4)
+    expect(
+      snapshot.provider
+        .list()
+        .map(({ languageId }) => languageId)
+        .sort(),
+    ).toEqual(['css', 'css', 'svelte', 'svelte'])
+
+    expect(result.status).toBe('partial')
+    expect(result.unsupportedDocuments).toEqual([])
+    expect(result.documents.map(({ adapterId }) => adapterId).sort()).toEqual([
+      'css',
+      'css',
+      'svelte',
+      'svelte',
+    ])
+
+    expect(result.embeddedStyles).toHaveLength(2)
+    expect(result.importedStyles).toHaveLength(2)
+    expect(result.externalStyles).toEqual([])
+    expect(result.externalTemplates).toEqual([])
+
+    expect(result.resourceRelationships).toHaveLength(2)
+
+    for (const { target } of result.resourceRelationships) {
+      expect(target.kind).toBe('resolved')
+
+      if (target.kind !== 'resolved') {
+        throw new Error('Expected resolved Svelte stylesheet import')
+      }
+
+      expect(snapshot.provider.get(target.uri)).toBeDefined()
+    }
+
+    expect(result.diagnostics).toHaveLength(2)
+
+    const selectors = result.diagnostics.map((diagnostic) => {
+      expect(diagnostic).toMatchObject({
+        code: 'css-unsupported-specificity',
+        severity: 'warning',
+        source: 'css',
+      })
+
+      const { location } = diagnostic
+
+      if (!location) {
+        throw new Error('Expected original selector location')
+      }
+
+      const document = snapshot.provider.get(location.uri)
+
+      expect(document).toBeDefined()
+      expect(location.uri.endsWith('/App.svelte')).toBe(true)
+
+      return document?.content.slice(location.range.start.offset, location.range.end.offset)
+    })
+
+    expect(selectors).toEqual(['.dashboard :global(.card-title)', ':global(.surface)'])
+  })
+
+  it('preserves authored locations and contextual component ownership', async () => {
+    const { snapshot, result } = await analyzeProject(svelteDirectory)
+    const { components, classes } = result.findings
+
+    expect(components.declarations).toHaveLength(2)
+    expect(components.references).toHaveLength(1)
+    expect(classes.references).toHaveLength(10)
+
+    for (const reference of classes.references) {
+      const { location, component } = reference
+      const document = snapshot.provider.get(location.uri)
+
+      expect(document).toBeDefined()
+      expect(component?.uri).toBe(location.uri)
+      expect(document?.content.slice(location.range.start.offset, location.range.end.offset)).toBe(
+        reference.kind === 'unresolved' ? reference.expression : reference.name,
+      )
+    }
+
+    for (const definition of result.contextualFindings.classes.definitions) {
+      const { location, name } = definition
+      const document = snapshot.provider.get(location.uri)
+
+      expect(document).toBeDefined()
+      expect(document?.content.slice(location.range.start.offset, location.range.end.offset)).toBe(
+        `.${name}`,
+      )
+    }
+
+    const importedDefinitions = result.contextualFindings.classes.definitions.filter(
+      ({ name }) => name === 'ready' || name === 'pending',
+    )
+
+    const app = snapshot.provider.list().find(({ uri }) => uri.endsWith('/App.svelte'))
+
+    expect(app).toBeDefined()
+    expect(importedDefinitions).toHaveLength(4)
+
+    const globalDefinitions = importedDefinitions.filter(({ scopes }) =>
+      scopes.some(({ kind }) => kind === 'global'),
+    )
+
+    const componentDefinitions = importedDefinitions.filter(({ scopes }) =>
+      scopes.some(({ kind }) => kind === 'component'),
+    )
+
+    expect(globalDefinitions.map(({ name }) => name).sort()).toEqual(['pending', 'ready'])
+
+    expect(componentDefinitions.map(({ name }) => name).sort()).toEqual(['pending', 'ready'])
+
+    for (const definition of globalDefinitions) {
+      expect(definition.scopes).toEqual([{ kind: 'global' }])
+    }
+
+    for (const definition of componentDefinitions) {
+      const original = globalDefinitions.find(({ name }) => name === definition.name)
+
+      expect(original).toBeDefined()
+      expect(definition.location).toEqual(original?.location)
+      expect(definition.selectorLocation).toEqual(original?.selectorLocation)
+
+      expect(definition.scopes).toMatchObject([
+        {
+          kind: 'component',
+          owner: { uri: app?.uri },
+        },
+      ])
+    }
+
+    expect(result.contextualFindings.components).toEqual(components)
+    expect(result.contextualFindings.classes.references).toEqual(classes.references)
   })
 })

@@ -18,15 +18,16 @@ filesystem access, or runtime inspection.
 
 ## Architecture
 
-| Package                   | Responsibility                                                           |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `@deansu/contracts`       | Defines class occurrences, relationships, and evidence.                  |
-| `@deansu/adapter-css`     | Extracts class definitions from CSS selectors.                           |
-| `@deansu/adapter-html`    | Extracts class references from HTML attributes.                          |
-| `@deansu/adapter-react`   | Extracts class references from JSX attributes and supported expressions. |
-| `@deansu/adapter-vue`     | Extracts class references from Vue templates and supported bindings.     |
-| `@deansu/adapter-angular` | Extracts class references from Angular templates and supported bindings. |
-| `@deansu/core`            | Indexes findings and produces class relationships.                       |
+| Package                   | Responsibility                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| `@deansu/contracts`       | Defines class occurrences, relationships, and evidence.                                 |
+| `@deansu/adapter-css`     | Extracts class definitions from CSS selectors.                                          |
+| `@deansu/adapter-html`    | Extracts class references from HTML attributes.                                         |
+| `@deansu/adapter-react`   | Extracts class references from JSX attributes and supported expressions.                |
+| `@deansu/adapter-vue`     | Extracts class references from Vue templates and supported bindings.                    |
+| `@deansu/adapter-svelte`  | Extracts class references from Svelte attributes, directives and supported expressions. |
+| `@deansu/adapter-angular` | Extracts class references from Angular templates and supported bindings.                |
+| `@deansu/core`            | Indexes findings and produces class relationships.                                      |
 
 Concrete adapters remain independent of one another.
 
@@ -124,6 +125,10 @@ patterns and analysis limitations.
 The [Vue adapter](./vue-adapter.md) discovers static, possible, and
 unresolved class references from authored template attributes and
 supported class binding expressions.
+
+The [Svelte adapter](./svelte-adapter.md) discovers static, possible,
+and unresolved class references from authored class attributes,
+class directives, and supported class expressions.
 
 Class discovery preserves original source locations through composed
 HTML attribute and JavaScript string source mappings.
@@ -384,6 +389,7 @@ Class discovery includes tests covering:
 - HTML class reference discovery.
 - Vue template class reference discovery.
 - React JSX and TSX class reference discovery.
+- Svelte template class reference discovery.
 - Angular inline and external template class reference discovery.
 - Angular class bindings, toggles, and interpolation.
 - Component ownership across shared external templates.

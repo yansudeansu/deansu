@@ -1,7 +1,11 @@
 import { angularAdapter } from '../../../packages/adapter-angular/src/index.js'
-import { cssAdapter } from '../../../packages/adapter-css/src/index.js'
+import { createCssAdapter, cssAdapter } from '../../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../../packages/adapter-react/src/index.js'
+import {
+  svelteAdapter,
+  svelteSelectorArgumentPseudos,
+} from '../../../packages/adapter-svelte/src/index.js'
 import { vueAdapter } from '../../../packages/adapter-vue/src/index.js'
 import type { SourceDocument } from '../../../packages/contracts/src/index.js'
 import {
@@ -36,6 +40,10 @@ import reactStatusCard from '../../fixtures/projects/react/components/StatusCard
 import reactCardModule from '../../fixtures/projects/react/styles/Card.module.css?raw'
 import reactTheme from '../../fixtures/projects/react/styles/theme.css?raw'
 import reactTokens from '../../fixtures/projects/react/styles/tokens.scss?raw'
+import svelteApp from '../../fixtures/projects/svelte/App.svelte?raw'
+import svelteStatusCard from '../../fixtures/projects/svelte/components/StatusCard.svelte?raw'
+import svelteSharedStyles from '../../fixtures/projects/svelte/styles/shared.css?raw'
+import svelteTokens from '../../fixtures/projects/svelte/styles/tokens.css?raw'
 import vueApp from '../../fixtures/projects/vue/App.vue?raw'
 import vueStatusBadge from '../../fixtures/projects/vue/components/StatusBadge.vue?raw'
 import vueStatusCard from '../../fixtures/projects/vue/components/StatusCard.vue?raw'
@@ -68,12 +76,17 @@ export interface FixtureProject {
   readonly documents: readonly SourceDocument[]
 }
 
+const svelteCssAdapter = createCssAdapter({
+  selectorArgumentPseudos: svelteSelectorArgumentPseudos,
+})
+
 const adapters: readonly DocumentAnalysisAdapter[] = [
   cssAdapter,
   htmlAdapter,
   vueAdapter,
   reactAdapter,
   angularAdapter,
+  svelteAdapter,
 ]
 
 function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
@@ -83,6 +96,7 @@ function getFixtureLanguageId(path: string): SourceDocument['languageId'] {
     case 'css':
     case 'html':
     case 'vue':
+    case 'svelte':
     case 'scss':
       return extension
     case 'jsx':
@@ -124,6 +138,13 @@ export const editorialFixture = createFixtureProject('editorial', [
   ['styles/article.css', editorialArticleStyles],
   ['index.html', editorialIndex],
   ['article.html', editorialArticle],
+])
+
+export const svelteFixture = createFixtureProject('svelte', [
+  ['App.svelte', svelteApp],
+  ['components/StatusCard.svelte', svelteStatusCard],
+  ['styles/shared.css', svelteSharedStyles],
+  ['styles/tokens.css', svelteTokens],
 ])
 
 export const vueFixture = createFixtureProject('vue', [
@@ -190,6 +211,10 @@ export function createFixtureProjectAnalyzer(project: FixtureProject) {
   const analyzer = createProjectAnalyzer({
     registry: createAdapterRegistry(adapters),
     provider,
+    selectEmbeddedStylingAdapter: (_document, block, frameworkAdapterId) =>
+      frameworkAdapterId === 'svelte' && block.languageId === 'css' ? svelteCssAdapter : undefined,
+    selectImportedStylingAdapter: (_origin, _importChain, target, frameworkAdapterId) =>
+      frameworkAdapterId === 'svelte' && target.languageId === 'css' ? svelteCssAdapter : undefined,
     resolveSpecifier: createLocalResourceResolver({
       rootUri: `file:///tests/fixtures/projects/${project.name}/`,
       normalizeUri,

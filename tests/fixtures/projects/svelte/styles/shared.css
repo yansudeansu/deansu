@@ -1,0 +1,9 @@
+@import './tokens.css';
+
+.ready {
+  color: var(--accent);
+}
+
+.pending {
+  opacity: 0.6;
+}

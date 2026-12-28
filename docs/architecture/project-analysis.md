@@ -514,8 +514,8 @@ source location translation, contextual scope propagation, resource
 cycles, incremental updates, and aggregate findings.
 
 Cross-package integration tests exercise real CSS, HTML, React,
-Vue, and Angular adapters using in-memory and filesystem-backed
-document providers.
+Vue, Svelte, and Angular adapters using in-memory and
+filesystem-backed document providers.
 
 Integration fixtures verify original source locations, contextual
 ownership, transitive stylesheet imports, and missing resources.
@@ -551,6 +551,7 @@ project analyzer is separate integration work.
 - [Adapter architecture](./adapters.md)
 - [React adapter](./react-adapter.md)
 - [Vue adapter](./vue-adapter.md)
+- [Svelte adapter](./svelte-adapter.md)
 - [Angular adapter](./angular-adapter.md)
 - [Source document index](./source-document-index.md)
 - [Incremental document indexing](./incremental-document-indexing.md)

@@ -14,6 +14,7 @@ keywords:
   - CSS
   - React
   - Vue
+  - Svelte
   - Angular
 ---
 
@@ -38,11 +39,12 @@ JSON output for use in other tools.
 The current CLI supports HTML and CSS source files.
 
 The analysis packages also support [React JSX and TSX](/docs/frameworks/react),
-[Vue single-file components](/docs/frameworks/vue) and
+[Vue single-file components](/docs/frameworks/vue),
+[Svelte components](/docs/frameworks/svelte) and
 [Angular components and templates](/docs/frameworks/angular) through the
 programmatic API.
 
-React, Vue and Angular analysis are not yet available through the CLI
+React, Vue, Svelte and Angular analysis are not yet available through the CLI
 or interactive playground.
 
 Support for additional frameworks, styling technologies and editor
