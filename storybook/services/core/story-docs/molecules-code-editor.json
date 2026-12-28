@@ -1,0 +1,81 @@
+{
+  "components": {
+    "molecules-code-editor": {
+      "id": "molecules-code-editor",
+      "name": "UiCodeEditor",
+      "path": "./stories/molecules/UiCodeEditor.stories.ts",
+      "stories": {
+        "molecules-code-editor--css": {
+          "id": "molecules-code-editor--css",
+          "name": "CSS",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--html": {
+          "id": "molecules-code-editor--html",
+          "name": "HTML",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--plain-text": {
+          "id": "molecules-code-editor--plain-text",
+          "name": "Plain Text",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--read-only": {
+          "id": "molecules-code-editor--read-only",
+          "name": "Read Only",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--wrapped": {
+          "id": "molecules-code-editor--wrapped",
+          "name": "Wrapped",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--fill": {
+          "id": "molecules-code-editor--fill",
+          "name": "Fill",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--editing": {
+          "id": "molecules-code-editor--editing",
+          "name": "Editing",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--source-navigation": {
+          "id": "molecules-code-editor--source-navigation",
+          "name": "Source Navigation",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--keyboard-navigation": {
+          "id": "molecules-code-editor--keyboard-navigation",
+          "name": "Keyboard Navigation",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiButton } from '@deansu/ui';\nimport { UiCodeEditor } from '@deansu/ui/editor';\n\nconst modelValue = `/* Shared component styles */\n:root {\n  --color-primary: #195fa3;\n}\n\n.button {\n  padding: 8px 16px;\n  border-radius: 8px;\n  background-color: var(--color-primary);\n  color: white;\n}\n\n.button:hover {\n  background-color: #124778;\n}`;\n</script>\n\n<template>\n  <div>\n    <ui-code-editor\n      :model-value=\"modelValue\"\n      label=\"CSS source\"\n      language=\"css\"\n    />\n\n    <ui-button>Next control</ui-button>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiButton } from '@deansu/ui';\nimport { UiCodeEditor } from '@deansu/ui/editor';\n\nconst modelValue = ",
+            {
+              "kind": "value",
+              "in": "script",
+              "arg": "modelValue",
+              "text": "`/* Shared component styles */\n:root {\n  --color-primary: #195fa3;\n}\n\n.button {\n  padding: 8px 16px;\n  border-radius: 8px;\n  background-color: var(--color-primary);\n  color: white;\n}\n\n.button:hover {\n  background-color: #124778;\n}`"
+            },
+            ";\n</script>\n\n<template>\n  <div>\n    <ui-code-editor\n      :model-value=\"modelValue\"",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n      label=\"CSS source\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "language",
+              "text": "\n      language=\"css\"",
+              "space": "\n      "
+            },
+            "\n    />\n\n    <ui-button>Next control</ui-button>\n  </div>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onUpdate:modelValue: fn()` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

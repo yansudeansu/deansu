@@ -1,0 +1,329 @@
+{
+  "v": 1,
+  "components": {
+    "welcome": {
+      "id": "welcome",
+      "name": "WelcomePage",
+      "docgen": {
+        "$ref": "../services/core/docgen/welcome.json#/components/welcome"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/welcome.json#/components/welcome"
+      }
+    },
+    "foundations-colors": {
+      "id": "foundations-colors",
+      "name": "ColorFoundations",
+      "docgen": {
+        "$ref": "../services/core/docgen/foundations-colors.json#/components/foundations-colors"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/foundations-colors.json#/components/foundations-colors"
+      }
+    },
+    "foundations-typography": {
+      "id": "foundations-typography",
+      "name": "TypographyFoundations",
+      "docgen": {
+        "$ref": "../services/core/docgen/foundations-typography.json#/components/foundations-typography"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/foundations-typography.json#/components/foundations-typography"
+      }
+    },
+    "foundations-dimensions": {
+      "id": "foundations-dimensions",
+      "name": "DimensionFoundations",
+      "docgen": {
+        "$ref": "../services/core/docgen/foundations-dimensions.json#/components/foundations-dimensions"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/foundations-dimensions.json#/components/foundations-dimensions"
+      }
+    },
+    "foundations-surfaces": {
+      "id": "foundations-surfaces",
+      "name": "SurfaceFoundations",
+      "docgen": {
+        "$ref": "../services/core/docgen/foundations-surfaces.json#/components/foundations-surfaces"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/foundations-surfaces.json#/components/foundations-surfaces"
+      }
+    },
+    "foundations-motion": {
+      "id": "foundations-motion",
+      "name": "MotionFoundations",
+      "docgen": {
+        "$ref": "../services/core/docgen/foundations-motion.json#/components/foundations-motion"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/foundations-motion.json#/components/foundations-motion"
+      }
+    },
+    "atoms-badge": {
+      "id": "atoms-badge",
+      "name": "UiBadge",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-badge.json#/components/atoms-badge"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-badge.json#/components/atoms-badge"
+      }
+    },
+    "atoms-button": {
+      "id": "atoms-button",
+      "name": "UiButton",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-button.json#/components/atoms-button"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-button.json#/components/atoms-button"
+      }
+    },
+    "atoms-heading": {
+      "id": "atoms-heading",
+      "name": "UiHeading",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-heading.json#/components/atoms-heading"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-heading.json#/components/atoms-heading"
+      }
+    },
+    "atoms-icon": {
+      "id": "atoms-icon",
+      "name": "UiIcon",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-icon.json#/components/atoms-icon"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-icon.json#/components/atoms-icon"
+      }
+    },
+    "atoms-icon-button": {
+      "id": "atoms-icon-button",
+      "name": "UiIconButton",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-icon-button.json#/components/atoms-icon-button"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-icon-button.json#/components/atoms-icon-button"
+      }
+    },
+    "atoms-input": {
+      "id": "atoms-input",
+      "name": "UiInput",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-input.json#/components/atoms-input"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-input.json#/components/atoms-input"
+      }
+    },
+    "atoms-link": {
+      "id": "atoms-link",
+      "name": "UiLink",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-link.json#/components/atoms-link"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-link.json#/components/atoms-link"
+      }
+    },
+    "atoms-text": {
+      "id": "atoms-text",
+      "name": "UiText",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-text.json#/components/atoms-text"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-text.json#/components/atoms-text"
+      }
+    },
+    "atoms-tooltip": {
+      "id": "atoms-tooltip",
+      "name": "UiTooltip",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-tooltip.json#/components/atoms-tooltip"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-tooltip.json#/components/atoms-tooltip"
+      }
+    },
+    "molecules-code-block": {
+      "id": "molecules-code-block",
+      "name": "UiCodeBlock",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-code-block.json#/components/molecules-code-block"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-code-block.json#/components/molecules-code-block"
+      }
+    },
+    "molecules-code-editor": {
+      "id": "molecules-code-editor",
+      "name": "UiCodeEditor",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-code-editor.json#/components/molecules-code-editor"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-code-editor.json#/components/molecules-code-editor"
+      }
+    },
+    "molecules-details": {
+      "id": "molecules-details",
+      "name": "UiDetails",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-details.json#/components/molecules-details"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-details.json#/components/molecules-details"
+      }
+    },
+    "molecules-dialog": {
+      "id": "molecules-dialog",
+      "name": "UiDialog",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-dialog.json#/components/molecules-dialog"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-dialog.json#/components/molecules-dialog"
+      }
+    },
+    "molecules-file-tabs": {
+      "id": "molecules-file-tabs",
+      "name": "UiFileTabs",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-file-tabs.json#/components/molecules-file-tabs"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-file-tabs.json#/components/molecules-file-tabs"
+      }
+    },
+    "molecules-logo": {
+      "id": "molecules-logo",
+      "name": "UiLogo",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-logo.json#/components/molecules-logo"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-logo.json#/components/molecules-logo"
+      }
+    },
+    "molecules-segmented-control": {
+      "id": "molecules-segmented-control",
+      "name": "UiSegmentedControl",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-segmented-control.json#/components/molecules-segmented-control"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-segmented-control.json#/components/molecules-segmented-control"
+      }
+    },
+    "molecules-theme-switcher": {
+      "id": "molecules-theme-switcher",
+      "name": "UiThemeSwitcher",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-theme-switcher.json#/components/molecules-theme-switcher"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-theme-switcher.json#/components/molecules-theme-switcher"
+      }
+    },
+    "organisms-dependencygraph": {
+      "id": "organisms-dependencygraph",
+      "name": "UiDependencyGraph",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-dependencygraph.json#/components/organisms-dependencygraph"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-dependencygraph.json#/components/organisms-dependencygraph"
+      }
+    },
+    "organisms-feature-grid": {
+      "id": "organisms-feature-grid",
+      "name": "UiFeatureGrid",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-feature-grid.json#/components/organisms-feature-grid"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-feature-grid.json#/components/organisms-feature-grid"
+      }
+    },
+    "organisms-footer": {
+      "id": "organisms-footer",
+      "name": "UiFooter",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-footer.json#/components/organisms-footer"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-footer.json#/components/organisms-footer"
+      }
+    },
+    "organisms-header": {
+      "id": "organisms-header",
+      "name": "UiHeader",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-header.json#/components/organisms-header"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-header.json#/components/organisms-header"
+      }
+    },
+    "organisms-hero": {
+      "id": "organisms-hero",
+      "name": "UiHero",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-hero.json#/components/organisms-hero"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-hero.json#/components/organisms-hero"
+      }
+    },
+    "organisms-search": {
+      "id": "organisms-search",
+      "name": "UiSearch",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-search.json#/components/organisms-search"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-search.json#/components/organisms-search"
+      }
+    },
+    "organisms-sidebar": {
+      "id": "organisms-sidebar",
+      "name": "UiSidebar",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-sidebar.json#/components/organisms-sidebar"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-sidebar.json#/components/organisms-sidebar"
+      }
+    },
+    "templates-page-layout": {
+      "id": "templates-page-layout",
+      "name": "UiPageLayout",
+      "docgen": {
+        "$ref": "../services/core/docgen/templates-page-layout.json#/components/templates-page-layout"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/templates-page-layout.json#/components/templates-page-layout"
+      }
+    },
+    "templates-sidebar-layout": {
+      "id": "templates-sidebar-layout",
+      "name": "UiSidebarLayout",
+      "docgen": {
+        "$ref": "../services/core/docgen/templates-sidebar-layout.json#/components/templates-sidebar-layout"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/templates-sidebar-layout.json#/components/templates-sidebar-layout"
+      }
+    }
+  },
+  "meta": {
+    "docgen": "vue-component-meta",
+    "durationMs": 0
+  }
+}

@@ -1,0 +1,578 @@
+{
+  "components": {
+    "atoms-icon-button": {
+      "id": "atoms-icon-button",
+      "name": "UiIconButton",
+      "path": "./stories/atoms/UiIconButton.stories.ts",
+      "jsDocTags": {},
+      "vueComponentMeta": {
+        "exportName": "default",
+        "displayName": "UiIconButton",
+        "type": 1,
+        "props": [
+          {
+            "name": "icon",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "\"search\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\"",
+            "schema": {
+              "kind": "enum",
+              "type": "\"search\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\"",
+              "schema": [
+                "\"search\"",
+                "\"close\"",
+                "\"sun\"",
+                "\"monitor\"",
+                "\"moon\"",
+                "\"plus\"",
+                "\"minus\"",
+                "\"maximize\"",
+                "\"minimize\"",
+                "\"more-horizontal\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "label",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "string",
+            "schema": "string",
+            "declarations": []
+          },
+          {
+            "name": "variant",
+            "global": false,
+            "default": "\"ghost\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "UiButtonVariant | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "UiButtonVariant | undefined",
+              "schema": [
+                "undefined",
+                "\"primary\"",
+                "\"secondary\"",
+                "\"outline\"",
+                "\"ghost\"",
+                "\"danger\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "size",
+            "global": false,
+            "default": "\"md\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "UiButtonSize | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "UiButtonSize | undefined",
+              "schema": [
+                "undefined",
+                "\"md\"",
+                "\"sm\"",
+                "\"lg\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "type",
+            "global": false,
+            "default": "\"button\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "UiButtonType | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "UiButtonType | undefined",
+              "schema": [
+                "undefined",
+                "\"button\"",
+                "\"submit\"",
+                "\"reset\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "disabled",
+            "global": false,
+            "default": "false",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "tooltipPlacement",
+            "global": false,
+            "default": "\"bottom\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "UiTooltipPlacement | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "UiTooltipPlacement | undefined",
+              "schema": [
+                "undefined",
+                "\"bottom\"",
+                "\"top\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "PropertyKey | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "PropertyKey | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "number",
+                "symbol"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeRef | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeRef | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "Ref<any, any>",
+                {
+                  "kind": "event",
+                  "type": "(ref: Element | ComponentPublicInstance<{}, {}, {}, {}, {}, {}, {}, {}, false, ComponentOptionsBase<any, any, any, any, any, any, any, any, any, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>, ... 4 more ..., any> | null, refs: Record<...>): void"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_for",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "string | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "string | undefined",
+              "schema": [
+                "undefined",
+                "string"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeMount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:mounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUpdate",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:updated",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUnmount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:unmounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "class",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          },
+          {
+            "name": "style",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          }
+        ],
+        "events": [
+          {
+            "name": "click",
+            "description": "",
+            "tags": [],
+            "type": "[event: MouseEvent]",
+            "signature": "(event: \"click\", event: MouseEvent): void",
+            "schema": [
+              {
+                "kind": "object",
+                "type": "MouseEvent"
+              }
+            ],
+            "declarations": []
+          }
+        ],
+        "slots": [],
+        "exposed": [],
+        "sourceFiles": "../../packages/ui/src/atoms/icon-button/UiIconButton.vue"
+      },
+      "argTypes": {
+        "icon": {
+          "name": "icon",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "search",
+              "close",
+              "sun",
+              "monitor",
+              "moon",
+              "plus",
+              "minus",
+              "maximize",
+              "minimize",
+              "more-horizontal"
+            ],
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "\"search\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\""
+            },
+            "category": "props"
+          }
+        },
+        "label": {
+          "name": "label",
+          "description": "",
+          "type": {
+            "name": "string",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "category": "props"
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "primary",
+              "secondary",
+              "outline",
+              "ghost",
+              "danger"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "UiButtonVariant"
+            },
+            "defaultValue": {
+              "summary": "\"ghost\""
+            },
+            "category": "props"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "md",
+              "sm",
+              "lg"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "UiButtonSize"
+            },
+            "defaultValue": {
+              "summary": "\"md\""
+            },
+            "category": "props"
+          }
+        },
+        "type": {
+          "name": "type",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "button",
+              "submit",
+              "reset"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "UiButtonType"
+            },
+            "defaultValue": {
+              "summary": "\"button\""
+            },
+            "category": "props"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "",
+          "type": {
+            "name": "boolean",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            },
+            "category": "props"
+          }
+        },
+        "tooltipPlacement": {
+          "name": "tooltipPlacement",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "bottom",
+              "top"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "UiTooltipPlacement"
+            },
+            "defaultValue": {
+              "summary": "\"bottom\""
+            },
+            "category": "props"
+          }
+        },
+        "click": {
+          "name": "click",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[event: MouseEvent]"
+          },
+          "table": {
+            "type": {
+              "summary": "[event: MouseEvent]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        }
+      },
+      "apiDescription": "## Props\n\n```\nexport type UiIconButtonProps = {\n  icon: \"search\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\";\n  label: string;\n  /** @default \"ghost\" */\n  variant?: UiButtonVariant;\n  /** @default \"md\" */\n  size?: UiButtonSize;\n  /** @default \"button\" */\n  type?: UiButtonType;\n  /** @default false */\n  disabled?: boolean;\n  /** @default \"bottom\" */\n  tooltipPlacement?: UiTooltipPlacement;\n}\n```\n\n## Events\n\n```\nexport type UiIconButtonEvents = {\n  click: [event: MouseEvent];\n}\n```",
+      "renderer": "vue3"
+    }
+  }
+}

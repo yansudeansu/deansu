@@ -1,0 +1,52 @@
+{
+  "components": {
+    "organisms-dependencygraph": {
+      "id": "organisms-dependencygraph",
+      "name": "UiDependencyGraph",
+      "path": "./stories/organisms/UiDependencyGraph.stories.ts",
+      "stories": {
+        "organisms-dependencygraph--default": {
+          "id": "organisms-dependencygraph--default",
+          "name": "Default",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--with-selection": {
+          "id": "organisms-dependencygraph--with-selection",
+          "name": "With Selection",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--potential-conflicts": {
+          "id": "organisms-dependencygraph--potential-conflicts",
+          "name": "Potential Conflicts",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--empty": {
+          "id": "organisms-dependencygraph--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--disabled": {
+          "id": "organisms-dependencygraph--disabled",
+          "name": "Disabled",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--large-graph": {
+          "id": "organisms-dependencygraph--large-graph",
+          "name": "Large Graph",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--selection": {
+          "id": "organisms-dependencygraph--selection",
+          "name": "Selection",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-dependencygraph--list-presentation": {
+          "id": "organisms-dependencygraph--list-presentation",
+          "name": "List Presentation",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

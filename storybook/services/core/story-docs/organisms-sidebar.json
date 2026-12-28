@@ -1,0 +1,32 @@
+{
+  "components": {
+    "organisms-sidebar": {
+      "id": "organisms-sidebar",
+      "name": "UiSidebar",
+      "path": "./stories/organisms/UiSidebar.stories.ts",
+      "stories": {
+        "organisms-sidebar--default": {
+          "id": "organisms-sidebar--default",
+          "name": "Default",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-sidebar--no-current-page": {
+          "id": "organisms-sidebar--no-current-page",
+          "name": "No Current Page",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-sidebar--single-group": {
+          "id": "organisms-sidebar--single-group",
+          "name": "Single Group",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-sidebar--custom-navigation": {
+          "id": "organisms-sidebar--custom-navigation",
+          "name": "Custom Navigation",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
