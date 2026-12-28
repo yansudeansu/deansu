@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Introduce dependency-aware preview build selection to avoid
+  unnecessary Vercel deployments.
+
 - Document selective workspace and dependency resource acquisition,
   configuration policies and package provenance.
 - Document JSON report schema version 3 and indexed style conflict

@@ -46,34 +46,60 @@ are not part of the normal workflow.
 
 ## Deployment environments
 
-| Environment | Source                     | Destination           |
-| ----------- | -------------------------- | --------------------- |
-| Production  | `master`                   | https://deansu.jp     |
-| Development | `develop`                  | https://dev.deansu.jp |
-| Preview     | Other development branches | Vercel preview URLs   |
+| Environment | Source                       | Website                          | Storybook                                                            |
+| ----------- | ---------------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| Stable      | `master`                     | [Website](https://deansu.jp)     | [Storybook](https://yansudeansu.github.io/deansu/storybook/)         |
+| Development | `develop`                    | [Website](https://dev.deansu.jp) | [Storybook](https://yansudeansu.github.io/deansu/storybook-develop/) |
+| Preview     | Relevant development changes | Vercel preview URL               | Pull request publication path                                        |
 
-Production represents the latest stable release.
+Stable deployments represent the latest released functionality.
 
 Development represents integrated but potentially unreleased
 functionality.
 
+### Pull request previews
+
 Preview deployments allow individual changes to be reviewed
 before integration.
 
-Development and preview deployments remain protected through
+Website and Storybook preview targets are determined independently
+according to affected workspace projects and shared build inputs.
+
+The Deansu preview comment reports applicable preview links and
+deployment statuses. Preview availability does not replace required
+quality and security checks.
+
+Storybook previews are removed when their pull requests close or
+no longer affect Storybook.
+
+Website preview retention is managed by Vercel. Closed pull request
+deployments may remain available until eligible for provider cleanup.
+
+Delete obsolete development branches after their pull requests
+have been merged or abandoned.
+
+The generated `gh-pages` branch must remain available for publication
+and must not be deleted as part of feature branch cleanup.
+
+### Deployment protection
+
+Development and preview website deployments remain protected through
 Vercel deployment authentication.
 
 Non-production website builds include a deployment indicator
 and a `noindex, nofollow` robots directive.
 
-Robots directives discourage search engine indexing but do not
-provide access control.
+Development and preview Storybook distributions include an
+environment-specific document title and robots directive.
 
-The public Storybook deployment is generated from `master`
-through GitHub Pages.
+GitHub Pages remains publicly accessible. Robots directives discourage
+search engine indexing but do not provide access control.
 
-Development Storybook deployments and change-aware pull request
-previews are tracked separately.
+Never include confidential content in Storybook distributions.
+
+See [Website architecture](../architecture/website.md),
+[Storybook](../architecture/storybook.md), and
+[Continuous integration](./continuous-integration.md).
 
 ## Release cadence
 
@@ -159,6 +185,15 @@ Local environment files and Vercel project metadata are excluded
 from version control.
 
 Review changes before staging and publishing them.
+
+Changes to deployment workflows and hosting configuration require
+review of credential exposure, workflow permissions, trusted source
+references, artifact handling, and deployment protection.
+
+Inspect newly introduced files and generated publication content
+for sensitive information before pushing changes.
+
+Secret values must not be printed during security verification.
 
 ## Related documentation
 

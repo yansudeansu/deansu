@@ -1,7 +1,7 @@
 # Continuous integration
 
-Deansu uses GitHub Actions to validate workspace changes and deploy
-the stable Storybook distribution.
+Deansu uses GitHub Actions to validate workspace changes, publish
+Storybook distributions, and report pull request preview availability.
 
 The CI workflow is defined in `.github/workflows/ci.yml`. Shared
 toolchain setup is defined in `.github/actions/setup-workspace/action.yml`.
@@ -28,7 +28,6 @@ with the frozen workspace lockfile.
 | Storybook tests      | Independent Chromium, Firefox, and WebKit browser test jobs                                                     |
 | Quality and security | Aggregate repository validation results                                                                         |
 | Storybook            | Aggregate Storybook browser test results                                                                        |
-| Deploy Storybook     | Publish the stable Storybook distribution to GitHub Pages                                                       |
 
 Turborepo maintains dependency-aware build ordering.
 
@@ -187,11 +186,71 @@ configuration.
 
 ## Deployment
 
-The stable Storybook distribution is prepared by the workspace build
-job on `master`.
+### Affected preview targets
 
-Deployment requires successful Quality and security and Storybook
-checks.
+The workspace build job uses `scripts/affected-previews.mjs` to
+identify affected website and Storybook preview targets.
+
+Detection accounts for transitive workspace dependencies and shared
+build inputs. Pull request changes are evaluated against their
+merge base.
+
+Detection controls preview publication, not required validation.
+All existing build, quality, security, and browser checks remain
+applicable.
+
+If detection fails, both preview targets are conservatively considered
+affected.
+
+### Storybook publication
+
+CI uploads Storybook distributions for persistent environments and
+affected same-repository pull requests.
+
+Preview decisions and distribution artifacts are retained for seven days.
+
+The separate `Publish Storybook` workflow reconciles the generated
+`gh-pages` branch using successful CI runs and current source revisions.
+
+GitHub Pages deployment is authorized from `develop`. Stable Storybook
+content continues to originate from `master`.
+
+Publication failures do not change the required CI check results.
+Invalid or unavailable replacement distributions do not replace
+existing valid distributions.
+
+### Preview notifications
+
+The `Preview Comments` workflow maintains one Deansu preview comment
+per applicable pull request.
+
+It reconciles preview availability after CI completion, Storybook
+publication, website deployment updates, and pull request events.
+
+Notification failures remain independent of validation and publication.
+
+### Security boundaries
+
+Publication and notification workflows execute trusted scripts from
+the default branch without installing pull request dependencies.
+
+Downloaded distributions are treated as data rather than executable
+workflow code.
+
+Fork pull requests retain ordinary CI validation but are excluded
+from privileged Storybook publication and preview comment processing.
+
+Repository workflow permissions remain read-only by default.
+Additional permissions are scoped to the jobs that require them.
+
+### Recovery
+
+Inspect the relevant CI, publication, or notification workflow logs
+when a preview is unavailable.
+
+Rerun CI when the required distribution artifacts are missing or
+expired. The publication and notification workflows also support
+manual execution from the default branch.
 
 The public website is deployed independently through Vercel.
 
