@@ -210,8 +210,12 @@ After building, CI verifies that each bundled distribution contains:
 - A non-empty third-party notice file.
 - A non-empty bundled dependency metadata file.
 
-The GitHub Pages artifact is also checked for the required license
-files before it is uploaded.
+Storybook distributions retain their license artifacts across stable,
+development, and pull request deployments.
+
+Publication validates the required files before accepting replacement
+distributions and verifies the stable distribution before assembling
+the GitHub Pages artifact.
 
 License generation failures prevent successful builds of the affected
 distributions.

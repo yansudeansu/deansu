@@ -1,0 +1,153 @@
+name: Publish Storybook
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: Reconcile Storybook deployments
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+
+    outputs:
+      deploy: ${{ steps.publication.outputs.deploy }}
+
+    steps:
+      - name: Checkout trusted publication scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Check trusted reconciliation scripts
+        id: bootstrap
+        run: |
+          if [ -f scripts/reconcile-storybook.mjs ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Reconciliation will be enabled after the initial rollout"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.bootstrap.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+
+      - name: Checkout publication branch
+        if: steps.bootstrap.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: .publication
+          persist-credentials: false
+
+      - name: Reconcile distributions
+        if: steps.bootstrap.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/reconcile-storybook.mjs .publication
+
+      - name: Prepare publication index
+        if: steps.bootstrap.outputs.ready == 'true'
+        run: |
+          cp .github/pages/index.html .publication/index.html
+          touch .publication/.nojekyll
+          echo '{"git":{"deploymentEnabled":false}}' > .publication/vercel.json
+
+      - name: Verify stable distribution
+        if: steps.bootstrap.outputs.ready == 'true'
+        run: |
+          for file in index.html iframe.html index.json LICENSE THIRD-PARTY-LICENSES.txt bundled-licenses.json; do
+            test -s ".publication/storybook/$file"
+          done
+
+      - name: Persist publication
+        if: steps.bootstrap.outputs.ready == 'true'
+        id: publication
+        working-directory: .publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if compgen -G '.storybook-staging-*' > /dev/null; then
+            echo '::error::Incomplete Storybook publication staging'
+            exit 1
+          fi
+
+          git add --all
+
+          fingerprint="$(git ls-files --stage -z -- ':!publication.txt' ':!**/deployment.json' ':!vercel.json' | sha256sum | cut -d ' ' -f1)"
+          printf '%s\n' "$fingerprint" > publication.txt
+
+          git add publication.txt
+
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "chore: reconcile Storybook publications"
+            gh auth setup-git
+            git push origin HEAD:gh-pages
+          fi
+
+          live="$(curl --fail --silent --show-error --max-time 30 "https://yansudeansu.github.io/deansu/publication.txt?run=$GITHUB_RUN_ID" || true)"
+
+          if [ "$live" = "$fingerprint" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assemble Pages artifact
+        if: steps.publication.outputs.deploy == 'true'
+        working-directory: .publication
+        run: |
+          mkdir -p "$RUNNER_TEMP/deansu-pages"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/deansu-pages"
+          rm "$RUNNER_TEMP/deansu-pages/vercel.json"
+          find "$RUNNER_TEMP/deansu-pages" -type f -name deployment.json -delete
+
+      - name: Upload Pages artifact
+        if: steps.publication.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/deansu-pages
+
+  deploy:
+    name: Deploy Storybook publications
+    needs: reconcile
+    if: needs.reconcile.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: https://yansudeansu.github.io/deansu/
+
+    steps:
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

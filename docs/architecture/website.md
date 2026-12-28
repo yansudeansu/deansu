@@ -101,8 +101,29 @@ content rather than being replaced by the application HTML.
 
 ### Git integration and quality checks
 
-Vercel creates production deployments from `master` and preview
-deployments from other branches.
+Vercel creates production deployments from `master` and maintains
+the persistent development deployment from `develop`.
+
+Other development branches are evaluated for relevant website changes
+before starting a preview build.
+
+The ignored build command in `vercel.json` invokes
+`scripts/ignore-website-build.mjs`, which uses the shared
+`scripts/affected-previews.mjs` detector.
+
+The detector uses Turborepo's dependency-aware build graph and
+explicit shared build inputs.
+
+Preview changes are compared with the previous successful deployment
+when available, or with the development branch merge base otherwise.
+
+If affected-project detection cannot complete reliably, Vercel
+proceeds with the build rather than incorrectly skipping it.
+
+The generated `gh-pages` branch is excluded from Vercel deployment.
+
+The standalone Turborepo version used before dependency installation
+must remain aligned with the workspace toolchain.
 
 The `develop` branch is the default integration branch and has a
 dedicated development domain connected to its Vercel preview deployments.
@@ -118,8 +139,11 @@ as a separate post-merge Vercel deployment gate.
 Production deployment begins when a release pull request reaches
 `master`, rather than when a version tag is created.
 
-Public Storybook continues to deploy independently from `master`
-through GitHub Pages.
+Storybook is deployed independently through GitHub Pages, with
+persistent stable and development environments and affected pull
+request previews.
+
+See [Storybook architecture](./storybook.md).
 
 See the [development and release workflow](../development/release-workflow.md).
 

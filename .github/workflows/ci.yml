@@ -53,14 +53,143 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
+    permissions:
+      contents: read
+      deployments: read
+      pull-requests: read
+
+    outputs:
+      website-affected: ${{ steps.affected.outputs.website || 'true' }}
+      storybook-affected: ${{ steps.affected.outputs.storybook || 'true' }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
+
+      - name: Detect affected previews
+        continue-on-error: true
+        id: affected
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            base="$(git merge-base "$PR_BASE" "$PR_HEAD")"
+            head="$PR_HEAD"
+          elif [ "$EVENT_NAME" = push ] &&
+            git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            base="$PUSH_BEFORE"
+            head="$COMMIT"
+          else
+            echo "website=true" >> "$GITHUB_OUTPUT"
+            echo "storybook=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          affected="$(node scripts/affected-previews.mjs "$base" "$head")"
+
+          echo "$affected" | jq -e '
+            (.website | type == "boolean") and
+            (.storybook | type == "boolean")
+          ' > /dev/null
+
+          echo "website=$(echo "$affected" | jq -r '.website')" >> "$GITHUB_OUTPUT"
+          echo "storybook=$(echo "$affected" | jq -r '.storybook')" >> "$GITHUB_OUTPUT"
+
+          echo "Affected previews: $affected"
+
+      - name: Find reusable website deployment
+        id: website-deployment
+        continue-on-error: true
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.affected.outputs.website == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          candidates="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --paginate --slurp |
+            jq -r 'flatten | reverse | .[:20][] | .sha')"
+
+          for candidate in $candidates; do
+            if ! [[ "$candidate" =~ ^[a-f0-9]{40}$ ]] ||
+              [ "$candidate" = "$PR_HEAD" ] ||
+              ! git merge-base --is-ancestor "$candidate" "$PR_HEAD"; then
+              continue
+            fi
+
+            deployment="$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$candidate&environment=Preview&per_page=100" |
+              jq -r --arg sha "$candidate" '
+                [.[] | select(
+                  .sha == $sha and
+                  .environment == "Preview" and
+                  .creator.login == "vercel[bot]"
+                )] | first | .id // empty
+              ')"
+
+            if [ -z "$deployment" ]; then
+              continue
+            fi
+
+            if ! gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment/statuses?per_page=1" |
+              jq -e '.[0] | .state == "success" and .creator.login == "vercel[bot]"' > /dev/null; then
+              continue
+            fi
+
+            affected="$(node scripts/affected-previews.mjs "$candidate" "$PR_HEAD")"
+
+            if echo "$affected" | jq -e '.website == false' > /dev/null; then
+              echo "commit=$candidate" >> "$GITHUB_OUTPUT"
+            fi
+
+            break
+          done
+
+      - name: Record PR preview decisions
+        continue-on-error: true
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          WEBSITE_AFFECTED: ${{ steps.affected.outputs.website || 'true' }}
+          WEBSITE_COMMIT: ${{ steps.website-deployment.outputs.commit }}
+          STORYBOOK_AFFECTED: ${{ steps.affected.outputs.storybook || 'true' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          jq -n \
+            --argjson website "$WEBSITE_AFFECTED" \
+            --argjson storybook "$STORYBOOK_AFFECTED" \
+            --argjson number "$PR_NUMBER" \
+            --arg base "$PR_BASE" \
+            --arg commit "$PR_HEAD" \
+            --arg websiteCommit "$WEBSITE_COMMIT" \
+            '{website: $website, storybook: $storybook, number: $number, commit: $commit, base: $base} + (if $websiteCommit == "" then {} else {websiteCommit: $websiteCommit} end)' \
+            > "$RUNNER_TEMP/preview-decisions.json"
+
+      - name: Upload PR preview decisions
+        continue-on-error: true
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-decisions
+          path: ${{ runner.temp }}/preview-decisions.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Restore build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -91,47 +220,20 @@ jobs:
             test -s "$directory/bundled-licenses.json"
           done
 
-      - name: Prepare Pages artifact
-        if: github.ref == 'refs/heads/master'
-        run: |
-          site="$RUNNER_TEMP/deansu-pages"
-          mkdir -p "$site/storybook"
-          cp -R apps/storybook/storybook-static/. "$site/storybook/"
-
-          cat > "$site/index.html" <<'HTML'
-          <!doctype html>
-          <html lang="en">
-            <head>
-              <meta charset="utf-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1" />
-              <title>Deansu</title>
-            </head>
-            <body>
-              <main>
-                <h1>Deansu</h1>
-                <ul>
-                  <li><a href="./storybook/">Storybook</a></li>
-                  <li><a href="./storybook/LICENSE">MIT License</a></li>
-                  <li>
-                    <a href="./storybook/THIRD-PARTY-LICENSES.txt">Storybook third-party licenses</a>
-                  </li>
-                </ul>
-              </main>
-            </body>
-          </html>
-          HTML
-
-          test -f "$site/storybook/index.html"
-          test -f "$site/storybook/iframe.html"
-          test -s "$site/storybook/LICENSE"
-          test -s "$site/storybook/THIRD-PARTY-LICENSES.txt"
-          test -s "$site/storybook/bundled-licenses.json"
-
-      - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/master'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - name: Upload Storybook distribution
+        continue-on-error: true
+        if: >-
+          github.ref == 'refs/heads/master' ||
+          github.ref == 'refs/heads/develop' ||
+          (github.event_name == 'pull_request' &&
+           github.event.pull_request.head.repo.full_name == github.repository &&
+           steps.affected.outputs.storybook != 'false')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/deansu-pages
+          name: storybook-distribution
+          path: apps/storybook/storybook-static/
+          if-no-files-found: error
+          retention-days: 7
 
   test:
     name: Repository tests (${{ matrix.shard }}/2)
@@ -220,6 +322,12 @@ jobs:
     name: Storybook (${{ matrix.browser }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -248,10 +356,13 @@ jobs:
       - name: Build Storybook dependencies
         run: pnpm exec turbo run build --filter='@deansu/storybook^...' --cache-dir=.turbo/ci-build --cache=local:rw
 
-      - name: Install Playwright browser
-        run: pnpm --filter @deansu/storybook exec playwright install --with-deps "${{ matrix.browser }}"
+      - name: Verify Playwright version
+        run: |
+          test "$(pnpm --filter @deansu/storybook exec playwright --version)" = "Version 1.66.1"
 
       - name: Test stories
+        env:
+          HOME: /root
         run: pnpm --filter @deansu/storybook test
 
   quality:
@@ -292,27 +403,3 @@ jobs:
         run: |
           echo "Storybook tests: $STORYBOOK"
           test "$STORYBOOK" = success
-
-  deploy-storybook:
-    name: Deploy Storybook
-    if: github.ref == 'refs/heads/master'
-    needs: [quality, storybook]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-
-    permissions:
-      pages: write
-      id-token: write
-
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-
-    environment:
-      name: github-pages
-      url: https://yansudeansu.github.io/deansu/storybook/
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

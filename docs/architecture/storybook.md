@@ -240,40 +240,70 @@ The Storybook check is required for pull requests targeting
 The GitHub Pages deployment depends on successful repository quality
 checks and Storybook browser tests.
 
-Public deployment is restricted to the `master` branch and
-represents the stable release.
+The publication workflow reuses static distributions produced by CI
+rather than rebuilding Storybook for deployment.
 
-Development Storybook deployments and change-aware pull request
-previews are tracked separately.
+### Deployment environments
+
+| Environment | Source                 | Publication path                          |
+| ----------- | ---------------------- | ----------------------------------------- |
+| Stable      | `master`               | `/deansu/storybook/`                      |
+| Development | `develop`              | `/deansu/storybook-develop/`              |
+| Preview     | Affected pull requests | `/deansu/storybook-previews/pr-<number>/` |
+
+All environments are hosted at https://yansudeansu.github.io.
+
+The stable distribution represents the released design system.
+Development represents integrated but potentially unreleased changes.
+
+Pull request previews are published for relevant changes to Storybook
+or its workspace dependencies. Existing CI validation remains unchanged
+when a preview is unnecessary.
+
+Development and pull request distributions include an environment-specific
+document title and a `noindex, nofollow` robots directive.
+
+GitHub Pages is public. Robots directives discourage indexing but do
+not restrict access. Unreleased distributions must not contain secrets
+or confidential content.
+
+### Publication lifecycle
+
+The `Publish Storybook` workflow reconciles distributions on the
+generated `gh-pages` branch and deploys them together through GitHub Pages.
+
+The publication workflow runs from the default `develop` branch,
+while the stable distribution continues to originate from `master`.
+
+The generated branch is not a development or release branch and must
+not be merged into source branches.
+
+Each distribution retains its project license, third-party notices,
+and bundled dependency license metadata.
+
+Publication metadata identifies the source revision of each distribution.
+Identical distribution content does not require another Pages deployment.
+
+Pull request previews are reconciled after successful CI runs and
+removed when the pull request closes or no longer affects Storybook.
+
+If a replacement distribution is unavailable or invalid, the previous
+valid distribution is retained.
+
+### Public destinations
+
+- [Stable Storybook](https://yansudeansu.github.io/deansu/storybook/)
+- [Development Storybook](https://yansudeansu.github.io/deansu/storybook-develop/)
+
+The root Pages document provides links to the persistent environments
+and their license notices.
+
+Storybook welcome content links to the distributed license notices.
+
+The deployment is independent of the public website at `deansu.jp`.
 
 See [Continuous integration](../development/continuous-integration.md)
 and the [development and release workflow](../development/release-workflow.md).
-
-The Pages artifact contains:
-
-```text
-/
-├── index.html
-└── storybook/
-    ├── index.html
-    ├── iframe.html
-    ├── assets/
-    ├── LICENSE
-    ├── THIRD-PARTY-LICENSES.txt
-    └── bundled-licenses.json
-```
-
-The public deployment destination is:
-
-https://yansudeansu.github.io/deansu/storybook/
-
-The root Pages document provides links to Storybook and its license
-notices.
-
-Production Storybook welcome content also links to the distributed
-license notices.
-
-The deployment is independent of the public website at `deansu.jp`.
 
 ## Known limitations
 

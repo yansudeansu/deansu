@@ -1,5 +1,17 @@
 # @deansu/storybook
 
+## Unreleased
+
+### Minor Changes
+
+- Introduce persistent development Storybook and affected pull request
+  previews.
+
+  - Reuse CI distributions for publication.
+  - Automatically reconcile and remove obsolete previews.
+  - Distinguish unreleased distributions through environment-specific
+    titles and robots directives.
+
 ## 0.2.0
 
 ### Minor Changes
