@@ -1,6 +1,7 @@
 import type { AnalysisDiagnostic, SourceDocument } from '@deansu/contracts'
 import { createSourceLocationResolver } from '@deansu/core'
-import { parse, type StyleSheet } from 'css-tree'
+import type { parse, StyleSheet } from 'css-tree'
+import { defaultCssParser } from './selector-grammar.js'
 
 export interface CssParseResult {
   readonly stylesheet: StyleSheet | undefined
@@ -9,7 +10,7 @@ export interface CssParseResult {
 
 export function parseCssDocument(
   document: SourceDocument,
-  parseStylesheet: typeof parse = parse,
+  parseStylesheet: typeof parse = defaultCssParser,
 ): CssParseResult {
   const resolveLocation = createSourceLocationResolver(document)
   const diagnostics: AnalysisDiagnostic[] = []

@@ -24,8 +24,10 @@ styling contexts.
 Declarations retain property names, values, importance and
 available source locations.
 
-Nested rules and inherited declaration groups retain their
-enclosing rule information.
+Explicitly and implicitly nested rules retain their enclosing
+rule information, as do inherited declaration groups.
+
+Selectors remain in their authored form without nesting expansion.
 
 See the [normalized styling model](/docs/packages/contracts/styling)
 for the shared TypeScript contracts.
@@ -45,6 +47,12 @@ Consider the following stylesheet:
   &:hover {
     color: var(--hover-color, blue);
   }
+
+  .label {
+    font-weight: bold;
+  }
+
+  padding: 1rem;
 }
 
 @media print {

@@ -56,13 +56,10 @@ Svelte also supports global styling blocks.
 </style>
 ```
 
-Deansu can identify the global block marker and interpret
-descendant selectors when their nesting structure is available
-from the styling adapter.
+Deansu identifies global block markers and supported descendant
+selectors, including implicitly nested style rules.
 
-The current CSS parser has limited support for implicit nested
-style rules. Descendant selectors in global blocks may therefore
-be unavailable.
+Unsupported or malformed selector syntax may limit discovery.
 
 The original stylesheet content and styling diagnostics are
 preserved in these cases.

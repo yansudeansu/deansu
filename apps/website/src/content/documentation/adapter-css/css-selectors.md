@@ -30,6 +30,31 @@ than fabricated specificity values.
 Selector specificity does not establish that a selector matches
 a particular element.
 
+## Nested selectors
+
+Both explicit and implicit CSS nesting are supported.
+
+For example:
+
+```css
+.card {
+  &:hover {
+    color: blue;
+  }
+
+  .label {
+    font-weight: bold;
+  }
+}
+```
+
+The nested selectors `&:hover` and `.label` each have a
+specificity of `(0, 2, 0)`, including the enclosing selector's
+specificity.
+
+Deansu preserves the original selector text and source locations
+without generating expanded selectors.
+
 ## Structured selector patterns
 
 Enable `includeSelectorPatterns` through

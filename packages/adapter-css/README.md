@@ -7,6 +7,9 @@ CSS parsing and normalized styling analysis for Deansu.
 The CSS adapter converts authored CSS into framework-independent
 styling findings while preserving original source locations.
 
+The adapter supports explicit and implicit native CSS nesting,
+including nested rules within supported styling contexts.
+
 ## Usage
 
 ```typescript

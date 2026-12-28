@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Document implicit CSS nesting support and descendant selector
+  discovery within Svelte global styling blocks.
+
 - Extend Vue documentation with dynamic attributes, class binding
   certainty, component declarations and potential component references.
 - Document component ownership across Vue markup, stylesheets

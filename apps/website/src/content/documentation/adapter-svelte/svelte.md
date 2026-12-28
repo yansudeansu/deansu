@@ -141,9 +141,8 @@ are not currently supported.
 Embedded stylesheet analysis requires an appropriate styling
 language adapter.
 
-Functional global selectors are supported. Discovery within
-global blocks is limited by the CSS adapter's support for
-implicit selector nesting.
+Functional global selectors and implicitly nested selectors
+within global blocks are supported through the CSS adapter.
 
 The adapter analyzes authored styling evidence without compiling
 or executing the application. Component ownership describes source
