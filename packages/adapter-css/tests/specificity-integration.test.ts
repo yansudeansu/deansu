@@ -222,28 +222,33 @@ describe('CSS adapter specificity analysis', () => {
     ])
   })
 
-  describe('parser limitations', () => {
+  describe('implicit nesting', () => {
     it.each([
-      '#app { .icon { color: red; } }',
-      '#app { > button { color: red; } }',
-      '#app { @scope (.container) { .card { color: red; } } }',
-    ])(
-      'preserves supported findings when implicit nesting cannot be parsed: %s',
-      async (content) => {
-        const result = await analyze(content)
-
-        expect(result.status).toBe('partial')
-
-        expect(getSpecificities(result)).toEqual([[{ text: '#app', specificity: [1, 0, 0] }]])
-
-        expect(result.diagnostics).toMatchObject([
-          {
-            code: 'css-syntax-error',
-            severity: 'error',
-            source: 'css',
-          },
-        ])
+      {
+        content: '#app { .icon { color: red; } }',
+        text: '.icon',
+        specificity: [1, 1, 0],
       },
-    )
+      {
+        content: '#app { > button { color: red; } }',
+        text: '> button',
+        specificity: [1, 0, 1],
+      },
+      {
+        content: '#app { @scope (.container) { .card { color: red; } } }',
+        text: '.card',
+        specificity: [0, 1, 0],
+      },
+    ])('calculates specificity for $content', async ({ content, text, specificity }) => {
+      const result = await analyze(content)
+
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+
+      expect(getSpecificities(result)).toEqual([
+        [{ text: '#app', specificity: [1, 0, 0] }],
+        [{ text, specificity }],
+      ])
+    })
   })
 })

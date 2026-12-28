@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Support implicit CSS nesting, including relative selectors and
+  nested rules within supported styling contexts.
+- Preserve authored selector locations, specificity, declaration
+  ordering and contextual class relationships across adapters.
+- Reuse the default CSS parser while preserving configured
+  selector grammar isolation without additional dependencies.
+
 - Discover selector combinator syntax with available original source
   locations independently of supported selector patterns.
 - Preserve empty functional pseudo-selector arguments as authored

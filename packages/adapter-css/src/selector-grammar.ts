@@ -1,15 +1,18 @@
-import { fork, parse, type SyntaxConfig } from 'css-tree'
+import { fork, type parse, type SyntaxConfig } from 'css-tree'
+import { extendNestingGrammar } from './nesting-grammar.js'
 
 interface SelectorGrammarConfig extends SyntaxConfig {
   readonly pseudo?: Readonly<Record<string, unknown>>
 }
 
-export function createCssParser(selectorArgumentPseudos: readonly string[] = []): typeof parse {
-  if (selectorArgumentPseudos.length === 0) {
-    return parse
-  }
-
+function createConfiguredCssParser(selectorArgumentPseudos: readonly string[]): typeof parse {
   return fork((config: SelectorGrammarConfig) => {
+    const nestingConfig = extendNestingGrammar(config)
+
+    if (selectorArgumentPseudos.length === 0) {
+      return nestingConfig
+    }
+
     const grammar = config.pseudo
 
     if (!grammar || !grammar.is) {
@@ -24,7 +27,7 @@ export function createCssParser(selectorArgumentPseudos: readonly string[] = [])
     )
 
     const extendedConfig: SelectorGrammarConfig = {
-      ...config,
+      ...nestingConfig,
       pseudo: {
         ...grammar,
         ...extensions,
@@ -33,4 +36,12 @@ export function createCssParser(selectorArgumentPseudos: readonly string[] = [])
 
     return extendedConfig
   }).parse
+}
+
+export const defaultCssParser = createConfiguredCssParser([])
+
+export function createCssParser(selectorArgumentPseudos: readonly string[] = []): typeof parse {
+  return selectorArgumentPseudos.length === 0
+    ? defaultCssParser
+    : createConfiguredCssParser(selectorArgumentPseudos)
 }

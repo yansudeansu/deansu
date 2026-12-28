@@ -219,8 +219,8 @@ selector location, boundary syntax location and affected selector
 argument location.
 
 Standalone global block markers can also contribute boundary
-findings. Descendant selectors contribute additional findings
-when their nesting structure is available from the styling adapter.
+findings. Explicitly and implicitly nested descendant selectors
+contribute additional findings through the shared CSS adapter.
 
 Inherited selector records do not produce duplicate boundary
 findings.
@@ -317,7 +317,7 @@ analysis, transitive stylesheet imports, contextual styling scopes
 and potential cross-component styling relationships.
 
 Integration tests also verify unsupported stylesheet languages
-and the current limitations of global block discovery.
+and implicit nested selector discovery within global blocks.
 
 Component relationship integration tests exercise project-level
 global boundary collection and potential cross-component class
@@ -334,13 +334,12 @@ are not currently supported.
 Preprocessor semantics require appropriate styling language
 adapters.
 
-Functional global selector syntax is supported, but discovery
-within global blocks depends on the nesting structure provided
-by the styling adapter.
+Functional global selectors and implicitly nested selectors
+within global blocks are supported through the shared CSS adapter.
 
-The current CSS Tree parser does not reliably discover implicit
-nested style rules. Consequently, a global block marker may be
-available even when its descendant selectors cannot be discovered.
+Boundary discovery depends on the availability of normalized
+selector structures. Unsupported or malformed selector syntax
+may prevent individual boundary findings from being discovered.
 
 The original stylesheet is preserved and styling diagnostics
 remain available in these cases.

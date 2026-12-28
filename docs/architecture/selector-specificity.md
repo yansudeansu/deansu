@@ -231,36 +231,18 @@ selector.
 Specificity calculation depends on the selector structure supplied
 by the CSS parser.
 
-CSS Tree 3.2.1 has confirmed parsing limitations for certain implicit
-nesting forms, including:
+The CSS adapter extends CSS Tree's grammar to discover implicit
+nested style rules, including relative selectors and nested rules
+within CSS scopes.
 
-```css
-#app {
-  .icon {
-    color: red;
-  }
-}
-```
-
-```css
-#app {
-  > button {
-    color: red;
-  }
-}
-```
-
-Similar limitations occur with implicit nesting within CSS scopes
-that are themselves nested inside a style rule.
-
-The calculator supports implicit nesting when the corresponding
-selector structure is available.
-
-The adapter does not modify authored source code to work around
-parser limitations.
+The existing specificity calculation operates on these structured
+selectors without expanding nesting or modifying authored source.
 
 Parser recovery and diagnostics remain responsible for handling
 syntax that cannot be parsed into a supported selector structure.
+
+See [CSS adapter](./css-adapter.md) for shared parsing behavior
+and limitations.
 
 ## Validation
 

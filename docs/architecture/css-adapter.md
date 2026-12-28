@@ -26,6 +26,10 @@ The selection was based on the following requirements:
 CSS Tree provides the parser structure required by the adapter
 without requiring separate selector and value parsers.
 
+The adapter extends CSS Tree's grammar to support implicit
+nested style rules without introducing another parser dependency
+or modifying authored source content.
+
 ## Architecture
 
 The CSS adapter is divided into the following internal modules:
@@ -34,6 +38,8 @@ The CSS adapter is divided into the following internal modules:
 | --------------------- | -------------------------------------------------- |
 | `adapter.ts`          | Implements the public styling adapter contract.    |
 | `parser.ts`           | Parses CSS and collects syntax diagnostics.        |
+| `selector-grammar.ts` | Configures shared and extended parser grammars.    |
+| `nesting-grammar.ts`  | Extends parsing of nested style rule blocks.       |
 | `source.ts`           | Resolves original source text and locations.       |
 | `selector.ts`         | Normalizes authored selectors.                     |
 | `specificity.ts`      | Calculates selector specificity.                   |
@@ -253,7 +259,27 @@ for resource resolution and contextual import traversal.
 
 ## CSS nesting
 
-Nested selectors are preserved without expansion.
+The adapter supports explicit and implicit nested style rules,
+including relative selectors and rules within supported nested
+conditional at-rules, cascade layers and CSS scopes.
+
+The parser grammar extension uses balanced token lookahead to
+distinguish nested style rules from declarations while preserving
+custom property token sequences and parser recovery behavior.
+
+Declaration-only descriptor blocks retain their existing parser
+behavior.
+
+The default parser is shared, while adapters requiring additional
+selector argument grammar use independently configured parsers.
+
+Nested selectors are preserved without expansion or insertion
+of synthetic nesting selectors.
+
+The same parsing capability is available to standalone CSS
+documents and CSS stylesheets analyzed through the shared project
+analyzer, including embedded, external and imported stylesheets
+where supported by the originating adapter.
 
 The adapter maintains enclosing style rules in their original
 nesting order.
@@ -369,7 +395,10 @@ The adapter includes unit and integration tests covering:
 - Custom property definitions and decoded names.
 - Nested `var()` references and fallback locations.
 - Arbitrary custom property token sequences.
+- Explicit and implicit nested style rule parsing.
 - Explicit and implicit nesting specificity calculations.
+- Declaration and nested rule disambiguation.
+- Original nested selector and class definition locations.
 - CSS scope boundaries.
 - Unsupported selector syntax.
 - Conditional at-rules and styling contexts.
@@ -388,6 +417,14 @@ selected parser version.
 
 Cross-package integration tests verify class discovery through
 the CSS adapter, HTML adapter, and core class index.
+
+Additional integration tests verify implicit nesting through
+the CSS, HTML, React, Vue, Angular and Svelte adapters.
+
+These tests cover supported stylesheet acquisition paths,
+original source locations, specificity, declaration ordering,
+contextual styling scopes, component ownership and class
+relationships.
 
 Additional integration tests verify custom property dependency
 tracing through the CSS adapter and core custom property index.
@@ -423,12 +460,12 @@ interpreted reliably.
 Custom property discovery depends on the availability of normalized
 declarations and their source locations.
 
-CSS Tree 3.2.1 does not reliably parse certain implicit nesting
-forms within style rules and nested CSS scopes.
+The nesting grammar extension does not provide complete CSS
+grammar validation or preprocessor nesting semantics.
 
-The specificity calculator supports implicit nesting when a
-structured selector representation is available, but the adapter
-does not rewrite source code to compensate for parser limitations.
+Specificity calculation remains dependent on supported structured
+selector representations. Authored source content is not rewritten
+to compensate for unsupported syntax.
 
 Recovery from malformed CSS depends on the parser. Certain syntax
 errors may prevent otherwise valid neighboring rules from being

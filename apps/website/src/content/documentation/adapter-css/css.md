@@ -75,7 +75,7 @@ framework-specific selector configuration.
 | Declarations       | Property names, values, importance and source locations.               |
 | Classes            | Authored class selector occurrences.                                   |
 | Custom properties  | Definitions, references and fallback expressions.                      |
-| CSS nesting        | Nested rules and inherited declaration groups.                         |
+| CSS nesting        | Explicit and implicit nested rules and inherited declaration groups.   |
 | Conditional rules  | Authored conditions and supported media type information.              |
 | Cascade layers     | Named and anonymous layer contexts.                                    |
 | CSS scopes         | Authored scope boundaries.                                             |
@@ -149,8 +149,8 @@ The CSS adapter does not currently provide:
 Non-selector constructs such as keyframes and font-face rules
 are not currently normalized into style rules.
 
-Some implicit nesting forms and nested CSS scope constructs
-are limited by the current parser.
+Native CSS nesting is supported. Preprocessor-specific nesting
+semantics require an appropriate styling language adapter.
 
 Complete analysis means that supported adapter capabilities
 completed successfully, not that every CSS feature is understood.

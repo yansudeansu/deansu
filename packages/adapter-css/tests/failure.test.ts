@@ -1,11 +1,11 @@
 import type { SourceDocument } from '@deansu/contracts'
-import { parse } from 'css-tree'
 import { describe, expect, it, vi } from 'vitest'
 import { normalizeStylesheet } from '../src/stylesheet.js'
 
-import { cssAdapter } from '../src/index.js'
+import { createCssAdapter } from '../src/index.js'
+import { createCssParser } from '../src/selector-grammar.js'
 
-vi.mock('css-tree', { spy: true })
+vi.mock('../src/selector-grammar.js', { spy: true })
 vi.mock('../src/stylesheet.js', { spy: true })
 
 function createDocument(content: string): SourceDocument {
@@ -21,8 +21,19 @@ function throwValue(value: unknown): never {
 }
 
 describe('CSS adapter failure handling', () => {
+  function createTestAdapter() {
+    const parser = { parse: createCssParser() }
+    const parse = vi.spyOn(parser, 'parse')
+
+    vi.mocked(createCssParser).mockReturnValueOnce(parser.parse)
+
+    return { parse, cssAdapter: createCssAdapter() }
+  }
+
   it('returns a failed analysis when parsing throws an error', async () => {
-    vi.mocked(parse).mockImplementationOnce(() => {
+    const { parse, cssAdapter } = createTestAdapter()
+
+    parse.mockImplementationOnce(() => {
       throw new Error('Unexpected parser failure')
     })
 
@@ -46,7 +57,9 @@ describe('CSS adapter failure handling', () => {
   })
 
   it('rejects unexpected parser result types', async () => {
-    vi.mocked(parse).mockReturnValueOnce({
+    const { parse, cssAdapter } = createTestAdapter()
+
+    parse.mockReturnValueOnce({
       type: 'Raw',
       value: '.button {}',
     })
@@ -66,10 +79,12 @@ describe('CSS adapter failure handling', () => {
   })
 
   it('reports normalization failures while retaining parser diagnostics', async () => {
-    const actual = await vi.importActual<typeof import('css-tree')>('css-tree')
+    const actual = createCssParser()
 
-    vi.mocked(parse).mockImplementationOnce((content, options) =>
-      actual.parse(content, {
+    const { parse, cssAdapter } = createTestAdapter()
+
+    parse.mockImplementationOnce((content, options) =>
+      actual(content, {
         ...options,
         positions: false,
       }),
@@ -99,7 +114,9 @@ describe('CSS adapter failure handling', () => {
   })
 
   it('reports non-Error exceptions during parsing', async () => {
-    vi.mocked(parse).mockImplementationOnce(() => throwValue('Non-Error parser failure'))
+    const { parse, cssAdapter } = createTestAdapter()
+
+    parse.mockImplementationOnce(() => throwValue('Non-Error parser failure'))
 
     const result = await cssAdapter.analyze(createDocument('.button {}'))
 
@@ -116,6 +133,8 @@ describe('CSS adapter failure handling', () => {
   })
 
   it('reports non-Error exceptions during normalization', async () => {
+    const { cssAdapter } = createTestAdapter()
+
     vi.mocked(normalizeStylesheet).mockImplementationOnce(() =>
       throwValue('Non-Error normalization failure'),
     )

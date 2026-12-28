@@ -79,9 +79,8 @@ are not currently supported.
 Embedded stylesheet languages are preserved, but preprocessor
 semantics require appropriate styling adapters.
 
-Functional global selectors are supported. Discovery of selectors
-within global blocks is limited by the CSS adapter's support for
-implicit selector nesting.
+Functional global selectors and implicitly nested selectors
+within global blocks are supported through the CSS adapter.
 
 The adapter analyzes authored source without executing component
 scripts or rendering applications.

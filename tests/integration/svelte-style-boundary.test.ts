@@ -214,7 +214,7 @@ describe('Svelte stylesheet analysis boundaries', () => {
     expect(result.findings.classes.references).toMatchObject([{ kind: 'static', name: 'card' }])
   })
 
-  it('preserves global block evidence despite implicit nesting parser limitations', async () => {
+  it('interprets implicit nested selectors within global blocks', async () => {
     const { project, result } = await analyzeSource(`
 <div class="theme">Status</div>
 
@@ -231,30 +231,33 @@ describe('Svelte stylesheet analysis boundaries', () => {
       throw new Error('Expected embedded stylesheet analysis')
     }
 
-    expect(embedded.result.status).toBe('partial')
-
-    expect(embedded.result.diagnostics).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: 'css-syntax-error' })]),
-    )
+    expect(embedded.result.status).toBe('complete')
+    expect(embedded.result.diagnostics).toEqual([])
 
     const { boundaries } = analyzeSvelteStyleBoundaries(
       embedded.result.rules,
       embedded.block.scopes,
     )
 
-    expect(boundaries).toHaveLength(1)
+    expect(boundaries).toHaveLength(2)
 
-    const boundary = boundaries[0]
+    expect(
+      boundaries.map(({ selectorLocation }) => readFixtureLocation(project, selectorLocation)),
+    ).toEqual([':global', '.theme'])
 
-    if (!boundary) {
-      throw new Error('Expected a global block boundary')
+    expect(embedded.result.classDefinitions).toMatchObject([{ name: 'theme' }])
+
+    expect(
+      boundaries.map(({ argumentLocation }) =>
+        argumentLocation ? readFixtureLocation(project, argumentLocation) : undefined,
+      ),
+    ).toEqual([undefined, '.theme'])
+
+    for (const boundary of boundaries) {
+      expect(boundary.kind).toBe('global')
+      expect(readFixtureLocation(project, boundary.location)).toBe(':global')
+      expect(readFixtureLocation(project, boundary.owner)).toBe(project.documents[0]?.content)
     }
-
-    expect(boundary.kind).toBe('global')
-    expect(boundary.argumentLocation).toBeUndefined()
-    expect(readFixtureLocation(project, boundary.location)).toBe(':global')
-
-    expect(readFixtureLocation(project, boundary.owner)).toBe(project.documents[0]?.content)
   })
 
   it('interprets discoverable explicit nested selectors within global blocks', async () => {
