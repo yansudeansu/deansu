@@ -361,6 +361,8 @@ jobs:
           test "$(pnpm --filter @deansu/storybook exec playwright --version)" = "Version 1.66.1"
 
       - name: Test stories
+        env:
+          HOME: /root
         run: pnpm --filter @deansu/storybook test
 
   quality:
