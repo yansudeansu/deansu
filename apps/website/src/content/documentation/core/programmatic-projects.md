@@ -317,8 +317,14 @@ if (update.kind === 'updated') {
 The language selector determines which files are acquired and
 how their source language is identified.
 
-Filesystem discovery supports exclusions and configurable file
-size limits. Symbolic links are skipped during traversal.
+Filesystem discovery respects applicable Gitignore rules
+and supports [project configuration](/docs/configuration).
+
+Programmatic discovery options can override corresponding
+configuration properties. See
+[project discovery](/docs/packages/node/discovery) for details.
+
+Symbolic links are skipped during traversal.
 
 A filesystem snapshot does not automatically reflect subsequent
 file changes. Acquire a new snapshot when updated filesystem
@@ -335,14 +341,15 @@ or a security sandbox.
 Resource relationships connect authored references with their
 available targets.
 
-| Target kind            | Meaning                                                |
-| ---------------------- | ------------------------------------------------------ |
-| `resolved`             | A compatible target is available.                      |
-| `missing`              | The resolved document URI is absent from the provider. |
-| `unsupported`          | The resource specifier cannot be resolved.             |
-| `incompatible`         | The target does not satisfy the reference.             |
-| `unsupported-language` | No styling adapter supports the target language.       |
-| `unavailable`          | Required target analysis is unavailable.               |
+| Target kind            | Meaning                                                     |
+| ---------------------- | ----------------------------------------------------------- |
+| `resolved`             | A compatible target is available.                           |
+| `missing`              | The target is absent and not known to be excluded.          |
+| `excluded`             | The target is omitted by the provider's acquisition policy. |
+| `unsupported`          | The resource specifier cannot be resolved.                  |
+| `incompatible`         | The target does not satisfy the reference.                  |
+| `unsupported-language` | No styling adapter supports the target language.            |
+| `unavailable`          | Required target analysis is unavailable.                    |
 
 Resource relationships preserve authored reference information
 even when the target cannot be analyzed.

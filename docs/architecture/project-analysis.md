@@ -48,6 +48,10 @@ The core does not discover or instantiate concrete adapters.
 The `DocumentProvider` contract exposes read-only access to
 available source documents through `get()` and `list()`.
 
+Providers can optionally implement `isExcluded(uri)` to identify
+resources omitted by their acquisition policy. This does not
+require filesystem access or establish that a resource exists.
+
 Document identities are compared using their exact URIs.
 
 Consumers remain responsible for acquiring, updating, and removing
@@ -133,7 +137,7 @@ The incremental document analysis index coordinates standalone
 analysis and embedded stylesheet analysis.
 
 Resource relationships are discovered and resolved against the
-captured documents.
+captured documents and the provider's optional exclusion policy.
 
 External templates are analyzed before selecting effective document
 interpretations. Contextual external stylesheets and their imports
@@ -190,17 +194,25 @@ file URI normalization for Node.js consumers.
 
 Resource relationships distinguish between:
 
-| Target kind            | Meaning                                          |
-| ---------------------- | ------------------------------------------------ |
-| `resolved`             | A compatible target is available.                |
-| `missing`              | The resolved URI is not in the provider.         |
-| `unsupported`          | The resource specifier cannot be resolved.       |
-| `incompatible`         | The target does not satisfy the reference.       |
-| `unsupported-language` | No styling adapter supports the target language. |
-| `unavailable`          | Required target analysis is unavailable.         |
+| Target kind            | Meaning                                                       |
+| ---------------------- | ------------------------------------------------------------- |
+| `resolved`             | A compatible target is available.                             |
+| `missing`              | The resolved URI is unavailable and not known to be excluded. |
+| `excluded`             | The target is omitted by the provider's acquisition policy.   |
+| `unsupported`          | The resource specifier cannot be resolved.                    |
+| `incompatible`         | The target does not satisfy the reference.                    |
+| `unsupported-language` | No styling adapter supports the target language.              |
+| `unavailable`          | Required target analysis is unavailable.                      |
 
 Unresolved relationships retain their authored reference information
 and produce analysis diagnostics.
+
+Excluded resource targets produce `core-resource-excluded`
+warning diagnostics. Available documents take precedence over
+exclusion policy results.
+
+Providers without an exclusion policy retain ordinary missing
+resource behavior.
 
 Resolved relationships are inspected for dependency cycles.
 

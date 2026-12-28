@@ -12,6 +12,7 @@ import { createWebsiteRouter } from '../src/router/index.js'
 const documentationRoutes = [
   { path: '/docs', name: 'documentation' },
   { path: '/docs/installation', name: 'documentation-installation' },
+  { path: '/docs/configuration', name: 'documentation-configuration' },
   { path: '/docs/cli', name: 'documentation-cli' },
   { path: '/docs/cli/commands', name: 'documentation-cli-commands' },
   { path: '/docs/cli/results', name: 'documentation-cli-results' },

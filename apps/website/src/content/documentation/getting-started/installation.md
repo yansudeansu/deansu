@@ -61,6 +61,10 @@ to analyze:
 node packages/cli/dist/bin.js analyze /path/to/your/project
 ```
 
+No project configuration is required to run an analysis.
+See [project configuration](/docs/configuration) to customize
+which source files are discovered.
+
 ## Using the `deansu` command
 
 If you use Bash or Zsh, you can optionally define a shell function

@@ -8,6 +8,8 @@ keywords:
   - ProjectDiscoveryResult
   - selectLanguageId
   - project discovery
+  - deansu.config.json
+  - project configuration
   - filesystem traversal
 ---
 
@@ -42,16 +44,31 @@ represented using the shared SourceDocument contract.
 
 Document identities are represented as file URIs.
 
-### Configuration
+### Project configuration
+
+Discovery automatically loads `deansu.config.json` from
+the requested project root.
+
+See [project configuration](/docs/configuration) for the
+configuration file format, available settings and examples.
+
+### Programmatic options
 
 Both project discovery and filesystem document provider
 creation accept `ProjectDiscoveryOptions`.
 
-| Option             | Default     | Purpose                                             |
-| ------------------ | ----------- | --------------------------------------------------- |
-| `selectLanguageId` | Required    | Select files and assign language identifiers.       |
-| `exclusions`       | Empty array | Additional project-relative exclusion patterns.     |
-| `maxFileBytes`     | 1048576     | Maximum size of an individual source file in bytes. |
+| Option             | Default      | Purpose                                                |
+| ------------------ | ------------ | ------------------------------------------------------ |
+| `selectLanguageId` | Required     | Select files and assign language identifiers.          |
+| `respectGitignore` | `true`       | Respect applicable Gitignore rules.                    |
+| `include`          | Unrestricted | Include files matching project-relative glob patterns. |
+| `exclude`          | Empty array  | Additional project-relative exclusion patterns.        |
+| `languages`        | Unrestricted | Restrict selected language identifiers.                |
+| `maxFileBytes`     | 1048576      | Maximum size of an individual source file in bytes.    |
+
+Explicit programmatic options override corresponding
+project configuration properties. Remaining properties
+use their defaults.
 
 The language selector receives a project-relative path
 using forward slashes.
@@ -64,14 +81,26 @@ source languages.
 The consuming application determines which files are
 appropriate for analysis.
 
+The `languages` option restricts the identifiers returned
+by the language selector.
+
+An empty `include` or `languages` array selects no documents.
+The maximum file size must be a positive safe integer.
+
+Inclusion patterns do not override exclusions.
+
+See [path exclusions](/docs/packages/node/exclusions) for
+glob matching and Gitignore behavior.
+
 ### Discovery results
 
 The returned `ProjectDiscoveryResult` contains:
 
-| Property      | Contents                                |
-| ------------- | --------------------------------------- |
-| `rootUri`     | Absolute project root URI.              |
-| `documents`   | Successfully acquired source documents. |
-| `diagnostics` | Filesystem acquisition diagnostics.     |
+| Property      | Contents                                                |
+| ------------- | ------------------------------------------------------- |
+| `rootUri`     | Absolute project root URI.                              |
+| `documents`   | Successfully acquired source documents.                 |
+| `diagnostics` | Filesystem acquisition diagnostics.                     |
+| `isExcluded`  | Query whether a resource URI was excluded by discovery. |
 
 Discovery does not execute analysis adapters.

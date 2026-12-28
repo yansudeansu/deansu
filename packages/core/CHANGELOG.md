@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Distinguish excluded resources from missing resources during
+  resource resolution and project analysis.
+- Preserve provider exclusion policies in project analysis snapshots
+  and report excluded resource references through warning diagnostics.
+
 - Expose effective standalone document analyses through
   `effectiveDocuments`.
 - Distinguish unsupported stylesheet resource languages from

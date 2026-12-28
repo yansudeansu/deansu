@@ -89,7 +89,7 @@ describe('createFilesystemDocumentProvider', () => {
     expect(Object.isFrozen(documents[0])).toBe(true)
     expect(Object.isFrozen(snapshot.diagnostics)).toBe(true)
 
-    expect(Object.keys(snapshot.provider).sort()).toEqual(['get', 'list'])
+    expect(Object.keys(snapshot.provider).sort()).toEqual(['get', 'isExcluded', 'list'])
   })
 
   it('preserves document identity within a snapshot', async () => {
@@ -152,12 +152,68 @@ describe('createFilesystemDocumentProvider', () => {
 
     const snapshot = await createFilesystemDocumentProvider(directory, {
       ...options,
-      exclusions: ['generated/**'],
+      exclude: ['generated/**'],
     })
 
     expect(snapshot.provider.list().map(({ uri }) => uri)).toEqual([
       pathToFileURL(join(directory, 'styles.css')).href,
     ])
+  })
+
+  it('distinguishes excluded resources from missing resources', async () => {
+    const directory = await createDirectory()
+
+    await mkdir(join(directory, 'generated'))
+    await mkdir(join(directory, 'generated-other'))
+    await mkdir(join(directory, 'node_modules'))
+
+    await Promise.all([
+      writeFile(join(directory, '.gitignore'), 'ignored.css\n'),
+      writeFile(join(directory, 'ignored.css'), '.ignored {}'),
+      writeFile(join(directory, 'excluded.css'), '.excluded {}'),
+      writeFile(join(directory, 'generated/styles.css'), '.generated {}'),
+      writeFile(join(directory, 'generated-other/styles.css'), '.available {}'),
+      writeFile(join(directory, 'node_modules/styles.css'), '.dependency {}'),
+      writeFile(join(directory, 'styles.css'), '.available {}'),
+    ])
+
+    const { provider } = await createFilesystemDocumentProvider(directory, {
+      ...options,
+      exclude: ['excluded.css', 'generated/**'],
+    })
+
+    const isExcluded = (name: string) =>
+      provider.isExcluded?.(pathToFileURL(join(directory, name)).href)
+
+    expect(isExcluded('ignored.css')).toBe(true)
+    expect(isExcluded('excluded.css')).toBe(true)
+    expect(isExcluded('generated/styles.css')).toBe(true)
+    expect(isExcluded('generated/missing.css')).toBe(true)
+    expect(isExcluded('node_modules/styles.css')).toBe(true)
+
+    expect(isExcluded('generated-other/styles.css')).toBe(false)
+    expect(isExcluded('styles.css')).toBe(false)
+    expect(isExcluded('missing.css')).toBe(false)
+  })
+
+  it('preserves exclusion metadata across filesystem snapshots', async () => {
+    const directory = await createDirectory()
+    const uri = pathToFileURL(join(directory, 'styles.css')).href
+
+    await writeFile(join(directory, 'styles.css'), '.example {}')
+    await writeFile(join(directory, '.gitignore'), 'styles.css\n')
+
+    const previous = await createFilesystemDocumentProvider(directory, options)
+
+    await rm(join(directory, '.gitignore'))
+
+    const current = await createFilesystemDocumentProvider(directory, options)
+
+    expect(previous.provider.isExcluded?.(uri)).toBe(true)
+    expect(previous.provider.get(uri)).toBeUndefined()
+
+    expect(current.provider.isExcluded?.(uri)).toBe(false)
+    expect(current.provider.get(uri)).toBeDefined()
   })
 
   it('preserves immutable discovery diagnostics alongside available documents', async () => {

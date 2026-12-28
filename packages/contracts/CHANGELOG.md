@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Extend `DocumentProvider` with an optional `isExcluded` operation
+  for environment-independent resource exclusion queries.
+
 - Extend analysis diagnostics with optional document URI
   attribution independent of precise source locations.
 

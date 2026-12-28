@@ -45,6 +45,18 @@ filesystem access, browser APIs, and analysis implementations.
 | Diagnostics             | Analysis status and reported problems.                                   |
 | Evidence and provenance | The basis and origin of analysis findings.                               |
 
+## Document providers
+
+The `DocumentProvider` contract exposes read-only source document
+access through `get()` and `list()`.
+
+An optional `isExcluded(uri)` operation reports whether a resource
+is excluded by the provider's acquisition policy.
+
+An excluded URI does not necessarily identify an existing resource.
+The contract remains independent of filesystem access and specific
+configuration or exclusion mechanisms.
+
 ## Decoded source content
 
 The `SourceOffsetRange` contract represents an inclusive start

@@ -29,8 +29,9 @@ project:
 - **Complete:** The analysis completed successfully.
 - **Partial:** Some documents or resources could not be fully
   analyzed, or recoverable discovery problems occurred.
-- **Failed:** Deansu could not discover the project root or successfully
-  analyze any of its discovered documents.
+- **Failed:** Deansu could not discover the project root, load valid
+  project configuration or successfully analyze any of its discovered
+  documents.
 
 Check any reported diagnostics before interpreting the findings.
 
@@ -51,8 +52,17 @@ Class references are classified as static, possible or unresolved.
 Possible references represent inferred class names, while unresolved
 references preserve expressions whose class names cannot be determined.
 
-Resource diagnostics identify problems such as missing files,
-unsupported languages, incompatible resources and cyclic dependencies.
+Resource diagnostics identify problems such as missing or excluded
+resources, unsupported languages, incompatible resources and cyclic
+dependencies.
+
+Excluded files are normally skipped without diagnostics. When an
+analyzed document references an excluded resource, Deansu reports
+a warning and the project analysis can be partial.
+
+Invalid project configuration produces a `cli-invalid-configuration`
+error. Ignore file acquisition problems produce a `cli-invalid-gitignore`
+warning.
 
 A finding identifies something worth investigating. It does not
 necessarily indicate an error that needs fixing.

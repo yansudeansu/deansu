@@ -30,6 +30,7 @@ describe('CLI discovery compatibility', () => {
 
     expect(await discoverProject(directory, { maxFileBytes: 4 })).toEqual({
       rootUri: pathToFileURL(directory).href,
+      isExcluded: expect.any(Function),
       documents: [],
       diagnostics: [
         {
@@ -49,6 +50,7 @@ describe('CLI discovery compatibility', () => {
 
     expect(await discoverProject(missing)).toEqual({
       rootUri: pathToFileURL(missing).href,
+      isExcluded: expect.any(Function),
       documents: [],
       diagnostics: [
         {
@@ -70,6 +72,7 @@ describe('CLI discovery compatibility', () => {
 
     expect(await discoverProject(filePath)).toEqual({
       rootUri: pathToFileURL(filePath).href,
+      isExcluded: expect.any(Function),
       documents: [],
       diagnostics: [
         {

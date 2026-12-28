@@ -1,5 +1,6 @@
 import introduction from './getting-started/introduction.md?raw'
 import installation from './getting-started/installation.md?raw'
+import configuration from './getting-started/configuration.md?raw'
 import analyzingAProject from './cli/analyzing-a-project.md?raw'
 import commandReference from './cli/command-reference.md?raw'
 import readingResults from './cli/reading-results.md?raw'
@@ -88,6 +89,7 @@ export const documentationGroups: readonly DocumentationGroup[] = [
     articles: [
       createDocumentationArticle('documentation', '', introduction),
       createDocumentationArticle('documentation-installation', 'installation', installation),
+      createDocumentationArticle('documentation-configuration', 'configuration', configuration),
     ],
   },
   {

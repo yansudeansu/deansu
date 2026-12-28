@@ -22,6 +22,14 @@ describe('searchDocumentation', () => {
     })
   })
 
+  it('discovers project configuration documentation', () => {
+    expect(searchDocumentation('project configuration')[0]).toMatchObject({
+      title: 'Project configuration',
+      group: 'Getting started',
+      href: '/docs/configuration',
+    })
+  })
+
   it('supports partial words', () => {
     expect(searchDocumentation('inst')[0]?.title).toBe('Installation')
   })
@@ -57,7 +65,7 @@ describe('searchDocumentation', () => {
     },
     {
       query: 'file size limit',
-      title: 'Command-line interface',
+      title: 'Project configuration',
     },
   ])('matches developer terminology: $query', ({ query, title }) => {
     expect(searchDocumentation(query)[0]?.title).toBe(title)
@@ -196,6 +204,7 @@ describe('searchDocumentation', () => {
     const titles = searchDocumentation('file size limit').map((result) => result.title)
 
     expect(titles).toContain('Command-line interface')
+    expect(titles).toContain('Project configuration')
     expect(titles).toContain('Individual source loading')
   })
 })

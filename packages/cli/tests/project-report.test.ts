@@ -13,6 +13,7 @@ async function createReport(diagnostics: readonly ProjectAnalysisDiagnostic[] = 
     rootUri,
     documents: [],
     diagnostics,
+    isExcluded: () => false,
   })
 }
 
@@ -58,6 +59,7 @@ describe('formatTextReport', () => {
     const result = await analyzeDiscoveredProject({
       rootUri,
       diagnostics: [],
+      isExcluded: () => false,
       documents: [
         {
           uri: `${rootUri}/styles.css`,

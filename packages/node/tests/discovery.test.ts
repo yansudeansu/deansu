@@ -77,6 +77,7 @@ describe('discoverProject', () => {
 
     expect(await discoverProject(directory)).toEqual({
       rootUri: pathToFileURL(directory).href,
+      isExcluded: expect.any(Function),
       diagnostics: [],
       documents: [
         {
@@ -137,7 +138,7 @@ describe('discoverProject', () => {
     })
 
     const result = await discoverProject(directory, {
-      exclusions: ['**/*.test.css', 'examples/**', '**/generated/**'],
+      exclude: ['**/*.test.css', 'examples/**', '**/generated/**'],
     })
 
     expect(result.documents.map(({ uri }) => uri)).toEqual([fileUri(directory, 'src/styles.css')])
@@ -173,6 +174,7 @@ describe('discoverProject', () => {
 
     expect(await discoverProject(directory)).toEqual({
       rootUri: pathToFileURL(directory).href,
+      isExcluded: expect.any(Function),
       documents: [],
       diagnostics: [],
     })
@@ -222,6 +224,7 @@ describe('discoverProject', () => {
 
     expect(await discoverProject(missing)).toEqual({
       rootUri: pathToFileURL(missing).href,
+      isExcluded: expect.any(Function),
       documents: [],
       diagnostics: [
         {
@@ -383,7 +386,7 @@ describe('configurable language selection', () => {
     const paths: string[] = []
 
     const result = await discoverNodeProject(directory, {
-      exclusions: ['**/*.test.vue', 'generated/**'],
+      exclude: ['**/*.test.vue', 'generated/**'],
       selectLanguageId: (relativePath) => {
         paths.push(relativePath)
 
@@ -408,6 +411,7 @@ describe('configurable language selection', () => {
       }),
     ).toEqual({
       rootUri: pathToFileURL(directory).href,
+      isExcluded: expect.any(Function),
       documents: [],
       diagnostics: [],
     })

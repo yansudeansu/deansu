@@ -130,8 +130,8 @@ human-readable summaries.
 | `1`  | Invalid invocation or failed analysis.                |
 | `2`  | Partial analysis with recoverable problems.           |
 
-A project analysis fails when the project root cannot be discovered
-or all discovered documents fail analysis.
+A project analysis fails when the project root cannot be discovered,
+project configuration is invalid, or all discovered documents fail analysis.
 
 Discovery warnings, incomplete analyses and unresolved project
 resources can produce partial project results unless the project
@@ -174,9 +174,15 @@ resources. These languages do not have registered styling adapters.
 
 Extension matching is case-insensitive.
 
-The internal discovery API accepts additional exclusions and a
-maximum individual file size. These settings are not yet exposed
-as command-line options.
+The CLI automatically loads `deansu.config.json` from the requested
+project root and respects applicable `.gitignore` files by default.
+
+Project configuration controls Gitignore handling, source inclusion
+and exclusion patterns, language selection and individual file size
+limits.
+
+These settings are configured through the project configuration file
+rather than additional command-line options.
 
 Filesystem diagnostics returned by the Node.js package are translated
 from the `node-` code prefix to the existing `cli-` prefix.
@@ -197,7 +203,8 @@ framework-specific CSS selector argument grammars for Vue and Svelte.
 Project analysis:
 
 1. Discovers source documents through `@deansu/node`.
-2. Registers discovered documents in a source document index.
+2. Registers discovered documents in a source document index
+   and preserves the discovery exclusion policy.
 3. Creates a shared project analyzer with the adapter registry,
    document provider and local filesystem resource resolver.
 4. Analyzes documents and supported embedded stylesheets,
@@ -216,8 +223,12 @@ or load framework build configurations.
 
 Unsupported document languages produce
 `core-unsupported-project-language` diagnostics. Unsupported
-stylesheet resources are distinguished from missing, incompatible
-and unavailable resources.
+stylesheet resources are distinguished from excluded, missing,
+incompatible and unavailable resources.
+
+Excluded resource references produce warning diagnostics and can
+result in partial analysis. Excluded files that are not referenced
+are skipped without diagnostics.
 
 Failed analyses do not contribute findings.
 
@@ -348,9 +359,8 @@ The CLI does not yet provide:
 - Complete CSS Modules resolution or framework build configuration resolution.
 - Remote resource acquisition or application execution.
 - Runtime selector matching or complete cascade resolution.
-- Configuration file loading or configurable discovery options
-  through command-line arguments.
-- Gitignore integration.
+- Executable project configuration.
+- Discovery configuration through command-line arguments.
 - A project-wide memory, document count, or finding count limit.
 
 Discovery is intended for ordinary local projects. Filesystem metadata

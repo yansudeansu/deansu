@@ -9,4 +9,10 @@ import type { SourceDocument } from './source.js'
 export interface DocumentProvider {
   readonly get: (uri: string) => SourceDocument | undefined
   readonly list: () => readonly SourceDocument[]
+
+  /**
+   * Reports whether a resource URI is excluded by the acquisition policy.
+   * An excluded URI does not necessarily identify an existing resource.
+   */
+  readonly isExcluded?: (uri: string) => boolean
 }

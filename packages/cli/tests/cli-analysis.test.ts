@@ -166,6 +166,114 @@ describe('analyze command', () => {
     }
   })
 
+  it('reports excluded resources in a partial project report', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-excluded-'))
+
+    try {
+      await Promise.all([
+        writeFile(join(directory, 'main.css'), '@import "./excluded.css"; .available {}', 'utf8'),
+        writeFile(join(directory, 'excluded.css'), '.excluded {}', 'utf8'),
+        writeFile(join(directory, '.gitignore'), 'excluded.css\n', 'utf8'),
+      ])
+
+      expect(await cli.run(['analyze', directory, '--json'])).toBe(2)
+      expect(writeOutput).toHaveBeenCalledTimes(1)
+      expect(writeError).not.toHaveBeenCalled()
+
+      const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+      expect(JSON.parse(output)).toMatchObject({
+        status: 'partial',
+        diagnostics: [
+          {
+            code: 'core-resource-excluded',
+            severity: 'warning',
+          },
+        ],
+        summary: {
+          documents: {
+            total: 1,
+            complete: 1,
+          },
+        },
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('returns a failed project report for invalid configuration', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-config-'))
+
+    try {
+      await Promise.all([
+        writeFile(join(directory, 'styles.css'), '.available {}', 'utf8'),
+        writeFile(
+          join(directory, 'deansu.config.json'),
+          JSON.stringify({ discovery: { maxFileBytes: 0 } }),
+          'utf8',
+        ),
+      ])
+
+      expect(await cli.run(['analyze', directory, '--json'])).toBe(1)
+      expect(writeOutput).toHaveBeenCalledTimes(1)
+      expect(writeError).not.toHaveBeenCalled()
+
+      const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+      expect(JSON.parse(output)).toMatchObject({
+        status: 'failed',
+        documents: [],
+        diagnostics: [
+          {
+            code: 'cli-invalid-configuration',
+            severity: 'error',
+          },
+        ],
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('preserves available analysis when an ignore file cannot be loaded', async () => {
+    const { cli, writeOutput, writeError } = createTestCli()
+    const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-ignore-'))
+
+    try {
+      await Promise.all([
+        writeFile(join(directory, 'styles.css'), '.available {}', 'utf8'),
+        writeFile(join(directory, '.gitignore'), ' '.repeat(1024 * 1024 + 1), 'utf8'),
+      ])
+
+      expect(await cli.run(['analyze', directory, '--json'])).toBe(2)
+      expect(writeOutput).toHaveBeenCalledTimes(1)
+      expect(writeError).not.toHaveBeenCalled()
+
+      const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+      expect(JSON.parse(output)).toMatchObject({
+        status: 'partial',
+        diagnostics: [
+          {
+            code: 'cli-invalid-gitignore',
+            severity: 'warning',
+          },
+        ],
+        summary: {
+          documents: {
+            total: 1,
+            complete: 1,
+          },
+        },
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
   it('reports unexpected analysis failures on standard error', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
 
