@@ -106,6 +106,16 @@ async function analyze(analyzer: ProjectAnalyzer) {
   return update.result
 }
 
+function requireComponent(result: Awaited<ReturnType<typeof analyze>>) {
+  const component = result.findings.components.declarations[0]
+
+  if (!component) {
+    throw new Error('Expected a component declaration')
+  }
+
+  return component
+}
+
 describe.each(frameworks)('$name component relationships', ({ document, associatedStyles }) => {
   function createProject() {
     return createFixtureProjectAnalyzer({
@@ -121,7 +131,7 @@ describe.each(frameworks)('$name component relationships', ({ document, associat
     expect(result.status).toBe('complete')
     expect(result.findings.components.declarations).toHaveLength(1)
 
-    const component = result.findings.components.declarations[0]!
+    const component = requireComponent(result)
     const lookup = createComponentLookup(result.findings.components.declarations)
 
     const consumption = findComponentConsumption(result.findings, component.location)
@@ -141,7 +151,7 @@ describe.each(frameworks)('$name component relationships', ({ document, associat
   it('preserves explicit styling associations without inferring ownership', async () => {
     const { analyzer } = createProject()
     const result = await analyze(analyzer)
-    const component = result.findings.components.declarations[0]!
+    const component = requireComponent(result)
 
     const resources = findComponentResources(result, component.location)
 
@@ -162,7 +172,7 @@ describe.each(frameworks)('$name component relationships', ({ document, associat
   it('relates global and associated class definitions conservatively', async () => {
     const { analyzer } = createProject()
     const result = await analyze(analyzer)
-    const component = result.findings.components.declarations[0]!
+    const component = requireComponent(result)
 
     const relationships = findComponentClassRelationships(result, component.location)
 
@@ -195,7 +205,7 @@ describe.each(frameworks)('$name component relationships', ({ document, associat
   it('refreshes consumption and relationships after component changes', async () => {
     const { analyzer, provider } = createProject()
     const initial = await analyze(analyzer)
-    const originalComponent = initial.findings.components.declarations[0]!
+    const originalComponent = requireComponent(initial)
 
     provider.register({
       ...document,
@@ -210,7 +220,7 @@ describe.each(frameworks)('$name component relationships', ({ document, associat
     })
 
     const updated = await analyze(analyzer)
-    const component = updated.findings.components.declarations[0]!
+    const component = requireComponent(updated)
 
     expect(
       findComponentConsumption(updated.findings, component.location).classReferences,
@@ -289,27 +299,35 @@ describe('Shared component stylesheet relationships', () => {
     const result = await analyze(analyzer)
     const [card, badge] = result.findings.components.declarations
 
-    const cardResources = findComponentResources(result, card!.location)
-    const badgeResources = findComponentResources(result, badge!.location)
+    if (!card || !badge) {
+      throw new Error('Expected both component declarations')
+    }
+
+    const cardResources = findComponentResources(result, card.location)
+    const badgeResources = findComponentResources(result, badge.location)
 
     expect(cardResources.externalStyles).toHaveLength(1)
     expect(badgeResources.externalStyles).toHaveLength(1)
 
-    const cardStyling = findComponentStylingFindings(result, card!.location)
-    const badgeStyling = findComponentStylingFindings(result, badge!.location)
+    const cardStyling = findComponentStylingFindings(result, card.location)
+    const badgeStyling = findComponentStylingFindings(result, badge.location)
 
     expect(cardStyling.classDefinitions).toHaveLength(1)
     expect(badgeStyling.classDefinitions).toHaveLength(1)
 
-    const cardDefinition = cardStyling.classDefinitions[0]!
-    const badgeDefinition = badgeStyling.classDefinitions[0]!
+    const cardDefinition = cardStyling.classDefinitions[0]
+    const badgeDefinition = badgeStyling.classDefinitions[0]
+
+    if (!cardDefinition || !badgeDefinition) {
+      throw new Error('Expected both contextual class definitions')
+    }
 
     expect(cardDefinition.location).toEqual(badgeDefinition.location)
     expect(cardDefinition.location.uri).toBe(shared.uri)
 
-    expect(cardDefinition.scopes).toEqual([{ kind: 'component', owner: card!.location }])
+    expect(cardDefinition.scopes).toEqual([{ kind: 'component', owner: card.location }])
 
-    expect(badgeDefinition.scopes).toEqual([{ kind: 'component', owner: badge!.location }])
+    expect(badgeDefinition.scopes).toEqual([{ kind: 'component', owner: badge.location }])
   })
 
   it('distinguishes matching names from contextual scope compatibility', async () => {
@@ -317,19 +335,23 @@ describe('Shared component stylesheet relationships', () => {
     const result = await analyze(analyzer)
     const [card, badge] = result.findings.components.declarations
 
-    const relationships = findComponentClassRelationships(result, card!.location)
+    if (!card || !badge) {
+      throw new Error('Expected both component declarations')
+    }
+
+    const relationships = findComponentClassRelationships(result, card.location)
 
     expect(relationships).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           definition: expect.objectContaining({
-            scopes: [{ kind: 'component', owner: card!.location }],
+            scopes: [{ kind: 'component', owner: card.location }],
           }),
           compatibility: 'potential',
         }),
         expect.objectContaining({
           definition: expect.objectContaining({
-            scopes: [{ kind: 'component', owner: badge!.location }],
+            scopes: [{ kind: 'component', owner: badge.location }],
           }),
           compatibility: 'restricted',
         }),
@@ -369,7 +391,13 @@ describe('Shared component stylesheet relationships', () => {
 })
 
 describe('Component and resource removal', () => {
-  const document = frameworks.find(({ name }) => name === 'Angular')!.document
+  const framework = frameworks.find(({ name }) => name === 'Angular')
+
+  if (!framework) {
+    throw new Error('Expected the Angular framework fixture')
+  }
+
+  const document = framework.document
 
   function createProject() {
     return createFixtureProjectAnalyzer({
@@ -381,7 +409,7 @@ describe('Component and resource removal', () => {
   it('removes component associations when the component document is removed', async () => {
     const { analyzer, provider } = createProject()
     const initial = await analyze(analyzer)
-    const component = initial.findings.components.declarations[0]!
+    const component = requireComponent(initial)
 
     expect(provider.remove(document.uri)).toBe(true)
 
@@ -414,7 +442,7 @@ describe('Component and resource removal', () => {
     expect(provider.remove(theme.uri)).toBe(true)
 
     const updated = await analyze(analyzer)
-    const component = updated.findings.components.declarations[0]!
+    const component = requireComponent(updated)
 
     const relationships = findComponentClassRelationships(updated, component.location)
 
@@ -439,14 +467,14 @@ describe('Component and resource removal', () => {
     })
 
     const initial = await analyze(analyzer)
-    const original = initial.findings.components.declarations[0]!
+    const original = requireComponent(initial)
 
     expect(findComponentResources(initial, original.location).externalStyles).toHaveLength(1)
 
     expect(provider.remove(theme.uri)).toBe(true)
 
     const updated = await analyze(analyzer)
-    const component = updated.findings.components.declarations[0]!
+    const component = requireComponent(updated)
 
     expect(findComponentResources(updated, component.location).externalStyles).toEqual([])
 
@@ -557,7 +585,7 @@ describe('Component styling dependency integration', () => {
   it('discovers incoming and outgoing custom property dependencies', async () => {
     const { analyzer } = createProject()
     const result = await analyze(analyzer)
-    const component = result.findings.components.declarations[0]!
+    const component = requireComponent(result)
 
     const dependencies = findComponentCustomPropertyDependencies(result, component.location)
 
@@ -594,7 +622,7 @@ describe('Component styling dependency integration', () => {
   it('discovers potential external overrides without declaring cascade winners', async () => {
     const { analyzer } = createProject()
     const result = await analyze(analyzer)
-    const component = result.findings.components.declarations[0]!
+    const component = requireComponent(result)
 
     const overrides = findPotentialComponentStyleOverrides(result, component.location)
 
@@ -632,7 +660,7 @@ describe('Component styling dependency integration', () => {
     expect(provider.remove(stylesheet.uri)).toBe(true)
 
     const updated = await analyze(analyzer)
-    const component = updated.findings.components.declarations[0]!
+    const component = requireComponent(updated)
 
     expect(findComponentCustomPropertyDependencies(updated, component.location)).toEqual([])
 

@@ -82,7 +82,10 @@ describe('Style boundary snapshots', () => {
       scopeAttributes: [],
     })
 
-    const boundary = snapshot.boundaries[0]!
+    const boundary = snapshot.boundaries[0]
+    if (!boundary?.argumentLocation) {
+      throw new Error('Expected a boundary with an argument location')
+    }
 
     expect(Object.isFrozen(boundary)).toBe(true)
     expect(Object.isFrozen(boundary.evidence)).toBe(true)
@@ -92,7 +95,7 @@ describe('Style boundary snapshots', () => {
       boundary.location,
       boundary.selectorLocation,
       boundary.owner,
-      boundary.argumentLocation!,
+      boundary.argumentLocation,
       ...boundary.evidence.locations,
     ]) {
       expect(Object.isFrozen(location)).toBe(true)
@@ -103,7 +106,8 @@ describe('Style boundary snapshots', () => {
   })
 
   it('preserves boundaries without selector arguments', () => {
-    const { argumentLocation: _, ...boundary } = createBoundary()
+    const boundary = { ...createBoundary() }
+    delete boundary.argumentLocation
 
     const snapshot = snapshotStyleBoundaryFindings({
       boundaries: [{ ...boundary, kind: 'host' }],
@@ -139,7 +143,10 @@ describe('Style boundary snapshots', () => {
       scopeAttributes: [createScopeAttribute()],
     })
 
-    const attribute = snapshot.scopeAttributes[0]!
+    const attribute = snapshot.scopeAttributes[0]
+    if (!attribute) {
+      throw new Error('Expected a scope attribute candidate')
+    }
 
     expect(Object.isFrozen(attribute)).toBe(true)
     expect(Object.isFrozen(attribute.evidence)).toBe(true)

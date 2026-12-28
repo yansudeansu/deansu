@@ -34,7 +34,15 @@ function createStyle(
     content: 'card',
   })
 
-  const rule = result.rules[0]!
+  const rule = result.rules[0]
+  if (!rule) {
+    throw new Error('Expected a style rule in the fixture')
+  }
+
+  const declaration = rule.declarations[0]
+  if (!declaration) {
+    throw new Error('Expected a declaration in the fixture')
+  }
 
   return {
     ...result,
@@ -44,7 +52,7 @@ function createStyle(
         scopes,
         declarations: [
           {
-            ...rule.declarations[0]!,
+            ...declaration,
             property: 'color',
             value,
           },
@@ -66,12 +74,17 @@ const associated = createStyle('file:///project/card.css', 'red', [
 const external = createStyle('file:///project/theme.css', 'blue')
 
 function createResource(result: StylingAnalysisResult, component = card): EmbeddedStyleAnalysis {
+  const rule = result.rules[0]
+  if (!rule) {
+    throw new Error('Expected a style rule in the fixture')
+  }
+
   return {
     block: {
       languageId: 'css',
       location: component,
       component,
-      scopes: result.rules[0]!.scopes,
+      scopes: rule.scopes,
     },
     adapterId: 'test-css',
     result,
@@ -132,7 +145,10 @@ describe('Potential component style overrides', () => {
 
   it('identifies competing external declarations with original evidence', () => {
     const project = createProject([associated, external])
-    const conflict = project.contextualFindings.potentialStyleConflicts[0]!
+    const conflict = project.contextualFindings.potentialStyleConflicts[0]
+    if (!conflict) {
+      throw new Error('Expected a potential style conflict')
+    }
 
     expect(findPotentialComponentStyleOverrides(project, card)).toEqual([
       {
@@ -147,7 +163,10 @@ describe('Potential component style overrides', () => {
 
   it('identifies associated styling independently of conflict ordering', () => {
     const project = createProject([external, associated])
-    const conflict = project.contextualFindings.potentialStyleConflicts[0]!
+    const conflict = project.contextualFindings.potentialStyleConflicts[0]
+    if (!conflict) {
+      throw new Error('Expected a potential style conflict')
+    }
 
     expect(findPotentialComponentStyleOverrides(project, card)).toEqual([
       {
@@ -196,9 +215,12 @@ describe('Potential component style overrides', () => {
   })
 
   it('deduplicates equivalent and reversed conflict occurrences', () => {
-    const conflict = detectPotentialStyleConflicts([...associated.rules, ...external.rules])[0]!
+    const conflict = detectPotentialStyleConflicts([...associated.rules, ...external.rules])[0]
+    const reversed = detectPotentialStyleConflicts([...external.rules, ...associated.rules])[0]
 
-    const reversed = detectPotentialStyleConflicts([...external.rules, ...associated.rules])[0]!
+    if (!conflict || !reversed) {
+      throw new Error('Expected potential style conflicts in both orders')
+    }
 
     const project = createProject(
       [associated, external],

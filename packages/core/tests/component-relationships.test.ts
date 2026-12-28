@@ -39,8 +39,18 @@ const stylesheet: SourceDocument = {
 const resolve = createSourceLocationResolver(document)
 const card = resolve(0, 4)
 const badge = resolve(5, 10)
+function requireClassDefinition(result: StylingAnalysisResult): ClassDefinition {
+  const definition = result.classDefinitions[0]
+
+  if (!definition) {
+    throw new Error('Expected a class definition in the fixture')
+  }
+
+  return definition
+}
+
 const styling = createStylingResult(stylesheet)
-const definition = styling.classDefinitions[0]!
+const definition = requireClassDefinition(styling)
 
 const reference = {
   kind: 'static',
@@ -465,7 +475,8 @@ describe('Contextual class boundary evidence', () => {
   )
 
   it('ignores boundary evidence without an argument location', () => {
-    const { argumentLocation: _, ...withoutArgument } = boundary
+    const withoutArgument = { ...boundary }
+    delete withoutArgument.argumentLocation
 
     const relationships = findComponentClassRelationships(
       createClassProject(
@@ -581,8 +592,25 @@ describe('Component inline style consumption', () => {
 })
 
 describe('Component custom property dependencies', () => {
-  const ownedDefinition = styling.customProperties!.definitions[0]!
-  const ownedReference = styling.customProperties!.references[0]!
+  function requireCustomProperties(result: StylingAnalysisResult) {
+    const findings = result.customProperties
+    if (!findings) {
+      throw new Error('Expected custom property findings in the fixture')
+    }
+
+    const definition = findings.definitions[0]
+    const reference = findings.references[0]
+
+    if (!definition || !reference) {
+      throw new Error('Expected a custom property definition and reference in the fixture')
+    }
+
+    return { findings, definition, reference }
+  }
+
+  const ownedProperties = requireCustomProperties(styling)
+  const ownedDefinition = ownedProperties.definition
+  const ownedReference = ownedProperties.reference
 
   const otherStylesheet: SourceDocument = {
     uri: 'file:///project/dependency.css',
@@ -591,10 +619,11 @@ describe('Component custom property dependencies', () => {
   }
 
   const otherStyling = createStylingResult(otherStylesheet)
-  const otherDefinition = otherStyling.customProperties!.definitions[0]!
+  const otherProperties = requireCustomProperties(otherStyling)
+  const otherDefinition = otherProperties.definition
 
   const otherReference = {
-    ...otherStyling.customProperties!.references[0]!,
+    ...otherProperties.reference,
     name: ownedDefinition.name,
   }
 
@@ -695,7 +724,7 @@ describe('Component custom property dependencies', () => {
   it('preserves potential dependencies across shadow-root boundaries', () => {
     const shadowStyling = projectStylingScopes(styling, [{ kind: 'shadow-root', owner: card }])
 
-    const shadowReference = shadowStyling.customProperties!.references[0]!
+    const shadowReference = requireCustomProperties(shadowStyling).reference
     const dependency = createDependency(otherDefinition, shadowReference)
 
     expect(
@@ -709,7 +738,7 @@ describe('Component custom property dependencies', () => {
   it('distinguishes contextual interpretations of the same definition', () => {
     const scopedStyling = projectStylingScopes(styling, [{ kind: 'component', owner: badge }])
 
-    const scopedDefinition = scopedStyling.customProperties!.definitions[0]!
+    const scopedDefinition = requireCustomProperties(scopedStyling).definition
     const contextual = createDependency(scopedDefinition, otherReference)
 
     expect(
@@ -720,7 +749,7 @@ describe('Component custom property dependencies', () => {
   it('distinguishes contextual interpretations of the same reference', () => {
     const scopedStyling = projectStylingScopes(styling, [{ kind: 'component', owner: badge }])
 
-    const scopedReference = scopedStyling.customProperties!.references[0]!
+    const scopedReference = requireCustomProperties(scopedStyling).reference
     const contextual = createDependency(otherDefinition, scopedReference)
 
     expect(
@@ -762,7 +791,7 @@ describe('Component custom property dependencies', () => {
     const contextualStyling = {
       ...styling,
       customProperties: {
-        ...styling.customProperties!,
+        ...ownedProperties.findings,
         definitions: [contextualDefinition],
       },
     }
@@ -784,7 +813,7 @@ describe('Component custom property dependencies', () => {
     const contextualStyling = {
       ...styling,
       customProperties: {
-        ...styling.customProperties!,
+        ...ownedProperties.findings,
         references: [contextualReference],
       },
     }
@@ -800,7 +829,7 @@ describe('Component custom property dependencies', () => {
   it('preserves dependencies for distinct owned contextual interpretations', () => {
     const scopedStyling = projectStylingScopes(styling, [{ kind: 'component', owner: card }])
 
-    const scopedReference = scopedStyling.customProperties!.references[0]!
+    const scopedReference = requireCustomProperties(scopedStyling).reference
     const contextual = createDependency(otherDefinition, scopedReference)
 
     expect(
