@@ -1,0 +1,229 @@
+{
+  "components": {
+    "organisms-hero": {
+      "id": "organisms-hero",
+      "name": "UiHero",
+      "path": "./stories/organisms/UiHero.stories.ts",
+      "stories": {
+        "organisms-hero--default": {
+          "id": "organisms-hero--default",
+          "name": "Default",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero title=\"Understand your CSS.\" description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\">\n          <template v-if=\"false\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"false\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"false\" #preview>\n            <ui-code-block source=\".button {\n    color: var(--deansu-color-primary);\n  }\" filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Understand your CSS.\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": " description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\"",
+              "space": " "
+            },
+            ">\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "customDescription",
+              "text": "false"
+            },
+            "\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showActions",
+              "text": "false"
+            },
+            "\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showPreview",
+              "text": "false"
+            },
+            "\" #preview>\n            <ui-code-block",
+            {
+              "kind": "attr",
+              "arg": "previewSource",
+              "name": "source",
+              "text": " source=\".button {\n    color: var(--deansu-color-primary);\n  }\"",
+              "space": " "
+            },
+            " filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>"
+          ]
+        },
+        "organisms-hero--title-only": {
+          "id": "organisms-hero--title-only",
+          "name": "Title Only",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-hero--with-actions": {
+          "id": "organisms-hero--with-actions",
+          "name": "With Actions",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero title=\"Understand your CSS.\" description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\">\n          <template v-if=\"false\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"true\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"false\" #preview>\n            <ui-code-block source=\".button {\n    color: var(--deansu-color-primary);\n  }\" filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Understand your CSS.\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": " description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\"",
+              "space": " "
+            },
+            ">\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "customDescription",
+              "text": "false"
+            },
+            "\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showActions",
+              "text": "true"
+            },
+            "\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showPreview",
+              "text": "false"
+            },
+            "\" #preview>\n            <ui-code-block",
+            {
+              "kind": "attr",
+              "arg": "previewSource",
+              "name": "source",
+              "text": " source=\".button {\n    color: var(--deansu-color-primary);\n  }\"",
+              "space": " "
+            },
+            " filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>"
+          ]
+        },
+        "organisms-hero--with-preview": {
+          "id": "organisms-hero--with-preview",
+          "name": "With Preview",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero title=\"Understand your CSS.\" description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\">\n          <template v-if=\"false\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"true\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"true\" #preview>\n            <ui-code-block source=\".button {\n    color: var(--deansu-color-primary);\n  }\" filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Understand your CSS.\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": " description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\"",
+              "space": " "
+            },
+            ">\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "customDescription",
+              "text": "false"
+            },
+            "\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showActions",
+              "text": "true"
+            },
+            "\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showPreview",
+              "text": "true"
+            },
+            "\" #preview>\n            <ui-code-block",
+            {
+              "kind": "attr",
+              "arg": "previewSource",
+              "name": "source",
+              "text": " source=\".button {\n    color: var(--deansu-color-primary);\n  }\"",
+              "space": " "
+            },
+            " filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>"
+          ]
+        },
+        "organisms-hero--custom-description": {
+          "id": "organisms-hero--custom-description",
+          "name": "Custom Description",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero title=\"Understand your CSS.\" description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\">\n          <template v-if=\"true\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"false\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"false\" #preview>\n            <ui-code-block source=\".button {\n    color: var(--deansu-color-primary);\n  }\" filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCodeBlock } from '@deansu/ui';\nimport { UiHero } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n        <ui-hero",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Understand your CSS.\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": " description=\"Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project.\"",
+              "space": " "
+            },
+            ">\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "customDescription",
+              "text": "true"
+            },
+            "\" #description>\n            Explore <strong>style relationships</strong> across your project.\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showActions",
+              "text": "false"
+            },
+            "\" #actions>\n            <ui-link\n              href=\"https://github.com/yansudeansu/deansu\"\n              variant=\"primary\"\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n            >\n              View on GitHub\n            </ui-link>\n          </template>\n\n          <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showPreview",
+              "text": "false"
+            },
+            "\" #preview>\n            <ui-code-block",
+            {
+              "kind": "attr",
+              "arg": "previewSource",
+              "name": "source",
+              "text": " source=\".button {\n    color: var(--deansu-color-primary);\n  }\"",
+              "space": " "
+            },
+            " filename=\"button.css\" />\n          </template>\n        </ui-hero>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

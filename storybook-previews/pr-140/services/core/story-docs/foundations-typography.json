@@ -1,0 +1,29 @@
+{
+  "components": {
+    "foundations-typography": {
+      "id": "foundations-typography",
+      "name": "TypographyFoundations",
+      "path": "./stories/foundations/Typography.stories.ts",
+      "stories": {
+        "foundations-typography--scale": {
+          "id": "foundations-typography--scale",
+          "name": "Scale",
+          "snippet": "<script lang=\"ts\" setup>\nimport TypographyFoundations from './TypographyFoundations.vue';\n</script>\n\n<template>\n  <TypographyFoundations />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport TypographyFoundations from './TypographyFoundations.vue';\n</script>\n\n<template>\n  <TypographyFoundations",
+            {
+              "kind": "props",
+              "except": [],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

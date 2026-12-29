@@ -1,0 +1,277 @@
+{
+  "components": {
+    "molecules-headinganchor": {
+      "id": "molecules-headinganchor",
+      "name": "UiHeadingAnchor",
+      "path": "./stories/molecules/UiHeadingAnchor.stories.ts",
+      "stories": {
+        "molecules-headinganchor--default": {
+          "id": "molecules-headinganchor--default",
+          "name": "Default",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor\n    :level=\"2\"\n    variant=\"default\"\n    id=\"source-mapping\"\n    href=\"#source-mapping\"\n    label=\"Link to Source mapping\"\n  >\n    Source mapping\n  </ui-heading-anchor>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor",
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "id",
+              "text": "\n    id=\"source-mapping\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "href",
+              "text": "\n    href=\"#source-mapping\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Link to Source mapping\"",
+              "space": "\n    "
+            },
+            "\n  >\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Source mapping"
+            },
+            "\n  </ui-heading-anchor>\n</template>"
+          ]
+        },
+        "molecules-headinganchor--subsection": {
+          "id": "molecules-headinganchor--subsection",
+          "name": "Subsection",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor\n    :level=\"3\"\n    variant=\"default\"\n    id=\"mapping-class-references\"\n    href=\"#mapping-class-references\"\n    label=\"Link to Mapping class references\"\n  >\n    Mapping class references\n  </ui-heading-anchor>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor",
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"3\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "id",
+              "text": "\n    id=\"mapping-class-references\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "href",
+              "text": "\n    href=\"#mapping-class-references\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Link to Mapping class references\"",
+              "space": "\n    "
+            },
+            "\n  >\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Mapping class references"
+            },
+            "\n  </ui-heading-anchor>\n</template>"
+          ]
+        },
+        "molecules-headinganchor--long-heading": {
+          "id": "molecules-headinganchor--long-heading",
+          "name": "Long Heading",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor\n    :level=\"2\"\n    variant=\"default\"\n    id=\"external-stylesheet-resources\"\n    href=\"#external-stylesheet-resources\"\n    label=\"Link to external stylesheet resources\"\n  >\n    Resolving external stylesheet resources across multiple component styling contexts\n  </ui-heading-anchor>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor",
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "id",
+              "text": "\n    id=\"external-stylesheet-resources\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "href",
+              "text": "\n    href=\"#external-stylesheet-resources\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Link to external stylesheet resources\"",
+              "space": "\n    "
+            },
+            "\n  >\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Resolving external stylesheet resources across multiple component styling contexts"
+            },
+            "\n  </ui-heading-anchor>\n</template>"
+          ]
+        },
+        "molecules-headinganchor--formatted-content": {
+          "id": "molecules-headinganchor--formatted-content",
+          "name": "Formatted Content",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor\n    :level=\"2\"\n    id=\"createprojectanalyzer\"\n    href=\"#createprojectanalyzer\"\n    label=\"Link to createProjectAnalyzer\"\n  >\n    <ui-text as=\"code\" variant=\"code\">createProjectAnalyzer</ui-text>\n  </ui-heading-anchor>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor",
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "id",
+              "text": "\n    id=\"createprojectanalyzer\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "href",
+              "text": "\n    href=\"#createprojectanalyzer\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Link to createProjectAnalyzer\"",
+              "space": "\n    "
+            },
+            "\n  >\n    <ui-text as=\"code\" variant=\"code\">",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "createProjectAnalyzer"
+            },
+            "</ui-text>\n  </ui-heading-anchor>\n</template>"
+          ]
+        },
+        "molecules-headinganchor--accessible-permalink": {
+          "id": "molecules-headinganchor--accessible-permalink",
+          "name": "Accessible Permalink",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor\n    :level=\"2\"\n    variant=\"default\"\n    id=\"source-mapping\"\n    href=\"#source-mapping\"\n    label=\"Link to Source mapping\"\n  >\n    Source mapping\n  </ui-heading-anchor>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor",
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "id",
+              "text": "\n    id=\"source-mapping\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "href",
+              "text": "\n    href=\"#source-mapping\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Link to Source mapping\"",
+              "space": "\n    "
+            },
+            "\n  >\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Source mapping"
+            },
+            "\n  </ui-heading-anchor>\n</template>"
+          ]
+        },
+        "molecules-headinganchor--icon-only": {
+          "id": "molecules-headinganchor--icon-only",
+          "name": "Icon Only",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor\n    :level=\"2\"\n    id=\"api-reference\"\n    href=\"#api-reference\"\n    label=\"Link to API reference\"\n    icon-only\n  >\n    <ui-link href=\"/docs/packages/core\">API reference</ui-link>\n  </ui-heading-anchor>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiHeadingAnchor } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-heading-anchor",
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "id",
+              "text": "\n    id=\"api-reference\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "href",
+              "text": "\n    href=\"#api-reference\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Link to API reference\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "iconOnly",
+              "name": "icon-only",
+              "text": "\n    icon-only",
+              "space": "\n    "
+            },
+            "\n  >\n    <ui-link href=\"/docs/packages/core\">",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "API reference"
+            },
+            "</ui-link>\n  </ui-heading-anchor>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
