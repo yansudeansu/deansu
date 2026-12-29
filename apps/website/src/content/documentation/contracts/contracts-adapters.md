@@ -75,6 +75,30 @@ references.
 The availability of these categories depends on the adapter
 and the analyzed source document.
 
+### Contextual external template analysis results
+
+The optional `FrameworkAdapter.externalTemplates` capability
+analyzes external templates in the referencing component's context.
+
+| Property              | Contents                                    |
+| --------------------- | ------------------------------------------- |
+| `documentUri`         | Analyzed template document identity.        |
+| `status`              | Analysis outcome.                           |
+| `diagnostics`         | Reported analysis problems and limitations. |
+| `classReferences`     | Discovered class references.                |
+| `elements`            | Optional normalized markup structure.       |
+| `componentReferences` | Optional authored component references.     |
+
+Component references preserve their original template source
+locations and available ownership of the referencing component.
+
+An undefined `componentReferences` property indicates unavailable
+discovery. An empty array indicates that discovery was available
+but produced no references.
+
+Not every external template analyzer supports component reference
+discovery.
+
 ## Framework styling boundary analysis
 
 A `FrameworkAdapter` can optionally provide the

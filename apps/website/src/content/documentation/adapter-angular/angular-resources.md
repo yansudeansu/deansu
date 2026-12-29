@@ -52,12 +52,19 @@ identifier and uses Angular template parsing rather than standalone
 HTML document interpretation.
 
 When analyzed through the shared project analyzer, class references
-retain their original external document locations and the referencing
-Angular component as their owner.
+and potential component references retain their original external
+document locations and the referencing Angular component as their
+owner.
+
+Contextual template results expose available component references
+through `result.componentReferences`. Shared project findings
+collect these alongside inline template component references
+through `findings.components.references`.
 
 Multiple components can reference the same external template.
 Each contextual analysis preserves its corresponding component
-ownership independently.
+ownership independently, including component references at the
+same authored source location.
 
 Dynamic or ambiguous template metadata can produce diagnostics.
 When both `template` and `templateUrl` are declared, the adapter

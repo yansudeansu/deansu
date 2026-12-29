@@ -310,6 +310,7 @@ describe('analyzeAngularExternalTemplate', () => {
           documentUri: document.uri,
           status: 'complete',
           classReferences: [],
+          componentReferences: [],
           elements: [],
           diagnostics: [],
         })

@@ -1,11 +1,16 @@
 import type {
+  ExternalTemplateAnalysisResult,
   FrameworkAnalysisResult,
   SelectorTest,
   SourceLocation,
   StylingAnalysisResult,
 } from '@deansu/contracts'
 import { describe, expect, it } from 'vitest'
-import { snapshotFrameworkResult, snapshotStylingResult } from '../src/analysis-snapshot.js'
+import {
+  snapshotExternalTemplateResult,
+  snapshotFrameworkResult,
+  snapshotStylingResult,
+} from '../src/analysis-snapshot.js'
 
 const cssUri = 'file:///styles.css'
 const htmlUri = 'file:///index.html'
@@ -1144,6 +1149,87 @@ describe('Framework discovery snapshots', () => {
     result.inlineStyles.length = 0
 
     expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves and deeply freezes external template component references', () => {
+    const discovery = createDiscoveryResult()
+    const result = {
+      documentUri: discovery.documentUri,
+      status: discovery.status,
+      diagnostics: [],
+      classReferences: [],
+      componentReferences: discovery.componentReferences,
+    } satisfies ExternalTemplateAnalysisResult
+
+    const snapshot = snapshotExternalTemplateResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toBe(result)
+    expect(snapshot.componentReferences).not.toBe(result.componentReferences)
+    expect(snapshot.componentReferences?.[1]).not.toHaveProperty('component')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates external template snapshots from adapter mutations', () => {
+    const discovery = createDiscoveryResult()
+    const expected = createDiscoveryResult().componentReferences
+    const result = {
+      documentUri: discovery.documentUri,
+      status: discovery.status,
+      diagnostics: [],
+      classReferences: [],
+      componentReferences: discovery.componentReferences,
+    } satisfies ExternalTemplateAnalysisResult
+
+    const snapshot = snapshotExternalTemplateResult(result)
+    const reference = result.componentReferences[0]
+
+    if (!reference) {
+      throw new Error('Expected component reference')
+    }
+
+    expect(Object.isFrozen(reference)).toBe(false)
+    expect(Object.isFrozen(reference.evidence)).toBe(false)
+
+    reference.name = 'Changed'
+    reference.location = createLocation(result.documentUri, 0, 1)
+    reference.evidence.reason = 'Changed evidence'
+    reference.evidence.locations.length = 0
+    result.componentReferences.length = 0
+
+    expect(snapshot.componentReferences).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves absent external template component references', () => {
+    const result = {
+      documentUri: htmlUri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+    } satisfies ExternalTemplateAnalysisResult
+
+    const snapshot = snapshotExternalTemplateResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot).not.toHaveProperty('componentReferences')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves explicitly empty external template component references', () => {
+    const result = {
+      documentUri: htmlUri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      componentReferences: [],
+    } satisfies ExternalTemplateAnalysisResult
+
+    const snapshot = snapshotExternalTemplateResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.componentReferences).not.toBe(result.componentReferences)
     expectDeepFrozen(snapshot)
   })
 

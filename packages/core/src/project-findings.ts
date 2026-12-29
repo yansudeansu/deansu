@@ -101,10 +101,23 @@ export function collectProjectFindings(
     }
   }
 
-  return collectAnalysisFindings({
+  const findings = collectAnalysisFindings({
     classIndex: classes,
     customPropertyIndex: customProperties,
     list: () => documents,
     listStyleRules: () => stylingResults.flatMap(({ rules }) => rules),
   })
+
+  return {
+    ...findings,
+    components: {
+      ...findings.components,
+      references: [
+        ...findings.components.references,
+        ...externalTemplates.flatMap(({ result }) =>
+          result.status !== 'failed' ? (result.componentReferences ?? []) : [],
+        ),
+      ],
+    },
+  }
 }

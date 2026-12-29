@@ -1,4 +1,9 @@
-import type { AnalysisStatus, EmbeddedStyleBlock, SourceDocument } from '@deansu/contracts'
+import type {
+  AnalysisStatus,
+  ComponentReference,
+  EmbeddedStyleBlock,
+  SourceDocument,
+} from '@deansu/contracts'
 import { describe, expect, it } from 'vitest'
 import { collectAnalysisFindings } from '../src/analysis-findings.js'
 import type { DocumentAnalysis } from '../src/document-analysis.js'
@@ -101,6 +106,41 @@ function createExternalTemplate(
         ...reference,
         component: location,
       })),
+    },
+  }
+}
+
+function createComponentReference(
+  document: SourceDocument,
+  owner: SourceDocument,
+): ComponentReference {
+  const location = createSourceLocationResolver(document)(0, document.content.length)
+  const component = createSourceLocationResolver(owner)(0, owner.content.length)
+
+  return {
+    name: document.content,
+    location,
+    nameLocation: location,
+    component,
+    evidence: {
+      kind: 'source',
+      reason: 'Authored component reference',
+      locations: [location],
+    },
+  }
+}
+
+function createExternalComponentTemplate(
+  owner: SourceDocument = component,
+  status: AnalysisStatus = 'complete',
+): ExternalTemplateAnalysis {
+  const external = createExternalTemplate(owner, status)
+
+  return {
+    ...external,
+    result: {
+      ...external.result,
+      componentReferences: [createComponentReference(template, owner)],
     },
   }
 }
@@ -212,6 +252,84 @@ describe('Project findings', () => {
       first.reference.component,
       second.reference.component,
     ])
+  })
+
+  it('combines document and contextual component references in order', () => {
+    const inline = createComponentReference(component, component)
+    const external = createExternalComponentTemplate()
+    const document: DocumentAnalysis = {
+      kind: 'framework',
+      adapterId: 'test-framework',
+      document: component,
+      result: {
+        ...createFrameworkResult(component),
+        componentReferences: [inline],
+      },
+    }
+
+    const findings = collectProjectFindings([document], [], [external])
+
+    expect(findings.components.references).toEqual([
+      inline,
+      ...(external.result.componentReferences ?? []),
+    ])
+    expect(findings.components.references).toHaveLength(2)
+    expect(findings.components.declarations).toEqual([])
+  })
+
+  it('preserves independent component reference owners for shared templates', () => {
+    const secondOwner = {
+      ...component,
+      uri: 'file:///project/Badge.vue',
+    }
+
+    const first = createExternalComponentTemplate()
+    const second = createExternalComponentTemplate(secondOwner)
+
+    const findings = collectProjectFindings([], [], [first, second])
+    const references = findings.components.references
+
+    expect(references).toEqual([
+      ...(first.result.componentReferences ?? []),
+      ...(second.result.componentReferences ?? []),
+    ])
+    expect(references).toHaveLength(2)
+    expect(references.map(({ component }) => component)).toEqual([
+      first.reference.component,
+      second.reference.component,
+    ])
+    expect(references[0]?.location).toEqual(references[1]?.location)
+    expect(references[0]?.component).not.toEqual(references[1]?.component)
+  })
+
+  it('includes partial contextual component references', () => {
+    const external = createExternalComponentTemplate(component, 'partial')
+
+    const findings = collectProjectFindings([], [], [external])
+
+    expect(findings.components.references).toHaveLength(1)
+    expect(findings.components.references).toEqual(external.result.componentReferences)
+  })
+
+  it('excludes failed contextual component references', () => {
+    const external = createExternalComponentTemplate(component, 'failed')
+
+    const findings = collectProjectFindings([], [], [external])
+
+    expect(findings.components.references).toEqual([])
+  })
+
+  it('supports contextual templates without available component references', () => {
+    const absent = createExternalTemplate()
+    const empty: ExternalTemplateAnalysis = {
+      ...absent,
+      result: {
+        ...absent.result,
+        componentReferences: [],
+      },
+    }
+
+    expect(collectProjectFindings([], [], [absent, empty]).components.references).toEqual([])
   })
 
   it('includes partial contextual template findings', () => {

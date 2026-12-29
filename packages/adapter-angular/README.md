@@ -5,9 +5,9 @@ Angular component and template parsing and normalized markup analysis for Deansu
 ## Overview
 
 The Angular adapter discovers authored template markup, class references,
-component declarations, embedded stylesheets, external template references,
-and external stylesheet references while preserving original source
-locations.
+component declarations, potential component references, embedded
+stylesheets, external template references, and external stylesheet
+references while preserving original source locations.
 
 It distinguishes static, possible, and unresolved class references
 and associates authored findings with statically recognized source
@@ -57,6 +57,7 @@ const result = await angularAdapter.analyze({
 
 console.log(result.classReferences)
 console.log(result.componentDeclarations)
+console.log(result.componentReferences)
 console.log(result.styleBlocks)
 console.log(result.externalStyleReferences)
 ```
@@ -125,8 +126,18 @@ Styling scopes and selector boundaries describe authored styling
 context rather than confirmed runtime stylesheet participation
 or selector applicability.
 
-Component references and inline style attribute findings are not
-currently extracted.
+Authored hyphenated HTML element names can produce potential
+component references in inline and external templates.
+
+Component references do not establish resolved target declarations.
+Custom elements can also produce these findings. Attribute, class
+and compound component selectors are not resolved.
+
+Angular built-in template elements, non-HTML elements and descendants
+of elements marked with `ngNonBindable` are excluded from component
+reference discovery.
+
+Inline style attribute findings are not currently extracted.
 
 ## Documentation
 

@@ -74,7 +74,7 @@ describe('Playground Card examples', () => {
         expect(result.findings.components.declarations.length).toBeGreaterThan(0)
       }
 
-      if (value === 'vue' || value === 'react' || value === 'svelte') {
+      if (value !== 'html') {
         expect(result.findings.components.references.length).toBeGreaterThan(0)
       } else {
         expect(result.findings.components.references).toEqual([])
@@ -82,6 +82,7 @@ describe('Playground Card examples', () => {
 
       if (value === 'angular') {
         expect(result.externalTemplates).toHaveLength(1)
+        expect(result.findings.components.references.map(({ name }) => name)).toEqual(['app-card'])
       }
 
       const explorer = presentPlaygroundExplorer(result)
@@ -141,7 +142,7 @@ describe('Playground Card examples', () => {
         expect(graph.nodes.some(({ kind }) => kind === 'component')).toBe(true)
       }
 
-      if (value === 'vue' || value === 'react' || value === 'svelte') {
+      if (value !== 'html') {
         expect(explorer.find(({ id }) => id === 'component-references')).toBeDefined()
         expect(graph.nodes.some(({ kind }) => kind === 'component-reference')).toBe(true)
       }

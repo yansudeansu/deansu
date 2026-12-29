@@ -1,20 +1,23 @@
 ---
 title: 'Angular component analysis'
 label: 'Component analysis'
-description: 'Discover component declarations, component metadata and source-level ownership.'
+description: 'Discover component declarations, authored component references, component metadata and source-level ownership.'
 keywords:
   - 'Angular'
   - 'components'
   - 'component declarations'
+  - 'component references'
   - 'component metadata'
   - 'component ownership'
   - 'Component decorator'
   - 'componentDeclarations'
+  - 'componentReferences'
   - 'source locations'
 ---
 
 The Angular adapter discovers recognizable component declarations
-through `result.componentDeclarations`.
+and potential authored component references through
+`result.componentDeclarations` and `result.componentReferences`.
 
 Component analysis operates on source documents without rendering
 components or executing application code.
@@ -88,23 +91,54 @@ rather than being treated as global styling.
 Component metadata is not evaluated through TypeScript execution
 or Angular compilation.
 
-Authored component elements such as `status-badge` do not
-currently produce resolved component relationships or component
-reference findings.
+## Component references
+
+Authored hyphenated HTML element names can produce potential
+component references.
+
+In the previous example, `<status-badge></status-badge>` produces
+a component reference named `status-badge`, owned by `StatusCard`.
+
+Component references preserve their authored names, element and
+name locations, available component ownership and source evidence.
+
+Discovery supports inline and external Angular templates.
+Repeated occurrences at different source locations remain
+distinct findings.
+
+Ordinary non-hyphenated HTML elements, Angular built-in template
+elements such as `ng-container`, `ng-template` and `ng-content`,
+and non-HTML elements are excluded.
+
+Descendants of elements marked with `ngNonBindable` do not
+produce component reference findings.
+
+A component reference does not establish a resolved connection
+to a component declaration. Hyphenated element names can also
+represent custom elements.
+
+Attribute, class and compound component selectors are not
+resolved. Component references describe authored source evidence
+rather than runtime component identity or hierarchy.
+
+Through shared project analysis, component consumption queries
+can collect authored component references from inline and
+external templates for an individual Angular component.
 
 ## Component ownership
 
-Markup elements, class references, embedded stylesheet blocks
-and external resource references can identify their authored
-component owner.
+Markup elements, class references, component references,
+embedded stylesheet blocks and external resource references
+can identify their authored component owner.
 
 In the previous example:
 
-| Finding                   | Authored component owner |
-| ------------------------- | ------------------------ |
-| Class reference `badge`   | `StatusBadge`            |
-| Class reference `card`    | `StatusCard`             |
-| Embedded stylesheet block | `StatusCard`             |
+| Finding                            | Authored component owner |
+| ---------------------------------- | ------------------------ |
+| Class reference `badge`            | `StatusBadge`            |
+| Class reference `card`             | `StatusCard`             |
+| Component reference `status-badge` | `StatusCard`             |
+| Embedded stylesheet block          | `StatusCard`             |
 
 Ownership identifies the original source location of the
 component declaration.

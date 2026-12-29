@@ -116,6 +116,10 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
  */
 export interface ExternalTemplateAnalysisResult extends AdapterAnalysisResult {
   readonly classReferences: readonly ClassReference[]
+
+  /** Undefined when authored component reference discovery is unavailable. */
+  readonly componentReferences?: readonly ComponentReference[]
+
   readonly elements?: readonly MarkupElement[]
 }
 

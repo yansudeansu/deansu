@@ -94,6 +94,12 @@ Undefined optional findings indicate that the corresponding
 information is unavailable. An empty collection indicates that
 the capability was available but produced no findings.
 
+Contextual external template analysis results can also expose
+optional authored component references through
+`ExternalTemplateAnalysisResult.componentReferences`.
+
+The same distinction between unavailable and empty findings applies.
+
 Adapters are not required to implement every discovery capability.
 
 Component ownership identifies an authored source location rather

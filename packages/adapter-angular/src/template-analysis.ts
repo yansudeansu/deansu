@@ -2,6 +2,7 @@ import type {
   AnalysisDiagnostic,
   AnalysisStatus,
   ClassReference,
+  ComponentReference,
   MarkupElement,
   SourceLocation,
 } from '@deansu/contracts'
@@ -15,6 +16,7 @@ export interface AngularTemplateAnalysis {
   readonly status: AnalysisStatus
   readonly elements: readonly MarkupElement[]
   readonly classReferences: readonly ClassReference[]
+  readonly componentReferences: readonly ComponentReference[]
   readonly diagnostics: readonly AnalysisDiagnostic[]
 }
 
@@ -29,6 +31,7 @@ export function analyzeTemplate(
       status: 'failed',
       elements: [],
       classReferences: [],
+      componentReferences: [],
       diagnostics: parsed.diagnostics,
     }
   }
@@ -52,6 +55,7 @@ export function analyzeTemplate(
     status: diagnostics.length === 0 ? 'complete' : 'partial',
     elements: markup.elements,
     classReferences,
+    componentReferences: markup.componentReferences,
     diagnostics,
   }
 }

@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Present authored Angular component references in the playground
+  Explorer and Graph through shared project findings.
+- Support navigation to original inline and external template
+  component reference locations.
+- Document Angular component reference discovery, contextual
+  ownership and shared analysis contract semantics.
+
 - Rebuild the playground around reusable developer workspace components.
 - Support local HTML, CSS, Vue, React, Angular and Svelte source analysis.
 - Introduce framework-specific Card examples, editable virtual files

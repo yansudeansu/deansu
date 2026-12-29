@@ -37,6 +37,11 @@ than the hierarchy of a rendered document.
 Component elements do not establish the markup produced by
 their referenced component implementations.
 
+Supported hyphenated HTML element names can also produce potential
+component reference findings. See
+[Angular component analysis](/docs/frameworks/angular/components)
+for discovery rules and limitations.
+
 ## Attributes and class references
 
 Static attributes retain their normalized values and available
@@ -119,8 +124,8 @@ confirmed runtime class values.
 
 ## Component ownership
 
-Class references and normalized elements can retain the source
-location of their authored component owner.
+Class references, component references and normalized elements
+can retain the source location of their authored component owner.
 
 A source document can contain multiple component implementations.
 
@@ -179,6 +184,10 @@ without discarding all available findings.
 
 An unavailable template structure is distinguished from an
 empty template structure through the optional `elements` property.
+
+The optional `componentReferences` property similarly distinguishes
+unavailable discovery from an available but empty reference
+collection.
 
 Failed analysis returns diagnostics without claiming successful
 template discovery.

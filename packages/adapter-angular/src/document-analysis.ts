@@ -2,6 +2,7 @@ import type {
   AnalysisDiagnostic,
   ClassReference,
   ComponentDeclaration,
+  ComponentReference,
   EmbeddedStyleBlock,
   ExternalStyleReference,
   ExternalTemplateReference,
@@ -34,6 +35,7 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
   const components = discoverComponents(parsed.ast, source)
 
   const componentDeclarations: ComponentDeclaration[] = []
+  const componentReferences: ComponentReference[] = []
   const classReferences: ClassReference[] = []
   const elements: MarkupElement[] = []
   const styleBlocks: EmbeddedStyleBlock[] = []
@@ -72,6 +74,7 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
 
     availableTemplateCount += 1
     classReferences.push(...template.classReferences)
+    componentReferences.push(...template.componentReferences)
     elements.push(...template.elements)
   }
 
@@ -83,7 +86,9 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     styleBlocks,
     externalStyleReferences,
     externalTemplateReferences,
-    ...(inlineTemplateCount === 0 || availableTemplateCount > 0 ? { elements } : {}),
+    ...(inlineTemplateCount === 0 || availableTemplateCount > 0
+      ? { elements, componentReferences }
+      : {}),
     diagnostics,
   }
 }
