@@ -31,12 +31,18 @@ const meta = {
   },
   args: {
     mainId: 'main-content',
+    contentWidth: 'default',
     title: 'Documentation',
     description: 'Learn how to analyze CSS relationships, custom properties and style conflicts.',
     showHeader: true,
     showFooter: true,
   },
   argTypes: {
+    contentWidth: {
+      control: 'select',
+      options: ['default', 'wide'],
+      description: 'Width of the main content region.',
+    },
     mainId: {
       control: 'text',
       description: 'Identifier of the main content region.',
@@ -74,7 +80,7 @@ const meta = {
     components: { UiFooter, UiHeader, UiHeading, UiLink, UiLogo, UiPageLayout, UiText },
     setup: () => ({ args }),
     template: `
-      <ui-page-layout :main-id="args.mainId">
+      <ui-page-layout :main-id="args.mainId" :content-width="args.contentWidth">
         <template v-if="args.showHeader" #header>
           <ui-header
             :links="[
@@ -129,5 +135,13 @@ export const ContentOnly: Story = {
     mainId: 'standalone-content',
     showHeader: false,
     showFooter: false,
+  },
+}
+
+export const Wide: Story = {
+  args: {
+    contentWidth: 'wide',
+    title: 'Workspace',
+    description: 'A wide content region for multi-panel tools and workspaces.',
   },
 }

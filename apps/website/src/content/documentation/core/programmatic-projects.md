@@ -48,6 +48,15 @@ The following example connects a Vue component with an external
 HTML template, an embedded scoped stylesheet, and an imported
 CSS stylesheet.
 
+```mermaid
+flowchart TD
+    accTitle: Connected component resources
+    accDescr: Card.vue references card.html and contains a scoped stylesheet that imports tokens.css.
+    A[Card.vue] -->|External template| B[card.html]
+    A -->|Contains| C[Scoped stylesheet]
+    C -->|Imports| D[tokens.css]
+```
+
 ```typescript
 import { cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
@@ -570,8 +579,11 @@ API and powers CLI project analysis. The programmatic API also
 provides configurable adapters, document providers, resource
 resolution and resource acquisition.
 
-The interactive playground does not yet expose framework project
-analysis.
+The [interactive playground](/playground) uses the shared project
+analyzer with an in-memory workspace and local resource resolution.
+It supports framework source analysis without executing applications
+or acquiring remote resources. Contextual cascade analysis remains
+limited to supported static findings.
 
 See [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   UiBadge,
-  UiHeading,
+  UiHeadingAnchor,
   UiLink,
   UiSidebar,
   UiSidebarLayout,
@@ -12,12 +12,27 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import MarkdownContent from '../components/MarkdownContent.vue'
 import { changelog } from '../content/changelog.js'
+import { createHeadingId } from '../content/markdown-sections.js'
 
 const route = useRoute()
 
 function releaseId(version: string): string {
   return `v${version}`
 }
+
+const releases = changelog.map((release) => {
+  const id = releaseId(release.version)
+  const usedIds = new Set<string>()
+
+  return {
+    ...release,
+    id,
+    entries: release.entries.map((entry) => ({
+      ...entry,
+      id: createHeadingId(entry.title, usedIds, id + '-'),
+    })),
+  }
+})
 
 const groups: readonly UiSidebarGroup[] = [
   {
@@ -29,7 +44,13 @@ const groups: readonly UiSidebarGroup[] = [
   },
 ]
 
-const currentHref = computed(() => route.hash || groups[0]?.links[0]?.href || '')
+const currentHref = computed(() => {
+  const release = releases.find(
+    ({ id }) => route.hash === '#' + id || route.hash.startsWith('#' + id + '-'),
+  )
+
+  return release ? '#' + release.id : groups[0]?.links[0]?.href || ''
+})
 </script>
 
 <template>
@@ -60,32 +81,75 @@ const currentHref = computed(() => route.hash || groups[0]?.links[0]?.href || ''
     </template>
 
     <section class="changelog">
-      <ui-heading :level="1">Changelog</ui-heading>
+      <router-link
+        v-slot="{ href, navigate }"
+        :to="{ hash: '#changelog', query: route.query }"
+        custom
+      >
+        <ui-heading-anchor
+          id="changelog"
+          :level="1"
+          :href="href"
+          label="Link to Changelog"
+          @click="navigate"
+        >
+          Changelog
+        </ui-heading-anchor>
+      </router-link>
 
       <ui-text class="changelog__description" tone="secondary">
         Explore what's new in Deansu.
       </ui-text>
 
-      <article v-for="release in changelog" :key="release.version" class="release">
-        <ui-heading
-          :id="releaseId(release.version)"
-          :level="2"
-          class="release__version"
-          tabindex="-1"
+      <article v-for="release in releases" :key="release.id" class="release">
+        <router-link
+          v-slot="{ href, navigate }"
+          :to="{ hash: '#' + release.id, query: route.query }"
+          custom
         >
-          {{ releaseId(release.version) }} — {{ release.title }}
-        </ui-heading>
+          <ui-heading-anchor
+            :id="release.id"
+            :level="2"
+            :href="href"
+            :label="`Link to ${release.id} — ${release.title}`"
+            class="release__version"
+            @click="navigate"
+          >
+            {{ release.id }} — {{ release.title }}
+          </ui-heading-anchor>
+        </router-link>
 
         <markdown-content
           v-if="release.introduction"
           class="release__introduction"
           :source="release.introduction"
+          :heading-id-prefix="release.id + '--intro--'"
+          anchors
         />
 
-        <section v-for="entry in release.entries" :key="entry.title" class="release__entry">
-          <ui-heading :level="3">{{ entry.title }}</ui-heading>
+        <section v-for="entry in release.entries" :key="entry.id" class="release__entry">
+          <router-link
+            v-slot="{ href, navigate }"
+            :to="{ hash: '#' + entry.id, query: route.query }"
+            custom
+          >
+            <ui-heading-anchor
+              :id="entry.id"
+              :level="3"
+              :href="href"
+              :label="'Link to ' + entry.title"
+              @click="navigate"
+            >
+              {{ entry.title }}
+            </ui-heading-anchor>
+          </router-link>
 
-          <markdown-content v-if="entry.source" :source="entry.source" />
+          <markdown-content
+            v-if="entry.source"
+            :source="entry.source"
+            :heading-id-prefix="entry.id + '--'"
+            anchors
+          />
 
           <template v-if="entry.packages.length">
             <ui-text class="release__packages-label" variant="label" tone="muted">
@@ -125,7 +189,6 @@ const currentHref = computed(() => route.hash || groups[0]?.links[0]?.href || ''
 
   .release__version {
     margin-bottom: var(--deansu-space-24);
-    scroll-margin-block-start: var(--deansu-space-24);
     overflow-wrap: anywhere;
   }
 

@@ -136,6 +136,12 @@ Organisms provide independently meaningful interface sections.
 Examples include:
 
 - `UiDependencyGraph`
+- `UiFileExplorer`
+- `UiSourceEditor`
+- `UiInspectorPanel`
+- `UiFindingsExplorer`
+- `UiCascadeInspector`
+- `UiDiagnosticsPanel`
 - `UiFeatureGrid`
 - `UiFooter`
 - `UiHeader`
@@ -154,9 +160,29 @@ Examples include:
 
 - `UiPageLayout`
 - `UiSidebarLayout`
+- `UiWorkspaceLayout`
 
 Templates are responsible for layout and composition rather than
 application-specific content or routing.
+
+### Developer tool composition
+
+The workspace components provide reusable file navigation, source
+editing, inspection, diagnostics and relationship visualization.
+
+Applications own workspace state, analysis orchestration and the
+translation of analysis findings into presentation contracts.
+
+The source editor is available through the dedicated
+`@deansu/ui/editor` entry point, keeping editor dependencies
+separate from ordinary UI consumers.
+
+`UiCascadeInspector` supports read-only presentation independently
+of an editable workspace.
+
+`UiDiagram` presents rendered diagram images, loading and unavailable
+states, and accessible source content. Diagram parsing and rendering
+remain the responsibility of the consuming application.
 
 ### Dependency direction
 

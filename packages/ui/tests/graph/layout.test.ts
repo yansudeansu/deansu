@@ -227,3 +227,185 @@ describe('createGraphLayout', () => {
     }
   })
 })
+
+describe('vertical graph layout', () => {
+  it('positions groups in rows without rotating nodes', () => {
+    const layout = createGraphLayout(nodes, edges, {
+      ...options,
+      direction: 'vertical',
+    })
+
+    expect(layout.width).toBe(280)
+    expect(layout.height).toBe(120)
+
+    expect(
+      layout.nodes.map(({ node, x, y, width, height }) => ({
+        id: node.id,
+        x,
+        y,
+        width,
+        height,
+      })),
+    ).toEqual([
+      { id: 'a', x: 10, y: 10, width: 100, height: 40 },
+      { id: 'c', x: 170, y: 10, width: 100, height: 40 },
+      { id: 'b', x: 10, y: 70, width: 100, height: 40 },
+    ])
+
+    expect(layout.edges.map(({ direction }) => direction)).toEqual(['vertical', 'vertical'])
+  })
+})
+
+describe('automatic dependency layout', () => {
+  const automaticNodes: readonly UiGraphNode[] = [
+    { id: 'a', label: 'Alpha' },
+    { id: 'b', label: 'Beta' },
+    { id: 'c', label: 'Gamma' },
+    { id: 'd', label: 'Delta' },
+  ]
+
+  function connect(source: string, target: string, id = `${source}-${target}`): UiGraphEdge {
+    return { id, source, target, label: 'Connects' }
+  }
+
+  function positions(result: ReturnType<typeof createGraphLayout>) {
+    return result.nodes.map(({ node, x, y }) => ({
+      id: node.id,
+      x,
+      y,
+    }))
+  }
+
+  it('orders dependency levels independently of input node order', () => {
+    const result = createGraphLayout(
+      [...automaticNodes].reverse(),
+      [connect('a', 'b'), connect('b', 'c'), connect('c', 'd')],
+      options,
+    )
+
+    expect(positions(result)).toEqual([
+      { id: 'a', x: 10, y: 10 },
+      { id: 'b', x: 170, y: 10 },
+      { id: 'c', x: 330, y: 10 },
+      { id: 'd', x: 490, y: 10 },
+    ])
+    expect(result.width).toBe(600)
+    expect(result.height).toBe(60)
+  })
+
+  it('uses the longest dependency path for converging relationships', () => {
+    const result = createGraphLayout(
+      automaticNodes,
+      [connect('a', 'd'), connect('a', 'b'), connect('b', 'c'), connect('c', 'd')],
+      options,
+    )
+
+    expect(positions(result)).toEqual([
+      { id: 'a', x: 10, y: 10 },
+      { id: 'b', x: 170, y: 10 },
+      { id: 'c', x: 330, y: 10 },
+      { id: 'd', x: 490, y: 10 },
+    ])
+    expect(result.edges).toHaveLength(4)
+  })
+
+  it('keeps disconnected nodes at the initial dependency level', () => {
+    const result = createGraphLayout(automaticNodes, [connect('a', 'b')], options)
+
+    expect(positions(result)).toEqual([
+      { id: 'a', x: 10, y: 10 },
+      { id: 'c', x: 10, y: 70 },
+      { id: 'd', x: 10, y: 130 },
+      { id: 'b', x: 170, y: 10 },
+    ])
+  })
+
+  it('preserves undirected edges and self-loops without deriving levels from them', () => {
+    const relationships: readonly UiGraphEdge[] = [
+      { ...connect('a', 'b'), directed: false },
+      connect('c', 'c'),
+    ]
+
+    const result = createGraphLayout(automaticNodes, relationships, options)
+
+    expect(result.nodes).toEqual(createGraphLayout(automaticNodes, [], options).nodes)
+    expect(result.edges.map(({ edge }) => edge)).toEqual(relationships)
+  })
+
+  it('preserves cyclic relationships and distinct node positions', () => {
+    const relationships = [
+      connect('a', 'b'),
+      connect('b', 'c'),
+      connect('c', 'b'),
+      connect('c', 'd'),
+    ]
+
+    const result = createGraphLayout(automaticNodes, relationships, options)
+
+    expect(result.nodes).toHaveLength(4)
+    expect(result.edges.map(({ edge }) => edge)).toEqual(relationships)
+    expect(new Set(result.nodes.map(({ x, y }) => `${x}:${y}`)).size).toBe(4)
+    expect(result).toEqual(createGraphLayout(automaticNodes, relationships, options))
+  })
+
+  it('ignores invalid endpoints without reserving their edge identifiers', () => {
+    const valid = connect('a', 'b', 'shared')
+
+    const result = createGraphLayout(
+      automaticNodes,
+      [connect('missing', 'b', 'shared'), connect('a', 'missing'), valid],
+      options,
+    )
+
+    expect(result).toEqual(createGraphLayout(automaticNodes, [valid], options))
+  })
+
+  it('does not derive levels from a duplicate of an undirected edge', () => {
+    const retained = {
+      ...connect('a', 'b', 'shared'),
+      directed: false,
+    }
+
+    const result = createGraphLayout(
+      automaticNodes,
+      [retained, connect('b', 'c', 'shared')],
+      options,
+    )
+
+    expect(result).toEqual(createGraphLayout(automaticNodes, [retained], options))
+  })
+
+  it('does not derive levels from a duplicate of a self-loop', () => {
+    const retained = connect('a', 'a', 'shared')
+
+    const result = createGraphLayout(
+      automaticNodes,
+      [retained, connect('b', 'c', 'shared')],
+      options,
+    )
+
+    expect(result).toEqual(createGraphLayout(automaticNodes, [retained], options))
+  })
+
+  it('places automatic dependency levels in rows for vertical layouts', () => {
+    const result = createGraphLayout(
+      automaticNodes,
+      [connect('a', 'c'), connect('b', 'c'), connect('c', 'd')],
+      { ...options, direction: 'vertical' },
+    )
+
+    expect(positions(result)).toEqual([
+      { id: 'a', x: 10, y: 10 },
+      { id: 'b', x: 170, y: 10 },
+      { id: 'c', x: 10, y: 70 },
+      { id: 'd', x: 10, y: 130 },
+    ])
+    expect(result.width).toBe(280)
+    expect(result.height).toBe(180)
+    expect(result.edges.map(({ direction }) => direction)).toEqual([
+      'vertical',
+      'vertical',
+      'vertical',
+    ])
+  })
+})

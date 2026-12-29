@@ -2,6 +2,7 @@ import './UiFileTabs.stories.css'
 import {
   UiButton,
   UiDialog,
+  UiEmptyState,
   UiFileTabs,
   UiIconButton,
   type UiFileTab,
@@ -13,6 +14,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 interface FileTabsStoryArgs extends UiFileTabsProps {
+  readonly allowEmpty?: boolean
   readonly editor?: boolean
   readonly narrow?: boolean
   readonly 'onUpdate:modelValue'?: (value: number) => void
@@ -120,7 +122,7 @@ const meta = {
     },
   },
   render: (args) => ({
-    components: { UiButton, UiDialog, UiFileTabs, UiIconButton, UiCodeEditor },
+    components: { UiButton, UiDialog, UiEmptyState, UiFileTabs, UiIconButton, UiCodeEditor },
     setup() {
       const selection = ref(args.modelValue)
       const files = ref<readonly UiFileTab[]>([...args.files])
@@ -128,13 +130,14 @@ const meta = {
 
       const tabs = useTemplateRef<InstanceType<typeof UiFileTabs>>('tabs')
       const pendingRemoval = ref<UiFileTab | null>(null)
+      const addButton = useTemplateRef<HTMLElement>('addButton')
 
       let nextFileId = Math.max(0, ...args.files.map((file) => file.id)) + 1
 
       const displayFiles = computed(() =>
         files.value.map((file) => ({
           ...file,
-          closable: files.value.length > 1,
+          closable: args.allowEmpty || files.value.length > 1,
           renamable: true,
         })),
       )
@@ -167,33 +170,37 @@ const meta = {
         const current = files.value
         const index = current.findIndex((file) => file.id === id)
 
-        if (index === -1 || current.length <= 1) {
+        if (index === -1 || (!args.allowEmpty && current.length <= 1)) {
           return
         }
 
         const remaining = current.filter((file) => file.id !== id)
         const neighbour = remaining[index] ?? remaining[index - 1]
 
-        if (!neighbour) {
-          return
-        }
-
         files.value = remaining
         Reflect.deleteProperty(documents.value, id)
 
         if (selection.value === id) {
-          selectFile(neighbour.id)
+          if (neighbour) {
+            selectFile(neighbour.id)
+          } else {
+            selection.value = null
+          }
         }
 
         void nextTick(() => {
-          tabs.value?.focusFile(selection.value)
+          if (selection.value === null) {
+            addButton.value?.querySelector('button')?.focus()
+          } else {
+            tabs.value?.focusFile(selection.value)
+          }
         })
       }
 
       function requestClose(id: number): void {
         const file = files.value.find((item) => item.id === id)
 
-        if (!file || files.value.length <= 1) {
+        if (!file || (!args.allowEmpty && files.value.length <= 1)) {
           return
         }
 
@@ -237,7 +244,7 @@ const meta = {
           nextFileId = Math.max(nextFileId, ...value.map((file) => file.id + 1))
 
           if (!value.some((file) => file.id === selection.value)) {
-            selection.value = value[0]?.id ?? 0
+            selection.value = value[0]?.id ?? null
           }
         },
       )
@@ -298,13 +305,17 @@ const meta = {
     template: `
       <div
         class="file-tabs-story"
-        :class="{ 'file-tabs-story--narrow': args.narrow }"
+        :class="{
+          'file-tabs-story--narrow': args.narrow,
+          'file-tabs-story--fill': args.fill,
+        }"
       >
         <ui-file-tabs
           ref="tabs"
           :model-value="selection"
           :files="displayFiles"
           :label="args.label"
+          :fill="args.fill ?? false"
           :validate-rename="validateRename"
           @update:model-value="selectFile"
           @rename="renameFile"
@@ -312,11 +323,22 @@ const meta = {
           @close="requestClose"
         >
           <template #actions>
-            <ui-icon-button
-              icon="plus"
-              label="Add stylesheet"
-              size="sm"
-              @click="addFile"
+            <div ref="addButton">
+              <ui-icon-button
+                icon="plus"
+                label="Add stylesheet"
+                size="sm"
+                @click="addFile"
+              />
+            </div>
+          </template>
+
+          <template #empty>
+            <ui-empty-state
+              heading="No open files"
+              :level="2"
+              description="Add a stylesheet to begin editing."
+              icon="file"
             />
           </template>
 
@@ -765,5 +787,41 @@ export const FinalStylesheet: Story = {
     ).toHaveFocus()
 
     await userEvent.keyboard('{Escape}')
+  },
+}
+
+export const Empty: Story = {
+  args: {
+    files: [],
+    modelValue: null,
+    allowEmpty: true,
+    fill: true,
+  },
+}
+
+export const FullHeight: Story = {
+  args: {
+    editor: true,
+    fill: true,
+  },
+}
+
+export const CloseFinalTab: Story = {
+  tags: ['!autodocs'],
+  args: {
+    files: [{ id: 4, label: 'styles.css' }],
+    modelValue: 4,
+    allowEmpty: true,
+    fill: true,
+  },
+  play: async ({ canvas, userEvent }) => {
+    const tab = canvas.getByRole('tab', { name: 'styles.css' })
+
+    tab.focus()
+    await userEvent.keyboard('{Delete}')
+
+    await expect(canvas.queryByRole('tablist')).not.toBeInTheDocument()
+    await expect(canvas.getByText('No open files')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Add stylesheet' })).toHaveFocus()
   },
 }

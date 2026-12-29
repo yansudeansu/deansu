@@ -15,6 +15,9 @@ describe('presentPlaygroundDependencyGraph', () => {
 
   it.each([
     ['document', 'Document', 'neutral', 'documents'],
+    ['component', 'Component declaration', 'primary', 'components'],
+    ['component-reference', 'Authored component reference', 'information', 'references'],
+    ['embedded-style', 'Embedded stylesheet', 'neutral', 'styles'],
     ['class', 'Class', 'primary', 'symbols'],
     ['custom-property', 'Custom property', 'primary', 'symbols'],
     ['class-definition', 'Class definition', 'success', 'definitions'],
@@ -36,29 +39,6 @@ describe('presentPlaygroundDependencyGraph', () => {
         description,
         tone,
         group,
-      },
-    ])
-  })
-
-  it.each([
-    ['markup', 'Markup document'],
-    ['included', 'Included stylesheet'],
-    ['indexed-only', 'Indexed-only stylesheet'],
-  ] as const)('distinguishes %s documents', (documentParticipation, description) => {
-    const node: PlaygroundGraphNode = {
-      id: 'document',
-      kind: 'document',
-      label: 'index.css',
-      documentParticipation,
-    }
-
-    expect(presentPlaygroundDependencyGraph({ nodes: [node], edges: [] }).nodes).toEqual([
-      {
-        id: 'document',
-        label: 'index.css',
-        description,
-        tone: 'neutral',
-        group: 'documents',
       },
     ])
   })
@@ -107,6 +87,9 @@ describe('presentPlaygroundDependencyGraph', () => {
 
   it.each([
     ['contains', 'Contains', 'neutral', {}],
+    ['imports', 'Imports stylesheet', 'information', {}],
+    ['external-style', 'References stylesheet', 'information', {}],
+    ['external-template', 'References template', 'information', {}],
     ['defines', 'Defines', 'success', {}],
     ['references', 'References', 'information', {}],
     ['uses', 'Uses', 'information', {}],

@@ -47,7 +47,7 @@ describe('ChangelogPage', () => {
   it('displays an appropriate empty state when no releases are available', async () => {
     const container = await mountChangelogPage()
 
-    expect(container.querySelector('h1')?.textContent).toBe('Changelog')
+    expect(container.querySelector('h1')?.textContent?.trim()).toBe('Changelog')
     expect(container.textContent).toContain("Explore what's new in Deansu.")
     expect(container.textContent).toContain('No release notes are available.')
     expect(container.querySelectorAll('.release')).toHaveLength(0)
@@ -194,5 +194,63 @@ describe('ChangelogPage', () => {
 
     expect(container.textContent).toContain('Explore developer tools.')
     expect(container.textContent).toContain('Initial analysis engine.')
+  })
+
+  it('provides unique heading anchors across releases and repeated entries', async () => {
+    const entry = {
+      title: 'Playground',
+      source: '#### Configuration\n\n#### Configuration',
+      packages: [],
+    }
+
+    releases.push(
+      {
+        version: '0.2.0',
+        title: 'Developer tools',
+        introduction: '#### Configuration',
+        entries: [entry, entry],
+      },
+      {
+        version: '0.1.0',
+        title: 'Analysis engine',
+        introduction: '',
+        entries: [entry],
+      },
+    )
+
+    const container = await mountChangelogPage()
+    const headings = Array.from(
+      container.querySelectorAll<HTMLElement>('.changelog .ui-heading-anchor'),
+    )
+
+    expect(headings.map((heading) => heading.id)).toEqual([
+      'changelog',
+      'v0.2.0',
+      'v0.2.0--intro--configuration',
+      'v0.2.0-playground',
+      'v0.2.0-playground--configuration',
+      'v0.2.0-playground--configuration-2',
+      'v0.2.0-playground-2',
+      'v0.2.0-playground-2--configuration',
+      'v0.2.0-playground-2--configuration-2',
+      'v0.1.0',
+      'v0.1.0-playground',
+      'v0.1.0-playground--configuration',
+      'v0.1.0-playground--configuration-2',
+    ])
+
+    const target = container.querySelector<HTMLElement>('[id="v0.1.0-playground--configuration"]')
+    const link = target?.querySelector<HTMLAnchorElement>('a')
+
+    expect(link?.getAttribute('href')).toBe('/changelog#v0.1.0-playground--configuration')
+
+    link?.click()
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(target)
+      expect(container.querySelector('nav a[aria-current="location"]')?.getAttribute('href')).toBe(
+        '/changelog#v0.1.0',
+      )
+    })
   })
 })

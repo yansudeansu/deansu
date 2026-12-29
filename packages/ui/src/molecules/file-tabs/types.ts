@@ -14,7 +14,10 @@ export interface UiFileTab {
 
 export interface UiFileTabsProps {
   /** Identity of the currently selected file. */
-  readonly modelValue: number
+  readonly modelValue: number | null
+
+  /** Whether the tabs fill the available container height. */
+  readonly fill?: boolean
 
   /** Files in their displayed order. */
   readonly files: readonly UiFileTab[]

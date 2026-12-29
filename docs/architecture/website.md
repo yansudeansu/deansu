@@ -430,86 +430,116 @@ The reusable component architecture is documented in
 
 ## Interactive playground
 
-The playground runs HTML and CSS analysis locally in the browser.
-It starts with empty, protected `index.html` and `index.css` files.
-The Buttons, Alerts, and Theme examples use the same virtual workspace
-model as user-created projects.
+The playground analyzes HTML, CSS, Vue, React, Angular and Svelte
+source files locally in the browser.
 
-Source files have stable identities independent of their names. Additional
-CSS files can be created, renamed inline, and removed using file tabs.
-Editor state is retained per file. Example drafts remain in memory
-while switching between examples; resets restore the original workspace.
-No source files are uploaded or persisted across page reloads.
+It uses a virtual workspace with stable file identities independent
+of filenames. Users can create, rename, edit and remove source files.
+The workspace starts empty and provides framework-specific Card
+examples using the same workspace model as user-created projects.
 
-The `index.css` entry point controls stylesheet inclusion and order through
-local `@import` statements. Moving between tabs does not change the cascade.
-Renaming or removing a file does not rewrite authored imports.
+Workspace drafts remain in memory during application navigation.
+Source files are not uploaded or persisted across page reloads.
 
-Preview and analysis share the core stylesheet import resolution.
-Every workspace document is indexed, while cascade ranking uses the
-resolved stylesheet order. Missing, cyclic, and unsupported imports
-produce diagnostics rather than triggering network requests.
+### Workspace presentation
 
-The preview renders sanitized HTML in a sandboxed iframe using a
-restrictive content security policy. Scripts, remote resources, inline
-styles, and embedded styles are excluded from the preview.
+The playground composes reusable components from the shared UI library:
 
-The analysis interface exposes class and custom property definitions
-and references, inferred cascade priorities, and potential diagnostics.
-Source locations navigate to the corresponding editor and authored range.
-Static findings are not runtime computed styles. Only color currently
-includes inheritance tracing.
+- `UiWorkspaceLayout` organizes the workspace panels.
+- `UiFileExplorer` presents the virtual file tree.
+- `UiSourceEditor` provides syntax-highlighted editing and file tabs.
+- `UiInspectorPanel` organizes the available inspection views.
+- `UiWorkspaceStatusBar` presents workspace and analysis information.
+
+The UI library provides presentation and interaction contracts without
+depending on the analysis engine.
+
+Website presentation adapters translate workspace state and analysis
+findings into these contracts.
+
+### Analysis orchestration
+
+The playground uses the shared project analyzer with browser-compatible
+language adapters loaded on demand.
+
+Source language detection is shared with the CLI through
+`@deansu/core`.
+
+Local resource resolution operates within the virtual workspace.
+Renaming or removing a file does not rewrite authored resource
+references. Remote resources are not acquired.
+
+Analysis updates are debounced. Workspace changes immediately
+invalidate previous analysis results and their source navigation.
+Superseded asynchronous results cannot replace newer workspace state.
+
+### Inspector views
+
+The inspector provides five views:
+
+| View        | Purpose                                                |
+| ----------- | ------------------------------------------------------ |
+| Preview     | Placeholder for future isolated application rendering  |
+| Explorer    | Authored definitions, references and analysis findings |
+| Cascade     | Potential declarations and inferred priorities         |
+| Diagnostics | Analysis findings requiring attention                  |
+| Graph       | Static source and styling relationships                |
+
+Preview is the default view. Live application rendering is tracked
+in [#142](https://github.com/yansudeansu/deansu/issues/142).
+
+The playground does not execute authored application code.
+
+Source navigation connects findings to their corresponding files and
+authored ranges.
+
+Cascade presentation distinguishes inferred priorities from uncertain
+contextual relationships. Cross-document and unsupported relationships
+must not be presented as confirmed runtime cascade winners.
+
+Further contextual analysis is tracked in
+[#135](https://github.com/yansudeansu/deansu/issues/135).
 
 ### Style dependency graph
 
-The Graph analysis view visualizes relationships within the current
-playground workspace using the existing static analysis results.
-
 The graph projection is implemented in
-`playground/dependency-graph.ts`. It represents documents, class and
-custom property symbols, authored occurrences, and potential conflict
-candidates as nodes.
+`playground/dependency-graph.ts`.
 
-Edges represent document containment, definitions, references,
-custom property usage and dependencies, and potential style conflicts.
+It represents documents, class and custom property symbols, authored
+occurrences, and supported static analysis relationships.
 
+Resolved local resource relationships connect workspace documents.
 Class definitions and references connect through shared symbol nodes
 rather than creating an edge for every definition-reference pair.
-
-Document nodes distinguish markup, included stylesheets, and indexed-only
-stylesheets. Indexed stylesheet findings do not necessarily participate
-in the preview cascade.
 
 The presentation adapter in `playground/dependency-graph-presentation.ts`
 maps analysis-specific nodes and edges to the generic graph contracts
 provided by `@deansu/ui`.
 
 `PlaygroundDependencyGraph` composes the reusable graph organism with
-source navigation and selected-node relationship details. The relationship
-panel preserves source locations, fallback information, potential cycle
-indicators, overlapping properties, and available analysis evidence.
+source navigation and selected-node relationship details.
 
-Graph and list presentations share the selected node. Relationships
+Graph and list presentations share selection. Relationship details
 are paginated, and selections remain available across analysis updates
 while the corresponding node identity exists.
 
-Source navigation uses the existing editor navigation behavior.
-Navigation is disabled while analysis is pending, preventing stale
-source locations from being applied to edited documents.
-
-The analysis panel can expand across the workspace without discarding
-the preview, editor state, or current graph selection.
+The graph can expand across the workspace without discarding editor
+state. Expansion is reset when workspace changes invalidate analysis
+or source navigation requires revealing the editor.
 
 The graph represents static findings rather than confirmed runtime
 relationships or computed styles.
 
 ### Homepage example
 
-The homepage analyzes the original Alerts workspace through the same
-browser analysis pipeline and presents a compact color cascade report.
-The report reuses the playground presentation with non-interactive source
-locations. The homepage does not initialize the source editor or preview
-iframe.
+The homepage analyzes the HTML Card example through the same browser
+analysis pipeline as the playground.
+
+It presents the resulting cascade findings using the shared
+`UiCascadeInspector` in read-only mode.
+
+The homepage does not initialize the source editor or maintain a
+separate hardcoded cascade report.
 
 The browser analysis adapters are loaded on demand for the example.
 
@@ -789,10 +819,10 @@ The website test suite verifies:
 - Theme selection through the rendered application.
 - Behavior when browser storage is unavailable.
 - Application initialization using browser history.
-- Virtual workspace operations, local stylesheet resolution, and preview isolation.
+- Virtual workspace operations, local resource resolution, and framework analysis.
 - Static cascade, definition, reference, and diagnostic findings.
 - Cross-file source navigation and editor state.
-- The homepage cascade report generated from the Alerts example.
+- The homepage cascade report generated from the Card example.
 - Dependency graph projection, source evidence, and stylesheet participation.
 - Representative large dependency graphs and shared symbol relationships.
 - Graph selection, relationship pagination, and cross-file source navigation.
@@ -847,9 +877,9 @@ remains a separate responsibility.
 
 ## Current limitations
 
-The playground supports HTML fragments and CSS workspaces. Additional
-framework and language support and a complete model of browser computed
-styles remain future work.
+The playground supports HTML, CSS, Vue, React, Angular and Svelte
+source analysis. Complete framework resource relationships, contextual
+cascade analysis and browser computed styles remain future work.
 
 Dependency visualization represents available static analysis findings.
 It does not establish runtime dependency resolution, selector matching,
@@ -859,8 +889,8 @@ Only unconditional, unlayered local stylesheet imports are resolved.
 Conditional and unsupported selectors or declarations remain inferred
 findings; they must not be presented as confirmed runtime behavior.
 
-The preview deliberately does not execute application scripts or load
-remote resources.
+Live application preview is not yet implemented. Authored application
+scripts are not executed, and remote resources are not acquired.
 
 Public documentation will continue to evolve alongside the supported
 analysis capabilities.
@@ -876,6 +906,7 @@ out of the initial application bundle.
 - The homepage loads its analysis example asynchronously without loading the
   playground editor.
 - Documentation routes do not require the playground analysis engine.
+- Mermaid rendering is loaded on demand for supported Markdown diagrams.
 
 The homepage and playground share the same analysis implementation. The
 homepage does not maintain a separate or hardcoded cascade report.

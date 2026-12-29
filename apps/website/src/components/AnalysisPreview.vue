@@ -1,26 +1,34 @@
 <script setup lang="ts">
-import { UiText } from '@deansu/ui'
+import { UiCascadeInspector, UiText, type UiCascadeInspectorTarget } from '@deansu/ui'
 import { onMounted, ref, shallowRef } from 'vue'
-import type { PlaygroundAnalysisResult } from '../playground/analysis.js'
-import PlaygroundCascade from './PlaygroundCascade.vue'
 
-const result = shallowRef<PlaygroundAnalysisResult | null>(null)
+const targets = shallowRef<readonly UiCascadeInspectorTarget[]>([])
+const selected = ref<string | null>(null)
 const failed = ref(false)
 
 async function analyzeExample(): Promise<void> {
   try {
-    const [{ createPlaygroundAnalysis }, { notificationExample }] = await Promise.all([
-      import('../playground/analysis.js'),
-      import('../playground/examples.js'),
-    ])
+    const [{ createPlaygroundAnalyzer }, { loadPlaygroundExample }, { presentPlaygroundCascade }] =
+      await Promise.all([
+        import('../playground/analysis.js'),
+        import('../playground/examples.js'),
+        import('../playground/cascade-presentation.js'),
+      ])
 
-    const update = await createPlaygroundAnalysis().analyze(notificationExample.workspace)
+    const workspace = await loadPlaygroundExample('html')
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
 
-    if (update.kind === 'completed') {
-      result.value = update.result
-    } else {
+    if (update.kind !== 'updated') {
       failed.value = true
+      return
     }
+
+    targets.value = presentPlaygroundCascade(update.result)
+
+    const target = targets.value.find(({ label }) => label === 'article.card')
+
+    selected.value = target?.id ?? null
+    failed.value = selected.value === null
   } catch {
     failed.value = true
   }
@@ -35,14 +43,10 @@ onMounted(() => {
   <div class="analysis-preview">
     <div class="analysis-preview__header">
       <ui-text as="span" variant="label">Cascade example</ui-text>
-      <ui-text as="span" variant="caption" tone="secondary">Alerts - Static analysis</ui-text>
+      <ui-text as="span" variant="caption" tone="secondary">Card - Static analysis</ui-text>
     </div>
 
-    <playground-cascade
-      v-if="result"
-      :result="result"
-      :preview="{ target: 'div.notification.success', property: 'color' }"
-    />
+    <ui-cascade-inspector v-if="selected" :targets="targets" :model-value="selected" read-only />
 
     <ui-text v-else variant="label" tone="secondary">
       {{ failed ? 'Cascade example unavailable.' : 'Analyzing example…' }}

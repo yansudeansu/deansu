@@ -134,3 +134,54 @@ describe('createGraphEdgeRoute', () => {
     expect(createGraphEdgeRoute(styledConnection)).toEqual(createGraphEdgeRoute(connection))
   })
 })
+
+describe('vertical graph routing', () => {
+  it('routes downward between facing node boundaries', () => {
+    const connection = connect(createNode('a', 10, 10), createNode('b', 170, 110))
+
+    expect(createGraphEdgeRoute({ ...connection, direction: 'vertical' })).toEqual({
+      path: 'M 60 50 C 60 80 220 80 220 110',
+      label: { x: 140, y: 80 },
+      bounds: { x: 60, y: 50, width: 160, height: 60 },
+    })
+  })
+
+  it('routes upward between facing node boundaries', () => {
+    const connection = connect(createNode('a', 170, 110), createNode('b', 10, 10))
+
+    expect(createGraphEdgeRoute({ ...connection, direction: 'vertical' })).toEqual({
+      path: 'M 220 110 C 220 80 60 80 60 50',
+      label: { x: 140, y: 80 },
+      bounds: { x: 60, y: 50, width: 160, height: 60 },
+    })
+  })
+
+  it('routes rightward same-row connections beneath the nodes', () => {
+    const connection = connect(createNode('a', 10, 10), createNode('b', 170, 10))
+
+    expect(createGraphEdgeRoute({ ...connection, direction: 'vertical' })).toEqual({
+      path: 'M 60 50 C 60 82 220 82 220 50',
+      label: { x: 140, y: 74 },
+      bounds: { x: 60, y: 50, width: 160, height: 32 },
+    })
+  })
+
+  it('routes leftward same-row connections beneath the nodes', () => {
+    const connection = connect(createNode('a', 170, 10), createNode('b', 10, 10))
+
+    expect(createGraphEdgeRoute({ ...connection, direction: 'vertical' })).toEqual({
+      path: 'M 220 50 C 220 82 60 82 60 50',
+      label: { x: 140, y: 74 },
+      bounds: { x: 60, y: 50, width: 160, height: 32 },
+    })
+  })
+
+  it('preserves self-loops in vertical layouts', () => {
+    const node = createNode('a', 10, 10)
+    const connection = connect(node, node)
+
+    expect(createGraphEdgeRoute({ ...connection, direction: 'vertical' })).toEqual(
+      createGraphEdgeRoute(connection),
+    )
+  })
+})

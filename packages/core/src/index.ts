@@ -123,3 +123,8 @@ export {
   type StylesheetImportResolution,
   type StylesheetSpecifierResolver,
 } from './stylesheet-resolution.js'
+export {
+  getSourceLanguageId,
+  getSourceLanguageIdFromExtension,
+  type SourceLanguageId,
+} from './source-language.js'

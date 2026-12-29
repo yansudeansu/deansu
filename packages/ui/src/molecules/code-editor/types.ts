@@ -1,4 +1,5 @@
-export type UiCodeEditorLanguage = 'text' | 'html' | 'css'
+export type UiCodeEditorLanguage =
+  'text' | 'html' | 'css' | 'javascript' | 'jsx' | 'typescript' | 'tsx' | 'vue' | 'svelte'
 
 export interface UiCodeEditorProps {
   readonly modelValue: string

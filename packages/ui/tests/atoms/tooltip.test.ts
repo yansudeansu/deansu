@@ -73,6 +73,102 @@ afterEach(() => {
 })
 
 describe('UiTooltip', () => {
+  it('dismisses a focused tooltip on pointer activation and allows subsequent hovering', async () => {
+    const { root, trigger, tooltip } = mountTooltip()
+
+    trigger.focus()
+    await nextTick()
+
+    expect(tooltip.style.display).not.toBe('none')
+
+    trigger.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerType: 'mouse',
+      }),
+    )
+
+    await nextTick()
+
+    expect(tooltip.style.display).toBe('none')
+    expect(document.activeElement).toBe(trigger)
+
+    vi.advanceTimersByTime(400)
+    await nextTick()
+
+    expect(tooltip.style.display).toBe('none')
+
+    root.dispatchEvent(new Event('pointerleave'))
+    root.dispatchEvent(new Event('pointerenter'))
+
+    vi.advanceTimersByTime(400)
+    await nextTick()
+
+    expect(tooltip.style.display).not.toBe('none')
+  })
+
+  it('cancels a pending tooltip when the trigger is activated', async () => {
+    const { root, trigger, tooltip } = mountTooltip()
+
+    root.dispatchEvent(new Event('pointerenter'))
+
+    vi.advanceTimersByTime(200)
+
+    trigger.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerType: 'mouse',
+      }),
+    )
+
+    vi.advanceTimersByTime(400)
+    await nextTick()
+
+    expect(tooltip.style.display).toBe('none')
+
+    root.dispatchEvent(new Event('pointerleave'))
+    root.dispatchEvent(new Event('pointerenter'))
+
+    vi.advanceTimersByTime(400)
+    await nextTick()
+
+    expect(tooltip.style.display).not.toBe('none')
+  })
+
+  it('dismisses the tooltip on click without removing keyboard focus', async () => {
+    const { trigger, tooltip } = mountTooltip()
+
+    trigger.focus()
+    await nextTick()
+
+    expect(tooltip.style.display).not.toBe('none')
+
+    trigger.click()
+    await nextTick()
+
+    expect(tooltip.style.display).toBe('none')
+    expect(document.activeElement).toBe(trigger)
+
+    trigger.blur()
+    trigger.focus()
+    await nextTick()
+
+    expect(tooltip.style.display).not.toBe('none')
+  })
+
+  it.each(['left', 'right'] as const)('supports %s placement', (placement) => {
+    const { root, tooltip } = mountTooltip({ placement })
+
+    expect(root.classList.contains(`ui-tooltip--${placement}`)).toBe(true)
+    expect(tooltip.classList.contains(`ui-tooltip__popup--${placement}`)).toBe(true)
+  })
+
+  it.each(['start', 'center', 'end'] as const)('supports %s alignment', (alignment) => {
+    const { tooltip } = mountTooltip({ alignment })
+
+    expect(tooltip.classList.contains(`ui-tooltip__popup--${alignment}`)).toBe(true)
+  })
+
   it('associates the tooltip with its trigger without introducing another tab stop', () => {
     const { trigger, tooltip, root } = mountTooltip()
 

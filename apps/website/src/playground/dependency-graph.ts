@@ -8,10 +8,13 @@ import type {
   StyleProvenance,
 } from '@deansu/contracts'
 import type { PlaygroundAnalysisResult } from './analysis.js'
-import { getPlaygroundFilename } from './findings.js'
+import { formatPlaygroundPath } from './source-presentation.js'
 
 export type PlaygroundGraphNodeKind =
   | 'document'
+  | 'component'
+  | 'component-reference'
+  | 'embedded-style'
   | 'class'
   | 'custom-property'
   | 'class-definition'
@@ -21,7 +24,15 @@ export type PlaygroundGraphNodeKind =
   | 'conflict-candidate'
 
 export type PlaygroundGraphEdgeKind =
-  'contains' | 'defines' | 'references' | 'uses' | 'depends-on' | 'potential-conflict'
+  | 'contains'
+  | 'defines'
+  | 'references'
+  | 'uses'
+  | 'depends-on'
+  | 'potential-conflict'
+  | 'imports'
+  | 'external-style'
+  | 'external-template'
 
 type SymbolKind = 'class' | 'custom-property'
 
@@ -31,14 +42,11 @@ type OccurrenceKind =
   | 'custom-property-definition'
   | 'custom-property-reference'
 
-export type PlaygroundGraphDocumentParticipation = 'markup' | 'included' | 'indexed-only'
-
 export interface PlaygroundGraphNode {
   readonly id: string
   readonly kind: PlaygroundGraphNodeKind
   readonly label: string
   readonly location?: SourceLocation
-  readonly documentParticipation?: PlaygroundGraphDocumentParticipation
   readonly referenceKind?: ClassReference['kind']
   readonly provenance?: StyleProvenance
   readonly selectorLocation?: SourceLocation
@@ -55,6 +63,7 @@ export interface PlaygroundGraphEdge {
   readonly evidence?: AnalysisEvidence
   readonly potentialCycle?: boolean
   readonly overlappingProperties?: readonly string[]
+  readonly location?: SourceLocation
 }
 
 export interface PlaygroundDependencyGraph {
@@ -110,10 +119,12 @@ export function buildPlaygroundDependencyGraph(
     target: string,
     details: Pick<
       PlaygroundGraphEdge,
-      'evidence' | 'potentialCycle' | 'overlappingProperties'
+      'evidence' | 'location' | 'potentialCycle' | 'overlappingProperties'
     > = {},
   ): void {
-    const id = edgeId(kind, source, target)
+    const id = details.location
+      ? JSON.stringify([kind, source, target, ...locationKey(details.location)])
+      : edgeId(kind, source, target)
 
     edges.set(id, {
       id,
@@ -180,31 +191,92 @@ export function buildPlaygroundDependencyGraph(
     return id
   }
 
-  const includedStylesheets = new Set(result.includedStylesheetUris)
-
-  for (const { document } of result.documents) {
-    const documentParticipation: PlaygroundGraphDocumentParticipation =
-      document.languageId === 'html'
-        ? 'markup'
-        : includedStylesheets.has(document.uri)
-          ? 'included'
-          : 'indexed-only'
-
+  for (const document of result.sourceDocuments) {
     const start = { line: 0, column: 0, offset: 0 }
 
     addNode({
       id: documentId(document.uri),
       kind: 'document',
-      label: getPlaygroundFilename(document.uri),
-      documentParticipation,
+      label: formatPlaygroundPath(document.uri),
       location: {
         uri: document.uri,
-        range: {
-          start,
-          end: start,
-        },
+        range: { start, end: start },
       },
     })
+  }
+
+  const componentId = (location: SourceLocation): string =>
+    JSON.stringify(['component', ...locationKey(location)])
+
+  for (const component of result.findings.components.declarations) {
+    const id = componentId(component.location)
+
+    addNode({
+      id,
+      kind: 'component',
+      label: component.name ?? formatPlaygroundPath(component.location.uri),
+      location: component.nameLocation ?? component.location,
+    })
+
+    addEdge('contains', documentId(component.location.uri), id)
+  }
+
+  for (const reference of result.findings.components.references) {
+    const id = JSON.stringify([
+      'component-reference',
+      reference.name,
+      ...locationKey(reference.location),
+    ])
+
+    addNode({
+      id,
+      kind: 'component-reference',
+      label: reference.name,
+      location: reference.nameLocation ?? reference.location,
+    })
+
+    addEdge('contains', documentId(reference.location.uri), id)
+
+    if (reference.component && nodes.has(componentId(reference.component))) {
+      addEdge('references', componentId(reference.component), id)
+    }
+  }
+
+  for (const block of result.findings.embeddedStyleBlocks) {
+    const id = JSON.stringify(['embedded-style', ...locationKey(block.location)])
+
+    addNode({
+      id,
+      kind: 'embedded-style',
+      label: `Embedded ${block.languageId}`,
+      location: block.location,
+    })
+
+    addEdge('contains', documentId(block.location.uri), id)
+
+    if (block.component && nodes.has(componentId(block.component))) {
+      addEdge('contains', componentId(block.component), id)
+    }
+  }
+
+  for (const { importerUri, resource, target } of result.resourceRelationships) {
+    if (target.kind !== 'resolved') {
+      continue
+    }
+
+    const source = documentId(importerUri)
+    const destination = documentId(target.uri)
+
+    if (!nodes.has(source) || !nodes.has(destination)) {
+      continue
+    }
+
+    addEdge(
+      resource.kind === 'stylesheet-import' ? 'imports' : resource.kind,
+      source,
+      destination,
+      { location: resource.reference.location },
+    )
   }
 
   for (const definition of result.findings.classes.definitions) {
@@ -331,8 +403,18 @@ export function buildPlaygroundDependencyGraph(
     })
   }
 
+  for (const node of nodes.values()) {
+    if (node.componentLocation) {
+      const owner = componentId(node.componentLocation)
+
+      if (nodes.has(owner)) {
+        addEdge('contains', owner, node.id)
+      }
+    }
+  }
+
   return {
     nodes: [...nodes.values()],
-    edges: [...edges.values()],
+    edges: [...edges.values()].filter((edge) => nodes.has(edge.source) && nodes.has(edge.target)),
   }
 }

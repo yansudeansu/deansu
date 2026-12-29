@@ -113,7 +113,10 @@ function mountList(overrides: Partial<UiGraphListProps> = {}, acceptSelection = 
 
   function getButton(label: string, scope: ParentNode = container): HTMLButtonElement {
     const button = Array.from(scope.querySelectorAll<HTMLButtonElement>('button')).find(
-      (element) => (element.getAttribute('aria-label') ?? element.textContent?.trim()) === label,
+      (element) =>
+        (element.getAttribute('aria-label') ?? element.textContent ?? '')
+          .replace(/\s+/g, ' ')
+          .trim() === label,
     )
 
     if (!button) {
@@ -193,11 +196,11 @@ describe('UiGraphList', () => {
   it('distinguishes nodes with identical labels through descriptions', () => {
     const { getNodeButton } = mountList()
 
-    expect(getNodeButton('definition').getAttribute('aria-label')).toBe('.button, Class definition')
+    expect(getNodeButton('definition').getAttribute('aria-label')).toBe('.button Class definition')
 
-    expect(getNodeButton('reference').getAttribute('aria-label')).toBe('.button, Class reference')
+    expect(getNodeButton('reference').getAttribute('aria-label')).toBe('.button Class reference')
 
-    expect(getNodeButton('symbol').getAttribute('aria-label')).toBe('.button, Class symbol')
+    expect(getNodeButton('symbol').getAttribute('aria-label')).toBe('.button Class symbol')
   })
 
   it('preserves complete node labels', () => {
@@ -293,10 +296,16 @@ describe('UiGraphList', () => {
     const rows = getRelationshipRows()
 
     expect(rows).toHaveLength(2)
-    expect(rows[0]?.textContent).toContain('Outgoing')
+    expect(
+      rows[0]?.closest('.ui-finding-section')?.querySelector('.ui-finding-section__header')
+        ?.textContent,
+    ).toContain('Outgoing')
     expect(rows[0]?.textContent).toContain('Defines')
     expect(rows[0]?.textContent).toContain('Class symbol')
-    expect(rows[1]?.textContent).toContain('Undirected')
+    expect(
+      rows[1]?.closest('.ui-finding-section')?.querySelector('.ui-finding-section__header')
+        ?.textContent,
+    ).toContain('Undirected')
     expect(rows[1]?.textContent).toContain('Potential conflict')
     expect(rows[1]?.textContent).toContain('Class reference')
   })
@@ -309,11 +318,20 @@ describe('UiGraphList', () => {
     const rows = getRelationshipRows()
 
     expect(rows).toHaveLength(3)
-    expect(rows[0]?.textContent).toContain('Incoming')
+    expect(
+      rows[0]?.closest('.ui-finding-section')?.querySelector('.ui-finding-section__header')
+        ?.textContent,
+    ).toContain('Incoming')
     expect(rows[0]?.textContent).toContain('Defines')
-    expect(rows[1]?.textContent).toContain('Incoming')
+    expect(
+      rows[1]?.closest('.ui-finding-section')?.querySelector('.ui-finding-section__header')
+        ?.textContent,
+    ).toContain('Incoming')
     expect(rows[1]?.textContent).toContain('References')
-    expect(rows[2]?.textContent).toContain('Self relationship')
+    expect(
+      rows[2]?.closest('.ui-finding-section')?.querySelector('.ui-finding-section__header')
+        ?.textContent,
+    ).toContain('Self relationship')
     expect(rows[2]?.textContent).toContain('Depends on')
   })
 
@@ -334,7 +352,7 @@ describe('UiGraphList', () => {
       modelValue: 'definition',
     })
 
-    getButton('.button, Class symbol', getSection('Graph relationships')).click()
+    getButton('.button Class symbol', getSection('Graph relationships')).click()
 
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('symbol')
   })
@@ -342,7 +360,7 @@ describe('UiGraphList', () => {
   it('focuses the destination after following a relationship', async () => {
     const { getSection, getButton, getNodeButton } = mountList({ modelValue: 'definition' }, true)
 
-    const button = getButton('.button, Class symbol', getSection('Graph relationships'))
+    const button = getButton('.button Class symbol', getSection('Graph relationships'))
 
     button.focus()
     button.click()
@@ -357,7 +375,7 @@ describe('UiGraphList', () => {
       modelValue: 'definition',
     })
 
-    const button = getButton('.button, Class symbol', getSection('Graph relationships'))
+    const button = getButton('.button Class symbol', getSection('Graph relationships'))
 
     button.focus()
     button.click()
@@ -412,7 +430,7 @@ describe('UiGraphList', () => {
       true,
     )
 
-    getButton('.button, Class symbol', getSection('Graph relationships')).click()
+    getButton('.button Class symbol', getSection('Graph relationships')).click()
 
     props.value = { ...props.value, disabled: true }
 
@@ -809,6 +827,100 @@ describe('UiGraphList', () => {
 
 describe('UiGraphList pagination focus', () => {
   it.each(['node', 'relationship'] as const)(
+    'preserves focus moved elsewhere during %s pagination updates',
+    async (kind) => {
+      const graphNodes = createNodes(22)
+
+      const graphEdges: UiGraphEdge[] = graphNodes.slice(1).map((node) => ({
+        id: `edge-${node.id}`,
+        source: 'node-0',
+        target: node.id,
+        label: 'References',
+      }))
+
+      const { container, getButton, props, onSelect } = mountList({
+        nodes: graphNodes,
+        edges: graphEdges,
+        modelValue: 'node-0',
+      })
+
+      const outsideButton = document.createElement('button')
+      outsideButton.textContent = 'Outside graph'
+      container.append(outsideButton)
+
+      const next = getButton(`Next ${kind} page`)
+      const previous = getButton(`Previous ${kind} page`)
+
+      next.focus()
+      expect(document.activeElement).toBe(next)
+
+      next.click()
+
+      outsideButton.focus()
+      expect(document.activeElement).toBe(outsideButton)
+
+      await settleUpdates()
+
+      expect(next.disabled).toBe(true)
+      expect(previous.disabled).toBe(false)
+      expect(document.activeElement).toBe(outsideButton)
+      expect(props.value.modelValue).toBe('node-0')
+      expect(onSelect).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['node', 'relationship'] as const)(
+    'does not restore %s pagination focus when disabled during an update',
+    async (kind) => {
+      const graphNodes = createNodes(22)
+
+      const graphEdges: UiGraphEdge[] = graphNodes.slice(1).map((node) => ({
+        id: `edge-${node.id}`,
+        source: 'node-0',
+        target: node.id,
+        label: 'References',
+      }))
+
+      const { getButton, props, onSelect } = mountList({
+        nodes: graphNodes,
+        edges: graphEdges,
+        modelValue: 'node-0',
+      })
+
+      const next = getButton(`Next ${kind} page`)
+      const previous = getButton(`Previous ${kind} page`)
+
+      next.focus()
+      expect(document.activeElement).toBe(next)
+
+      next.click()
+
+      props.value = {
+        ...props.value,
+        disabled: true,
+      }
+
+      await settleUpdates()
+
+      expect(next.disabled).toBe(true)
+      expect(previous.disabled).toBe(true)
+      expect(document.activeElement).not.toBe(previous)
+      expect(props.value.modelValue).toBe('node-0')
+      expect(onSelect).not.toHaveBeenCalled()
+
+      props.value = {
+        ...props.value,
+        disabled: false,
+      }
+
+      await settleUpdates()
+
+      expect(next.disabled).toBe(true)
+      expect(previous.disabled).toBe(false)
+    },
+  )
+
+  it.each(['node', 'relationship'] as const)(
     'preserves keyboard focus at %s pagination boundaries',
     async (kind) => {
       const graphNodes = createNodes(46)
@@ -877,5 +989,145 @@ describe('UiGraphList pagination focus', () => {
 
     expect(next.disabled).toBe(true)
     expect(document.activeElement).not.toBe(previous)
+  })
+})
+
+describe('UiGraphList reactive focus continuity', () => {
+  it('preserves unrelated focus during accepted relationship navigation', async () => {
+    const { container, getSection, getButton, props, onSelect } = mountList(
+      { modelValue: 'definition' },
+      true,
+    )
+
+    const outside = document.createElement('button')
+    container.append(outside)
+
+    const relationship = getButton('.button Class symbol', getSection('Graph relationships'))
+
+    relationship.focus()
+    relationship.click()
+    outside.focus()
+
+    await settleUpdates()
+
+    expect(props.value.modelValue).toBe('symbol')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('symbol')
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('preserves unrelated focus during accepted selection clearing', async () => {
+    const { container, getButton, props, onSelect } = mountList({ modelValue: 'definition' }, true)
+
+    const outside = document.createElement('button')
+    container.append(outside)
+
+    const clear = getButton('Clear selection')
+
+    clear.focus()
+    clear.click()
+    outside.focus()
+
+    await settleUpdates()
+
+    expect(props.value.modelValue).toBeNull()
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(null)
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('restores focus to a surviving selected node when a focused directory node is removed', async () => {
+    const { props, getNodeButton, onSelect } = mountList({
+      modelValue: 'definition',
+    })
+
+    getNodeButton('reference').focus()
+
+    props.value = {
+      ...props.value,
+      nodes: nodes.filter((node) => node.id !== 'reference'),
+    }
+
+    await settleUpdates()
+
+    expect(document.activeElement).toBe(getNodeButton('definition'))
+    expect(props.value.modelValue).toBe('definition')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('restores directory focus when reactive updates remove node pagination', async () => {
+    const { props, getButton, getNodeButton, onSelect } = mountList({
+      nodes: createNodes(45),
+      edges: [],
+    })
+
+    const next = getButton('Next node page')
+
+    next.focus()
+
+    props.value = {
+      ...props.value,
+      nodes: createNodes(5),
+    }
+
+    await settleUpdates()
+
+    expect(next.isConnected).toBe(false)
+    expect(document.activeElement).toBe(getNodeButton('node-0'))
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('restores relationship focus when reactive updates remove relationship pagination', async () => {
+    const graphNodes = createNodes(25)
+
+    const graphEdges: UiGraphEdge[] = graphNodes.slice(1).map((node) => ({
+      id: `edge-${node.id}`,
+      source: 'node-0',
+      target: node.id,
+      label: 'References',
+    }))
+
+    const { props, getButton, onSelect } = mountList({
+      nodes: graphNodes,
+      edges: graphEdges,
+      modelValue: 'node-0',
+    })
+
+    const next = getButton('Next relationship page')
+
+    next.focus()
+
+    props.value = {
+      ...props.value,
+      edges: graphEdges.slice(0, 3),
+    }
+
+    await settleUpdates()
+
+    expect(next.isConnected).toBe(false)
+    expect(document.activeElement).toBe(getButton('Clear selection'))
+    expect(props.value.modelValue).toBe('node-0')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('preserves unrelated focus when reactive updates remove pagination', async () => {
+    const { container, props, getButton, onSelect } = mountList({
+      nodes: createNodes(45),
+      edges: [],
+    })
+
+    const outside = document.createElement('button')
+    container.append(outside)
+
+    getButton('Next node page').focus()
+    outside.focus()
+
+    props.value = {
+      ...props.value,
+      nodes: createNodes(5),
+    }
+
+    await settleUpdates()
+
+    expect(document.activeElement).toBe(outside)
+    expect(onSelect).not.toHaveBeenCalled()
   })
 })

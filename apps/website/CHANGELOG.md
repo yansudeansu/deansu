@@ -4,6 +4,20 @@
 
 ### Minor Changes
 
+- Rebuild the playground around reusable developer workspace components.
+- Support local HTML, CSS, Vue, React, Angular and Svelte source analysis.
+- Introduce framework-specific Card examples, editable virtual files
+  and workspace state retained during application navigation.
+- Present Explorer, Cascade, Diagnostics and Graph inspector views
+  with cross-file source navigation.
+- Replace the HTML-only preview with a shared placeholder for future
+  multi-framework rendering.
+- Reuse the playground analysis and cascade presentation on the homepage.
+- Support lazy, theme-aware Mermaid diagrams in Markdown content.
+- Extend changelog headings with accessible, release-specific permalinks.
+- Update framework documentation to reflect playground availability.
+- Support reviewed supplemental license notices in production builds.
+
 - Introduce dependency-aware preview build selection to avoid
   unnecessary Vercel deployments.
 

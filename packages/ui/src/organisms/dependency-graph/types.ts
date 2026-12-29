@@ -5,6 +5,8 @@ export interface UiDependencyGraphProps {
   readonly edges: readonly UiGraphEdge[]
   readonly modelValue: string | null
   readonly label: string
+  readonly expandable?: boolean
+  readonly expanded?: boolean
   readonly disabled?: boolean
   readonly emptyMessage?: string
 }

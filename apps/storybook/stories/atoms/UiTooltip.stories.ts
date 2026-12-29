@@ -23,6 +23,7 @@ const meta = {
     text: 'Discover relationships between CSS declarations.',
     label: 'Analyze styles',
     placement: 'top',
+    alignment: 'center',
     openDelay: 400,
     disabled: false,
     decorative: false,
@@ -49,7 +50,11 @@ const meta = {
     },
     placement: {
       control: 'inline-radio',
-      options: ['top', 'bottom'],
+      options: ['top', 'bottom', 'left', 'right'],
+    },
+    alignment: {
+      control: 'inline-radio',
+      options: ['start', 'center', 'end'],
     },
     openDelay: {
       control: {
@@ -78,6 +83,7 @@ const meta = {
         v-slot="{ descriptionId }"
         :text="args.text"
         :placement="args.placement"
+        :alignment="args.alignment"
         :open-delay="args.openDelay"
         :disabled="args.disabled"
         :decorative="args.decorative"
@@ -181,4 +187,47 @@ export const HoverAndFocus: Story = {
     await expect(tooltip).not.toBeVisible()
     await expect(trigger).toHaveFocus()
   },
+}
+
+export const PointerActivation: Story = {
+  tags: ['!autodocs'],
+  args: {
+    openDelay: 0,
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const trigger = canvas.getByRole('button', { name: args.label })
+
+    await userEvent.hover(trigger)
+
+    const tooltip = await canvas.findByRole('tooltip')
+
+    await expect(tooltip).toBeVisible()
+
+    await userEvent.click(trigger)
+
+    await expect(tooltip).not.toBeVisible()
+    await expect(trigger).toHaveFocus()
+
+    await userEvent.unhover(trigger)
+    await expect(tooltip).not.toBeVisible()
+
+    await userEvent.hover(trigger)
+    await expect(tooltip).toBeVisible()
+  },
+}
+
+export const Left: Story = {
+  args: { placement: 'left' },
+}
+
+export const Right: Story = {
+  args: { placement: 'right' },
+}
+
+export const StartAligned: Story = {
+  args: { placement: 'bottom', alignment: 'start' },
+}
+
+export const EndAligned: Story = {
+  args: { placement: 'bottom', alignment: 'end' },
 }

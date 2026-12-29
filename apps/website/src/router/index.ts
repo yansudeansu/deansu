@@ -21,7 +21,9 @@ export function createWebsiteRouter(
         const target = document.getElementById(to.hash.slice(1))
 
         const selector =
-          to.name === 'changelog' ? 'h2.release__version' : '.documentation .ui-heading-anchor'
+          to.name === 'changelog'
+            ? '.changelog .ui-heading-anchor'
+            : '.documentation .ui-heading-anchor'
 
         if (target?.matches(selector)) {
           target.focus({ preventScroll: true })

@@ -1,6 +1,6 @@
 import type { UiButtonSize, UiButtonType, UiButtonVariant } from '../button/types.js'
 import type { UiIconName } from '../icon/types.js'
-import type { UiTooltipPlacement } from '../tooltip/types.js'
+import type { UiTooltipAlignment, UiTooltipPlacement } from '../tooltip/types.js'
 
 export interface UiIconButtonProps {
   readonly icon: UiIconName
@@ -10,4 +10,5 @@ export interface UiIconButtonProps {
   readonly type?: UiButtonType
   readonly disabled?: boolean
   readonly tooltipPlacement?: UiTooltipPlacement
+  readonly tooltipAlignment?: UiTooltipAlignment
 }

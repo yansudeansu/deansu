@@ -46,7 +46,8 @@ function renderCodeBlock(source: string, languageName: string): string {
       }).value
     : markdown.utils.escapeHtml(source)
 
-  const label = language?.label ?? 'Plain text'
+  const label =
+    language?.label ?? (languageName.toLowerCase() === 'mermaid' ? 'Mermaid' : 'Plain text')
 
   return [
     '<figure class="markdown-code-block">',

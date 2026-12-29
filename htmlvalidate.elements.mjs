@@ -239,13 +239,14 @@ export default defineMetadata({
   },
   'ui-dependency-graph': {
     inherit: 'div',
-    textContent: 'none',
     attributes: {
       nodes: { required: true },
       edges: { required: true },
       'model-value': {},
       label: { required: true },
       disabled: { boolean: true },
+      expandable: { boolean: true },
+      expanded: { boolean: true },
       'empty-message': {},
     },
   },

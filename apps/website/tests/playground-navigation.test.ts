@@ -1,18 +1,28 @@
-import { expect, it, onTestFinished, vi } from 'vitest'
+import type { ProjectAnalysisUpdate } from '@deansu/core'
+import type { UiSourceEditorFile } from '@deansu/ui/editor'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import PlaygroundPage from '../src/pages/PlaygroundPage.vue'
-import {
-  createPlaygroundAnalysis,
-  type PlaygroundAnalysisUpdate,
-} from '../src/playground/analysis.js'
-import { createPlaygroundWorkspace } from '../src/playground/workspace.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import { loadPlaygroundExample, playgroundExampleFrameworks } from '../src/playground/examples.js'
+import { usePlaygroundSession } from '../src/playground/session.js'
+import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
 vi.mock('../src/playground/analysis.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/playground/analysis.js')>()
 
   return {
     ...actual,
-    createPlaygroundAnalysis: vi.fn(actual.createPlaygroundAnalysis),
+    createPlaygroundAnalyzer: vi.fn(actual.createPlaygroundAnalyzer),
+  }
+})
+
+vi.mock('../src/playground/examples.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/playground/examples.js')>()
+
+  return {
+    ...actual,
+    loadPlaygroundExample: vi.fn(actual.loadPlaygroundExample),
   }
 })
 
@@ -20,532 +30,63 @@ vi.mock('@deansu/ui/editor', async () => {
   const { defineComponent, h, shallowRef } = await import('vue')
 
   return {
-    UiCodeEditor: defineComponent({
-      props: { modelValue: String, label: String },
-      emits: ['update:modelValue'],
-      setup(props, { expose, emit }) {
+    UiSourceEditor: defineComponent({
+      props: {
+        files: {
+          type: Array as () => readonly UiSourceEditorFile[],
+          required: true,
+        },
+        modelValue: Number,
+      },
+      emits: ['update:modelValue', 'update:content', 'close'],
+      setup(props, { expose, emit, slots }) {
         const input = shallowRef<HTMLTextAreaElement>()
 
-        expose({
-          selectRange(start: number, end: number) {
+        function focusFile(id: number) {
+          if (props.modelValue === id) {
             input.value?.focus()
-            input.value?.setSelectionRange(start, end)
+          }
+        }
+
+        expose({
+          focusFile,
+          selectRange(id: number, start: number, end: number) {
+            if (props.modelValue === id) {
+              focusFile(id)
+              input.value?.setSelectionRange(start, end)
+            }
           },
         })
 
-        return () =>
-          h('textarea', {
-            ref: input,
-            'aria-label': props.label,
-            value: props.modelValue,
-            onInput: () => emit('update:modelValue', input.value?.value),
-          })
+        return () => {
+          const file = props.files.find(({ id }) => id === props.modelValue)
+
+          return h(
+            'div',
+            { class: 'test-source-editor' },
+            file
+              ? [
+                  h('textarea', {
+                    key: file.id,
+                    ref: input,
+                    'aria-label': file.label,
+                    value: file.content,
+                    onInput: () => emit('update:content', file.id, input.value?.value),
+                  }),
+                ]
+              : slots['empty-actions']?.(),
+          )
+        }
       },
     }),
   }
 })
 
-function readPreviewCss(source: string): string {
-  const preview = new DOMParser().parseFromString(source, 'text/html')
-  const prefix = 'data:text/css;charset=utf-8,'
-
-  return Array.from(preview.querySelectorAll('link[rel="stylesheet"]'), (link) => {
-    const href = link.getAttribute('href')
-
-    if (!href?.startsWith(prefix)) {
-      throw new Error('Expected an encoded local stylesheet')
-    }
-
-    return decodeURIComponent(href.slice(prefix.length))
-  }).join('\n')
-}
-
-it('navigates from all three panels and disables previous results during edits', async () => {
-  const root = document.createElement('div')
-  document.body.append(root)
-
-  const app = createApp(PlaygroundPage)
-  app.mount(root)
-
-  function get(selector: string) {
-    const element = root.querySelector<HTMLElement>(selector)
-
-    if (!element) {
-      throw new Error('Missing ' + selector)
-    }
-
-    return element
-  }
-
-  async function tab(value: string) {
-    const option = get('.analysis-results input[type="radio"][value="' + value + '"]')
-
-    option.click()
-    await nextTick()
-
-    expect(option.matches(':checked')).toBe(true)
-  }
-
-  async function jump(filename: string, label: string) {
-    get('button[aria-label^="Go to ' + filename + ':"]').click()
-    await nextTick()
-
-    const editor = document.activeElement
-
-    if (!(editor instanceof HTMLTextAreaElement)) {
-      throw new Error('Editor did not receive focus.')
-    }
-
-    expect(editor.getAttribute('aria-label')).toBe(label)
-
-    expect(
-      root.querySelector('.ui-file-tabs__tab[aria-selected="true"]')?.textContent?.trim(),
-    ).toBe(filename)
-
-    expect(editor.closest('[role="tabpanel"]')?.hasAttribute('hidden')).toBe(false)
-
-    return editor.value.slice(editor.selectionStart, editor.selectionEnd)
-  }
-
-  try {
-    get('.playground__actions input[value="cascade"]').click()
-    await nextTick()
-
-    await vi.waitFor(() => {
-      expect(root.querySelector('summary')).not.toBeNull()
-    })
-
-    expect(
-      Array.from(
-        root.querySelectorAll('.playground__workspace .playground__panel-heading'),
-        (heading) => heading.textContent?.trim(),
-      ),
-    ).toEqual(['Preview', 'Static analysis', 'Source'])
-
-    expect(get('input[value="explorer"]').matches(':checked')).toBe(true)
-
-    const input = get('.analysis-results input[type="search"]')
-
-    if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Missing Explorer filter')
-    }
-
-    const filterNames = async (value: string) => {
-      input.value = value
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      await nextTick()
-    }
-
-    const names = () =>
-      Array.from(root.querySelectorAll('.analysis-results__name'), (item) =>
-        item.textContent?.trim(),
-      )
-
-    expect(names()).toContain('.actions')
-    expect(names()).toContain('--color-primary')
-
-    await filterNames(' .ACTIONS ')
-
-    expect(names()).toEqual(['.actions'])
-
-    get('.analysis-results__finding summary').click()
-
-    expect(await jump('global.css', 'CSS source: global.css')).toContain('actions')
-    expect(await jump('index.html', 'HTML source')).toContain('actions')
-
-    await filterNames('no-such-name')
-
-    expect(names()).toEqual([])
-    expect(root.textContent).toContain('No names match this filter.')
-
-    await filterNames('--color-primary')
-
-    expect(names()).toContain('--color-primary')
-    expect(names()).not.toContain('.actions')
-
-    get('.analysis-results__finding summary').click()
-
-    expect(await jump('tokens.css', 'CSS source: tokens.css')).toContain('--color-primary')
-
-    await filterNames('')
-
-    expect(names()).toContain('.actions')
-
-    await tab('cascade')
-
-    expect(await jump('index.html', 'HTML source')).toContain('button')
-
-    expect(await jump('buttons.css', 'CSS source: buttons.css')).toContain('background-color')
-
-    const html = get('textarea[aria-label="HTML source"]')
-
-    if (!(html instanceof HTMLTextAreaElement)) {
-      throw new Error('Missing HTML editor.')
-    }
-
-    html.value = '<p id="one" id="two">Project settings</p>'
-    html.dispatchEvent(new Event('input', { bubbles: true }))
-
-    await nextTick()
-
-    expect(get('button[aria-label^="Go to index.html:"]').hasAttribute('disabled')).toBe(true)
-    expect(get('button[aria-label^="Go to buttons.css:"]').hasAttribute('disabled')).toBe(true)
-
-    await tab('diagnostics')
-
-    await vi.waitFor(() => {
-      expect(root.textContent).toContain('html-duplicate-attribute')
-    })
-
-    await jump('index.html', 'HTML source')
-  } finally {
-    app.unmount()
-    root.remove()
-  }
-})
-
-it('preserves independent project drafts and resets only the active project', async () => {
-  const root = document.createElement('div')
-  document.body.append(root)
-
-  const app = createApp(PlaygroundPage)
-  app.mount(root)
-
-  function get<T extends HTMLElement>(selector: string): T {
-    const element = root.querySelector<T>(selector)
-
-    if (!element) {
-      throw new Error('Missing ' + selector)
-    }
-
-    return element
-  }
-
-  function editor(language: 'HTML' | 'CSS') {
-    const label = language === 'HTML' ? 'HTML source' : 'CSS source: index.css'
-    return get<HTMLTextAreaElement>('textarea[aria-label="' + label + '"]')
-  }
-
-  function resetButton() {
-    return get<HTMLButtonElement>('.playground__actions button')
-  }
-
-  async function reset() {
-    resetButton().click()
-    await nextTick()
-
-    const confirm = Array.from(root.querySelectorAll<HTMLButtonElement>('dialog button')).find(
-      (button) => button.textContent?.trim() === 'Reset workspace',
-    )
-
-    expect(confirm).toBeDefined()
-    confirm?.click()
-    await nextTick()
-  }
-
-  async function select(id: string) {
-    const option = get<HTMLInputElement>('.playground__actions input[value="' + id + '"]')
-
-    option.click()
-    await nextTick()
-
-    expect(option.checked).toBe(true)
-  }
-
-  async function edit(language: 'HTML' | 'CSS', value: string) {
-    const input = editor(language)
-
-    input.value = value
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-
-    await nextTick()
-  }
-
-  try {
-    expect(get<HTMLInputElement>('.playground__actions input[value="blank"]').checked).toBe(true)
-    expect(editor('HTML').value).toBe('')
-    expect(editor('CSS').value).toBe('')
-    expect(root.querySelectorAll('.playground__actions input[type="radio"]')).toHaveLength(4)
-
-    await select('cascade')
-
-    expect(resetButton().disabled).toBe(true)
-
-    const originalHtml = editor('HTML').value
-    const originalCss = editor('CSS').value
-
-    await edit('HTML', '<p class="custom">Custom project</p>')
-    await edit('CSS', '.custom { color: purple; }')
-
-    expect(resetButton().disabled).toBe(false)
-
-    await select('notifications')
-
-    expect(editor('HTML').value).toContain('Changes saved.')
-    expect(editor('CSS').value).toContain('./variants.css')
-    expect(resetButton().disabled).toBe(true)
-
-    expect(get<HTMLIFrameElement>('iframe').srcdoc).toContain('Changes saved.')
-    expect(get<HTMLIFrameElement>('iframe').srcdoc).not.toContain('Custom project')
-
-    const notificationHtml = editor('HTML').value
-    const notificationCss = editor('CSS').value
-
-    await edit('HTML', '<p>Edited notification</p>')
-    await edit('CSS', 'p { color: green; }')
-
-    await select('theme')
-
-    expect(editor('HTML').value).toContain('Colour palette')
-    expect(editor('CSS').value).toContain('./tokens.css')
-    expect(resetButton().disabled).toBe(true)
-
-    await select('cascade')
-
-    expect(editor('HTML').value).toBe('<p class="custom">Custom project</p>')
-    expect(editor('CSS').value).toBe('.custom { color: purple; }')
-    expect(resetButton().disabled).toBe(false)
-
-    await vi.waitFor(() => {
-      expect(root.textContent).toContain('.custom')
-    })
-
-    expect(root.textContent).not.toContain('.notification')
-
-    await reset()
-
-    expect(editor('HTML').value).toBe(originalHtml)
-    expect(editor('CSS').value).toBe(originalCss)
-    expect(resetButton().disabled).toBe(true)
-
-    await select('notifications')
-
-    expect(editor('HTML').value).toBe('<p>Edited notification</p>')
-    expect(editor('CSS').value).toBe('p { color: green; }')
-
-    await reset()
-
-    expect(editor('HTML').value).toBe(notificationHtml)
-    expect(editor('CSS').value).toBe(notificationCss)
-    expect(resetButton().disabled).toBe(true)
-
-    await select('cascade')
-
-    expect(editor('HTML').value).toBe(originalHtml)
-    expect(editor('CSS').value).toBe(originalCss)
-  } finally {
-    app.unmount()
-    root.remove()
-  }
-})
-
-it('creates, imports, renames and removes virtual stylesheets', async () => {
-  const root = document.createElement('div')
-  document.body.append(root)
-  const app = createApp(PlaygroundPage)
-  app.mount(root)
-
-  function get<T extends HTMLElement>(selector: string): T {
-    const element = root.querySelector<T>(selector)
-
-    if (!element) {
-      throw new Error('Missing ' + selector)
-    }
-
-    return element
-  }
-
-  function editor(filename: string) {
-    const label = filename === 'index.html' ? 'HTML source' : 'CSS source: ' + filename
-
-    return get<HTMLTextAreaElement>('textarea[aria-label="' + label + '"]')
-  }
-
-  function fileTab(filename: string) {
-    const tab = Array.from(root.querySelectorAll<HTMLButtonElement>('.ui-file-tabs__tab')).find(
-      (item) => item.textContent?.trim() === filename,
-    )
-
-    if (!tab) {
-      throw new Error('Missing tab ' + filename)
-    }
-
-    return tab
-  }
-
-  async function openFile(filename: string) {
-    fileTab(filename).click()
-    await nextTick()
-    expect(fileTab(filename).getAttribute('aria-selected')).toBe('true')
-  }
-
-  async function edit(filename: string, value: string) {
-    const input = editor(filename)
-    input.value = value
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    await nextTick()
-  }
-
-  async function select(id: string) {
-    get('.playground__actions input[value="' + id + '"]').click()
-    await nextTick()
-  }
-
-  function preview() {
-    return get<HTMLIFrameElement>('iframe').srcdoc
-  }
-
-  function dialogButton(name: string) {
-    const button = Array.from(root.querySelectorAll<HTMLButtonElement>('dialog button')).find(
-      (item) => item.textContent?.trim() === name,
-    )
-
-    if (!button) {
-      throw new Error('Missing dialog button ' + name)
-    }
-
-    return button
-  }
-
-  function key(element: HTMLElement, value: string) {
-    element.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: value,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-  }
-
-  async function add() {
-    get('button[aria-label="Add stylesheet"]').click()
-    await nextTick()
-    await nextTick()
-
-    return get<HTMLInputElement>('.ui-file-tabs__filename')
-  }
-
-  async function rename(input: HTMLInputElement, value: string) {
-    input.value = value
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    key(input, 'Enter')
-    await nextTick()
-  }
-
-  try {
-    expect(fileTab('index.html').getAttribute('aria-selected')).toBe('true')
-    expect(fileTab('index.html').querySelector('.ui-file-tabs__close')).toBeNull()
-    expect(fileTab('index.html').hasAttribute('aria-keyshortcuts')).toBe(false)
-    expect(fileTab('index.css').querySelector('.ui-file-tabs__close')).toBeNull()
-    expect(fileTab('index.css').hasAttribute('aria-keyshortcuts')).toBe(false)
-
-    const input = await add()
-
-    await rename(input, 'index.css')
-    expect(input.getAttribute('aria-invalid')).toBe('true')
-
-    await rename(input, 'buttons.css')
-    expect(fileTab('buttons.css').getAttribute('aria-selected')).toBe('true')
-
-    await edit('index.html', '<button class="demo">Example</button>')
-    await edit('buttons.css', '.demo { color: red; }')
-
-    await vi.waitFor(() => {
-      expect(preview()).toContain('Example')
-      expect(readPreviewCss(preview())).not.toContain('.demo { color: red; }')
-    })
-
-    await openFile('index.css')
-    await edit('index.css', "@import './buttons.css';")
-
-    await vi.waitFor(() => {
-      expect(readPreviewCss(preview())).toContain('.demo { color: red; }')
-    })
-
-    await openFile('buttons.css')
-    key(fileTab('buttons.css'), 'F2')
-    await nextTick()
-
-    await rename(get<HTMLInputElement>('.ui-file-tabs__filename'), 'controls.css')
-
-    expect(editor('controls.css').value).toBe('.demo { color: red; }')
-    expect(editor('index.css').value).toBe("@import './buttons.css';")
-
-    await vi.waitFor(() => {
-      expect(readPreviewCss(preview())).not.toContain('.demo { color: red; }')
-    })
-
-    await openFile('index.css')
-    await edit('index.css', "@import './controls.css';")
-
-    await vi.waitFor(() => {
-      expect(readPreviewCss(preview())).toContain('.demo { color: red; }')
-    })
-
-    await openFile('controls.css')
-    await select('cascade')
-    await select('blank')
-
-    expect(fileTab('controls.css').getAttribute('aria-selected')).toBe('true')
-    expect(editor('controls.css').value).toBe('.demo { color: red; }')
-    expect(editor('index.css').value).toBe("@import './controls.css';")
-
-    const extra = await add()
-    await rename(extra, 'empty.css')
-
-    fileTab('empty.css').querySelector<HTMLElement>('.ui-file-tabs__close')?.click()
-    await nextTick()
-
-    expect(root.querySelector('textarea[aria-label="CSS source: empty.css"]')).toBeNull()
-    expect(get<HTMLDialogElement>('dialog').open).toBe(false)
-
-    await openFile('controls.css')
-    key(fileTab('controls.css'), 'Delete')
-    await nextTick()
-
-    expect(get<HTMLDialogElement>('dialog').open).toBe(true)
-
-    dialogButton('Cancel').click()
-    await nextTick()
-
-    expect(editor('controls.css').value).toBe('.demo { color: red; }')
-
-    fileTab('controls.css').querySelector<HTMLElement>('.ui-file-tabs__close')?.click()
-    await nextTick()
-
-    dialogButton('Remove file').click()
-    await nextTick()
-
-    expect(root.querySelector('textarea[aria-label="CSS source: controls.css"]')).toBeNull()
-    expect(fileTab('index.css').getAttribute('aria-selected')).toBe('true')
-    expect(editor('index.css').value).toBe("@import './controls.css';")
-
-    await vi.waitFor(() => {
-      expect(readPreviewCss(preview())).not.toContain('.demo { color: red; }')
-    })
-
-    get('.playground__actions button').click()
-    await nextTick()
-
-    dialogButton('Cancel').click()
-    await nextTick()
-
-    expect(editor('index.html').value).toContain('Example')
-
-    get('.playground__actions button').click()
-    await nextTick()
-
-    dialogButton('Reset workspace').click()
-    await nextTick()
-
-    expect(editor('index.html').value).toBe('')
-    expect(editor('index.css').value).toBe('')
-    expect(root.querySelectorAll('.ui-file-tabs__tab')).toHaveLength(2)
-    expect(fileTab('index.html').getAttribute('aria-selected')).toBe('true')
-  } finally {
-    app.unmount()
-    root.remove()
-  }
+const session = usePlaygroundSession()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  session.replaceWorkspace(createPlaygroundWorkspace())
 })
 
 function mountWorkspacePage() {
@@ -570,73 +111,140 @@ function mountWorkspacePage() {
     return element
   }
 
-  return { root, get }
+  async function view(value: string) {
+    const option = get<HTMLInputElement>('.ui-inspector-panel input[value="' + value + '"]')
+
+    option.click()
+    await nextTick()
+    expect(option.checked).toBe(true)
+  }
+
+  async function ready() {
+    await vi.waitFor(() => {
+      expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analysis complete')
+    })
+  }
+
+  return { root, get, view, ready }
 }
 
-it('recovers from an analysis failure without confirming a reset of an unchanged workspace', async () => {
-  const actual = createPlaygroundAnalysis()
-  const analyze = vi.fn(actual.analyze).mockRejectedValueOnce(new Error('Analysis failed'))
-  vi.mocked(createPlaygroundAnalysis).mockReturnValueOnce({ analyze })
+it('opens with Preview selected and exposes all five inspector views', async () => {
+  const { root, get, view } = mountWorkspacePage()
 
-  const { root, get } = mountWorkspacePage()
-  const reset = get<HTMLButtonElement>('.playground__actions button')
+  expect(
+    Array.from(
+      root.querySelectorAll<HTMLInputElement>('.ui-inspector-panel input[type="radio"]'),
+      ({ value }) => value,
+    ),
+  ).toEqual(['preview', 'explorer', 'cascade', 'diagnostics', 'graph'])
 
-  await vi.waitFor(() => {
-    expect(root.textContent).toContain('Analysis could not complete.')
-  })
+  expect(get<HTMLInputElement>('input[value="preview"]').checked).toBe(true)
+  expect(root.textContent).toContain('Preview is not available yet')
+  expect(root.querySelector('iframe')).toBeNull()
 
-  expect(reset.disabled).toBe(false)
+  for (const name of ['explorer', 'cascade', 'diagnostics', 'graph']) {
+    await view(name)
+    expect(root.textContent).toContain('No findings yet')
+  }
 
-  reset.click()
-  await nextTick()
-
-  expect(get<HTMLDialogElement>('dialog').open).toBe(false)
-
-  await vi.waitFor(() => {
-    expect(root.textContent).toContain('2 documents, 0 style rules')
-    expect(reset.disabled).toBe(true)
-  })
-
-  expect(analyze).toHaveBeenCalledTimes(2)
-  expect(get<HTMLTextAreaElement>('textarea[aria-label="HTML source"]').value).toBe('')
-  expect(get<HTMLTextAreaElement>('textarea[aria-label="CSS source: index.css"]').value).toBe('')
+  await view('preview')
+  expect(root.textContent).toContain('Preview is not available yet')
 })
 
-it.each(['completed', 'rejected'] as const)(
-  'ignores a %s analysis from an earlier workspace',
+it('keeps the source editor available when switching inspector views', async () => {
+  session.replaceWorkspace(
+    addPlaygroundFile(createPlaygroundWorkspace(), null, 'styles.css', '.card { color: red; }'),
+  )
+
+  const { get, view, ready } = mountWorkspacePage()
+  await ready()
+
+  const editor = get<HTMLTextAreaElement>('textarea')
+
+  for (const name of ['explorer', 'cascade', 'diagnostics', 'graph', 'preview']) {
+    await view(name)
+    expect(get('textarea')).toBe(editor)
+    expect(editor.value).toBe('.card { color: red; }')
+  }
+})
+
+it('recovers from an analysis failure after editing a source file', async () => {
+  session.createItem('file', null, 'styles.css')
+
+  const actual = createPlaygroundAnalyzer()
+  const analyze = vi.fn(actual.analyze).mockRejectedValueOnce(new Error('Analysis failed'))
+
+  vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  await view('explorer')
+
+  await vi.waitFor(() => {
+    expect(root.textContent).toContain('Analysis unavailable')
+  })
+
+  const editor = get<HTMLTextAreaElement>('textarea')
+  editor.value = '.recovered { color: green; }'
+  editor.dispatchEvent(new Event('input', { bubbles: true }))
+
+  await ready()
+
+  expect(root.textContent).toContain('.recovered')
+  expect(root.textContent).not.toContain('Analysis unavailable')
+  expect(analyze).toHaveBeenCalledTimes(2)
+})
+
+it.each(['updated', 'rejected'] as const)(
+  'ignores an earlier analysis that settles as %s',
   async (outcome) => {
-    const actual = createPlaygroundAnalysis()
-    const previous = await actual.analyze(createPlaygroundWorkspace())
-    expect(previous.kind).toBe('completed')
+    session.replaceWorkspace(
+      addPlaygroundFile(
+        createPlaygroundWorkspace(),
+        null,
+        'styles.css',
+        '.outdated { color: red; }',
+      ),
+    )
+
+    const actual = createPlaygroundAnalyzer()
+    const previous = await actual.analyze(session.workspace.value)
+
+    expect(previous.kind).toBe('updated')
 
     let settle: (() => void) | undefined
-    const pending = new Promise<PlaygroundAnalysisUpdate>((resolve, reject) => {
+
+    const pending = new Promise<ProjectAnalysisUpdate>((resolve, reject) => {
       settle = () => {
-        if (outcome === 'completed') {
+        if (outcome === 'updated') {
           resolve(previous)
         } else {
           reject(new Error('Outdated analysis failed'))
         }
       }
     })
+
     const analyze = vi.fn(actual.analyze).mockReturnValueOnce(pending)
 
-    vi.mocked(createPlaygroundAnalysis).mockReturnValueOnce({ analyze })
+    vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
 
-    const { root, get } = mountWorkspacePage()
+    const { root, get, view, ready } = mountWorkspacePage()
+    await view('explorer')
 
     await vi.waitFor(() => {
       expect(analyze).toHaveBeenCalledTimes(1)
     })
 
-    const editor = get<HTMLTextAreaElement>('textarea[aria-label="HTML source"]')
-    editor.value = '<p class="fresh">Current document</p>'
+    const editor = get<HTMLTextAreaElement>('textarea')
+    editor.value = '.fresh { color: green; }'
     editor.dispatchEvent(new Event('input', { bubbles: true }))
 
-    await vi.waitFor(() => {
-      expect(root.textContent).toContain('.fresh')
-      expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('false')
-    })
+    await nextTick()
+
+    expect(get('.ui-inspector-panel__content').getAttribute('aria-busy')).toBe('true')
+
+    await ready()
+
+    expect(root.textContent).toContain('.fresh')
 
     if (!settle) {
       throw new Error('Missing deferred analysis')
@@ -647,151 +255,1356 @@ it.each(['completed', 'rejected'] as const)(
     await nextTick()
 
     expect(root.textContent).toContain('.fresh')
-    expect(root.textContent).not.toContain('Analysis could not complete.')
-    expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('false')
+    expect(root.textContent).not.toContain('.outdated')
+    expect(root.textContent).not.toContain('Analysis unavailable')
+    expect(get('.ui-inspector-panel__content').getAttribute('aria-busy')).toBe('false')
     expect(analyze).toHaveBeenCalledTimes(2)
   },
 )
 
-it('avoids filename collisions and preserves the active editor when removing an inactive file', async () => {
-  const { root, get } = mountWorkspacePage()
+it('immediately invalidates previous findings when source content changes', async () => {
+  session.replaceWorkspace(
+    addPlaygroundFile(createPlaygroundWorkspace(), null, 'styles.css', '.previous { color: red; }'),
+  )
 
-  async function add() {
-    get('button[aria-label="Add stylesheet"]').click()
-    await nextTick()
-    await nextTick()
+  const { root, get, view, ready } = mountWorkspacePage()
+  await view('explorer')
+  await ready()
 
-    return get<HTMLInputElement>('.ui-file-tabs__filename')
-  }
+  expect(root.textContent).toContain('.previous')
 
-  async function rename(input: HTMLInputElement, name: string) {
-    input.value = name
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'Enter',
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-
-    await nextTick()
-  }
-
-  function activeTab() {
-    return get<HTMLButtonElement>('.ui-file-tabs__tab[aria-selected="true"]')
-  }
-
-  await rename(await add(), 'STYLESHEET-4.css')
-
-  const second = await add()
-  expect(second.value).toBe('stylesheet-5.css')
-  await rename(second, 'controls.css')
-
-  const editor = get<HTMLTextAreaElement>('textarea[aria-label="CSS source: controls.css"]')
-  editor.value = '.control { color: red; }'
+  const editor = get<HTMLTextAreaElement>('textarea')
+  editor.value = '.current { color: blue; }'
   editor.dispatchEvent(new Event('input', { bubbles: true }))
+
   await nextTick()
 
-  const inactive = Array.from(root.querySelectorAll<HTMLButtonElement>('.ui-file-tabs__tab')).find(
-    (tab) => tab.textContent?.trim() === 'STYLESHEET-4.css',
-  )
-  const close = inactive?.querySelector<HTMLElement>('.ui-file-tabs__close')
+  expect(root.textContent).not.toContain('.previous')
+  expect(get('.ui-inspector-panel__content').getAttribute('aria-busy')).toBe('true')
 
-  if (!inactive || !close) {
-    throw new Error('Missing close control for inactive file')
-  }
+  await ready()
 
-  expect(activeTab().textContent?.trim()).toBe('controls.css')
-
-  inactive.focus()
-  close.click()
-  await nextTick()
-
-  expect(root.querySelector('textarea[aria-label="CSS source: STYLESHEET-4.css"]')).toBeNull()
-  expect(get<HTMLDialogElement>('dialog').open).toBe(false)
-  expect(activeTab().textContent?.trim()).toBe('controls.css')
-  expect(document.activeElement).toBe(activeTab())
-  expect(get<HTMLTextAreaElement>('textarea[aria-label="CSS source: controls.css"]').value).toBe(
-    '.control { color: red; }',
-  )
+  expect(root.textContent).toContain('.current')
+  expect(root.textContent).not.toContain('.previous')
 })
 
-it('navigates graph relationships and protects source navigation during edits', async () => {
-  const { root, get } = mountWorkspacePage()
+it('navigates to original source ranges from all four analysis views', async () => {
+  const html = [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head><title>Card</title></head>',
+    '<body>',
+    '<article class="card">Hello world</article>',
+    '</body>',
+    '</html>',
+  ].join('\n')
 
-  get('.playground__actions input[value="cascade"]').click()
+  const css = '.card { color: var(--missing); }'
+
+  let workspace = createPlaygroundWorkspace()
+  workspace = addPlaygroundFile(workspace, null, 'index.html', html)
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', css)
+
+  session.replaceWorkspace(workspace)
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  await ready()
+
+  async function jump(filename: string, scope: string) {
+    const source = Array.from(
+      root.querySelectorAll<HTMLButtonElement>(scope + ' button.ui-source-location'),
+    ).find((button) =>
+      button
+        .querySelector('.ui-source-location__label')
+        ?.textContent?.trim()
+        .startsWith(filename + ':'),
+    )
+
+    if (!source) {
+      throw new Error('Missing source location for ' + filename)
+    }
+
+    expect(source.disabled).toBe(false)
+
+    const previousEditor = get<HTMLTextAreaElement>('textarea')
+    previousEditor.setSelectionRange(0, 0)
+    source.focus()
+    source.click()
+
+    await vi.waitFor(() => {
+      const editor = get<HTMLTextAreaElement>('textarea')
+      expect(editor.getAttribute('aria-label')).toBe(filename)
+      expect(document.activeElement).toBe(editor)
+      expect(editor.selectionEnd).toBeGreaterThan(editor.selectionStart)
+    })
+
+    const editor = get<HTMLTextAreaElement>('textarea')
+
+    expect(session.activeFile.value?.name).toBe(filename)
+
+    return editor.value.slice(editor.selectionStart, editor.selectionEnd)
+  }
+
+  expect(session.editorFiles.value).toHaveLength(1)
+
+  await view('explorer')
+
+  expect(await jump('styles.css', '.ui-findings-explorer')).toContain('card')
+
+  expect(session.editorFiles.value).toHaveLength(2)
+
+  expect(await jump('index.html', '.ui-findings-explorer')).toContain('card')
+
+  await view('cascade')
+
+  expect(await jump('index.html', '.ui-cascade-inspector__target')).toContain('article')
+
+  expect(await jump('styles.css', '.ui-cascade-inspector__rows')).toContain('color')
+
+  await view('diagnostics')
+
+  expect(root.textContent).toContain('Potentially unresolved custom property: --missing')
+
+  expect(await jump('styles.css', '.ui-diagnostic-item')).toContain('--missing')
+
+  await view('graph')
+
+  get('[data-node-id][aria-label=".card Class definition"]').click()
   await nextTick()
 
-  await vi.waitFor(() => {
-    expect(root.textContent).toContain('.button')
-    expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('false')
-  })
+  expect(await jump('styles.css', '[aria-label="Graph relationships"]')).toContain('card')
 
-  get('.analysis-results input[value="graph"]').click()
-  await nextTick()
+  expect(session.editorFiles.value).toHaveLength(2)
+})
 
-  const graph = get('.playground-dependency-graph')
+it('creates, renames and deletes workspace items through dialogs', async () => {
+  const { get } = mountWorkspacePage()
 
-  const selectPresentation = async (value: 'graph' | 'list') => {
-    get('.playground-dependency-graph input[value="' + value + '"]').click()
+  async function action(label: string) {
+    get<HTMLButtonElement>('.ui-file-explorer button[aria-label="' + label + '"]').click()
+
+    await nextTick()
+
+    expect(get<HTMLDialogElement>('dialog').open).toBe(true)
+  }
+
+  async function confirm(label: string) {
+    const button = Array.from(get('dialog').querySelectorAll<HTMLButtonElement>('button')).find(
+      (item) => item.textContent?.trim() === label,
+    )
+
+    if (!button) {
+      throw new Error('Missing dialog action: ' + label)
+    }
+
+    button.click()
     await nextTick()
   }
 
-  const selection = () => graph.querySelector<HTMLElement>('[aria-label="Selected graph node"]')
-
-  const symbol = Array.from(graph.querySelectorAll<HTMLButtonElement>('[data-node-id]')).find(
-    (button) => button.getAttribute('aria-label') === '.button, Class',
-  )
-
-  if (!symbol) {
-    throw new Error('Missing button class symbol')
+  async function name(value: string) {
+    const input = get<HTMLInputElement>('dialog input[aria-label="Item name"]')
+    input.value = value
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    await confirm('Save')
   }
 
-  symbol.click()
-  await nextTick()
+  await action('New folder')
+  await name('src')
 
-  expect(selection()?.textContent).toContain('.button')
-  expect(selection()?.textContent).toContain('Relationships')
-  expect(selection()?.textContent).toContain('Defines')
-  expect(selection()?.textContent).toContain('References')
+  expect(get<HTMLDialogElement>('dialog').open).toBe(false)
 
-  await selectPresentation('list')
+  await action('New file')
+  await name('card.css')
 
-  expect(selection()?.textContent).toContain('.button')
+  const file = session.activeFile.value
 
-  await selectPresentation('graph')
+  if (!file) {
+    throw new Error('Expected newly created file')
+  }
 
-  expect(selection()?.textContent).toContain('.button')
+  expect(file.uri).toBe('playground:///src/card.css')
 
-  const source = get<HTMLButtonElement>(
-    '[aria-label="Selected graph node"] button[aria-label^="Go to buttons.css:"]',
-  )
-
-  source.click()
-  await nextTick()
-
-  const editor = get<HTMLTextAreaElement>('textarea[aria-label="CSS source: buttons.css"]')
-
-  expect(document.activeElement).toBe(editor)
-  expect(editor.value.slice(editor.selectionStart, editor.selectionEnd)).toContain('button')
-
-  expect(root.querySelector('.ui-file-tabs__tab[aria-selected="true"]')?.textContent?.trim()).toBe(
-    'buttons.css',
-  )
-
-  editor.value = '.replacement { color: purple; }'
+  const editor = get<HTMLTextAreaElement>('textarea')
+  editor.value = '.card { color: red; }'
   editor.dispatchEvent(new Event('input', { bubbles: true }))
+
   await nextTick()
 
-  expect(source.disabled).toBe(true)
-  expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('true')
+  await action('Rename selected item')
+  await name('styles.css')
+
+  expect(session.activeFile.value?.id).toBe(file.id)
+  expect(session.activeFile.value?.uri).toBe('playground:///src/styles.css')
+  expect(get<HTMLTextAreaElement>('textarea').value).toBe('.card { color: red; }')
+
+  await action('Delete selected item')
+  await confirm('Cancel')
+
+  expect(session.activeFile.value?.id).toBe(file.id)
+
+  await action('Delete selected item')
+  await confirm('Delete item')
+
+  expect(session.files.value).toHaveLength(0)
+  expect(session.active.value).toBeNull()
+  expect(session.workspace.value.items).toHaveLength(1)
+  expect(get<HTMLDialogElement>('dialog').open).toBe(false)
+})
+
+it('preserves the workspace when reset is cancelled and clears it when confirmed', async () => {
+  session.replaceWorkspace(
+    addPlaygroundFile(createPlaygroundWorkspace(), null, 'styles.css', '.card { color: red; }'),
+  )
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  await view('explorer')
+  await ready()
+
+  async function clickButton(scope: HTMLElement, label: string) {
+    const button = Array.from(scope.querySelectorAll<HTMLButtonElement>('button')).find(
+      (item) => item.textContent?.trim() === label,
+    )
+
+    if (!button) {
+      throw new Error('Missing button: ' + label)
+    }
+
+    button.click()
+    await nextTick()
+  }
+
+  const original = session.workspace.value
+
+  await clickButton(root, 'New workspace')
+  expect(get<HTMLDialogElement>('dialog').open).toBe(true)
+
+  await clickButton(get('dialog'), 'Cancel')
+
+  expect(session.workspace.value).toBe(original)
+  expect(get<HTMLInputElement>('input[value="explorer"]').checked).toBe(true)
+
+  await clickButton(root, 'New workspace')
+  await clickButton(get('dialog'), 'New workspace')
+
+  expect(session.workspace.value.items).toHaveLength(0)
+  expect(session.editorFiles.value).toHaveLength(0)
+  expect(get<HTMLInputElement>('input[value="preview"]').checked).toBe(true)
+  expect(get<HTMLDialogElement>('dialog').open).toBe(false)
+})
+
+async function clickWorkspaceButton(scope: HTMLElement, label: string) {
+  const button = Array.from(scope.querySelectorAll<HTMLButtonElement>('button')).find(
+    (item) => item.textContent?.trim() === label,
+  )
+
+  if (!button) {
+    throw new Error('Missing button: ' + label)
+  }
+
+  button.click()
+  await nextTick()
+}
+
+async function enterWorkspaceItemName(dialog: HTMLElement, value: string) {
+  const input = dialog.querySelector<HTMLInputElement>('input[aria-label="Item name"]')
+
+  if (!input) {
+    throw new Error('Missing workspace item name input')
+  }
+
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+}
+
+it('does not request confirmation when resetting an empty workspace', async () => {
+  const { root, get } = mountWorkspacePage()
+  const original = session.workspace.value
+  const revision = session.editorRevision.value
+
+  await clickWorkspaceButton(root, 'New workspace')
+
+  expect(get<HTMLDialogElement>('dialog').open).toBe(false)
+  expect(session.workspace.value).toBe(original)
+  expect(session.editorRevision.value).toBe(revision)
+})
+
+it('creates a root file through the empty source editor', async () => {
+  const { get } = mountWorkspacePage()
+
+  await clickWorkspaceButton(get('.test-source-editor'), 'New file')
+
+  const dialog = get<HTMLDialogElement>('dialog')
+
+  expect(dialog.open).toBe(true)
+  expect(dialog.textContent).toContain('New file')
+  expect(dialog.textContent).not.toContain('Create at workspace root instead')
+
+  await enterWorkspaceItemName(dialog, 'index.html')
+  await clickWorkspaceButton(dialog, 'Save')
+
+  expect(dialog.open).toBe(false)
+  expect(session.activeFile.value?.uri).toBe('playground:///index.html')
+  expect(get<HTMLTextAreaElement>('textarea').getAttribute('aria-label')).toBe('index.html')
+})
+
+it.each(['file', 'folder'] as const)(
+  'allows creating a %s at the workspace root instead of the selected folder',
+  async (kind) => {
+    session.createItem('folder', null, 'src')
+
+    const { get } = mountWorkspacePage()
+
+    get<HTMLButtonElement>('.ui-file-explorer button[aria-label="New ' + kind + '"]').click()
+
+    await nextTick()
+
+    const dialog = get<HTMLDialogElement>('dialog')
+    const name = kind === 'file' ? 'styles.css' : 'assets'
+
+    expect(dialog.open).toBe(true)
+    expect(dialog.textContent).toContain('Create at workspace root instead')
+
+    await enterWorkspaceItemName(dialog, name)
+    await clickWorkspaceButton(dialog, 'Create at workspace root instead')
+
+    expect(dialog.textContent).not.toContain('Create at workspace root instead')
+    expect(get<HTMLInputElement>('dialog input[aria-label="Item name"]').value).toBe(name)
+
+    await clickWorkspaceButton(dialog, 'Save')
+
+    expect(dialog.open).toBe(false)
+    expect(session.nodes.value).toHaveLength(2)
+    expect(session.nodes.value.map((node) => node.label)).toContain(name)
+    expect(session.nodes.value.map((node) => node.label)).toContain('src')
+
+    if (kind === 'file') {
+      expect(session.activeFile.value?.uri).toBe('playground:///styles.css')
+    }
+  },
+)
+
+it('preserves the workspace after invalid creation and allows correction', async () => {
+  const { get } = mountWorkspacePage()
+
+  await clickWorkspaceButton(get('.test-source-editor'), 'New file')
+
+  const dialog = get<HTMLDialogElement>('dialog')
+  const original = session.workspace.value
+
+  await enterWorkspaceItemName(dialog, '')
+  await clickWorkspaceButton(dialog, 'Save')
+
+  expect(dialog.open).toBe(true)
+  expect(session.workspace.value).toBe(original)
+  expect(session.files.value).toHaveLength(0)
+  expect(dialog.querySelector('[role="status"]')?.textContent?.trim()).toBeTruthy()
+
+  await enterWorkspaceItemName(dialog, 'styles.css')
+  await clickWorkspaceButton(dialog, 'Save')
+
+  expect(dialog.open).toBe(false)
+  expect(session.files.value).toHaveLength(1)
+  expect(session.activeFile.value?.name).toBe('styles.css')
+})
+
+it('prefills the current name and preserves the file when rename is cancelled', async () => {
+  session.createItem('file', null, 'Card.vue')
+  session.updateContent(1, '<template />')
+
+  const { get } = mountWorkspacePage()
+  const original = session.workspace.value
+
+  get<HTMLButtonElement>('.ui-file-explorer button[aria-label="Rename selected item"]').click()
+
+  await nextTick()
+
+  const dialog = get<HTMLDialogElement>('dialog')
+
+  expect(dialog.open).toBe(true)
+  expect(get<HTMLInputElement>('dialog input[aria-label="Item name"]').value).toBe('Card.vue')
+
+  await enterWorkspaceItemName(dialog, 'Other.vue')
+  await clickWorkspaceButton(dialog, 'Cancel')
+
+  expect(dialog.open).toBe(false)
+  expect(session.workspace.value).toBe(original)
+  expect(session.activeFile.value?.name).toBe('Card.vue')
+  expect(get<HTMLTextAreaElement>('textarea').value).toBe('<template />')
+})
+
+function getExampleConfirmButton(dialog: HTMLDialogElement): HTMLButtonElement {
+  const button = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button')).find(
+    (item) => item.textContent?.trim() !== 'Cancel',
+  )
+
+  if (!button) {
+    throw new Error('Missing example confirmation button')
+  }
+
+  return button
+}
+
+it('opens the Card example dialog from the empty source editor', async () => {
+  const { get } = mountWorkspacePage()
+
+  await clickWorkspaceButton(get('.test-source-editor'), 'Load example')
+
+  const dialog = get<HTMLDialogElement>('dialog')
+
+  expect(dialog.open).toBe(true)
+  expect(dialog.textContent).toContain('Load Card example')
+  expect(dialog.textContent).toContain('Styling: CSS')
+  expect(dialog.textContent).not.toContain('The current workspace and its edits will be replaced.')
+
+  expect(
+    Array.from(dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')).map(
+      (input) => input.value,
+    ),
+  ).toEqual(['html', 'vue', 'react', 'angular', 'svelte'])
+
+  expect(loadPlaygroundExample).not.toHaveBeenCalled()
+})
+
+it('preserves existing source edits when example replacement is cancelled', async () => {
+  session.createItem('file', null, 'custom.css')
+  session.updateContent(1, '.custom { color: red; }')
+
+  const { root, get } = mountWorkspacePage()
+  const original = session.workspace.value
+  const revision = session.editorRevision.value
+
+  await clickWorkspaceButton(root, 'Load example')
+
+  const dialog = get<HTMLDialogElement>('dialog')
+
+  expect(dialog.open).toBe(true)
+  expect(dialog.textContent).toContain('The current workspace and its edits will be replaced.')
+
+  await clickWorkspaceButton(dialog, 'Cancel')
+
+  expect(dialog.open).toBe(false)
+  expect(session.workspace.value).toBe(original)
+  expect(session.editorRevision.value).toBe(revision)
+  expect(get<HTMLTextAreaElement>('textarea').value).toBe('.custom { color: red; }')
+  expect(loadPlaygroundExample).not.toHaveBeenCalled()
+})
+
+it.each(playgroundExampleFrameworks)(
+  'replaces the workspace with the $label example and resets the inspector',
+  async ({ value }) => {
+    session.createItem('file', null, 'custom.css')
+    session.updateContent(1, '.custom { color: red; }')
+
+    const { root, get, view, ready } = mountWorkspacePage()
+    const revision = session.editorRevision.value
+
+    await view('explorer')
+    await ready()
+    await clickWorkspaceButton(root, 'Load example')
+
+    const dialog = get<HTMLDialogElement>('dialog')
+
+    get<HTMLInputElement>('dialog input[value="' + value + '"]').click()
+
+    await nextTick()
+
+    getExampleConfirmButton(dialog).click()
+
+    await vi.waitFor(() => {
+      expect(dialog.open).toBe(false)
+    })
+
+    expect(loadPlaygroundExample).toHaveBeenCalledExactlyOnceWith(value)
+    expect(session.editorRevision.value).toBe(revision + 1)
+
+    const entryNames = {
+      html: 'index.html',
+      vue: 'App.vue',
+      react: 'App.tsx',
+      angular: 'app.component.ts',
+      svelte: 'App.svelte',
+    }
+
+    expect(session.activeFile.value?.name).toBe(entryNames[value])
+    expect(session.editorFiles.value).toHaveLength(1)
+    expect(session.expanded.value).toEqual(['1', '2'])
+
+    expect(session.files.value.map((file) => file.uri)).toEqual(
+      expect.arrayContaining([
+        'playground:///src/' + entryNames[value],
+        'playground:///styles/tokens.css',
+        'playground:///styles/global.css',
+      ]),
+    )
+
+    expect(session.files.value.some((file) => file.name === 'custom.css')).toBe(false)
+
+    expect(get<HTMLInputElement>('.ui-inspector-panel input[value="preview"]').checked).toBe(true)
+
+    await ready()
+  },
+)
+
+it('preserves the current workspace while an example is loading', async () => {
+  session.createItem('file', null, 'custom.css')
+  session.updateContent(1, '.custom {}')
+
+  const actual = await vi.importActual<typeof import('../src/playground/examples.js')>(
+    '../src/playground/examples.js',
+  )
+
+  const example = await actual.loadPlaygroundExample('vue')
+
+  const pending = Promise.withResolvers<typeof example>()
+
+  vi.mocked(loadPlaygroundExample).mockReturnValueOnce(pending.promise)
+
+  const { root, get } = mountWorkspacePage()
+  const original = session.workspace.value
+  const revision = session.editorRevision.value
+
+  await clickWorkspaceButton(root, 'Load example')
+
+  const dialog = get<HTMLDialogElement>('dialog')
+
+  get<HTMLInputElement>('dialog input[value="vue"]').click()
+  await nextTick()
+
+  const confirm = getExampleConfirmButton(dialog)
+
+  confirm.click()
+  await nextTick()
+
+  expect(dialog.open).toBe(true)
+  expect(confirm.disabled).toBe(true)
+  expect(session.workspace.value).toBe(original)
+  expect(session.editorRevision.value).toBe(revision)
+
+  confirm.click()
+
+  expect(loadPlaygroundExample).toHaveBeenCalledTimes(1)
+
+  pending.resolve(example)
 
   await vi.waitFor(() => {
-    expect(get('.analysis-results__body').getAttribute('aria-busy')).toBe('false')
+    expect(dialog.open).toBe(false)
   })
 
-  expect(selection()?.textContent).toContain('.button')
+  expect(session.workspace.value).toBe(example)
+  expect(session.editorRevision.value).toBe(revision + 1)
+  expect(session.activeFile.value?.name).toBe('App.vue')
+})
 
-  expect(selection()?.querySelector('button[aria-label^="Go to buttons.css:"]')).toBeNull()
+it.each([
+  [new Error('Example loading failed'), 'Example loading failed'],
+  ['Unexpected rejection', 'Unable to update the workspace.'],
+] as const)(
+  'preserves source edits and allows retry after an example loading failure: %s',
+  async (cause, message) => {
+    session.createItem('file', null, 'custom.css')
+    session.updateContent(1, '.custom {}')
+
+    vi.mocked(loadPlaygroundExample).mockRejectedValueOnce(cause)
+
+    const { root, get } = mountWorkspacePage()
+    const original = session.workspace.value
+    const revision = session.editorRevision.value
+
+    await clickWorkspaceButton(root, 'Load example')
+
+    const dialog = get<HTMLDialogElement>('dialog')
+
+    get<HTMLInputElement>('dialog input[value="html"]').click()
+    await nextTick()
+
+    getExampleConfirmButton(dialog).click()
+
+    await vi.waitFor(() => {
+      expect(dialog.querySelector('[role="status"]')?.textContent?.trim()).toBe(message)
+    })
+
+    expect(dialog.open).toBe(true)
+    expect(session.workspace.value).toBe(original)
+    expect(session.editorRevision.value).toBe(revision)
+    expect(get<HTMLTextAreaElement>('textarea').value).toBe('.custom {}')
+    expect(getExampleConfirmButton(dialog).disabled).toBe(false)
+
+    getExampleConfirmButton(dialog).click()
+
+    await vi.waitFor(() => {
+      expect(dialog.open).toBe(false)
+    })
+
+    expect(loadPlaygroundExample).toHaveBeenCalledTimes(2)
+    expect(session.activeFile.value?.name).toBe('index.html')
+    expect(session.editorRevision.value).toBe(revision + 1)
+  },
+)
+
+function findPlaygroundTreeItem(scope: HTMLElement, label: string): HTMLElement {
+  const item = Array.from(scope.querySelectorAll<HTMLElement>('[role="treeitem"]')).find(
+    (element) => {
+      return element.textContent?.trim().includes(label)
+    },
+  )
+
+  if (!item) {
+    throw new Error('Missing tree item: ' + label)
+  }
+
+  return item
+}
+
+async function toggleWorkspaceFolder(root: HTMLElement, label: string) {
+  const explorer = root.querySelector<HTMLElement>('.ui-file-explorer')
+
+  if (!explorer) {
+    throw new Error('Missing file explorer')
+  }
+
+  const item = findPlaygroundTreeItem(explorer, label)
+  const disclosure = item.querySelector<HTMLElement>('.ui-tree-item__disclosure')
+
+  if (!disclosure) {
+    throw new Error('Missing folder disclosure: ' + label)
+  }
+
+  disclosure.click()
+  await nextTick()
+}
+
+it('propagates folder expansion and collapse to the playground session', async () => {
+  session.createItem('folder', null, 'src')
+  session.createItem('file', '1', 'Card.vue')
+
+  const { root, get } = mountWorkspacePage()
+  const original = session.workspace.value
+  const selected = session.selected.value
+
+  const folder = () => findPlaygroundTreeItem(get('.ui-file-explorer'), 'src')
+
+  expect(session.expanded.value).toContain('1')
+  expect(folder().getAttribute('aria-expanded')).toBe('true')
+
+  await toggleWorkspaceFolder(root, 'src')
+
+  expect(session.expanded.value).not.toContain('1')
+  expect(folder().getAttribute('aria-expanded')).toBe('false')
+  expect(get('.ui-file-explorer').textContent).not.toContain('Card.vue')
+
+  await toggleWorkspaceFolder(root, 'src')
+
+  expect(session.expanded.value).toContain('1')
+  expect(folder().getAttribute('aria-expanded')).toBe('true')
+  expect(get('.ui-file-explorer').textContent).toContain('Card.vue')
+  expect(session.workspace.value).toBe(original)
+  expect(session.selected.value).toBe(selected)
+})
+
+it('preserves folder expansion when switching inspector views', async () => {
+  session.createItem('folder', null, 'src')
+  session.createItem('file', '1', 'styles.css')
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await toggleWorkspaceFolder(root, 'src')
+
+  expect(session.expanded.value).not.toContain('1')
+
+  await view('explorer')
+  await ready()
+  await view('cascade')
+  await view('diagnostics')
+  await view('graph')
+  await view('preview')
+
+  expect(session.expanded.value).not.toContain('1')
+  expect(
+    findPlaygroundTreeItem(get('.ui-file-explorer'), 'src').getAttribute('aria-expanded'),
+  ).toBe('false')
+
+  expect(session.activeFile.value?.name).toBe('styles.css')
+})
+
+function prepareInspectorWorkspace() {
+  let workspace = createPlaygroundWorkspace()
+
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.html',
+    [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<head>',
+      '<title>Inspector example</title>',
+      '<link rel="stylesheet" href="./styles.css">',
+      '</head>',
+      '<body>',
+      '<button class="first">Save</button>',
+      '<button class="second">Cancel</button>',
+      '</body>',
+      '</html>',
+    ].join('\n'),
+  )
+
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'styles.css',
+    '.first { width: 10px; } .second { height: 20px; }',
+  )
+
+  session.replaceWorkspace(workspace)
+}
+
+async function selectCascadeElement(root: HTMLElement, label: string) {
+  const inspector = root.querySelector<HTMLElement>('.ui-cascade-inspector')
+
+  if (!inspector) {
+    throw new Error('Missing cascade inspector')
+  }
+
+  const browse = inspector.querySelector<HTMLButtonElement>('.ui-cascade-inspector__header button')
+
+  if (!browse) {
+    throw new Error('Missing element browser button')
+  }
+
+  expect(browse.disabled).toBe(false)
+  expect(browse.textContent?.trim()).toBe('Browse elements')
+
+  browse.click()
+  await nextTick()
+
+  expect(browse.getAttribute('aria-expanded')).toBe('true')
+
+  const items = Array.from(inspector.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+
+  const item = items.find((element) => {
+    const name = element.getAttribute('aria-label')
+
+    return name === label || name?.startsWith(label + ' (')
+  })
+
+  if (!item) {
+    throw new Error(
+      'Missing cascade target: ' +
+        label +
+        '. Available targets: ' +
+        items.map((element) => element.getAttribute('aria-label')).join(', '),
+    )
+  }
+
+  item.click()
+  await nextTick()
+  await nextTick()
+
+  expect(browse.getAttribute('aria-expanded')).toBe('false')
+}
+
+it('updates cascade declaration evidence when selecting another target', async () => {
+  prepareInspectorWorkspace()
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  const original = session.workspace.value
+
+  await view('cascade')
+  await ready()
+
+  await selectCascadeElement(root, 'button.first')
+
+  expect(get('.ui-cascade-inspector__rows').textContent).toContain('10px')
+  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('20px')
+
+  await selectCascadeElement(root, 'button.second')
+
+  expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
+  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('10px')
+  expect(session.workspace.value).toBe(original)
+})
+
+it('preserves a manually selected cascade target across inspector views', async () => {
+  prepareInspectorWorkspace()
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await view('cascade')
+  await ready()
+
+  await selectCascadeElement(root, 'button.second')
+
+  expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
+
+  await view('explorer')
+  await view('diagnostics')
+  await view('cascade')
+
+  expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
+  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('10px')
+})
+
+function simulatePlaygroundGraphMeasurements(): void {
+  const original = HTMLElement.prototype.getBoundingClientRect
+
+  const measurement = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('ui-graph-canvas')) {
+        return new DOMRect(0, 0, 640, 480)
+      }
+
+      return original.call(this)
+    })
+
+  onTestFinished(() => {
+    measurement.mockRestore()
+  })
+}
+
+async function togglePlaygroundGraph(root: HTMLElement, expanded: boolean) {
+  const action = expanded ? 'collapse' : 'expand'
+
+  const button = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('.ui-dependency-graph button'),
+  ).find((element) => element.getAttribute('aria-label')?.toLowerCase().startsWith(action))
+
+  if (!button) {
+    throw new Error('Missing graph action: ' + action)
+  }
+
+  expect(button.disabled).toBe(false)
+
+  button.click()
+  await nextTick()
+}
+
+it('expands and collapses the graph without replacing the workspace or editor', async () => {
+  simulatePlaygroundGraphMeasurements()
+
+  prepareInspectorWorkspace()
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await view('graph')
+  await ready()
+
+  const workspace = session.workspace.value
+  const revision = session.editorRevision.value
+  const active = session.activeFile.value
+  const editor = get<HTMLTextAreaElement>('textarea')
+  const layout = get('.ui-workspace-layout')
+  const expandedClass = 'ui-workspace-layout--inspector-expanded'
+
+  editor.setSelectionRange(2, 8)
+
+  expect(layout.classList.contains(expandedClass)).toBe(false)
+
+  await togglePlaygroundGraph(root, false)
+
+  expect(layout.classList.contains(expandedClass)).toBe(true)
+  expect(get('textarea')).toBe(editor)
+  expect(session.workspace.value).toBe(workspace)
+
+  await togglePlaygroundGraph(root, true)
+
+  expect(layout.classList.contains(expandedClass)).toBe(false)
+  expect(get('textarea')).toBe(editor)
+  expect(editor.selectionStart).toBe(2)
+  expect(editor.selectionEnd).toBe(8)
+  expect(session.workspace.value).toBe(workspace)
+  expect(session.editorRevision.value).toBe(revision)
+  expect(session.activeFile.value).toBe(active)
+})
+
+it('resets graph expansion when switching to another inspector view', async () => {
+  simulatePlaygroundGraphMeasurements()
+
+  prepareInspectorWorkspace()
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await view('graph')
+  await ready()
+
+  const layout = get('.ui-workspace-layout')
+  const expandedClass = 'ui-workspace-layout--inspector-expanded'
+
+  await togglePlaygroundGraph(root, false)
+
+  expect(layout.classList.contains(expandedClass)).toBe(true)
+
+  await view('explorer')
+
+  expect(layout.classList.contains(expandedClass)).toBe(false)
+  expect(get('.ui-findings-explorer')).toBeTruthy()
+
+  await view('graph')
+
+  expect(layout.classList.contains(expandedClass)).toBe(false)
+  expect(get('.ui-dependency-graph')).toBeTruthy()
+})
+
+it('opens and focuses a document-only diagnostic source without requiring a range', async () => {
+  prepareInspectorWorkspace()
+
+  const actual = createPlaygroundAnalyzer()
+
+  const analyze = vi.fn<typeof actual.analyze>(async (workspace) => {
+    const update = await actual.analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      return update
+    }
+
+    return {
+      ...update,
+      result: {
+        ...update.result,
+        diagnostics: [
+          ...update.result.diagnostics,
+          {
+            source: 'test-adapter',
+            code: 'document-diagnostic',
+            message: 'Document-level diagnostic',
+            severity: 'warning',
+            documentUri: 'playground:///styles.css',
+          },
+        ],
+      },
+    }
+  })
+
+  vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  const original = session.workspace.value
+
+  await view('diagnostics')
+  await ready()
+
+  expect(root.textContent).toContain('Document-level diagnostic')
+  expect(session.activeFile.value?.name).toBe('index.html')
+  expect(session.editorFiles.value).toHaveLength(1)
+
+  const source = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('.ui-diagnostic-item button.ui-source-location'),
+  ).find(
+    (button) =>
+      button.querySelector('.ui-source-location__label')?.textContent?.trim() === 'styles.css',
+  )
+
+  if (!source) {
+    throw new Error('Missing document-only diagnostic source')
+  }
+
+  expect(source.disabled).toBe(false)
+
+  source.focus()
+  source.click()
+
+  await vi.waitFor(() => {
+    const editor = get<HTMLTextAreaElement>('textarea')
+
+    expect(editor.getAttribute('aria-label')).toBe('styles.css')
+    expect(document.activeElement).toBe(editor)
+    expect(editor.selectionStart).toBe(editor.selectionEnd)
+  })
+
+  expect(session.activeFile.value?.name).toBe('styles.css')
+  expect(session.editorFiles.value).toHaveLength(2)
+  expect(session.workspace.value).toBe(original)
+})
+
+it('reports limited analysis while preserving available findings and source editing', async () => {
+  session.replaceWorkspace(
+    addPlaygroundFile(createPlaygroundWorkspace(), null, 'styles.css', '.card { color: red; }'),
+  )
+
+  const actual = createPlaygroundAnalyzer()
+
+  const analyze = vi.fn<typeof actual.analyze>(async (workspace) => {
+    const update = await actual.analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      return update
+    }
+
+    return {
+      ...update,
+      result: {
+        ...update.result,
+        status: 'partial',
+      },
+    }
+  })
+
+  vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+  const { root, get, view } = mountWorkspacePage()
+
+  await view('explorer')
+
+  await vi.waitFor(() => {
+    expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analysis limited')
+  })
+
+  expect(root.textContent).toContain('.card')
+  expect(get('.ui-inspector-panel__content').getAttribute('aria-busy')).toBe('false')
+
+  const editor = get<HTMLTextAreaElement>('textarea')
+
+  expect(editor.readOnly).toBe(false)
+  expect(editor.value).toBe('.card { color: red; }')
+
+  editor.value = '.updated { color: blue; }'
+  editor.dispatchEvent(new Event('input', { bubbles: true }))
+
+  await nextTick()
+
+  expect(root.textContent).not.toContain('.card')
+  expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analyzing')
+
+  await vi.waitFor(() => {
+    expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analysis limited')
+
+    expect(root.textContent).toContain('.updated')
+  })
+
+  expect(get('textarea')).toBe(editor)
+  expect(session.activeFile.value?.content).toBe('.updated { color: blue; }')
+  expect(analyze).toHaveBeenCalledTimes(2)
+})
+
+it('keeps authored HTML inert in the Preview placeholder', async () => {
+  session.replaceWorkspace(
+    addPlaygroundFile(
+      createPlaygroundWorkspace(),
+      null,
+      'index.html',
+      '<!doctype html><html><head><title>Preview</title></head><body><div id="authored-preview-marker">Authored content</div><script>document.body.dataset.playgroundExecuted = "true"</script></body></html>',
+    ),
+  )
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await ready()
+
+  expect(get<HTMLInputElement>('input[value="preview"]').checked).toBe(true)
+  expect(root.textContent).toContain('Preview is not available yet')
+  expect(root.querySelector('iframe')).toBeNull()
+  expect(root.querySelector('#authored-preview-marker')).toBeNull()
+  expect(root.querySelector('script')).toBeNull()
+  expect(document.body.dataset.playgroundExecuted).toBeUndefined()
+
+  await view('explorer')
+  await view('preview')
+
+  expect(root.textContent).toContain('Preview is not available yet')
+  expect(root.querySelector('iframe')).toBeNull()
+  expect(root.querySelector('#authored-preview-marker')).toBeNull()
+  expect(root.querySelector('script')).toBeNull()
+  expect(document.body.dataset.playgroundExecuted).toBeUndefined()
+})
+
+it('updates cascade applicability after editing only the markup', async () => {
+  const initial =
+    '<!doctype html><html><head><title>Cascade</title><link rel="stylesheet" href="./styles.css"></head><body><button class="first">Save</button></body></html>'
+
+  const css = '.first { width: 10px; } .second { width: 20px; }'
+
+  let workspace = createPlaygroundWorkspace()
+
+  workspace = addPlaygroundFile(workspace, null, 'index.html', initial)
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', css)
+
+  session.replaceWorkspace(workspace)
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await view('cascade')
+  await ready()
+  await selectCascadeElement(root, 'button.first')
+
+  expect(get('.ui-cascade-inspector__rows').textContent).toContain('10px')
+  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('20px')
+
+  const editor = get<HTMLTextAreaElement>('textarea')
+
+  expect(editor.value).toBe(initial)
+
+  editor.value = initial.replace('class="first"', 'class="second"')
+  editor.dispatchEvent(new Event('input', { bubbles: true }))
+
+  await nextTick()
+  await ready()
+  await selectCascadeElement(root, 'button.second')
+
+  expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
+  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('10px')
+
+  expect(session.files.value.find(({ name }) => name === 'styles.css')?.content).toBe(css)
+})
+
+describe('Playground inspector focus continuity', () => {
+  it('restores inspector navigation focus when focused findings are invalidated', async () => {
+    session.replaceWorkspace(
+      addPlaygroundFile(
+        createPlaygroundWorkspace(),
+        null,
+        'styles.css',
+        '.previous { color: red; }',
+      ),
+    )
+
+    const { get, view, ready } = mountWorkspacePage()
+
+    await view('explorer')
+    await ready()
+
+    const source = get<HTMLButtonElement>('.ui-findings-explorer button.ui-source-location')
+    const navigation = get<HTMLInputElement>('.ui-inspector-panel input[value="explorer"]')
+
+    source.focus()
+    expect(document.activeElement).toBe(source)
+
+    const file = session.activeFile.value
+
+    if (!file) {
+      throw new Error('Missing active source file')
+    }
+
+    session.updateContent(file.id, '.current { color: blue; }')
+
+    await nextTick()
+    await nextTick()
+
+    expect(source.isConnected).toBe(false)
+    expect(get('.ui-inspector-panel__content').getAttribute('aria-busy')).toBe('true')
+    expect(document.activeElement).toBe(navigation)
+    expect(navigation.checked).toBe(true)
+
+    await ready()
+  })
+
+  it('preserves source editor focus while analysis results are replaced', async () => {
+    session.replaceWorkspace(
+      addPlaygroundFile(
+        createPlaygroundWorkspace(),
+        null,
+        'styles.css',
+        '.previous { color: red; }',
+      ),
+    )
+
+    const { get, view, ready } = mountWorkspacePage()
+
+    await view('explorer')
+    await ready()
+
+    const editor = get<HTMLTextAreaElement>('textarea')
+
+    editor.focus()
+    editor.value = '.current { color: blue; }'
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+
+    await nextTick()
+    await nextTick()
+
+    expect(get('.ui-inspector-panel__content').getAttribute('aria-busy')).toBe('true')
+    expect(document.activeElement).toBe(editor)
+
+    await ready()
+
+    expect(get('textarea')).toBe(editor)
+    expect(document.activeElement).toBe(editor)
+  })
+
+  it('preserves inspector navigation focus when fresh analysis results arrive', async () => {
+    session.replaceWorkspace(
+      addPlaygroundFile(
+        createPlaygroundWorkspace(),
+        null,
+        'styles.css',
+        '.previous { color: red; }',
+      ),
+    )
+
+    const { get, view, ready } = mountWorkspacePage()
+
+    await view('explorer')
+    await ready()
+
+    const navigation = get<HTMLInputElement>('.ui-inspector-panel input[value="explorer"]')
+    const file = session.activeFile.value
+
+    if (!file) {
+      throw new Error('Missing active source file')
+    }
+
+    navigation.focus()
+    expect(document.activeElement).toBe(navigation)
+
+    session.updateContent(file.id, '.current { color: blue; }')
+
+    await nextTick()
+
+    expect(document.activeElement).toBe(navigation)
+
+    await ready()
+
+    expect(navigation.checked).toBe(true)
+    expect(document.activeElement).toBe(navigation)
+    expect(get('.ui-findings-explorer').textContent).toContain('.current')
+  })
+})
+
+describe('Playground graph expansion lifecycle', () => {
+  it('collapses an expanded graph when workspace changes invalidate analysis', async () => {
+    simulatePlaygroundGraphMeasurements()
+    prepareInspectorWorkspace()
+
+    const { root, get, view, ready } = mountWorkspacePage()
+
+    await view('graph')
+    await ready()
+
+    const layout = get('.ui-workspace-layout')
+    const editor = get<HTMLTextAreaElement>('textarea')
+    const revision = session.editorRevision.value
+    const expandedClass = 'ui-workspace-layout--inspector-expanded'
+
+    await togglePlaygroundGraph(root, false)
+
+    expect(layout.classList.contains(expandedClass)).toBe(true)
+
+    const file = session.activeFile.value
+
+    if (!file) {
+      throw new Error('Missing active workspace file')
+    }
+
+    session.updateContent(file.id, file.content + '\n')
+
+    await nextTick()
+    await nextTick()
+
+    expect(root.querySelector('.ui-dependency-graph')).toBeNull()
+    expect(layout.classList.contains(expandedClass)).toBe(false)
+    expect(get('textarea') === editor).toBe(true)
+    expect(session.editorRevision.value).toBe(revision)
+    expect(session.activeFile.value?.id).toBe(file.id)
+
+    await ready()
+
+    expect(get('.ui-dependency-graph')).toBeTruthy()
+    expect(layout.classList.contains(expandedClass)).toBe(false)
+  })
+
+  it('allows explicit graph expansion again after analysis is refreshed', async () => {
+    simulatePlaygroundGraphMeasurements()
+    prepareInspectorWorkspace()
+
+    const { root, get, view, ready } = mountWorkspacePage()
+
+    await view('graph')
+    await ready()
+
+    const layout = get('.ui-workspace-layout')
+    const editor = get<HTMLTextAreaElement>('textarea')
+    const expandedClass = 'ui-workspace-layout--inspector-expanded'
+
+    await togglePlaygroundGraph(root, false)
+
+    expect(layout.classList.contains(expandedClass)).toBe(true)
+
+    const file = session.activeFile.value
+
+    if (!file) {
+      throw new Error('Missing active workspace file')
+    }
+
+    session.updateContent(file.id, file.content + '\n')
+
+    await nextTick()
+    await ready()
+
+    expect(layout.classList.contains(expandedClass)).toBe(false)
+
+    await togglePlaygroundGraph(root, false)
+
+    expect(layout.classList.contains(expandedClass)).toBe(true)
+    expect(get('textarea') === editor).toBe(true)
+
+    await togglePlaygroundGraph(root, true)
+
+    expect(layout.classList.contains(expandedClass)).toBe(false)
+    expect(get('textarea') === editor).toBe(true)
+  })
+})
+
+it('reveals the source editor when navigating from an expanded graph', async () => {
+  simulatePlaygroundGraphMeasurements()
+  prepareInspectorWorkspace()
+
+  const { root, get, view, ready } = mountWorkspacePage()
+
+  await view('graph')
+  await ready()
+
+  const layout = get('.ui-workspace-layout')
+  const expandedClass = 'ui-workspace-layout--inspector-expanded'
+  const workspace = session.workspace.value
+  const revision = session.editorRevision.value
+
+  expect(session.activeFile.value?.name).toBe('index.html')
+
+  await togglePlaygroundGraph(root, false)
+
+  expect(layout.classList.contains(expandedClass)).toBe(true)
+
+  get('[data-node-id][aria-label=".first Class definition"]').click()
+
+  await nextTick()
+
+  const source = Array.from(
+    root.querySelectorAll<HTMLButtonElement>(
+      '[aria-label="Graph relationships"] button.ui-source-location',
+    ),
+  ).find((button) =>
+    button
+      .querySelector('.ui-source-location__label')
+      ?.textContent?.trim()
+      .startsWith('styles.css:'),
+  )
+
+  if (!source) {
+    throw new Error('Missing graph source location for styles.css')
+  }
+
+  expect(source.disabled).toBe(false)
+
+  source.focus()
+  source.click()
+
+  await nextTick()
+  await nextTick()
+
+  expect(layout.classList.contains(expandedClass)).toBe(false)
+
+  const editor = get<HTMLTextAreaElement>('textarea')
+
+  expect(session.activeFile.value?.name).toBe('styles.css')
+  expect(editor.getAttribute('aria-label')).toBe('styles.css')
+  expect(document.activeElement === editor).toBe(true)
+  expect(editor.selectionEnd).toBeGreaterThan(editor.selectionStart)
+  expect(editor.value.slice(editor.selectionStart, editor.selectionEnd)).toContain('first')
+
+  expect(get<HTMLInputElement>('.ui-inspector-panel input[value="graph"]').checked).toBe(true)
+
+  expect(get('.ui-dependency-graph')).toBeTruthy()
+  expect(session.workspace.value === workspace).toBe(true)
+  expect(session.editorRevision.value).toBe(revision)
 })

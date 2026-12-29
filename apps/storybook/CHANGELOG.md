@@ -4,6 +4,13 @@
 
 ### Minor Changes
 
+- Document reusable developer workspace components through individual
+  component stories and composed workspace examples.
+- Extend source editor, cascade inspector and dependency graph
+  interaction coverage.
+- Document diagram presentation states without introducing a diagram
+  rendering dependency.
+
 - Introduce persistent development Storybook and affected pull request
   previews.
 

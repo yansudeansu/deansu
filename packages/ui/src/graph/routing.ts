@@ -61,6 +61,40 @@ export function createGraphEdgeRoute(connection: GraphLayoutEdge): GraphEdgeRout
     )
   }
 
+  if (connection.direction === 'vertical') {
+    const sourceCenterX = source.x + source.width / 2
+    const targetCenterX = target.x + target.width / 2
+
+    if (source.y === target.y) {
+      const sourceBottom = source.y + source.height
+      const targetBottom = target.y + target.height
+      const outside = Math.max(sourceBottom, targetBottom) + 32
+
+      return createCubicRoute(
+        { x: sourceCenterX, y: sourceBottom },
+        { x: sourceCenterX, y: outside },
+        { x: targetCenterX, y: outside },
+        { x: targetCenterX, y: targetBottom },
+      )
+    }
+
+    const forward = source.y < target.y
+
+    const start: UiGraphPoint = {
+      x: sourceCenterX,
+      y: forward ? source.y + source.height : source.y,
+    }
+
+    const end: UiGraphPoint = {
+      x: targetCenterX,
+      y: forward ? target.y : target.y + target.height,
+    }
+
+    const middleY = (start.y + end.y) / 2
+
+    return createCubicRoute(start, { x: start.x, y: middleY }, { x: end.x, y: middleY }, end)
+  }
+
   if (source.x === target.x) {
     const sourceRight = source.x + source.width
     const targetRight = target.x + target.width

@@ -5,7 +5,7 @@ import UiButton from '../../atoms/button/UiButton.vue'
 import UiText from '../../atoms/text/UiText.vue'
 import { getBadgeVariant } from '../../graph/badge.js'
 import { createGraphRelationshipIndex } from '../../graph/relationships.js'
-import type { GraphRelationshipDirection } from '../../graph/relationships.js'
+import UiGraphRelationships from '../graph-relationships/UiGraphRelationships.vue'
 import type { UiGraphNode } from '../../graph/types.js'
 import type { UiGraphListProps } from './types.js'
 
@@ -21,8 +21,8 @@ const emit = defineEmits<{
 const pageSize = 20
 
 const nodePage = ref(0)
-const relationshipPage = ref(0)
 const nodeList = useTemplateRef<HTMLUListElement>('nodeList')
+const directory = useTemplateRef<HTMLElement>('directory')
 
 const index = computed(() => createGraphRelationshipIndex(props.nodes, props.edges))
 
@@ -30,36 +30,14 @@ const selectedNode = computed(() =>
   props.modelValue === null ? undefined : index.value.nodesById.get(props.modelValue),
 )
 
-const relationships = computed(() =>
-  selectedNode.value ? (index.value.relationshipsByNodeId.get(selectedNode.value.id) ?? []) : [],
-)
-
 const nodePageCount = computed(() => Math.max(1, Math.ceil(index.value.nodes.length / pageSize)))
-
-const relationshipPageCount = computed(() =>
-  Math.max(1, Math.ceil(relationships.value.length / pageSize)),
-)
 
 const visibleNodes = computed(() =>
   index.value.nodes.slice(nodePage.value * pageSize, (nodePage.value + 1) * pageSize),
 )
 
-const visibleRelationships = computed(() =>
-  relationships.value.slice(
-    relationshipPage.value * pageSize,
-    (relationshipPage.value + 1) * pageSize,
-  ),
-)
-
-const directionLabels: Record<GraphRelationshipDirection, string> = {
-  incoming: 'Incoming',
-  outgoing: 'Outgoing',
-  undirected: 'Undirected',
-  self: 'Self relationship',
-}
-
 function getNodeLabel(node: UiGraphNode): string {
-  return node.description ? `${node.label}, ${node.description}` : node.label
+  return node.description ? `${node.label} ${node.description}` : node.label
 }
 
 function selectNode(id: string | null): void {
@@ -89,6 +67,8 @@ function followRelationship(id: string): void {
     return
   }
 
+  const previousFocus = document.activeElement
+
   selectNode(id)
 
   void nextTick(() => {
@@ -99,7 +79,11 @@ function followRelationship(id: string): void {
     revealNode(id)
 
     void nextTick(() => {
-      if (!props.disabled && props.modelValue === id) {
+      if (
+        !props.disabled &&
+        props.modelValue === id &&
+        (document.activeElement === previousFocus || document.activeElement === document.body)
+      ) {
         focusNode(id)
       }
     })
@@ -113,6 +97,8 @@ function clearSelection(): void {
     return
   }
 
+  const previousFocus = document.activeElement
+
   selectNode(null)
 
   void nextTick(() => {
@@ -123,7 +109,11 @@ function clearSelection(): void {
     revealNode(id)
 
     void nextTick(() => {
-      if (!props.disabled && props.modelValue === null) {
+      if (
+        !props.disabled &&
+        props.modelValue === null &&
+        (document.activeElement === previousFocus || document.activeElement === document.body)
+      ) {
         focusNode(id)
       }
     })
@@ -163,30 +153,34 @@ function changeNodePage(delta: number, event: MouseEvent): void {
   }
 }
 
-function changeRelationshipPage(delta: number, event: MouseEvent): void {
-  if (!props.disabled) {
-    relationshipPage.value = Math.max(
-      0,
-      Math.min(relationshipPageCount.value - 1, relationshipPage.value + delta),
-    )
-    restorePaginationFocus(event)
+watch(index, async () => {
+  const previousFocus = document.activeElement
+
+  if (
+    props.disabled ||
+    !(previousFocus instanceof HTMLElement) ||
+    !directory.value?.contains(previousFocus)
+  ) {
+    return
   }
-}
+
+  await nextTick()
+
+  if (props.disabled || previousFocus.isConnected || document.activeElement !== document.body) {
+    return
+  }
+
+  const fallback =
+    visibleNodes.value.find((node) => node.id === props.modelValue) ?? visibleNodes.value[0]
+
+  if (fallback) {
+    focusNode(fallback.id)
+  }
+})
 
 watch(nodePageCount, (count) => {
   nodePage.value = Math.min(nodePage.value, count - 1)
 })
-
-watch(relationshipPageCount, (count) => {
-  relationshipPage.value = Math.min(relationshipPage.value, count - 1)
-})
-
-watch(
-  () => props.modelValue,
-  () => {
-    relationshipPage.value = 0
-  },
-)
 
 watch(
   [() => props.modelValue, index],
@@ -206,7 +200,7 @@ watch(
     </ui-text>
 
     <template v-else>
-      <section class="ui-graph-list__section" aria-label="Graph nodes">
+      <section ref="directory" class="ui-graph-list__section" aria-label="Graph nodes">
         <div class="ui-graph-list__heading">
           <ui-text variant="label">Nodes</ui-text>
           <ui-badge>{{ index.nodes.length }}</ui-badge>
@@ -217,6 +211,7 @@ watch(
             <ui-button
               class="ui-graph-list__node"
               variant="ghost"
+              size="sm"
               :aria-pressed="modelValue === node.id"
               :aria-label="getNodeLabel(node)"
               :data-node-id="node.id"
@@ -266,102 +261,21 @@ watch(
         </div>
       </section>
 
-      <section class="ui-graph-list__section" aria-label="Graph relationships">
-        <div class="ui-graph-list__heading">
-          <ui-text variant="label">Relationships</ui-text>
-
-          <ui-badge v-if="selectedNode">
-            {{ relationships.length }}
-          </ui-badge>
-        </div>
-
-        <ui-text v-if="!selectedNode" tone="secondary">
-          Select a node to explore its relationships.
-        </ui-text>
-
-        <template v-else>
-          <div class="ui-graph-list__heading">
-            <ui-text variant="label">
-              {{ getNodeLabel(selectedNode) }}
-            </ui-text>
-
-            <ui-button variant="ghost" size="sm" :disabled="disabled" @click="clearSelection">
-              Clear selection
-            </ui-button>
-          </div>
-
-          <ui-text v-if="relationships.length === 0" tone="secondary">
-            This node has no relationships.
-          </ui-text>
-
-          <ul v-else class="ui-graph-list__items">
-            <li
-              v-for="relationship in visibleRelationships"
-              :key="relationship.edge.id"
-              class="ui-graph-list__item"
-            >
-              <ui-text variant="caption" tone="secondary">
-                {{ directionLabels[relationship.direction] }}
-              </ui-text>
-
-              <ui-badge :variant="getBadgeVariant(relationship.edge.tone)">
-                {{ relationship.edge.label }}
-              </ui-badge>
-
-              <ui-button
-                class="ui-graph-list__node"
-                variant="ghost"
-                :disabled="disabled"
-                :aria-label="getNodeLabel(relationship.node)"
-                @click="followRelationship(relationship.node.id)"
-              >
-                <ui-text as="span" variant="label">
-                  {{ relationship.node.label }}
-                </ui-text>
-
-                <ui-badge
-                  v-if="relationship.node.description"
-                  :variant="getBadgeVariant(relationship.node.tone)"
-                >
-                  {{ relationship.node.description }}
-                </ui-badge>
-              </ui-button>
-            </li>
-          </ul>
-
-          <div
-            v-if="relationshipPageCount > 1"
-            class="ui-graph-list__pagination"
-            role="group"
-            aria-label="Relationship pagination"
-          >
-            <ui-button
-              variant="outline"
-              size="sm"
-              aria-label="Previous relationship page"
-              :disabled="disabled || relationshipPage === 0"
-              @click="changeRelationshipPage(-1, $event)"
-            >
-              Previous
-            </ui-button>
-
-            <ui-text as="span" variant="caption" aria-live="polite" aria-atomic="true">
-              Page {{ relationshipPage + 1 }} of
-              {{ relationshipPageCount }}
-            </ui-text>
-
-            <ui-button
-              variant="outline"
-              size="sm"
-              aria-label="Next relationship page"
-              :disabled="disabled || relationshipPage >= relationshipPageCount - 1"
-              @click="changeRelationshipPage(1, $event)"
-            >
-              Next
-            </ui-button>
-          </div>
+      <ui-graph-relationships
+        :nodes="nodes"
+        :edges="edges"
+        :model-value="modelValue"
+        :disabled="disabled"
+        @update:model-value="$event === null ? clearSelection() : followRelationship($event)"
+      >
+        <template #node-details="scope">
+          <slot name="node-details" v-bind="scope" />
         </template>
-      </section>
+
+        <template #relationship-details="scope">
+          <slot name="relationship-details" v-bind="scope" />
+        </template>
+      </ui-graph-relationships>
     </template>
   </div>
 </template>
@@ -370,7 +284,7 @@ watch(
 @layer deansu.components {
   .ui-graph-list {
     display: grid;
-    gap: var(--deansu-space-16);
+    gap: var(--deansu-space-8);
     min-width: 0;
   }
 
@@ -379,10 +293,9 @@ watch(
     align-content: start;
     gap: var(--deansu-space-8);
     min-width: 0;
-    padding: var(--deansu-space-12);
-    border: var(--deansu-border-width-thin) solid var(--deansu-color-border);
-    border-radius: var(--deansu-radius-md);
-    background-color: var(--deansu-color-surface);
+    padding: var(--deansu-space-8);
+    border-radius: var(--deansu-radius-sm);
+    background-color: var(--deansu-color-surface-recessed);
   }
 
   .ui-graph-list__heading {
@@ -409,8 +322,8 @@ watch(
     justify-items: start;
     gap: var(--deansu-space-4);
     min-width: 0;
-    padding: var(--deansu-space-4);
-    border-block-end: var(--deansu-border-width-thin) solid var(--deansu-color-border);
+    padding: 0;
+    border-block-end: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
     overflow-wrap: anywhere;
   }
 

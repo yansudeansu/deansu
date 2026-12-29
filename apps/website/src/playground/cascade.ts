@@ -22,107 +22,10 @@ const reasons = {
 }
 
 /**
- * Returns the HTML elements available for cascade inspection.
+ * Returns the markup elements available for cascade inspection.
  */
 export function cascadeTargets(result: PlaygroundAnalysisResult): readonly Target[] {
-  return buildPlaygroundTargets(result.documents).targets
-}
-
-/**
- * Chooses an initial inspection target from static analysis evidence.
- *
- * Equal priorities retain document order. Synthetic document ancestors
- * remain available for manual inspection.
- */
-export function initialCascadeTarget(targets: readonly Target[], rules: readonly StyleRule[]) {
-  const authored = targets.filter((target) => target.element.origin === 'authored')
-
-  const indexed = rules.map((rule) => ({
-    rule,
-    properties: Map.groupBy(rule.declarations, getComparablePropertyName),
-  }))
-
-  const colors = indexed
-    .filter(({ properties }) => properties.has('color') || properties.has('all'))
-    .map(({ rule }) => rule)
-
-  let best = authored[0] ?? targets[0]
-  let bestScore = 0
-
-  for (const target of authored) {
-    const path = targetPath(target)
-    const groups = new Map<string, StyleRule[]>()
-
-    for (const { rule, properties } of indexed) {
-      const possible = rule.selectors.some((selector) => {
-        const match = matchSelectorPattern(selector.pattern, path)
-
-        return match !== 'no-match' && match !== 'unsupported'
-      })
-
-      if (!possible) {
-        continue
-      }
-
-      for (const [name, declarations] of properties) {
-        if (name === undefined) {
-          continue
-        }
-
-        const group = groups.get(name) ?? []
-
-        group.push({ ...rule, declarations })
-        groups.set(name, group)
-      }
-    }
-
-    let competing = 0
-    let conditional = false
-    let direct = false
-
-    for (const [name, group] of groups) {
-      const ranking = rankPropertyDeclarations(group, path, name)
-
-      if (ranking.lowerPriority.length) {
-        competing += 1
-      }
-
-      if (ranking.conditional.length) {
-        conditional = true
-      }
-
-      if (ranking.leading) {
-        direct = true
-      }
-    }
-
-    let score = direct ? 1 : 0
-
-    if (competing) {
-      score = 3 + competing
-    } else if (conditional) {
-      score = 3
-    } else if (bestScore < 2 && colors.length) {
-      const inherited = traceColorInheritance(colors, path).some(
-        (step) =>
-          step.element !== target.element &&
-          step.kind !== 'ancestor' &&
-          step.kind !== 'unresolved' &&
-          step.ranking.leading !== undefined,
-      )
-
-      if (inherited) {
-        score = 2
-      }
-    }
-
-    if (score > bestScore) {
-      best = target
-      bestScore = score
-    }
-  }
-
-  return best
+  return buildPlaygroundTargets(result.effectiveDocuments, result.externalTemplates).targets
 }
 
 /**
@@ -171,7 +74,7 @@ export function inspectCascade(rules: readonly StyleRule[], target: Target, prop
   const path = targetPath(target)
 
   const steps: readonly ColorTraceStep[] =
-    property === 'color'
+    property === 'color' && path[0]?.tagName === 'html'
       ? traceColorInheritance(rules, path)
       : [
           {
@@ -184,7 +87,10 @@ export function inspectCascade(rules: readonly StyleRule[], target: Target, prop
   const rows: Row[] = []
   const trail: string[] = []
 
-  let note = ''
+  let note =
+    property === 'color' && path[0]?.tagName !== 'html'
+      ? 'Color inheritance beyond this template is not evaluated.'
+      : ''
 
   for (const { element, ranking, kind } of steps) {
     const { leading, lowerPriority, conditional, unsupported } = ranking

@@ -3,6 +3,7 @@ import type { UiPageLayoutProps } from './types.js'
 
 withDefaults(defineProps<UiPageLayoutProps>(), {
   mainId: 'main-content',
+  contentWidth: 'default',
 })
 
 defineSlots<{
@@ -16,7 +17,11 @@ defineSlots<{
   <div class="ui-page-layout">
     <slot name="header" />
 
-    <main :id="mainId" class="ui-page-layout__main">
+    <main
+      :id="mainId"
+      class="ui-page-layout__main"
+      :class="{ 'ui-page-layout__main--wide': contentWidth === 'wide' }"
+    >
       <slot />
     </main>
 
@@ -41,6 +46,9 @@ defineSlots<{
     margin-inline: auto;
     padding-block: var(--deansu-layout-section-gap);
     padding-inline: clamp(var(--deansu-layout-gutter), 4vw, var(--deansu-space-48));
+  }
+  .ui-page-layout__main--wide {
+    max-width: none;
   }
 }
 </style>

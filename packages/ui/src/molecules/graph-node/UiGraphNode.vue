@@ -16,7 +16,7 @@ const height = computed(() => `${props.item.height}px`)
 const accessibleLabel = computed(() => {
   const { label, description } = props.item.node
 
-  return description ? `${label}, ${description}` : label
+  return description ? `${label} ${description}` : label
 })
 </script>
 

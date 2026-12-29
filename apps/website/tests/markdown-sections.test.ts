@@ -25,6 +25,20 @@ describe('renderMarkdownSections', () => {
     ])
   })
 
+  it('namespaces heading IDs while preserving duplicate and reserved ID handling', () => {
+    const sections = renderMarkdownSections(
+      '## Overview\n\n## Overview',
+      ['release--overview'],
+      true,
+      'release--',
+    )
+
+    expect(sections.map((section) => section.kind === 'heading' && section.id)).toEqual([
+      'release--overview-2',
+      'release--overview-3',
+    ])
+  })
+
   it('preserves inline heading formatting', () => {
     expect(renderMarkdownSections('### Using `mapAttributeValue` and **ranges**')).toEqual([
       {
@@ -185,5 +199,57 @@ describe('renderMarkdownSections', () => {
     expect(sections.flatMap((section) => (section.kind === 'heading' ? [section.id] : []))).toEqual(
       ['rules-and-styling-contexts-2', 'rules-and-styling-contexts-3'],
     )
+  })
+})
+
+describe('Mermaid diagram sections', () => {
+  const source = 'flowchart TD\n  A --> B\n'
+  const fence = '```mermaid\n' + source + '```'
+
+  it('preserves diagrams between ordinary Markdown sections', () => {
+    const sections = renderMarkdownSections('## Overview\n\n' + fence + '\n\nSome content.')
+
+    expect(sections.map((section) => section.kind)).toEqual(['heading', 'diagram', 'html'])
+
+    expect(sections[1]).toMatchObject({
+      kind: 'diagram',
+      source,
+      html: expect.stringContaining('data-copy-code'),
+    })
+  })
+
+  it('recognizes diagrams without heading anchors', () => {
+    const sections = renderMarkdownSections('## Overview\n\n' + fence, [], false)
+
+    expect(sections.map((section) => section.kind)).toEqual(['html', 'diagram'])
+  })
+
+  it('preserves multiple diagrams', () => {
+    const sections = renderMarkdownSections(fence + '\n\n' + fence)
+
+    expect(sections.map((section) => section.kind)).toEqual(['diagram', 'diagram'])
+  })
+
+  it('preserves nested diagrams as ordinary code blocks', () => {
+    const quoted = fence
+      .split('\n')
+      .map((line) => '> ' + line)
+      .join('\n')
+
+    expect(renderMarkdownSections(quoted)).toEqual([
+      {
+        kind: 'html',
+        html: expect.stringContaining('<blockquote>'),
+      },
+    ])
+  })
+
+  it('escapes HTML in diagram source fallback', () => {
+    const sections = renderMarkdownSections('```mermaid\n<script>alert(1)</script>\n```')
+
+    expect(sections[0]).toMatchObject({
+      kind: 'diagram',
+      html: expect.stringContaining('&lt;script&gt;'),
+    })
   })
 })

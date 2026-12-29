@@ -14,6 +14,7 @@ withDefaults(defineProps<UiIconButtonProps>(), {
   type: 'button',
   disabled: false,
   tooltipPlacement: 'bottom',
+  tooltipAlignment: 'center',
 })
 
 const emit = defineEmits<{
@@ -22,7 +23,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <ui-tooltip :text="label" :placement="tooltipPlacement" decorative>
+  <ui-tooltip :text="label" :placement="tooltipPlacement" :alignment="tooltipAlignment" decorative>
     <ui-button
       v-bind="$attrs"
       :variant="variant"

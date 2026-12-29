@@ -72,12 +72,15 @@ function mountGraph(overrides: Partial<UiDependencyGraphProps> = {}, acceptSelec
     }
   })
 
+  const onUpdateExpanded = vi.fn()
+
   const container = document.createElement('div')
   const app = createApp({
     render: () =>
       h(UiDependencyGraph, {
         ...props.value,
         'onUpdate:modelValue': onSelect,
+        'onUpdate:expanded': onUpdateExpanded,
       }),
   })
 
@@ -175,6 +178,7 @@ function mountGraph(overrides: Partial<UiDependencyGraphProps> = {}, acceptSelec
     container,
     props,
     onSelect,
+    onUpdateExpanded,
     getCanvas,
     getButton,
     getNode,
@@ -283,6 +287,150 @@ describe('UiDependencyGraph', () => {
     expect(container.querySelector('dialog')).toBeNull()
   })
 
+  it('forwards controlled expansion and collapse requests', async () => {
+    const { props, getButton, onUpdateExpanded } = mountGraph({
+      expandable: true,
+    })
+
+    await settleUpdates()
+
+    const expand = getButton('Expand graph')
+
+    expect(expand.getAttribute('aria-expanded')).toBe('false')
+    expect(expand.disabled).toBe(false)
+
+    expand.click()
+
+    await settleUpdates()
+
+    expect(onUpdateExpanded).toHaveBeenCalledExactlyOnceWith(true)
+    expect(getButton('Expand graph').getAttribute('aria-expanded')).toBe('false')
+
+    props.value = { ...props.value, expanded: true }
+
+    await settleUpdates()
+
+    const collapse = getButton('Collapse graph')
+
+    expect(collapse.getAttribute('aria-expanded')).toBe('true')
+
+    collapse.click()
+
+    await settleUpdates()
+
+    expect(onUpdateExpanded.mock.calls).toEqual([[true], [false]])
+    expect(props.value.expanded).toBe(true)
+
+    props.value = { ...props.value, expanded: false }
+
+    await settleUpdates()
+
+    expect(getButton('Expand graph').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('requests collapse when switching an expanded graph to list presentation', async () => {
+    const { container, props, getRadio, getListNode, onUpdateExpanded, onSelect } = mountGraph({
+      expandable: true,
+      expanded: true,
+      modelValue: 'reference',
+    })
+
+    await settleUpdates()
+
+    getRadio('list').click()
+
+    await settleUpdates()
+
+    expect(onUpdateExpanded).toHaveBeenCalledExactlyOnceWith(false)
+    expect(props.value.expanded).toBe(true)
+    expect(getRadio('list').checked).toBe(true)
+    expect(container.querySelector('.ui-dependency-graph__canvas')).toBeNull()
+    expect(container.querySelector('[aria-label="Graph controls"]')).toBeNull()
+    expect(getListNode('reference').getAttribute('aria-pressed')).toBe('true')
+    expect(onSelect).not.toHaveBeenCalled()
+
+    props.value = { ...props.value, expanded: false }
+
+    await settleUpdates()
+
+    getRadio('graph').click()
+
+    await settleUpdates()
+
+    expect(getRadio('graph').checked).toBe(true)
+    expect(onUpdateExpanded).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not request collapse when switching an already collapsed graph to list presentation', async () => {
+    const { getRadio, onUpdateExpanded } = mountGraph({
+      expandable: true,
+      expanded: false,
+    })
+
+    await settleUpdates()
+
+    getRadio('list').click()
+
+    await settleUpdates()
+
+    expect(getRadio('list').checked).toBe(true)
+    expect(onUpdateExpanded).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])(
+    'restores automatic viewport fitting when expanded changes to %s',
+    async (expanded) => {
+      const { props, getButton, getScale, getTransform } = mountGraph({
+        expandable: true,
+        expanded: !expanded,
+      })
+
+      await settleUpdates()
+
+      expect(getScale()).toBe('100%')
+
+      getButton('Zoom in').click()
+
+      await settleUpdates()
+
+      expect(getScale()).toBe('125%')
+
+      const zoomedTransform = getTransform()
+
+      props.value = { ...props.value, expanded }
+
+      await settleUpdates()
+
+      bounds = new DOMRect(0, 0, 800, 600)
+      resizeCallback?.()
+
+      await settleUpdates()
+
+      expect(getScale()).toBe('100%')
+      expect(getTransform()).not.toBe(zoomedTransform)
+      expect(getTransform()).toBe('translate(136px, 208px) scale(1)')
+    },
+  )
+
+  it('prevents expansion requests when the graph is disabled', async () => {
+    const { getButton, onUpdateExpanded } = mountGraph({
+      expandable: true,
+      disabled: true,
+    })
+
+    await settleUpdates()
+
+    const expand = getButton('Expand graph')
+
+    expect(expand.disabled).toBe(true)
+
+    expand.click()
+
+    await settleUpdates()
+
+    expect(onUpdateExpanded).not.toHaveBeenCalled()
+  })
+
   it('fits the graph using measured canvas dimensions', async () => {
     bounds = new DOMRect(0, 0, 320, 240)
 
@@ -290,19 +438,19 @@ describe('UiDependencyGraph', () => {
 
     await settleUpdates()
 
-    expect(getScale()).toBe('52%')
+    expect(getScale()).toBe('60%')
     expect(getTransform()).not.toBe('translate(0px, 0px) scale(1)')
   })
 
-  it('centers an initially selected node', async () => {
+  it('fits the graph with an initial selection', async () => {
     const { getTransform, getNode } = mountGraph({
       modelValue: 'reference',
     })
 
     await settleUpdates()
 
-    expect(getTransform()).toBe('translate(-64px, 188px) scale(1)')
-    expect(getNode('.button, Class reference').getAttribute('aria-pressed')).toBe('true')
+    expect(getTransform()).toBe('translate(56px, 148px) scale(1)')
+    expect(getNode('.button Class reference').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('waits for positive canvas dimensions before enabling controls', async () => {
@@ -324,7 +472,7 @@ describe('UiDependencyGraph', () => {
     expect(getButton('Zoom out').disabled).toBe(false)
   })
 
-  it('centers external selection after the canvas becomes measurable', async () => {
+  it('fits the graph after the canvas becomes measurable', async () => {
     bounds = new DOMRect(0, 0, 0, 0)
 
     const { props, getButton, getNode, getTransform } = mountGraph()
@@ -339,7 +487,7 @@ describe('UiDependencyGraph', () => {
     await settleUpdates()
 
     expect(getButton('Zoom in').disabled).toBe(true)
-    expect(getNode('.button, Class reference').getAttribute('aria-pressed')).toBe('true')
+    expect(getNode('.button Class reference').getAttribute('aria-pressed')).toBe('true')
     expect(getTransform()).toBe('translate(0px, 0px) scale(1)')
 
     bounds = new DOMRect(0, 0, 640, 480)
@@ -348,7 +496,7 @@ describe('UiDependencyGraph', () => {
     await settleUpdates()
 
     expect(getButton('Zoom in').disabled).toBe(false)
-    expect(getTransform()).toBe('translate(-64px, 188px) scale(1)')
+    expect(getTransform()).toBe('translate(56px, 148px) scale(1)')
   })
 
   it('zooms in and out through the graph controls', async () => {
@@ -448,7 +596,7 @@ describe('UiDependencyGraph', () => {
     expect(getTransform()).not.toBe(initialTransform)
   })
 
-  it('preserves the viewport during ordinary resizing', async () => {
+  it('preserves zoom and adjusts the viewport center during resizing', async () => {
     const { getButton, getTransform } = mountGraph()
 
     await settleUpdates()
@@ -457,14 +605,12 @@ describe('UiDependencyGraph', () => {
 
     await nextTick()
 
-    const transform = getTransform()
-
     bounds = new DOMRect(0, 0, 800, 600)
     resizeCallback?.()
 
     await settleUpdates()
 
-    expect(getTransform()).toBe(transform)
+    expect(getTransform()).toBe('translate(70px, 185px) scale(1.25)')
   })
 
   it('ignores zero-sized resize notifications', async () => {
@@ -488,7 +634,7 @@ describe('UiDependencyGraph', () => {
 
     await settleUpdates()
 
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     click(node)
 
@@ -499,13 +645,13 @@ describe('UiDependencyGraph', () => {
     expect(node.getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('updates and centers accepted canvas selection', async () => {
+  it('updates accepted canvas selection without moving the viewport', async () => {
     const { getNode, getTransform, props } = mountGraph({}, true)
 
     await settleUpdates()
 
     const initialTransform = getTransform()
-    const node = getNode('.button, Class reference')
+    const node = getNode('.button Class reference')
 
     click(node)
 
@@ -513,8 +659,7 @@ describe('UiDependencyGraph', () => {
 
     expect(props.value.modelValue).toBe('reference')
     expect(node.getAttribute('aria-pressed')).toBe('true')
-    expect(getTransform()).not.toBe(initialTransform)
-    expect(getTransform()).toBe('translate(-64px, 188px) scale(1)')
+    expect(getTransform()).toBe(initialTransform)
   })
 
   it('clears controlled selection through the canvas background', async () => {
@@ -577,7 +722,7 @@ describe('UiDependencyGraph', () => {
 
     await settleUpdates()
 
-    click(getNode('.button, Class definition'))
+    click(getNode('.button Class definition'))
 
     await settleUpdates()
 
@@ -597,10 +742,10 @@ describe('UiDependencyGraph', () => {
 
     await settleUpdates()
 
-    expect(getNode('.button, Class reference').getAttribute('aria-pressed')).toBe('true')
+    expect(getNode('.button Class reference').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('centers list selection using newly measured canvas dimensions', async () => {
+  it('fits the graph using newly measured canvas dimensions', async () => {
     const { getRadio, getListNode, getTransform } = mountGraph({}, true)
 
     await settleUpdates()
@@ -619,7 +764,7 @@ describe('UiDependencyGraph', () => {
 
     await settleUpdates()
 
-    expect(getTransform()).toBe('translate(16px, 248px) scale(1)')
+    expect(getTransform()).toBe('translate(136px, 208px) scale(1)')
   })
 
   it('preserves controlled selection when list navigation is rejected', async () => {
@@ -655,9 +800,9 @@ describe('UiDependencyGraph', () => {
 
     await settleUpdates()
 
-    expect(getNode('.button, Class reference').getAttribute('aria-pressed')).toBe('true')
+    expect(getNode('.button Class reference').getAttribute('aria-pressed')).toBe('true')
 
-    expect(getTransform()).toBe('translate(-64px, 188px) scale(1)')
+    expect(getTransform()).toBe('translate(56px, 148px) scale(1)')
   })
 
   it('handles external selection of an unknown node', async () => {
@@ -781,7 +926,7 @@ describe('UiDependencyGraph', () => {
     expect(getButton('Zoom out').disabled).toBe(true)
 
     getRadio('list').click()
-    click(getNode('.button, Class definition'))
+    click(getNode('.button Class definition'))
     key(getCanvas(), 'ArrowLeft')
 
     await settleUpdates()
@@ -835,5 +980,162 @@ describe('UiDependencyGraph', () => {
     await settleUpdates()
 
     expect(getRadio('list').checked).toBe(true)
+  })
+})
+
+describe('UiDependencyGraph empty-state focus continuity', () => {
+  it.each(['graph', 'list'] as const)(
+    'restores container focus when the focused %s node disappears with the graph',
+    async (presentation) => {
+      const { container, props, getNode, getListNode, getRadio, onSelect, onUpdateExpanded } =
+        mountGraph({ modelValue: 'definition' })
+
+      await settleUpdates()
+
+      if (presentation === 'list') {
+        getRadio('list').click()
+        await settleUpdates()
+      }
+
+      const node =
+        presentation === 'graph' ? getNode('.button Class definition') : getListNode('definition')
+
+      node.focus()
+
+      expect(document.activeElement).toBe(node)
+
+      props.value = {
+        ...props.value,
+        nodes: [],
+        edges: [],
+        modelValue: null,
+      }
+
+      await settleUpdates()
+
+      const graph = container.querySelector('.ui-dependency-graph')
+
+      expect(node.isConnected).toBe(false)
+      expect(graph?.getAttribute('tabindex')).toBe('-1')
+      expect(document.activeElement).toBe(graph)
+      expect(container.textContent).toContain('No graph nodes available.')
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(onUpdateExpanded).not.toHaveBeenCalled()
+    },
+  )
+
+  it('restores container focus when the focused toolbar disappears', async () => {
+    const { container, props, getButton, onSelect } = mountGraph()
+
+    await settleUpdates()
+
+    const zoom = getButton('Zoom in')
+
+    zoom.focus()
+
+    expect(document.activeElement).toBe(zoom)
+
+    props.value = {
+      ...props.value,
+      nodes: [],
+      edges: [],
+    }
+
+    await settleUpdates()
+
+    expect(zoom.isConnected).toBe(false)
+    expect(document.activeElement).toBe(container.querySelector('.ui-dependency-graph'))
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('preserves unrelated focus when the graph becomes empty', async () => {
+    const { container, props, getNode, onSelect } = mountGraph()
+
+    await settleUpdates()
+
+    const outside = document.createElement('button')
+    container.append(outside)
+
+    getNode('.button Class definition').focus()
+    outside.focus()
+
+    props.value = {
+      ...props.value,
+      nodes: [],
+      edges: [],
+    }
+
+    await settleUpdates()
+
+    expect(document.activeElement).toBe(outside)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('does not automatically focus an initially empty graph', async () => {
+    const outside = document.createElement('button')
+    document.body.append(outside)
+
+    try {
+      outside.focus()
+
+      const { container, onSelect } = mountGraph({
+        nodes: [],
+        edges: [],
+      })
+
+      await settleUpdates()
+
+      expect(document.activeElement).toBe(outside)
+      expect(container.textContent).toContain('No graph nodes available.')
+      expect(onSelect).not.toHaveBeenCalled()
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('preserves unrelated focus when an empty graph receives data', async () => {
+    const { container, props, getCanvas, onSelect } = mountGraph({
+      nodes: [],
+      edges: [],
+    })
+
+    const outside = document.createElement('button')
+    container.append(outside)
+    outside.focus()
+
+    props.value = {
+      ...props.value,
+      nodes,
+      edges,
+    }
+
+    await settleUpdates()
+
+    expect(document.activeElement).toBe(outside)
+    expect(getCanvas().querySelectorAll('button[data-node-id]')).toHaveLength(3)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('does not restore focus when the graph becomes empty and disabled', async () => {
+    const { container, props, getNode, onSelect } = mountGraph()
+
+    await settleUpdates()
+
+    getNode('.button Class definition').focus()
+
+    props.value = {
+      ...props.value,
+      nodes: [],
+      edges: [],
+      disabled: true,
+    }
+
+    await settleUpdates()
+
+    const graph = container.querySelector('.ui-dependency-graph')
+
+    expect(graph?.getAttribute('aria-disabled')).toBe('true')
+    expect(graph?.contains(document.activeElement)).toBe(false)
+    expect(onSelect).not.toHaveBeenCalled()
   })
 })

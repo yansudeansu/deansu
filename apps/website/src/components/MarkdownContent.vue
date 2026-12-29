@@ -2,19 +2,23 @@
 import { UiHeadingAnchor, UiText } from '@deansu/ui'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { markdown } from '../content/markdown.js'
+import MarkdownDiagram from './MarkdownDiagram.vue'
 import { renderMarkdownSections } from '../content/markdown-sections.js'
 
 const props = defineProps<{
   readonly source: string
   readonly anchors?: boolean
   readonly reservedHeadingIds?: readonly string[]
+  readonly headingIdPrefix?: string
 }>()
 
 const sections = computed(() =>
-  props.anchors
-    ? renderMarkdownSections(props.source, props.reservedHeadingIds)
-    : [{ kind: 'html' as const, html: markdown.render(props.source) }],
+  renderMarkdownSections(
+    props.source,
+    props.reservedHeadingIds,
+    props.anchors ?? false,
+    props.headingIdPrefix,
+  ),
 )
 const copyStatus = ref('')
 
@@ -68,6 +72,15 @@ async function copyCode(event: MouseEvent): Promise<void> {
           </ui-heading-anchor>
         </router-link>
 
+        <markdown-diagram
+          v-else-if="section.kind === 'diagram'"
+          class="markdown-content__diagram"
+          :source="section.source"
+        >
+          <!-- eslint-disable-next-line vue/no-v-html -- Mermaid source is escaped by the Markdown renderer. -->
+          <div v-html="section.html"></div>
+        </markdown-diagram>
+
         <!-- eslint-disable-next-line vue/no-v-html -- Markdown disables raw HTML and code is escaped or highlighted. -->
         <div v-else v-html="section.html"></div>
       </template>
@@ -83,6 +96,16 @@ async function copyCode(event: MouseEvent): Promise<void> {
   color: var(--deansu-color-text-secondary);
   line-height: var(--deansu-line-height-relaxed);
   overflow-wrap: anywhere;
+}
+
+.markdown-content__diagram {
+  margin-block: 0 var(--deansu-space-24);
+}
+
+.markdown-content__diagram :deep(.markdown-code-block) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 .markdown-content :deep(h2) {

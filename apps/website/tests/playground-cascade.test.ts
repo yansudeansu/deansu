@@ -1,46 +1,37 @@
-import type { MarkupElement } from '@deansu/contracts'
 import { rankPropertyDeclarations } from '@deansu/core'
 import { describe, expect, it } from 'vitest'
-import { createPlaygroundAnalysis } from '../src/playground/analysis.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import { cascadeTargets } from '../src/playground/cascade.js'
+import { targetPath } from '../src/playground/targets.js'
+import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
 async function inspect(css: string, property = 'color') {
-  const update = await createPlaygroundAnalysis().analyze({
-    html: '<p id="status" class="status-message">Changes saved.</p>',
-    css,
-  })
+  let workspace = createPlaygroundWorkspace()
 
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed analysis')
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.html',
+    '<!doctype html><html><head><title>Status</title><link rel="stylesheet" href="./styles.css"></head><body><p id="status" class="status-message">Changes saved.</p></body></html>',
+  )
+
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', css)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated analysis')
   }
 
-  const { documents, findings } = update.result
-  const markup = documents.find((document) => document.kind === 'framework')
+  const target = cascadeTargets(update.result).find(
+    (item) => item.name === 'p#status.status-message',
+  )
 
-  if (markup?.kind !== 'framework') {
-    throw new Error('Expected markup')
+  if (!target) {
+    throw new Error('Expected a paragraph target')
   }
 
-  const paragraph = markup.result.elements?.[0]
-
-  if (!paragraph) {
-    throw new Error('Expected a paragraph')
-  }
-
-  const body: MarkupElement = {
-    origin: 'implicit',
-    tagName: 'body',
-    attributes: [],
-    children: [paragraph],
-  }
-
-  const html: MarkupElement = {
-    origin: 'implicit',
-    tagName: 'html',
-    attributes: [],
-    children: [body],
-  }
-
-  return rankPropertyDeclarations(findings.styleRules, [html, body, paragraph], property)
+  return rankPropertyDeclarations(update.result.findings.styleRules, targetPath(target), property)
 }
 
 describe('Playground declaration priority', () => {

@@ -1,278 +1,663 @@
 import { describe, expect, it } from 'vitest'
-import { createApp, h, nextTick, shallowRef } from 'vue'
-import PlaygroundCascade from '../src/components/PlaygroundCascade.vue'
-import { createPlaygroundAnalysis } from '../src/playground/analysis.js'
-import { cascadeExample } from '../src/playground/examples.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import {
+  presentPlaygroundCascade,
+  selectPlaygroundCascadeTarget,
+} from '../src/playground/cascade-presentation.js'
+import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
-async function mountCascade(sources = cascadeExample.sources) {
-  const update = await createPlaygroundAnalysis().analyze(sources)
+async function present(html: string, css: string) {
+  let workspace = createPlaygroundWorkspace()
 
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed playground analysis')
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.html',
+    `<!doctype html><html><head><title>Test</title><link rel="stylesheet" href="./styles.css"></head><body>${html}</body></html>`,
+  )
+
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', css)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
   }
 
-  const result = shallowRef(update.result)
-  const container = document.createElement('div')
-
-  const app = createApp({
-    render: () => h(PlaygroundCascade, { result: result.value }),
-  })
-
-  app.mount(container)
-
-  return { app, container, result }
+  return presentPlaygroundCascade(update.result)
 }
 
-async function choose(container: HTMLElement, name: string) {
-  container.querySelector<HTMLButtonElement>('.cascade__toolbar button')?.click()
-
-  await nextTick()
-
-  const button = Array.from(
-    container.querySelectorAll<HTMLButtonElement>('.cascade__element'),
-  ).find((item) => item.textContent?.trim().startsWith(name + ' ('))
-
-  if (!button) {
-    throw new Error('Missing element: ' + name)
-  }
-
-  button.click()
-
-  await nextTick()
-}
-
-describe('PlaygroundCascade', () => {
-  it('displays competing background colors and conditional hover rules', async () => {
-    const { app, container } = await mountCascade()
-
-    try {
-      const leading = container.querySelector('.cascade__row--leading')
-      const lower = container.querySelector('.cascade__row--lower')
-
-      expect(leading?.textContent).toContain('.button.primary')
-      expect(leading?.textContent).toContain('var(--color-primary)')
-
-      expect(lower?.textContent).toContain('var(--color-secondary)')
-      expect(lower?.textContent).toContain('Lower specificity')
-
-      expect(container.textContent).toContain('.button.primary:hover')
-      expect(container.textContent).toContain('Conditional')
-      expect(container.textContent).toContain('styles.css:')
-    } finally {
-      app.unmount()
-    }
-  })
-
-  it('updates findings when selecting another button', async () => {
-    const { app, container } = await mountCascade()
-
-    try {
-      await choose(container, 'button.button')
-
-      expect(container.textContent).toContain('var(--color-secondary)')
-      expect(container.querySelector('.cascade__row--lower')).toBeNull()
-      expect(container.textContent).not.toContain('Conditional')
-    } finally {
-      app.unmount()
-    }
-  })
-
-  it('displays the inherited color of the project description', async () => {
-    const { app, container } = await mountCascade()
-
-    try {
-      await choose(container, 'p')
-
-      expect(container.textContent).toContain('p → article → body')
-      expect(container.textContent).toContain('Inherited from body')
-      expect(container.textContent).toContain('#141c25')
-    } finally {
-      app.unmount()
-    }
-  })
-
-  it('distinguishes lower-priority declarations from unused ancestor colors', async () => {
-    const { app, container } = await mountCascade({
-      html: '<p class="status-message">Changes saved.</p>',
-      css: `
-        body { color: #141c25; }
-        p { color: purple; }
-        .status-message { color: hotpink; }
+describe('Playground cascade presentation', () => {
+  it('presents competing external declarations as neutral evidence', async () => {
+    const targets = await present(
+      '<button class="button primary">Save</button>',
+      `
+        .button { background: blue; }
+        .button.primary { background: red; }
+        .button.primary:hover { background: green; }
       `,
-    })
+    )
 
-    try {
-      expect(container.querySelector('.cascade__row--leading')?.textContent).toContain('hotpink')
+    const target = targets.find(({ label }) => label.includes('button.button.primary'))
+    const property = target?.properties.find(({ name }) => name === 'background')
 
-      expect(container.querySelector('.cascade__row--lower')?.textContent).toContain('purple')
+    expect(property?.declarations).toHaveLength(3)
+    expect(property?.declarations.every(({ kind }) => kind === 'neutral')).toBe(true)
+    expect(property?.explanation).toContain('could not be established')
 
-      expect(container.querySelectorAll('.cascade__row--lower')).toHaveLength(1)
+    expect(property?.declarations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ value: 'blue' }),
+        expect.objectContaining({ value: 'red' }),
+        expect.objectContaining({ value: 'green', reason: 'Conditional' }),
+      ]),
+    )
 
-      expect(container.textContent).toContain('Ancestor only')
-      expect(container.textContent).toContain('#141c25')
-    } finally {
-      app.unmount()
-    }
+    expect(
+      property?.declarations.every(
+        ({ source }) =>
+          source?.documentUri === 'playground:///styles.css' && source.end > source.start,
+      ),
+    ).toBe(true)
+
+    expect(target?.source?.documentUri).toBe('playground:///index.html')
   })
 
-  it('exposes relevant properties as independently expandable sections', async () => {
-    const { app, container } = await mountCascade({
-      html: '<article><p>Changes saved.</p></article>',
-      css: 'p { color: purple; font-weight: 600; }',
-    })
+  it('keeps element-specific findings separate', async () => {
+    const targets = await present(
+      '<button class="first">Save</button><button class="second">Cancel</button>',
+      '.first { width: 10px; } .second { height: 20px; }',
+    )
 
-    try {
-      expect(container.querySelector('select')).toBeNull()
+    const first = targets.find(({ label }) => label.includes('button.first'))
+    const second = targets.find(({ label }) => label.includes('button.second'))
 
-      const sections = Array.from(container.querySelectorAll('details'))
-
-      expect(
-        sections.map((item) => item.querySelector('summary code')?.textContent?.trim()),
-      ).toEqual(['color', 'font-weight'])
-
-      expect(sections.map((item) => item.open)).toEqual([true, false])
-
-      sections[1]?.querySelector('summary')?.click()
-
-      await nextTick()
-
-      expect(sections.map((item) => item.open)).toEqual([true, true])
-      expect(sections[1]?.textContent).toContain('600')
-
-      await choose(container, 'article')
-
-      expect(container.textContent).not.toContain('600')
-    } finally {
-      app.unmount()
-    }
+    expect(first?.properties.map(({ name }) => name)).toEqual(['width'])
+    expect(second?.properties.map(({ name }) => name)).toEqual(['height'])
   })
 
-  it('discovers properties and prioritizes competing declarations', async () => {
-    const { app, container } = await mountCascade({
-      html: '<div class="notice success">Saved</div>',
-      css: [
-        '.notice { display: flex; border-radius: 4px; }',
-        '.notice.success { WIDTH: 12rem; width: 15rem; border-radius: 12px; }',
-        '.notice:hover { opacity: 0.8; }',
-        '.unused { height: 20px; }',
-      ].join(' '),
-    })
+  it('does not claim established external color inheritance', async () => {
+    const targets = await present('<article><p>Saved</p></article>', 'body { color: #141c25; }')
 
-    try {
-      const sections = Array.from(container.querySelectorAll('details'))
+    const target =
+      targets.find(({ label }) => label.startsWith('p ')) ??
+      targets.find(({ label }) => label === 'p')
+    const property = target?.properties.find(({ name }) => name === 'color')
 
-      const names = sections.map((section) =>
-        section.querySelector('summary code')?.textContent?.trim(),
-      )
-
-      expect(names).toEqual(['border-radius', 'width', 'display', 'opacity'])
-
-      expect(sections[0]?.open).toBe(true)
-
-      expect(sections[0]?.querySelector('.cascade__row--leading')?.textContent).toContain('12px')
-
-      expect(sections[0]?.querySelector('.cascade__row--lower')?.textContent).toContain('4px')
-
-      expect(sections[3]?.textContent).toContain('Conditional')
-    } finally {
-      app.unmount()
-    }
+    expect(property?.explanation).toContain('could not be established')
+    expect(property?.declarations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          value: '#141c25',
+          kind: 'neutral',
+          reason: 'Potentially applicable declaration',
+        }),
+      ]),
+    )
   })
 
-  it('preserves custom property case and shows authored shorthand overlap', async () => {
-    const { app, container } = await mountCascade({
-      html: '<div>Saved</div>',
-      css: 'div { --Accent: red; --accent: blue; padding: 8px; padding-left: 4px; }',
-    })
+  it('prioritizes competing properties and excludes unrelated selectors', async () => {
+    const targets = await present(
+      '<div class="notice success">Saved</div>',
+      `
+        .notice { display: flex; border-radius: 4px; }
+        .notice.success { WIDTH: 12rem; width: 15rem; border-radius: 12px; }
+        .notice:hover { opacity: 0.8; }
+        .unused { height: 20px; }
+      `,
+    )
 
-    try {
-      const sections = Array.from(container.querySelectorAll('details'))
+    const target = targets.find(({ label }) => label.includes('div.notice.success'))
 
-      const names = sections.map((section) =>
-        section.querySelector('summary code')?.textContent?.trim(),
-      )
-
-      expect(names).toEqual(['--Accent', '--accent', 'padding', 'padding-left'])
-
-      expect(sections[3]?.textContent).toContain('Not evaluated')
-      expect(sections[3]?.textContent).toContain('8px')
-    } finally {
-      app.unmount()
-    }
+    expect(target?.properties.map(({ name }) => name)).toEqual([
+      'border-radius',
+      'width',
+      'display',
+      'opacity',
+    ])
   })
 
-  it.each([
-    ['.first { opacity: 1 } .second { width: 10px; width: 20px }', 'div.second'],
-    ['.first:hover { opacity: 1 } .second { width: 10px; width: 20px }', 'div.second'],
-    ['.first { color: red } .second:hover { opacity: 1 }', 'div.second'],
-    ['body { color: blue } .first { color: red }', 'div.second'],
-    ['.second { display: flex }', 'div.second'],
-    ['.first, .second { display: flex }', 'button.first'],
-    ['', 'button.first'],
-  ])('chooses by evidence for CSS "%s"', async (css, expected) => {
-    const { app, container } = await mountCascade({
-      html: '<button class="first">Save</button><div class="second">Saved</div>',
-      css,
-    })
+  it('preserves custom property case and unsupported shorthand evidence', async () => {
+    const targets = await present(
+      '<div class="notice">Saved</div>',
+      '.notice { --Accent: red; --accent: blue; padding: 8px; padding-left: 4px; }',
+    )
 
-    try {
-      expect(container.querySelector('.cascade__toolbar code')?.textContent?.trim()).toBe(expected)
-    } finally {
-      app.unmount()
-    }
+    const target = targets.find(({ label }) => label.includes('div.notice'))
+
+    expect(target?.properties.map(({ name }) => name)).toEqual([
+      '--Accent',
+      '--accent',
+      'padding',
+      'padding-left',
+    ])
+
+    expect(target?.properties.find(({ name }) => name === 'padding-left')?.declarations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          value: '8px',
+          reason: 'Not evaluated',
+          kind: 'neutral',
+        }),
+      ]),
+    )
   })
 
-  it('prefers more competing properties and respects a manual selection', async () => {
-    const html = '<button>Save</button><div class="notice success">Saved</div>'
+  it('prefers targets with competing evidence', async () => {
+    const targets = await present(
+      '<button class="first">Save</button><div class="second">Saved</div>',
+      '.first { opacity: 1; } .second { width: 10px; width: 20px; }',
+    )
 
-    const { app, container, result } = await mountCascade({
-      html,
-      css: [
-        'button { color: red; color: blue }',
-        '.notice { border-radius: 4px; opacity: 0.8 }',
-        '.success { border-radius: 12px; opacity: 1 }',
-      ].join(' '),
-    })
+    const selected = selectPlaygroundCascadeTarget(targets, null)
 
-    try {
-      const current = () => container.querySelector('.cascade__toolbar code')?.textContent?.trim()
+    expect(targets.find(({ id }) => id === selected)?.label).toContain('div.second')
+  })
 
-      expect(current()).toBe('div.notice.success')
+  it('preserves a valid manual selection after stylesheet edits', async () => {
+    const html = '<button class="first">Save</button><div class="second">Saved</div>'
 
-      await choose(container, 'button')
+    const before = await present(html, '.first { color: red; }')
+    const manual = before.find(({ label }) => label.includes('button.first'))
 
-      expect(current()).toBe('button')
+    if (!manual) {
+      throw new Error('Expected authored button target')
+    }
 
-      const update = await createPlaygroundAnalysis().analyze({
-        html,
-        css: '.notice { width: 10px } .success { width: 20px }',
-      })
+    const after = await present(html, '.second { width: 10px; width: 20px; }')
 
-      if (update.kind !== 'completed') {
-        throw new Error('Expected completed analysis')
+    expect(selectPlaygroundCascadeTarget(after, manual.id)).toBe(manual.id)
+  })
+
+  it('returns no selection when no targets are available', () => {
+    expect(selectPlaygroundCascadeTarget([], null)).toBeNull()
+  })
+})
+
+async function presentEmbedded(html: string, css: string) {
+  const content = `<!doctype html>
+<html>
+  <head>
+    <title>Cascade evidence</title>
+    <style>${css}</style>
+  </head>
+  <body>${html}</body>
+</html>`
+
+  const workspace = addPlaygroundFile(createPlaygroundWorkspace(), null, 'index.html', content)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
+  }
+
+  return {
+    content,
+    targets: presentPlaygroundCascade(update.result),
+  }
+}
+
+describe('Authored cascade presentation', () => {
+  it('preserves established declaration priority within an authored document', async () => {
+    const { targets } = await presentEmbedded(
+      '<p class="notice">Saved</p>',
+      'p { width: 10px; } .notice { width: 20px; }',
+    )
+
+    const target = targets.find(({ label }) => label === 'p.notice')
+    const property = target?.properties.find(({ name }) => name === 'width')
+
+    expect(property).toBeDefined()
+    expect(property).not.toHaveProperty('explanation')
+
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        selector: '.notice',
+        property: 'width',
+        value: '20px',
+        specificity: '0,1,0',
+        important: false,
+        reason: 'Highest priority',
+        kind: 'leading',
+      }),
+      expect.objectContaining({
+        selector: 'p',
+        property: 'width',
+        value: '10px',
+        specificity: '0,0,1',
+        important: false,
+        reason: 'Lower specificity',
+        kind: 'lower',
+      }),
+    ])
+  })
+
+  it('preserves importance and the reason for overriding a declaration', async () => {
+    const { targets } = await presentEmbedded(
+      '<p id="status">Saved</p>',
+      '#status { width: 20px; } p { width: 10px !important; }',
+    )
+
+    const property = targets
+      .find(({ label }) => label === 'p#status')
+      ?.properties.find(({ name }) => name === 'width')
+
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        value: '10px',
+        important: true,
+        reason: 'Highest priority',
+        kind: 'leading',
+      }),
+      expect.objectContaining({
+        value: '20px',
+        important: false,
+        reason: 'Overridden by !important',
+        kind: 'lower',
+      }),
+    ])
+  })
+
+  it('presents the authored color inheritance trail', async () => {
+    const { targets } = await presentEmbedded(
+      '<article><p>Saved</p></article>',
+      'article { color: green; }',
+    )
+
+    const property = targets
+      .find(({ label }) => label === 'p')
+      ?.properties.find(({ name }) => name === 'color')
+
+    expect(property?.explanation).toContain('p → article')
+
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        selector: 'article',
+        value: 'green',
+        reason: 'Inherited from article',
+        kind: 'leading',
+      }),
+    ])
+  })
+
+  it('preserves the explanation for explicit initial color', async () => {
+    const { targets } = await presentEmbedded(
+      '<article><p>Saved</p></article>',
+      'article { color: green; } p { color: initial; }',
+    )
+
+    const property = targets
+      .find(({ label }) => label === 'p')
+      ?.properties.find(({ name }) => name === 'color')
+
+    expect(property?.explanation).toContain('The author trace ends at the initial color.')
+
+    expect(property?.declarations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          value: 'initial',
+          reason: 'Initial color',
+          kind: 'leading',
+        }),
+        expect.objectContaining({
+          value: 'green',
+          reason: 'Ancestor only',
+          kind: 'neutral',
+        }),
+      ]),
+    )
+  })
+
+  it('preserves conditional evidence without assigning established priority', async () => {
+    const { targets } = await presentEmbedded(
+      '<p>Saved</p>',
+      'p { width: 10px; } p:hover { width: 20px; }',
+    )
+
+    const property = targets
+      .find(({ label }) => label === 'p')
+      ?.properties.find(({ name }) => name === 'width')
+
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        value: '10px',
+        reason: 'Base rule',
+        kind: 'leading',
+      }),
+      expect.objectContaining({
+        value: '20px',
+        reason: 'Conditional',
+        kind: 'neutral',
+      }),
+    ])
+  })
+
+  it('preserves authored target hierarchy and original source ranges', async () => {
+    const { content, targets } = await presentEmbedded(
+      '<article><p class="notice">Saved</p></article>',
+      '.notice { width: 20px; }',
+    )
+
+    const article = targets.find(({ label }) => label === 'article')
+    const paragraph = targets.find(({ label }) => label === 'p.notice')
+
+    if (!article || !paragraph?.source) {
+      throw new Error('Expected authored article and paragraph targets')
+    }
+
+    expect(paragraph.parentId).toBe(article.id)
+    expect(paragraph.source.documentUri).toBe('playground:///index.html')
+
+    expect(content.slice(paragraph.source.start, paragraph.source.end)).toBe('<p class="notice">')
+
+    const declaration = paragraph.properties.find(({ name }) => name === 'width')?.declarations[0]
+
+    if (!declaration?.source) {
+      throw new Error('Expected authored declaration source')
+    }
+
+    expect(declaration.source.documentUri).toBe('playground:///index.html')
+
+    expect(content.slice(declaration.source.start, declaration.source.end)).toContain('width: 20px')
+
+    expect(declaration.id).toBe(`${paragraph.id}:width:0`)
+  })
+})
+
+async function presentScopedComponents(firstStyles: string, secondStyles: string) {
+  const first = `<template>
+  <article class="card first">First</article>
+</template>
+
+<style scoped>
+${firstStyles}
+</style>`
+
+  const second = `<template>
+  <article class="card second">Second</article>
+</template>
+
+<style scoped>
+${secondStyles}
+</style>`
+
+  let workspace = createPlaygroundWorkspace()
+
+  workspace = addPlaygroundFile(workspace, null, 'First.vue', first)
+
+  workspace = addPlaygroundFile(workspace, null, 'Second.vue', second)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
+  }
+
+  return {
+    project: update.result,
+    targets: presentPlaygroundCascade(update.result),
+    first,
+    second,
+  }
+}
+
+describe('Component cascade presentation', () => {
+  it('keeps ordinary scoped declarations within their owning component', async () => {
+    const { targets } = await presentScopedComponents(
+      '.card { width: 10px; }',
+      '.card { width: 20px; }',
+    )
+
+    const first = targets.find(({ label }) => label === 'article.card.first')
+
+    const second = targets.find(({ label }) => label === 'article.card.second')
+
+    expect(first?.properties.find(({ name }) => name === 'width')?.declarations).toEqual([
+      expect.objectContaining({
+        value: '10px',
+        source: expect.objectContaining({
+          documentUri: 'playground:///First.vue',
+        }),
+      }),
+    ])
+
+    expect(second?.properties.find(({ name }) => name === 'width')?.declarations).toEqual([
+      expect.objectContaining({
+        value: '20px',
+        source: expect.objectContaining({
+          documentUri: 'playground:///Second.vue',
+        }),
+      }),
+    ])
+  })
+
+  it('excludes properties declared only in an unrelated scoped component', async () => {
+    const { targets } = await presentScopedComponents(
+      '.card { width: 10px; }',
+      '.card { height: 20px; }',
+    )
+
+    const first = targets.find(({ label }) => label === 'article.card.first')
+
+    const second = targets.find(({ label }) => label === 'article.card.second')
+
+    expect(first?.properties.map(({ name }) => name)).toEqual(['width'])
+
+    expect(second?.properties.map(({ name }) => name)).toEqual(['height'])
+  })
+
+  it('preserves original scoped declaration source ranges', async () => {
+    const { targets, first, second } = await presentScopedComponents(
+      '.card { width: 10px; }',
+      '.card { width: 20px; }',
+    )
+
+    const cases = [
+      {
+        label: 'article.card.first',
+        uri: 'playground:///First.vue',
+        content: first,
+        value: '10px',
+      },
+      {
+        label: 'article.card.second',
+        uri: 'playground:///Second.vue',
+        content: second,
+        value: '20px',
+      },
+    ]
+
+    for (const { label, uri, content, value } of cases) {
+      const declaration = targets
+        .find((target) => target.label === label)
+        ?.properties.find(({ name }) => name === 'width')?.declarations[0]
+
+      if (!declaration?.source) {
+        throw new Error('Expected scoped declaration source')
       }
 
-      result.value = update.result
+      expect(declaration.source.documentUri).toBe(uri)
+      expect(declaration.value).toBe(value)
 
-      await nextTick()
-
-      expect(current()).toBe('button')
-    } finally {
-      app.unmount()
+      expect(content.slice(declaration.source.start, declaration.source.end)).toContain(
+        `width: ${value}`,
+      )
     }
   })
 
-  it('explains when no HTML elements are available', async () => {
-    const { app, container } = await mountCascade({
-      html: '',
-      css: '',
-    })
+  it('retains detected deep boundary declarations as uncertain evidence', async () => {
+    const { project, targets } = await presentScopedComponents(
+      ':deep(.card) { width: 10px; }',
+      '.card { width: 20px; }',
+    )
 
-    try {
-      expect(container.textContent).toContain('Add an HTML element')
-      expect(container.querySelector('select')).toBeNull()
-    } finally {
-      app.unmount()
+    expect(
+      project.componentStyleBoundaries.some(({ findings }) => findings.boundaries.length > 0),
+    ).toBe(true)
+
+    const property = targets
+      .find(({ label }) => label === 'article.card.second')
+      ?.properties.find(({ name }) => name === 'width')
+
+    expect(property?.explanation).toBe(
+      'Declaration applicability, cascade priority or inheritance could not be established.',
+    )
+
+    expect(property?.declarations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          value: '10px',
+          kind: 'neutral',
+          source: expect.objectContaining({
+            documentUri: 'playground:///First.vue',
+          }),
+        }),
+        expect.objectContaining({
+          value: '20px',
+          kind: 'neutral',
+          source: expect.objectContaining({
+            documentUri: 'playground:///Second.vue',
+          }),
+        }),
+      ]),
+    )
+
+    expect(property?.declarations).toHaveLength(2)
+  })
+})
+
+describe('Automatic cascade target selection', () => {
+  it('returns no selection when there are no targets', () => {
+    expect(selectPlaygroundCascadeTarget([], null)).toBeNull()
+    expect(selectPlaygroundCascadeTarget([], 'removed')).toBeNull()
+  })
+
+  it('preserves an existing selection despite stronger competing evidence', async () => {
+    const { targets } = await presentEmbedded(
+      '<p class="plain">Plain</p><p class="competing">Competing</p>',
+      'p { width: 10px; } .competing { width: 20px; }',
+    )
+
+    const plain = targets.find(({ label }) => label === 'p.plain')
+
+    if (!plain) {
+      throw new Error('Expected plain target')
     }
+
+    expect(selectPlaygroundCascadeTarget(targets, plain.id)).toBe(plain.id)
+  })
+
+  it('replaces an obsolete selection with the strongest available target', async () => {
+    const { targets } = await presentEmbedded(
+      '<p class="plain">Plain</p><p class="competing">Competing</p>',
+      'p { width: 10px; } .competing { width: 20px; }',
+    )
+
+    const competing = targets.find(({ label }) => label === 'p.competing')
+
+    if (!competing) {
+      throw new Error('Expected competing target')
+    }
+
+    expect(selectPlaygroundCascadeTarget(targets, 'removed')).toBe(competing.id)
+  })
+
+  it('prioritizes conditional evidence over ordinary declarations', async () => {
+    const { targets } = await presentEmbedded(
+      '<p class="plain">Plain</p><p class="conditional">Conditional</p>',
+      `
+        .plain { width: 10px; }
+        .conditional:hover { width: 20px; }
+      `,
+    )
+
+    const conditional = targets.find(({ label }) => label === 'p.conditional')
+
+    if (!conditional) {
+      throw new Error('Expected conditional target')
+    }
+
+    expect(selectPlaygroundCascadeTarget(targets, null)).toBe(conditional.id)
+  })
+
+  it('prioritizes inherited evidence over ordinary declarations', async () => {
+    const { targets } = await presentEmbedded(
+      '<article><p>Inherited</p></article>',
+      'article { color: green; }',
+    )
+
+    const paragraph = targets.find(({ label }) => label === 'p')
+
+    if (!paragraph) {
+      throw new Error('Expected inherited target')
+    }
+
+    expect(selectPlaygroundCascadeTarget(targets, null)).toBe(paragraph.id)
+  })
+
+  it('prefers more competing properties over fewer competing properties', async () => {
+    const { targets } = await presentEmbedded(
+      '<p class="first">First</p><p class="second">Second</p>',
+      `
+        p { width: 10px; }
+        .first { width: 20px; }
+        .second { width: 30px; height: 20px; }
+        p.second { height: 30px; }
+      `,
+    )
+
+    const second = targets.find(({ label }) => label === 'p.second')
+
+    if (!second) {
+      throw new Error('Expected second target')
+    }
+
+    expect(selectPlaygroundCascadeTarget(targets, null)).toBe(second.id)
+  })
+
+  it('preserves traversal order when evidence scores are equal', async () => {
+    const { targets } = await presentEmbedded(
+      '<p class="first">First</p><p class="second">Second</p>',
+      'p { width: 10px; }',
+    )
+
+    const first = targets.find(({ label }) => label === 'p.first')
+
+    if (!first) {
+      throw new Error('Expected first target')
+    }
+
+    expect(selectPlaygroundCascadeTarget(targets, null)).toBe(first.id)
+  })
+
+  it('prefers an authored target when no declaration evidence exists', async () => {
+    const { targets } = await presentEmbedded('<p>Plain</p>', '')
+
+    const authored = targets.find(({ source }) => source)
+
+    if (!authored) {
+      throw new Error('Expected authored target')
+    }
+
+    expect(selectPlaygroundCascadeTarget(targets, null)).toBe(authored.id)
+  })
+
+  it('falls back to the first implicit target when no authored target exists', () => {
+    const targets = [
+      {
+        id: 'implicit-html',
+        label: 'html',
+        properties: [],
+      },
+      {
+        id: 'implicit-body',
+        label: 'body',
+        parentId: 'implicit-html',
+        properties: [],
+      },
+    ]
+
+    expect(selectPlaygroundCascadeTarget(targets, null)).toBe('implicit-html')
   })
 })

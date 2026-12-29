@@ -1,457 +1,503 @@
 <script setup lang="ts">
-import type { SourceLocation } from '@deansu/contracts'
 import {
   UiButton,
+  UiCascadeInspector,
   UiDialog,
-  UiFileTabs,
+  UiDiagnosticsPanel,
+  UiEmptyState,
+  UiFileExplorer,
+  UiFindingsExplorer,
   UiHeading,
-  UiIconButton,
+  UiIcon,
+  UiInput,
+  UiInspectorPanel,
   UiSegmentedControl,
   UiText,
-  type UiFileTab,
+  UiWorkspaceLayout,
+  UiWorkspaceStatusBar,
+  UiWorkspaceToolbar,
+  type UiDiagnosticSource,
   type UiSegmentedControlOption,
 } from '@deansu/ui'
-import { UiCodeEditor } from '@deansu/ui/editor'
+import { UiSourceEditor } from '@deansu/ui/editor'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import PlaygroundAnalysisResults from '../components/PlaygroundAnalysisResults.vue'
-import PlaygroundPreview from '../components/PlaygroundPreview.vue'
-import { createPlaygroundAnalysis, type PlaygroundAnalysisResult } from '../playground/analysis.js'
-import { playgroundExamples, type PlaygroundExample } from '../playground/examples.js'
+import { createPlaygroundAnalyzer, type PlaygroundAnalysisResult } from '../playground/analysis.js'
 import {
-  addPlaygroundStylesheet,
-  createPlaygroundWorkspace,
-  cssEntryUri,
-  removePlaygroundStylesheet,
-  renamePlaygroundStylesheet,
-  updatePlaygroundFile,
-  type PlaygroundLanguage,
-  type PlaygroundWorkspace,
-} from '../playground/workspace.js'
+  loadPlaygroundExample,
+  playgroundExampleFrameworks,
+  type PlaygroundExampleFramework,
+} from '../playground/examples.js'
+import {
+  diagnosticSummaries,
+  presentPlaygroundDiagnostics,
+} from '../playground/diagnostics-presentation.js'
+import { presentPlaygroundExplorer } from '../playground/explorer-presentation.js'
+import {
+  presentPlaygroundCascade,
+  selectPlaygroundCascadeTarget,
+} from '../playground/cascade-presentation.js'
+import PlaygroundDependencyGraph from '../components/PlaygroundDependencyGraph.vue'
+import { usePlaygroundSession } from '../playground/session.js'
+import { presentPlaygroundLanguage } from '../playground/workspace-presentation.js'
+import { createPlaygroundWorkspace } from '../playground/workspace.js'
 
-type Project = Pick<PlaygroundExample, 'id' | 'title' | 'workspace'>
-type SourceEditor = Pick<InstanceType<typeof UiCodeEditor>, 'selectRange'>
+type View = 'preview' | 'explorer' | 'cascade' | 'diagnostics' | 'graph'
 
-interface Draft {
-  readonly workspace: PlaygroundWorkspace
-  readonly selectedFile: number
-}
+type Operation =
+  | { kind: 'file' | 'folder'; parentId: string | null }
+  | { kind: 'rename' | 'remove'; id: string }
+  | { kind: 'reset' | 'example' }
 
-type Confirmation =
-  { readonly kind: 'remove'; readonly file: UiFileTab } | { readonly kind: 'reset' }
+const {
+  workspace,
+  selected,
+  active,
+  expanded,
+  editorRevision,
+  files,
+  nodes,
+  editorFiles,
+  activeFile,
+  selectItem,
+  selectTab,
+  closeFile,
+  updateContent,
+  createItem,
+  renameItem,
+  removeItem,
+  replaceWorkspace,
+} = usePlaygroundSession()
 
-const blankProject: Project = {
-  id: 'blank',
-  title: 'Blank',
-  workspace: createPlaygroundWorkspace(),
-}
+const options: readonly UiSegmentedControlOption<View>[] = [
+  { value: 'preview', label: 'Preview' },
+  { value: 'explorer', label: 'Explorer' },
+  { value: 'cascade', label: 'Cascade' },
+  { value: 'diagnostics', label: 'Diagnostics' },
+  { value: 'graph', label: 'Graph' },
+]
 
-const projects: readonly Project[] = [blankProject, ...playgroundExamples]
-const activeExample = shallowRef<Project>(blankProject)
-const drafts = new Map<string, Draft>()
-const analysis = createPlaygroundAnalysis()
-
-const exampleOptions: readonly UiSegmentedControlOption[] = projects.map((project) => ({
-  value: project.id,
-  label: project.title,
-}))
-
-const workspace = shallowRef(blankProject.workspace)
-const previewSources = shallowRef(workspace.value)
+const view = ref<View>('preview')
+const inspectorExpanded = ref(false)
+const operation = shallowRef<Operation | null>(null)
+const name = ref('')
+const error = ref('')
+const busy = ref(false)
+const framework = ref<PlaygroundExampleFramework>('vue')
 const result = shallowRef<PlaygroundAnalysisResult | null>(null)
 const status = ref<'pending' | 'ready' | 'error'>('pending')
-const editorRevision = ref(0)
-const selectedFile = ref(1)
-const analysisExpanded = ref(false)
-const confirmation = shallowRef<Confirmation | null>(null)
+const analyzer = createPlaygroundAnalyzer()
+const editor = useTemplateRef<InstanceType<typeof UiSourceEditor>>('editor')
 
-const tabs = useTemplateRef<InstanceType<typeof UiFileTabs>>('tabs')
-const editors = new Map<number, SourceEditor>()
+const categories = computed(() => (result.value ? presentPlaygroundExplorer(result.value) : []))
 
-let analyzedWorkspace: PlaygroundWorkspace | null = null
+const cascadeTarget = ref<string | null>(null)
 
-const fileTabs = computed<readonly UiFileTab[]>(() =>
-  workspace.value.files.map((file) => ({
-    id: file.id,
-    label: file.uri.slice('playground:///'.length),
-    closable: file.languageId === 'css' && file.uri !== cssEntryUri,
-    renamable: file.languageId === 'css' && file.uri !== cssEntryUri,
-  })),
+const cascadeTargets = computed(() =>
+  result.value && view.value === 'cascade' ? presentPlaygroundCascade(result.value) : [],
 )
 
-const isModified = computed(() => {
-  const original = activeExample.value.workspace.files
-  const files = workspace.value.files
+watch(cascadeTargets, (targets) => {
+  if (!targets.length) {
+    return
+  }
 
-  return (
-    files.length !== original.length ||
-    files.some(
-      (file, index) =>
-        file.uri !== original[index]?.uri || file.content !== original[index]?.content,
-    )
-  )
+  cascadeTarget.value = selectPlaygroundCascadeTarget(targets, cascadeTarget.value)
 })
 
-function contentFor(id: number): string {
-  return workspace.value.files.find((file) => file.id === id)?.content ?? ''
-}
+const diagnostics = computed(() => (result.value ? presentPlaygroundDiagnostics(result.value) : []))
 
-function languageFor(id: number): PlaygroundLanguage | 'text' {
-  return workspace.value.files.find((file) => file.id === id)?.languageId ?? 'text'
-}
+async function navigateSource(source: UiDiagnosticSource): Promise<void> {
+  const current = workspace.value
+  const analysis = result.value
 
-function updateFile(id: number, content: string): void {
-  workspace.value = updatePlaygroundFile(workspace.value, id, content)
-}
+  if (status.value !== 'ready' || !analysis) {
+    return
+  }
 
-function isSourceEditor(editor: unknown): editor is SourceEditor {
-  return (
-    typeof editor === 'object' &&
-    editor !== null &&
-    'selectRange' in editor &&
-    typeof editor.selectRange === 'function'
-  )
-}
+  const file = files.value.find((item) => item.uri === source.documentUri)
+  const analyzed = analysis.sourceDocuments.find((document) => document.uri === source.documentUri)
 
-function registerEditor(id: number, editor: unknown): void {
-  if (isSourceEditor(editor)) {
-    editors.set(id, editor)
+  if (!file || analyzed?.content !== file.content) {
+    return
+  }
+
+  inspectorExpanded.value = false
+  selectItem(String(file.id))
+  await nextTick()
+
+  if (workspace.value !== current || result.value !== analysis || active.value !== file.id) {
+    return
+  }
+
+  if (source.start !== undefined && source.end !== undefined) {
+    editor.value?.selectRange(file.id, source.start, source.end)
   } else {
-    editors.delete(id)
+    editor.value?.focusFile(file.id)
   }
 }
 
+const activeLanguageLabel = computed(() => {
+  const file = activeFile.value
+
+  if (!file) {
+    return ''
+  }
+
+  const analysis = result.value?.effectiveDocuments.find(
+    ({ document }) => document.uri === file.uri,
+  )
+
+  return presentPlaygroundLanguage(file.languageId, analysis)
+})
+
+const statusLabel = computed(() => {
+  if (!files.value.length) {
+    return 'No documents'
+  }
+
+  if (status.value === 'pending') {
+    return 'Analyzing'
+  }
+
+  if (status.value === 'error') {
+    return 'Analysis unavailable'
+  }
+
+  return result.value?.status === 'complete' ? 'Analysis complete' : 'Analysis limited'
+})
+
 watch(
-  [workspace, editorRevision],
-  ([current], _previous, onCleanup) => {
+  workspace,
+  (current, _previous, onCleanup) => {
     status.value = 'pending'
-    let active = true
+    result.value = null
+    inspectorExpanded.value = false
+
+    let activeRun = true
 
     const timer = setTimeout(() => {
-      previewSources.value = current
-
-      void analysis
+      void analyzer
         .analyze(current)
         .then((update) => {
-          if (!active || update.kind !== 'completed') {
-            return
+          if (activeRun && update.kind === 'updated') {
+            result.value = update.result
+            status.value = 'ready'
           }
-
-          analyzedWorkspace = current
-          result.value = update.result
-          status.value = 'ready'
         })
         .catch(() => {
-          if (active) {
-            analyzedWorkspace = null
-            result.value = null
+          if (activeRun) {
             status.value = 'error'
           }
         })
     }, 200)
 
     onCleanup(() => {
-      active = false
+      activeRun = false
       clearTimeout(timer)
     })
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
-async function navigate(location: SourceLocation): Promise<void> {
-  const current = workspace.value
+const dialogHeading = computed(() => {
+  switch (operation.value?.kind) {
+    case 'file':
+      return 'New file'
+    case 'folder':
+      return 'New folder'
+    case 'rename':
+      return 'Rename item'
+    case 'remove':
+      return 'Delete item?'
+    case 'reset':
+      return 'New workspace?'
+    case 'example':
+      return 'Load Card example'
+    default:
+      return 'Workspace'
+  }
+})
 
-  if (status.value !== 'ready' || !result.value || analyzedWorkspace !== current) {
+const namingItem = computed(
+  () =>
+    operation.value?.kind === 'file' ||
+    operation.value?.kind === 'folder' ||
+    operation.value?.kind === 'rename',
+)
+
+function request(next: Operation): void {
+  if (next.kind === 'reset' && !workspace.value.items.length) {
     return
   }
 
-  const target = result.value.documents.find(({ document }) => document.uri === location.uri)
-  const file = current.files.find((item) => item.uri === location.uri)
+  error.value = ''
+  name.value = ''
 
-  if (!file || target?.document.content !== file.content) {
+  if (next.kind === 'rename') {
+    name.value = workspace.value.items.find((item) => String(item.id) === next.id)?.name ?? ''
+  }
+
+  operation.value = next
+}
+
+function cancel(): void {
+  if (!busy.value) {
+    operation.value = null
+  }
+}
+
+function resetInspector(): void {
+  cascadeTarget.value = null
+  view.value = 'preview'
+  inspectorExpanded.value = false
+}
+
+async function confirm(): Promise<void> {
+  const current = operation.value
+
+  if (!current || busy.value) {
     return
   }
 
-  const { start, end } = location.range
+  error.value = ''
+  busy.value = true
 
-  selectedFile.value = file.id
-  await nextTick()
-
-  if (
-    workspace.value === current &&
-    status.value === 'ready' &&
-    analyzedWorkspace === current &&
-    selectedFile.value === file.id
-  ) {
-    editors.get(file.id)?.selectRange(start.offset, end.offset)
-  }
-}
-
-function loadWorkspace(next: PlaygroundWorkspace, selected = 1): void {
-  confirmation.value = null
-  workspace.value = next
-  selectedFile.value = next.files.some((file) => file.id === selected) ? selected : 1
-  previewSources.value = next
-  analyzedWorkspace = null
-  result.value = null
-  status.value = 'pending'
-  editorRevision.value += 1
-}
-
-function selectExample(id: string): void {
-  const example = projects.find((item) => item.id === id)
-
-  if (!example || example.id === activeExample.value.id) {
-    return
-  }
-
-  drafts.set(activeExample.value.id, {
-    workspace: workspace.value,
-    selectedFile: selectedFile.value,
-  })
-
-  activeExample.value = example
-  const draft = drafts.get(id)
-
-  loadWorkspace(draft?.workspace ?? example.workspace, draft?.selectedFile)
-}
-
-function resetExample(): void {
-  drafts.delete(activeExample.value.id)
-  loadWorkspace(activeExample.value.workspace)
-}
-
-function requestReset(): void {
-  if (isModified.value) {
-    confirmation.value = { kind: 'reset' }
-  } else if (status.value === 'error') {
-    resetExample()
-  }
-}
-
-function validateRename(id: number, name: string): string | undefined {
   try {
-    renamePlaygroundStylesheet(workspace.value, id, name)
-    return undefined
-  } catch (error) {
-    return error instanceof Error ? error.message : 'Invalid filename'
-  }
-}
-
-function commitRename(id: number, name: string): void {
-  if (!validateRename(id, name)) {
-    workspace.value = renamePlaygroundStylesheet(workspace.value, id, name)
-  }
-}
-
-function addFile(): void {
-  const id = workspace.value.nextFileId
-  let suffix = id
-  let name = 'stylesheet-' + suffix + '.css'
-
-  while (fileTabs.value.some((file) => file.label.toLowerCase() === name.toLowerCase())) {
-    suffix += 1
-    name = 'stylesheet-' + suffix + '.css'
-  }
-
-  workspace.value = addPlaygroundStylesheet(workspace.value, name)
-  selectedFile.value = id
-
-  const revision = editorRevision.value
-
-  void nextTick(() => {
-    if (editorRevision.value !== revision || selectedFile.value !== id) {
-      return
+    switch (current.kind) {
+      case 'file':
+      case 'folder':
+        createItem(current.kind, current.parentId, name.value)
+        break
+      case 'rename':
+        renameItem(current.id, name.value)
+        break
+      case 'remove':
+        removeItem(current.id)
+        break
+      case 'reset':
+        replaceWorkspace(createPlaygroundWorkspace())
+        resetInspector()
+        break
+      case 'example':
+        replaceWorkspace(await loadPlaygroundExample(framework.value))
+        resetInspector()
+        break
     }
 
-    const file = fileTabs.value.find((item) => item.id === id)
-
-    if (file) {
-      tabs.value?.requestRename(file)
-    }
-  })
-}
-
-function removeFile(id: number): void {
-  const files = fileTabs.value
-  const index = files.findIndex((file) => file.id === id && file.closable)
-
-  if (index < 0) {
-    return
-  }
-
-  const neighbour = files[index + 1] ?? files[index - 1]
-
-  if (!neighbour) {
-    return
-  }
-
-  workspace.value = removePlaygroundStylesheet(workspace.value, id)
-
-  if (selectedFile.value === id) {
-    selectedFile.value = neighbour.id
-  }
-
-  void nextTick(() => {
-    tabs.value?.focusFile(selectedFile.value)
-  })
-}
-
-function requestClose(id: number): void {
-  const file = fileTabs.value.find((item) => item.id === id && item.closable)
-
-  if (!file) {
-    return
-  }
-
-  if (contentFor(id) === '') {
-    removeFile(id)
-  } else {
-    confirmation.value = { kind: 'remove', file }
-  }
-}
-
-function cancelConfirmation(): void {
-  const action = confirmation.value
-  confirmation.value = null
-
-  if (action?.kind === 'remove') {
-    void nextTick(() => {
-      tabs.value?.focusFile(selectedFile.value)
-    })
-  }
-}
-
-function confirmAction(): void {
-  const action = confirmation.value
-  confirmation.value = null
-
-  if (action?.kind === 'remove') {
-    removeFile(action.file.id)
-  } else if (action?.kind === 'reset') {
-    resetExample()
-
-    void nextTick(() => {
-      tabs.value?.focusFile(selectedFile.value)
-    })
+    operation.value = null
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Unable to update the workspace.'
+  } finally {
+    busy.value = false
   }
 }
 </script>
 
 <template>
   <section class="playground">
-    <header class="playground__header">
-      <div>
-        <ui-heading :level="1" class="playground__title">Playground</ui-heading>
-
-        <ui-text tone="secondary"> Edit your source and explore how styles connect. </ui-text>
-      </div>
-
-      <div class="playground__actions">
-        <ui-segmented-control
-          :model-value="activeExample.id"
-          :options="exampleOptions"
-          label="Example project"
-          @update:model-value="selectExample"
-        />
-
-        <ui-button
-          variant="outline"
-          :disabled="!isModified && status !== 'error'"
-          @click="requestReset"
-        >
-          {{ activeExample.id === 'blank' ? 'Reset workspace' : 'Reset example' }}
-        </ui-button>
-      </div>
+    <header>
+      <ui-heading :level="1">Playground</ui-heading>
+      <ui-text tone="secondary"> Edit your source and explore how styles connect. </ui-text>
     </header>
 
-    <div class="playground__workspace">
-      <section v-show="!analysisExpanded" class="playground__panel">
-        <ui-heading :level="2" class="playground__panel-heading">Preview</ui-heading>
-
-        <div class="playground__preview">
-          <playground-preview :sources="previewSources" />
-        </div>
-      </section>
-
-      <section
-        class="playground__panel playground__analysis"
-        :class="{ 'playground__analysis--expanded': analysisExpanded }"
-      >
-        <div class="playground__panel-header">
-          <ui-heading :level="2" class="playground__panel-heading"> Static analysis </ui-heading>
-
-          <ui-icon-button
-            :icon="analysisExpanded ? 'minimize' : 'maximize'"
-            :label="analysisExpanded ? 'Restore layout' : 'Expand analysis'"
-            :aria-expanded="analysisExpanded"
-            size="sm"
-            @click="analysisExpanded = !analysisExpanded"
-          />
-        </div>
-
-        <playground-analysis-results
-          :key="activeExample.id"
-          :result="result"
-          :status="status"
-          @navigate="navigate"
-        />
-      </section>
-
-      <section class="playground__panel playground__source">
-        <ui-heading :level="2" class="playground__panel-heading">Source</ui-heading>
-
-        <ui-file-tabs
-          :key="editorRevision"
-          ref="tabs"
-          v-model="selectedFile"
-          class="playground__file-tabs"
-          label="Source files"
-          :files="fileTabs"
-          :validate-rename="validateRename"
-          @commit-rename="commitRename"
-          @close="requestClose"
-        >
+    <ui-workspace-layout class="playground__workspace" :inspector-expanded="inspectorExpanded">
+      <template #toolbar>
+        <ui-workspace-toolbar heading="Workspace" :level="2">
           <template #actions>
-            <ui-icon-button icon="plus" label="Add stylesheet" size="sm" @click="addFile" />
+            <ui-button variant="ghost" size="sm" @click="request({ kind: 'reset' })">
+              <ui-icon name="plus" size="sm" />
+              New workspace
+            </ui-button>
+
+            <ui-button variant="outline" size="sm" @click="request({ kind: 'example' })">
+              <ui-icon name="folder-open" size="sm" />
+              Load example
+            </ui-button>
           </template>
+        </ui-workspace-toolbar>
+      </template>
 
-          <template #default="{ file }">
-            <ui-code-editor
-              :ref="(editor: unknown) => registerEditor(file.id, editor)"
-              :model-value="contentFor(file.id)"
-              :label="languageFor(file.id) === 'html' ? 'HTML source' : 'CSS source: ' + file.label"
-              :language="languageFor(file.id)"
-              fill
-              @update:model-value="updateFile(file.id, $event)"
-            />
+      <template #sidebar>
+        <ui-file-explorer
+          v-model:expanded="expanded"
+          :model-value="selected"
+          :nodes="nodes"
+          label="Files"
+          :level="3"
+          @update:model-value="selectItem"
+          @create-file="request({ kind: 'file', parentId: $event })"
+          @create-folder="request({ kind: 'folder', parentId: $event })"
+          @rename="request({ kind: 'rename', id: $event })"
+          @remove="request({ kind: 'remove', id: $event })"
+        />
+      </template>
+
+      <ui-source-editor
+        :key="editorRevision"
+        ref="editor"
+        :files="editorFiles"
+        :model-value="active"
+        heading="Source editor"
+        :level="3"
+        @update:model-value="selectTab"
+        @update:content="updateContent"
+        @close="closeFile"
+      >
+        <template #empty-actions>
+          <ui-button variant="outline" size="sm" @click="request({ kind: 'file', parentId: null })">
+            New file
+          </ui-button>
+
+          <ui-button
+            v-if="!files.length"
+            variant="outline"
+            size="sm"
+            @click="request({ kind: 'example' })"
+          >
+            Load example
+          </ui-button>
+        </template>
+      </ui-source-editor>
+
+      <template #inspector>
+        <ui-inspector-panel
+          v-model="view"
+          heading="Inspector"
+          :level="3"
+          :options="options"
+          label="Inspector view"
+          :status="statusLabel"
+          :busy="view !== 'preview' && status === 'pending' && files.length > 0"
+          @update:model-value="inspectorExpanded = false"
+        >
+          <!-- TODO(#142): Implement isolated multi-framework live rendering. -->
+          <ui-empty-state
+            v-if="view === 'preview'"
+            heading="Preview is not available yet"
+            :level="4"
+            description="Live rendering is planned for HTML, Vue, React, Angular and Svelte."
+          />
+
+          <ui-findings-explorer
+            v-else-if="result && view === 'explorer' && files.length"
+            :categories="categories"
+            :level="4"
+            @navigate="navigateSource"
+          />
+
+          <ui-cascade-inspector
+            v-else-if="result && view === 'cascade' && files.length"
+            v-model="cascadeTarget"
+            :targets="cascadeTargets"
+            @navigate="navigateSource"
+          />
+
+          <ui-diagnostics-panel
+            v-else-if="result && view === 'diagnostics' && files.length"
+            :diagnostics="diagnostics"
+            :summaries="diagnosticSummaries"
+            :level="4"
+            @navigate="navigateSource"
+          />
+
+          <playground-dependency-graph
+            v-else-if="result && view === 'graph' && files.length"
+            v-model:expanded="inspectorExpanded"
+            :result="result"
+            @navigate="navigateSource"
+          />
+
+          <ui-empty-state
+            v-else
+            :heading="files.length ? statusLabel : 'No findings yet'"
+            :level="4"
+            :description="
+              files.length ? 'Static source analysis.' : 'Add source files to begin analysis.'
+            "
+          />
+        </ui-inspector-panel>
+      </template>
+
+      <template #status>
+        <ui-workspace-status-bar>
+          <ui-text as="span" variant="caption" tone="secondary">
+            {{ files.length }} {{ files.length === 1 ? 'file' : 'files' }}
+          </ui-text>
+
+          <ui-text v-if="activeFile" as="span" variant="caption" tone="secondary">
+            {{ activeLanguageLabel }}
+          </ui-text>
+
+          <ui-text as="span" variant="caption" tone="secondary">
+            {{ statusLabel }}
+          </ui-text>
+
+          <template #trailing>
+            <ui-text as="span" variant="caption" tone="secondary">
+              Local analysis, no code execution
+            </ui-text>
           </template>
-        </ui-file-tabs>
-      </section>
-    </div>
+        </ui-workspace-status-bar>
+      </template>
+    </ui-workspace-layout>
 
-    <ui-text variant="caption" tone="muted">
-      All analysis runs locally in your browser. Your source is never uploaded.
-    </ui-text>
+    <ui-dialog :open="operation !== null" :heading="dialogHeading" @update:open="cancel">
+      <div class="playground__dialog-content">
+        <template v-if="namingItem">
+          <ui-input v-model="name" aria-label="Item name" @keydown.enter.prevent="confirm" />
 
-    <ui-dialog
-      :open="confirmation !== null"
-      :heading="
-        confirmation?.kind === 'remove'
-          ? 'Remove ' + confirmation.file.label + '?'
-          : 'Reset workspace?'
-      "
-      :description="
-        confirmation?.kind === 'remove'
-          ? 'This file and its contents will be removed. Existing import statements will be kept.'
-          : 'All changes to this project will be discarded.'
-      "
-      @update:open="cancelConfirmation"
-    >
+          <ui-button
+            v-if="
+              operation &&
+              (operation.kind === 'file' || operation.kind === 'folder') &&
+              operation.parentId !== null
+            "
+            variant="ghost"
+            size="sm"
+            @click="operation = { kind: operation.kind, parentId: null }"
+          >
+            Create at workspace root instead
+          </ui-button>
+        </template>
+
+        <template v-else-if="operation?.kind === 'example'">
+          <ui-text variant="label">Framework</ui-text>
+
+          <ui-segmented-control
+            v-model="framework"
+            :options="playgroundExampleFrameworks"
+            label="Example framework"
+          />
+
+          <ui-text variant="label">Styling: CSS</ui-text>
+
+          <ui-text v-if="workspace.items.length" tone="secondary">
+            The current workspace and its edits will be replaced.
+          </ui-text>
+        </template>
+
+        <ui-text v-else tone="secondary">
+          {{
+            operation?.kind === 'remove'
+              ? 'The selected item and its contents will be deleted. Imports will not be rewritten.'
+              : 'The current files and edits will be discarded.'
+          }}
+        </ui-text>
+
+        <ui-text v-if="error" role="status">{{ error }}</ui-text>
+      </div>
+
       <template #actions>
-        <ui-button variant="secondary" @click="cancelConfirmation"> Cancel </ui-button>
+        <ui-button variant="outline" :disabled="busy" @click="cancel"> Cancel </ui-button>
 
-        <ui-button variant="danger" @click="confirmAction">
-          {{ confirmation?.kind === 'remove' ? 'Remove file' : 'Reset workspace' }}
+        <ui-button
+          :variant="
+            operation?.kind === 'remove' || operation?.kind === 'reset' ? 'danger' : 'primary'
+          "
+          :disabled="busy"
+          @click="confirm"
+        >
+          {{ namingItem ? 'Save' : dialogHeading.replace('?', '') }}
         </ui-button>
       </template>
     </ui-dialog>
@@ -461,107 +507,28 @@ function confirmAction(): void {
 <style scoped>
 .playground {
   display: grid;
-  gap: var(--deansu-space-32);
   min-width: 0;
-}
-
-.playground__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
   gap: var(--deansu-space-24);
-}
-
-.playground__title {
-  margin-block-end: var(--deansu-space-8);
-}
-
-.playground__actions {
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--deansu-space-12);
 }
 
 .playground__workspace {
-  --playground-pane-height: clamp(20rem, 38dvh, 36rem);
-
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--deansu-space-24);
+  height: clamp(36rem, 72dvh, 60rem);
 }
 
-.playground__panel {
+.playground__dialog-content {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto var(--playground-pane-height);
-  gap: var(--deansu-space-12);
+  gap: var(--deansu-space-16);
   min-width: 0;
 }
 
-.playground__panel-heading {
-  margin: 0;
-  font-size: var(--deansu-font-size-h4);
-}
-
-.playground__panel > .playground__panel-heading,
-.playground__panel-header {
-  min-block-size: var(--deansu-size-28);
-}
-
-.playground__panel-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--deansu-space-8);
-  min-width: 0;
-}
-
-.playground__analysis--expanded {
-  grid-column: 1 / -1;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.playground__analysis--expanded > :last-child {
-  min-height: clamp(32rem, 65dvh, 56rem);
-}
-
-.playground__preview {
-  overflow: hidden;
-  border: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
-  border-radius: var(--deansu-radius-md);
-}
-
-.playground__source {
-  grid-column: 1 / -1;
-}
-
-.playground__file-tabs {
-  min-height: 0;
-  overflow: hidden;
-  border: var(--deansu-border-width-thin) solid var(--deansu-color-border);
-  border-radius: var(--deansu-radius-md);
-  background-color: var(--deansu-color-surface-recessed);
-}
-
-.playground__file-tabs :deep(.cm-editor) {
-  border: 0;
-  border-radius: 0;
-}
-
-@media (max-width: 56rem) {
+@media (max-width: 64rem) {
   .playground__workspace {
-    --playground-pane-height: clamp(18rem, 40svh, 26rem);
-
-    grid-template-columns: minmax(0, 1fr);
+    height: auto;
   }
 
-  .playground__header {
-    align-items: flex-start;
+  .playground__workspace :deep(.ui-source-editor),
+  .playground__workspace :deep(.ui-inspector-panel) {
+    height: 28rem;
   }
 }
 </style>

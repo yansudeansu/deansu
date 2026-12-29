@@ -167,7 +167,7 @@ export const Selection: Story = {
   tags: ['!autodocs'],
   play: async ({ canvas, userEvent, args }) => {
     const node = canvas.getByRole('button', {
-      name: /^\.button, Class definition$/,
+      name: /^\.button Class definition$/,
     })
 
     await userEvent.click(node)
@@ -186,7 +186,7 @@ export const ListPresentation: Story = {
     await expect(canvas.getByRole('group', { name: `${args.label} list` })).toBeVisible()
 
     const node = canvas.getByRole('button', {
-      name: /^\.button, Class definition$/,
+      name: /^\.button Class definition$/,
     })
 
     await userEvent.click(node)
@@ -199,7 +199,7 @@ export const ListPresentation: Story = {
 
     await expect(
       canvas.getByRole('button', {
-        name: /^\.button, Class definition$/,
+        name: /^\.button Class definition$/,
       }),
     ).toHaveAttribute('aria-pressed', 'true')
   },

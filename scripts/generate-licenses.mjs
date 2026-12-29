@@ -61,6 +61,37 @@ if (prebundled) {
   }
 }
 
+const supplementalPath = join(output, '..', 'licenses', 'supplemental.json')
+const supplementalNotices = new Map()
+const usedSupplementalNotices = new Set()
+
+if (existsSync(supplementalPath)) {
+  const supplemental = JSON.parse(readFileSync(supplementalPath, 'utf8'))
+  const lockfile = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8')
+  const lockfileLines = lockfile.split(/\r?\n/)
+
+  for (const entry of supplemental.packages) {
+    const key = entry.name + '@' + entry.version
+
+    if (supplementalNotices.has(key)) {
+      throw new Error('Duplicate supplemental notice: ' + key)
+    }
+
+    const lockEntry = lockfileLines.findIndex((line) => line === '  ' + key + ':')
+
+    const resolution = lockfileLines[lockEntry + 1]
+
+    if (
+      lockEntry === -1 ||
+      resolution?.trim() !== 'resolution: {integrity: ' + entry.integrity + '}'
+    ) {
+      throw new Error('Supplemental notice integrity requires review: ' + key)
+    }
+
+    supplementalNotices.set(key, entry)
+  }
+}
+
 const relevantNames = new Set([...report.map((entry) => entry.name), ...additionalPackages])
 
 for (const dependency of Object.values(inventory).flat()) {
@@ -146,6 +177,33 @@ for (const [key, record] of [...records].sort(([a], [b]) => a.localeCompare(b)))
     })
   }
 
+  const supplemental = supplementalNotices.get(key)
+
+  if (supplemental) {
+    if (notices.size > 0) {
+      throw new Error('Review redundant supplemental notice: ' + key)
+    }
+
+    if (supplemental.identifier !== record.identifier) {
+      throw new Error('Supplemental notice license requires review: ' + key)
+    }
+
+    const content = readFileSync(join(output, '..', 'licenses', supplemental.notice), 'utf8')
+
+    if (!content.trim()) {
+      throw new Error('Empty supplemental notice: ' + key)
+    }
+
+    notices.set(content.trim(), {
+      filename: 'Supplemental license notice',
+      content,
+    })
+
+    usedSupplementalNotices.add(key)
+
+    console.warn('Using supplemental license notice for ' + key)
+  }
+
   if (notices.size === 0) {
     throw new Error('No license text found for ' + key)
   }
@@ -160,6 +218,20 @@ for (const [key, record] of [...records].sort(([a], [b]) => a.localeCompare(b)))
 
   if (record.source) {
     sections.push('', 'Upstream package:', record.source)
+  }
+
+  if (supplemental) {
+    sections.push(
+      '',
+      'Supplemental notice reason:',
+      supplemental.reason,
+      'Upstream package:',
+      supplemental.source,
+      'Archive integrity:',
+      supplemental.integrity,
+      'Upstream tracking:',
+      supplemental.upstreamIssue,
+    )
   }
 
   if (record.identifier === 'MPL-2.0') {
@@ -216,6 +288,12 @@ if (prebundled) {
 
   for (const notice of [...embeddedNotices].sort()) {
     sections.push('', notice)
+  }
+}
+
+for (const key of supplementalNotices.keys()) {
+  if (!usedSupplementalNotices.has(key)) {
+    throw new Error('Review unused supplemental notice: ' + key)
   }
 }
 
