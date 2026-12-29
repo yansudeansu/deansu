@@ -1,0 +1,71 @@
+{
+  "components": {
+    "organisms-feature-grid": {
+      "id": "organisms-feature-grid",
+      "name": "UiFeatureGrid",
+      "path": "./stories/organisms/UiFeatureGrid.stories.ts",
+      "stories": {
+        "organisms-feature-grid--default": {
+          "id": "organisms-feature-grid--default",
+          "name": "Default",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFeatureGrid } from '@deansu/ui';\n\nconst features = [\n  {\n    title: 'Class relationships',\n    description: 'Discover class definitions and their references across source documents.',\n  },\n  {\n    title: 'Custom properties',\n    description: 'Trace variable references, dependencies and potential unresolved values.',\n  },\n  {\n    title: 'Style conflicts',\n    description: 'Identify potentially conflicting declarations and examine their source evidence.',\n  },\n];\n</script>\n\n<template>\n  <UiFeatureGrid :features=\"features\" title=\"See how styles connect.\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiFeatureGrid } from '@deansu/ui';\n\nconst features = ",
+            {
+              "kind": "value",
+              "in": "script",
+              "arg": "features",
+              "text": "[\n  {\n    title: 'Class relationships',\n    description: 'Discover class definitions and their references across source documents.',\n  },\n  {\n    title: 'Custom properties',\n    description: 'Trace variable references, dependencies and potential unresolved values.',\n  },\n  {\n    title: 'Style conflicts',\n    description: 'Identify potentially conflicting declarations and examine their source evidence.',\n  },\n]"
+            },
+            ";\n</script>\n\n<template>\n  <UiFeatureGrid :features=\"features\"",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"See how styles connect.\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "title",
+                "features"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "organisms-feature-grid--extended": {
+          "id": "organisms-feature-grid--extended",
+          "name": "Extended",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFeatureGrid } from '@deansu/ui';\n</script>\n\n<template>\n  <UiFeatureGrid title=\"See how styles connect.\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiFeatureGrid } from '@deansu/ui';\n</script>\n\n<template>\n  <UiFeatureGrid",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"See how styles connect.\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "title"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `features: [\n  ...features,\n  {\n    title: 'Project discovery',\n    description: 'Discover supported source files throughout a project.',\n  },\n  {\n    title: 'Source evidence',\n    description: 'Inspect the source locations associated with analysis results.',\n  },\n  {\n    title: 'JSON reporting',\n    description: 'Generate structured analysis results for further processing.',\n  },\n]`, `features` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

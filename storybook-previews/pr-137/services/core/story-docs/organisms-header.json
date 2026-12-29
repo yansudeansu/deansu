@@ -1,0 +1,32 @@
+{
+  "components": {
+    "organisms-header": {
+      "id": "organisms-header",
+      "name": "UiHeader",
+      "path": "./stories/organisms/UiHeader.stories.ts",
+      "stories": {
+        "organisms-header--default": {
+          "id": "organisms-header--default",
+          "name": "Default",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-header--with-search": {
+          "id": "organisms-header--with-search",
+          "name": "With Search",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-header--current-page": {
+          "id": "organisms-header--current-page",
+          "name": "Current Page",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "organisms-header--complete": {
+          "id": "organisms-header--complete",
+          "name": "Complete",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
