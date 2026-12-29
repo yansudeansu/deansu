@@ -1,0 +1,228 @@
+{
+  "components": {
+    "atoms-badge": {
+      "id": "atoms-badge",
+      "name": "UiBadge",
+      "path": "./stories/atoms/UiBadge.stories.ts",
+      "stories": {
+        "atoms-badge--neutral": {
+          "id": "atoms-badge--neutral",
+          "name": "Neutral",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"neutral\" :monospace=\"false\">\n    CSS\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"neutral\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "CSS"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--primary": {
+          "id": "atoms-badge--primary",
+          "name": "Primary",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"primary\" :monospace=\"false\">\n    Class\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Class"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--secondary": {
+          "id": "atoms-badge--secondary",
+          "name": "Secondary",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"secondary\" :monospace=\"false\">\n    HTML\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"secondary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "HTML"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--success": {
+          "id": "atoms-badge--success",
+          "name": "Success",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"success\" :monospace=\"false\">\n    Resolved\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Resolved"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--info": {
+          "id": "atoms-badge--info",
+          "name": "Info",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"info\" :monospace=\"false\">\n    Reference\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"info\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Reference"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--warning": {
+          "id": "atoms-badge--warning",
+          "name": "Warning",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"warning\" :monospace=\"false\">\n    Potential conflict\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"warning\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Potential conflict"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--error": {
+          "id": "atoms-badge--error",
+          "name": "Error",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"error\" :monospace=\"false\">\n    Unresolved\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"error\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": "Unresolved"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        },
+        "atoms-badge--monospace": {
+          "id": "atoms-badge--monospace",
+          "name": "Monospace",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge variant=\"neutral\" monospace>\n    .button\n  </ui-badge>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiBadge } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"neutral\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " monospace",
+              "space": " "
+            },
+            ">\n    ",
+            {
+              "kind": "text",
+              "arg": "content",
+              "text": ".button"
+            },
+            "\n  </ui-badge>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
