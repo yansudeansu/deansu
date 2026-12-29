@@ -43,9 +43,15 @@
               "type": "UiCodeEditorLanguage | undefined",
               "schema": [
                 "undefined",
+                "\"vue\"",
                 "\"text\"",
                 "\"html\"",
-                "\"css\""
+                "\"css\"",
+                "\"javascript\"",
+                "\"jsx\"",
+                "\"typescript\"",
+                "\"tsx\"",
+                "\"svelte\""
               ]
             },
             "declarations": []
@@ -423,9 +429,15 @@
           "type": {
             "name": "enum",
             "value": [
+              "vue",
               "text",
               "html",
-              "css"
+              "css",
+              "javascript",
+              "jsx",
+              "typescript",
+              "tsx",
+              "svelte"
             ],
             "required": false
           },

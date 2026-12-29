@@ -23,9 +23,9 @@
               "type": "UiBadgeVariant | undefined",
               "schema": [
                 "undefined",
+                "\"neutral\"",
                 "\"primary\"",
                 "\"secondary\"",
-                "\"neutral\"",
                 "\"success\"",
                 "\"info\"",
                 "\"warning\"",
@@ -318,9 +318,9 @@
           "type": {
             "name": "enum",
             "value": [
+              "neutral",
               "primary",
               "secondary",
-              "neutral",
               "success",
               "info",
               "warning",

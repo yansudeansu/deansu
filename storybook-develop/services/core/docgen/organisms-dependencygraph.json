@@ -64,6 +64,44 @@
             "declarations": []
           },
           {
+            "name": "expandable",
+            "global": false,
+            "default": "false",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "expanded",
+            "global": false,
+            "default": "false",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
             "name": "disabled",
             "global": false,
             "default": "false",
@@ -359,9 +397,50 @@
               }
             ],
             "declarations": []
+          },
+          {
+            "name": "update:expanded",
+            "description": "",
+            "tags": [],
+            "type": "[value: boolean]",
+            "signature": "(event: \"update:expanded\", value: boolean): void",
+            "schema": [
+              {
+                "kind": "enum",
+                "type": "boolean",
+                "schema": [
+                  "false",
+                  "true"
+                ]
+              }
+            ],
+            "declarations": []
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "node-details",
+            "type": "{ node: UiGraphNode; }",
+            "description": "",
+            "tags": [],
+            "schema": {
+              "kind": "object",
+              "type": "{ node: UiGraphNode; }"
+            },
+            "declarations": []
+          },
+          {
+            "name": "relationship-details",
+            "type": "{ relationship: GraphRelationship; }",
+            "description": "",
+            "tags": [],
+            "schema": {
+              "kind": "object",
+              "type": "{ relationship: GraphRelationship; }"
+            },
+            "declarations": []
+          }
+        ],
         "exposed": [],
         "sourceFiles": "../../packages/ui/src/organisms/dependency-graph/UiDependencyGraph.vue"
       },
@@ -435,6 +514,40 @@
             "category": "props"
           }
         },
+        "expandable": {
+          "name": "expandable",
+          "description": "",
+          "type": {
+            "name": "boolean",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            },
+            "category": "props"
+          }
+        },
+        "expanded": {
+          "name": "expanded",
+          "description": "",
+          "type": {
+            "name": "boolean",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            },
+            "category": "props"
+          }
+        },
         "disabled": {
           "name": "disabled",
           "description": "",
@@ -485,9 +598,54 @@
           "control": {
             "disable": true
           }
+        },
+        "update:expanded": {
+          "name": "update:expanded",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[value: boolean]"
+          },
+          "table": {
+            "type": {
+              "summary": "[value: boolean]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "node-details": {
+          "name": "node-details",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "{ node: UiGraphNode; }"
+          },
+          "table": {
+            "type": {
+              "summary": "{ node: UiGraphNode; }"
+            },
+            "category": "slots"
+          }
+        },
+        "relationship-details": {
+          "name": "relationship-details",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "{ relationship: GraphRelationship; }"
+          },
+          "table": {
+            "type": {
+              "summary": "{ relationship: GraphRelationship; }"
+            },
+            "category": "slots"
+          }
         }
       },
-      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiDependencyGraphModels = {\n  modelValue: string | null; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiDependencyGraphProps = {\n  nodes: readonly UiGraphNode[];\n  edges: readonly UiGraphEdge[];\n  label: string;\n  /** @default false */\n  disabled?: boolean;\n  /** @default \"No graph nodes available.\" */\n  emptyMessage?: string;\n}\n```\n\n## Events\n\n```\nexport type UiDependencyGraphEvents = {\n  \"update:modelValue\": [value: string | null];\n}\n```",
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiDependencyGraphModels = {\n  modelValue: string | null; // v-model=\"...\"\n  /** @default false */\n  expanded?: boolean; // v-model:expanded=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiDependencyGraphProps = {\n  nodes: readonly UiGraphNode[];\n  edges: readonly UiGraphEdge[];\n  label: string;\n  /** @default false */\n  expandable?: boolean;\n  /** @default false */\n  disabled?: boolean;\n  /** @default \"No graph nodes available.\" */\n  emptyMessage?: string;\n}\n```\n\n## Events\n\n```\nexport type UiDependencyGraphEvents = {\n  \"update:modelValue\": [value: string | null];\n  \"update:expanded\": [value: boolean];\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiDependencyGraphSlots = {\n  \"node-details\": { node: UiGraphNode; };\n  \"relationship-details\": { relationship: GraphRelationship; };\n}\n```",
       "renderer": "vue3"
     }
   }

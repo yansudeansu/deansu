@@ -16,14 +16,18 @@
             "description": "",
             "tags": [],
             "required": true,
-            "type": "\"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\"",
+            "type": "\"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\"",
             "schema": {
               "kind": "enum",
-              "type": "\"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\"",
+              "type": "\"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\"",
               "schema": [
                 "\"search\"",
                 "\"link\"",
+                "\"info\"",
                 "\"close\"",
+                "\"circle-x\"",
+                "\"alert-triangle\"",
+                "\"lightbulb\"",
                 "\"sun\"",
                 "\"monitor\"",
                 "\"moon\"",
@@ -32,6 +36,13 @@
                 "\"maximize\"",
                 "\"minimize\"",
                 "\"more-horizontal\"",
+                "\"file\"",
+                "\"folder\"",
+                "\"folder-open\"",
+                "\"file-plus\"",
+                "\"folder-plus\"",
+                "\"edit\"",
+                "\"trash\"",
                 "\"chevron-right\"",
                 "\"chevron-down\""
               ]
@@ -143,7 +154,29 @@
               "schema": [
                 "undefined",
                 "\"bottom\"",
-                "\"top\""
+                "\"top\"",
+                "\"left\"",
+                "\"right\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "tooltipAlignment",
+            "global": false,
+            "default": "\"center\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "UiTooltipAlignment | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "UiTooltipAlignment | undefined",
+              "schema": [
+                "undefined",
+                "\"center\"",
+                "\"start\"",
+                "\"end\""
               ]
             },
             "declarations": []
@@ -418,7 +451,11 @@
             "value": [
               "search",
               "link",
+              "info",
               "close",
+              "circle-x",
+              "alert-triangle",
+              "lightbulb",
               "sun",
               "monitor",
               "moon",
@@ -427,6 +464,13 @@
               "maximize",
               "minimize",
               "more-horizontal",
+              "file",
+              "folder",
+              "folder-open",
+              "file-plus",
+              "folder-plus",
+              "edit",
+              "trash",
               "chevron-right",
               "chevron-down"
             ],
@@ -434,7 +478,7 @@
           },
           "table": {
             "type": {
-              "summary": "\"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\""
+              "summary": "\"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\""
             },
             "category": "props"
           }
@@ -545,7 +589,9 @@
             "name": "enum",
             "value": [
               "bottom",
-              "top"
+              "top",
+              "left",
+              "right"
             ],
             "required": false
           },
@@ -555,6 +601,28 @@
             },
             "defaultValue": {
               "summary": "\"bottom\""
+            },
+            "category": "props"
+          }
+        },
+        "tooltipAlignment": {
+          "name": "tooltipAlignment",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "center",
+              "start",
+              "end"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "UiTooltipAlignment"
+            },
+            "defaultValue": {
+              "summary": "\"center\""
             },
             "category": "props"
           }
@@ -577,7 +645,7 @@
           }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type UiIconButtonProps = {\n  icon: \"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\";\n  label: string;\n  /** @default \"ghost\" */\n  variant?: UiButtonVariant;\n  /** @default \"md\" */\n  size?: UiButtonSize;\n  /** @default \"button\" */\n  type?: UiButtonType;\n  /** @default false */\n  disabled?: boolean;\n  /** @default \"bottom\" */\n  tooltipPlacement?: UiTooltipPlacement;\n}\n```\n\n## Events\n\n```\nexport type UiIconButtonEvents = {\n  click: [event: MouseEvent];\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type UiIconButtonProps = {\n  icon: \"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\";\n  label: string;\n  /** @default \"ghost\" */\n  variant?: UiButtonVariant;\n  /** @default \"md\" */\n  size?: UiButtonSize;\n  /** @default \"button\" */\n  type?: UiButtonType;\n  /** @default false */\n  disabled?: boolean;\n  /** @default \"bottom\" */\n  tooltipPlacement?: UiTooltipPlacement;\n  /** @default \"center\" */\n  tooltipAlignment?: UiTooltipAlignment;\n}\n```\n\n## Events\n\n```\nexport type UiIconButtonEvents = {\n  click: [event: MouseEvent];\n}\n```",
       "renderer": "vue3"
     }
   }

@@ -73,6 +73,36 @@
             "\n    />\n\n    <ui-button>Next control</ui-button>\n  </div>\n</template>"
           ],
           "warning": "Incomplete snippet: `onUpdate:modelValue: fn()` could not be resolved statically."
+        },
+        "molecules-code-editor--java-script": {
+          "id": "molecules-code-editor--java-script",
+          "name": "Java Script",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--jsx": {
+          "id": "molecules-code-editor--jsx",
+          "name": "JSX",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--tsx": {
+          "id": "molecules-code-editor--tsx",
+          "name": "TSX",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--vue": {
+          "id": "molecules-code-editor--vue",
+          "name": "Vue",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--angular": {
+          "id": "molecules-code-editor--angular",
+          "name": "Angular",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-code-editor--svelte": {
+          "id": "molecules-code-editor--svelte",
+          "name": "Svelte",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
