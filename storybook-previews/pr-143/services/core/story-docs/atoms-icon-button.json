@@ -1,0 +1,556 @@
+{
+  "components": {
+    "atoms-icon-button": {
+      "id": "atoms-icon-button",
+      "name": "UiIconButton",
+      "path": "./stories/atoms/UiIconButton.stories.ts",
+      "stories": {
+        "atoms-icon-button--ghost": {
+          "id": "atoms-icon-button--ghost",
+          "name": "Ghost",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"search\"\n    label=\"Search documentation\"\n    size=\"md\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"ghost\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"search\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Search documentation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"ghost\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--primary": {
+          "id": "atoms-icon-button--primary",
+          "name": "Primary",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"search\"\n    label=\"Search documentation\"\n    size=\"md\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"primary\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"search\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Search documentation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"primary\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--secondary": {
+          "id": "atoms-icon-button--secondary",
+          "name": "Secondary",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"sun\"\n    label=\"Switch to light theme\"\n    size=\"md\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"secondary\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"sun\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Switch to light theme\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"secondary\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--outline": {
+          "id": "atoms-icon-button--outline",
+          "name": "Outline",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"monitor\"\n    label=\"Use system theme\"\n    size=\"md\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"outline\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"monitor\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Use system theme\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"outline\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--danger": {
+          "id": "atoms-icon-button--danger",
+          "name": "Danger",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"close\"\n    label=\"Remove filter\"\n    size=\"md\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"danger\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"close\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Remove filter\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"danger\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--small": {
+          "id": "atoms-icon-button--small",
+          "name": "Small",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"search\"\n    label=\"Search documentation\"\n    size=\"sm\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"ghost\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"search\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Search documentation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"sm\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"ghost\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--large": {
+          "id": "atoms-icon-button--large",
+          "name": "Large",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    :disabled=\"false\"\n    icon=\"search\"\n    label=\"Search documentation\"\n    size=\"lg\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"ghost\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    :disabled=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"search\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Search documentation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"lg\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"ghost\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        },
+        "atoms-icon-button--disabled": {
+          "id": "atoms-icon-button--disabled",
+          "name": "Disabled",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton\n    disabled\n    icon=\"search\"\n    label=\"Search documentation\"\n    size=\"md\"\n    tooltipPlacement=\"bottom\"\n    type=\"button\"\n    variant=\"ghost\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIconButton } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIconButton",
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    disabled",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"search\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Search documentation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "tooltipPlacement",
+              "text": "\n    tooltipPlacement=\"bottom\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"button\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"ghost\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "icon",
+                "label",
+                "variant",
+                "size",
+                "type",
+                "disabled",
+                "tooltipPlacement"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `onClick: fn()` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
