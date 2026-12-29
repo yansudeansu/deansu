@@ -33,8 +33,30 @@
               "type": "UiTooltipPlacement | undefined",
               "schema": [
                 "undefined",
+                "\"bottom\"",
                 "\"top\"",
-                "\"bottom\""
+                "\"left\"",
+                "\"right\""
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "alignment",
+            "global": false,
+            "default": "\"center\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "UiTooltipAlignment | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "UiTooltipAlignment | undefined",
+              "schema": [
+                "undefined",
+                "\"center\"",
+                "\"start\"",
+                "\"end\""
               ]
             },
             "declarations": []
@@ -374,8 +396,10 @@
           "type": {
             "name": "enum",
             "value": [
+              "bottom",
               "top",
-              "bottom"
+              "left",
+              "right"
             ],
             "required": false
           },
@@ -385,6 +409,28 @@
             },
             "defaultValue": {
               "summary": "\"top\""
+            },
+            "category": "props"
+          }
+        },
+        "alignment": {
+          "name": "alignment",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "center",
+              "start",
+              "end"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "UiTooltipAlignment"
+            },
+            "defaultValue": {
+              "summary": "\"center\""
             },
             "category": "props"
           }
@@ -455,7 +501,7 @@
           }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type UiTooltipProps = {\n  text: string;\n  /** @default \"top\" */\n  placement?: UiTooltipPlacement;\n  /** @default 400 */\n  openDelay?: number;\n  /** @default false */\n  disabled?: boolean;\n  /** @default false */\n  decorative?: boolean;\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiTooltipSlots = {\n  default: { readonly descriptionId: string | undefined; };\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type UiTooltipProps = {\n  text: string;\n  /** @default \"top\" */\n  placement?: UiTooltipPlacement;\n  /** @default \"center\" */\n  alignment?: UiTooltipAlignment;\n  /** @default 400 */\n  openDelay?: number;\n  /** @default false */\n  disabled?: boolean;\n  /** @default false */\n  decorative?: boolean;\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiTooltipSlots = {\n  default: { readonly descriptionId: string | undefined; };\n}\n```",
       "renderer": "vue3"
     }
   }

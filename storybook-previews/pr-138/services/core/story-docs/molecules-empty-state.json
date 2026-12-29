@@ -1,0 +1,217 @@
+{
+  "components": {
+    "molecules-empty-state": {
+      "id": "molecules-empty-state",
+      "name": "UiEmptyState",
+      "path": "./stories/molecules/UiEmptyState.stories.ts",
+      "stories": {
+        "molecules-empty-state--default": {
+          "id": "molecules-empty-state--default",
+          "name": "Default",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiEmptyState } from '@deansu/ui';\n</script>\n\n<template>\n  <UiEmptyState\n    description=\"Create a file to start your workspace.\"\n    heading=\"No files yet\"\n    icon=\"folder-open\"\n    :level=\"2\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiEmptyState } from '@deansu/ui';\n</script>\n\n<template>\n  <UiEmptyState",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n    description=\"Create a file to start your workspace.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "heading",
+              "text": "\n    heading=\"No files yet\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"folder-open\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "heading",
+                "level",
+                "description",
+                "icon",
+                "actions"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  ",
+            {
+              "kind": "slots",
+              "slots": [
+                "actions"
+              ],
+              "indent": "    ",
+              "spread": true,
+              "tag": "UiEmptyState",
+              "closing": "/>",
+              "text": "/>"
+            },
+            "\n</template>"
+          ]
+        },
+        "molecules-empty-state--without-icon": {
+          "id": "molecules-empty-state--without-icon",
+          "name": "Without Icon",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiEmptyState } from '@deansu/ui';\n</script>\n\n<template>\n  <UiEmptyState\n    description=\"Create a file to start your workspace.\"\n    heading=\"No files yet\"\n    :level=\"2\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiEmptyState } from '@deansu/ui';\n</script>\n\n<template>\n  <UiEmptyState",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n    description=\"Create a file to start your workspace.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "heading",
+              "text": "\n    heading=\"No files yet\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "heading",
+                "level",
+                "description",
+                "actions"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  ",
+            {
+              "kind": "slots",
+              "slots": [
+                "actions"
+              ],
+              "indent": "    ",
+              "spread": true,
+              "tag": "UiEmptyState",
+              "closing": "/>",
+              "text": "/>"
+            },
+            "\n</template>"
+          ]
+        },
+        "molecules-empty-state--file-explorer": {
+          "id": "molecules-empty-state--file-explorer",
+          "name": "File Explorer",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiButton } from '@deansu/ui';\nimport { UiEmptyState } from '@deansu/ui';\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-empty-state\n    description=\"Create a file to start your workspace.\"\n    heading=\"No files yet\"\n    icon=\"folder-open\"\n    :level=\"2\"\n  >\n    <template #actions>\n      <ui-button variant=\"outline\" size=\"sm\">\n        <ui-icon name=\"plus\" size=\"sm\" />\n        New file\n      </ui-button>\n    </template>\n  </ui-empty-state>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiButton } from '@deansu/ui';\nimport { UiEmptyState } from '@deansu/ui';\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-empty-state",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n    description=\"Create a file to start your workspace.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "heading",
+              "text": "\n    heading=\"No files yet\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"folder-open\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "heading",
+                "level",
+                "description",
+                "icon",
+                "actions"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  >\n    <template #actions>\n      <ui-button variant=\"outline\" size=\"sm\">\n        <ui-icon name=\"plus\" size=\"sm\" />\n        New file\n      </ui-button>\n    </template>\n  </ui-empty-state>\n</template>"
+          ]
+        },
+        "molecules-empty-state--source-editor": {
+          "id": "molecules-empty-state--source-editor",
+          "name": "Source Editor",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiButton } from '@deansu/ui';\nimport { UiEmptyState } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-empty-state\n    description=\"Create a file or explore an example.\"\n    heading=\"No file open\"\n    icon=\"file\"\n    :level=\"2\"\n  >\n    <template #actions>\n      <ui-button variant=\"outline\" size=\"sm\">\n        Load example\n      </ui-button>\n    </template>\n  </ui-empty-state>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiButton } from '@deansu/ui';\nimport { UiEmptyState } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-empty-state",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n    description=\"Create a file or explore an example.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "heading",
+              "text": "\n    heading=\"No file open\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"file\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "level",
+              "text": "\n    :level=\"2\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "heading",
+                "level",
+                "description",
+                "icon",
+                "actions"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  >\n    <template #actions>\n      <ui-button variant=\"outline\" size=\"sm\">\n        Load example\n      </ui-button>\n    </template>\n  </ui-empty-state>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

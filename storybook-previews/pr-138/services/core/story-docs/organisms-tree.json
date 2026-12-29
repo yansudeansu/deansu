@@ -1,0 +1,37 @@
+{
+  "components": {
+    "organisms-tree": {
+      "id": "organisms-tree",
+      "name": "UiTree",
+      "path": "./stories/organisms/UiTree.stories.ts",
+      "stories": {
+        "organisms-tree--file-hierarchy": {
+          "id": "organisms-tree--file-hierarchy",
+          "name": "File Hierarchy",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-tree--element-hierarchy": {
+          "id": "organisms-tree--element-hierarchy",
+          "name": "Element Hierarchy",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-tree--collapsed": {
+          "id": "organisms-tree--collapsed",
+          "name": "Collapsed",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-tree--empty": {
+          "id": "organisms-tree--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-tree--keyboard-navigation": {
+          "id": "organisms-tree--keyboard-navigation",
+          "name": "Keyboard Navigation",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

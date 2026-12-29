@@ -1,0 +1,53 @@
+import{n}from"./rolldown-runtime-Dxh6kD9_.js";import{F as s,Mt as e,W as _,jt as h,yt as m}from"./iframe-C9p0QuW1.js";import{n as o,t}from"./UiLink-OjjGZius.js";import{n as c,t as l}from"./UiText-BjQ5Bxi_.js";import{n as u,t as d}from"./UiLogo-Dhfu19U4.js";import{n as f,t as p}from"./UiHeader-B63UwFT4.js";import{a,i,n as g,r,t as v}from"./search-fixtures-B60my7Km.js";var y,b,x,S,C,w,T,E;function D(){return(D=n((()=>{h(),f(),o(),u(),a(),c(),s(),r(),e(),{useArgs:y}=__STORYBOOK_MODULE_PREVIEW_API__,{fn:b}=__STORYBOOK_MODULE_TEST__,x={title:`Organisms/Header`,component:p,parameters:{layout:`fullscreen`,docs:{description:{component:`A responsive site header with primary navigation and optional logo, search, custom link and actions slots.`}}},args:{links:[{href:`#documentation`,label:`Documentation`},{href:`#playground`,label:`Playground`},{href:`#changelog`,label:`Changelog`}],navigationLabel:`Primary navigation`,showLogo:!0,showSearch:!1,showActions:!1,customLinks:!1,currentHref:`#documentation`,version:`v0.1.0`,onSearchSelect:b()},argTypes:{links:{control:`object`},navigationLabel:{control:`text`},showLogo:{control:`boolean`,table:{category:`Story`}},showSearch:{control:`boolean`,table:{category:`Story`}},showActions:{control:`boolean`,table:{category:`Story`}},customLinks:{control:`boolean`,description:`Use the link slot to provide an interactive current-page state.`,table:{category:`Story`}},currentHref:{control:`text`,description:`Current navigation destination in the example.`,table:{category:`Story`}},version:{control:`text`,description:`Example version displayed in the actions slot.`,table:{category:`Story`}},onSearchSelect:{control:!1,table:{category:`Story`}}},render:n=>{let[,s]=y();function e(n){s({currentHref:n})}return{components:{UiHeader:p,UiLink:t,UiLogo:d,UiSearch:i,UiText:l},setup(){let s=m(``);return{args:n,query:s,results:_(()=>g(v,s.value)),selectLink:e}},template:`
+        <ui-header :links="args.links" :navigation-label="args.navigationLabel">
+          <template v-if="args.showLogo" #logo>
+            <ui-link
+              href="https://deansu.jp"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ui-logo name="Deansu" />
+            </ui-link>
+          </template>
+
+          <template v-if="args.showSearch" #search>
+            <ui-search
+              v-model="query"
+              :results="results"
+              label="Search documentation"
+              placeholder="Search docs..."
+              @select="args.onSearchSelect"
+            />
+          </template>
+
+          <template v-if="args.customLinks" #link="{ link }">
+            <ui-link
+              :href="link.href"
+              :aria-current="link.href === args.currentHref ? 'page' : undefined"
+              @click.prevent="selectLink(link.href)"
+            >
+              {{ link.label }}
+            </ui-link>
+          </template>
+
+          <template v-if="args.showActions" #actions>
+            <ui-text as="span" variant="code" tone="muted">
+              {{ args.version }}
+            </ui-text>
+          </template>
+        </ui-header>
+      `}}},S={},C={args:{showSearch:!0}},w={args:{customLinks:!0}},T={args:{showSearch:!0,showActions:!0,customLinks:!0}},E=[`Default`,`WithSearch`,`CurrentPage`,`Complete`],S.parameters={...S.parameters,docs:{...S.parameters?.docs,source:{originalSource:`{}`,...S.parameters?.docs?.source}}},C.parameters={...C.parameters,docs:{...C.parameters?.docs,source:{originalSource:`{
+  args: {
+    showSearch: true,
+  },
+}`,...C.parameters?.docs?.source}}},w.parameters={...w.parameters,docs:{...w.parameters?.docs,source:{originalSource:`{
+  args: {
+    customLinks: true,
+  },
+}`,...w.parameters?.docs?.source}}},T.parameters={...T.parameters,docs:{...T.parameters?.docs,source:{originalSource:`{
+  args: {
+    showSearch: true,
+    showActions: true,
+    customLinks: true,
+  },
+}`,...T.parameters?.docs?.source}}}})))()}D();export{T as Complete,w as CurrentPage,S as Default,C as WithSearch,E as __namedExportsOrder,x as default};

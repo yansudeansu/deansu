@@ -1,0 +1,409 @@
+{
+  "components": {
+    "molecules-cascade-declaration": {
+      "id": "molecules-cascade-declaration",
+      "name": "UiCascadeDeclaration",
+      "path": "./stories/molecules/UiCascadeDeclaration.stories.ts",
+      "stories": {
+        "molecules-cascade-declaration--leading": {
+          "id": "molecules-cascade-declaration--leading",
+          "name": "Leading",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration\n    :important=\"false\"\n    kind=\"leading\"\n    property=\"padding\"\n    reason=\"Highest priority\"\n    selector=\".card\"\n    specificity=\"0,1,0\"\n    value=\"var(--card-spacing)\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration",
+            {
+              "kind": "attr",
+              "arg": "important",
+              "text": "\n    :important=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": "\n    kind=\"leading\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "property",
+              "text": "\n    property=\"padding\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "reason",
+              "text": "\n    reason=\"Highest priority\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "selector",
+              "text": "\n    selector=\".card\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "specificity",
+              "text": "\n    specificity=\"0,1,0\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value=\"var(--card-spacing)\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "selector",
+                "property",
+                "value",
+                "reason",
+                "kind",
+                "specificity",
+                "important",
+                "source",
+                "context"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  ",
+            {
+              "kind": "slots",
+              "slots": [
+                "source",
+                "context"
+              ],
+              "indent": "    ",
+              "spread": true,
+              "tag": "UiCascadeDeclaration",
+              "closing": "/>",
+              "text": "/>"
+            },
+            "\n</template>"
+          ]
+        },
+        "molecules-cascade-declaration--overridden": {
+          "id": "molecules-cascade-declaration--overridden",
+          "name": "Overridden",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration\n    :important=\"false\"\n    kind=\"lower\"\n    property=\"padding\"\n    reason=\"Lower specificity\"\n    selector=\"article\"\n    specificity=\"0,0,1\"\n    value=\"0\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration",
+            {
+              "kind": "attr",
+              "arg": "important",
+              "text": "\n    :important=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": "\n    kind=\"lower\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "property",
+              "text": "\n    property=\"padding\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "reason",
+              "text": "\n    reason=\"Lower specificity\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "selector",
+              "text": "\n    selector=\"article\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "specificity",
+              "text": "\n    specificity=\"0,0,1\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value=\"0\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "selector",
+                "property",
+                "value",
+                "reason",
+                "kind",
+                "specificity",
+                "important",
+                "source",
+                "context"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  ",
+            {
+              "kind": "slots",
+              "slots": [
+                "source",
+                "context"
+              ],
+              "indent": "    ",
+              "spread": true,
+              "tag": "UiCascadeDeclaration",
+              "closing": "/>",
+              "text": "/>"
+            },
+            "\n</template>"
+          ]
+        },
+        "molecules-cascade-declaration--conditional": {
+          "id": "molecules-cascade-declaration--conditional",
+          "name": "Conditional",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration\n    :important=\"false\"\n    kind=\"neutral\"\n    property=\"color\"\n    reason=\"Conditional\"\n    selector=\".card:hover\"\n    specificity=\"0,2,0\"\n    value=\"inherit\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration",
+            {
+              "kind": "attr",
+              "arg": "important",
+              "text": "\n    :important=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": "\n    kind=\"neutral\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "property",
+              "text": "\n    property=\"color\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "reason",
+              "text": "\n    reason=\"Conditional\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "selector",
+              "text": "\n    selector=\".card:hover\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "specificity",
+              "text": "\n    specificity=\"0,2,0\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value=\"inherit\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "selector",
+                "property",
+                "value",
+                "reason",
+                "kind",
+                "specificity",
+                "important",
+                "source",
+                "context"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  ",
+            {
+              "kind": "slots",
+              "slots": [
+                "source",
+                "context"
+              ],
+              "indent": "    ",
+              "spread": true,
+              "tag": "UiCascadeDeclaration",
+              "closing": "/>",
+              "text": "/>"
+            },
+            "\n</template>"
+          ]
+        },
+        "molecules-cascade-declaration--important": {
+          "id": "molecules-cascade-declaration--important",
+          "name": "Important",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration\n    important\n    kind=\"leading\"\n    property=\"padding\"\n    reason=\"Important declaration\"\n    selector=\".card\"\n    specificity=\"0,1,0\"\n    value=\"var(--card-spacing)\"\n  />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\n</script>\n\n<template>\n  <UiCascadeDeclaration",
+            {
+              "kind": "attr",
+              "arg": "important",
+              "text": "\n    important",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": "\n    kind=\"leading\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "property",
+              "text": "\n    property=\"padding\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "reason",
+              "text": "\n    reason=\"Important declaration\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "selector",
+              "text": "\n    selector=\".card\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "specificity",
+              "text": "\n    specificity=\"0,1,0\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value=\"var(--card-spacing)\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "selector",
+                "property",
+                "value",
+                "reason",
+                "kind",
+                "specificity",
+                "important",
+                "source",
+                "context"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  ",
+            {
+              "kind": "slots",
+              "slots": [
+                "source",
+                "context"
+              ],
+              "indent": "    ",
+              "spread": true,
+              "tag": "UiCascadeDeclaration",
+              "closing": "/>",
+              "text": "/>"
+            },
+            "\n</template>"
+          ]
+        },
+        "molecules-cascade-declaration--component-context": {
+          "id": "molecules-cascade-declaration--component-context",
+          "name": "Component Context",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"cascade-declaration-story\">\n    <ui-cascade-declaration\n      :important=\"false\"\n      kind=\"neutral\"\n      property=\"color\"\n      reason=\"Not evaluated\"\n      selector=\".card\"\n      specificity=\"0,1,0\"\n      value=\"var(--card-color)\"\n    >\n      <template #context>\n        <ui-text as=\"span\" variant=\"caption\" tone=\"secondary\">\n          Component-scoped CSS\n        </ui-text>\n      </template>\n\n      <template #source>\n        <ui-source-location label=\"Card.vue:13:3\" />\n      </template>\n    </ui-cascade-declaration>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiCascadeDeclaration } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"cascade-declaration-story\">\n    <ui-cascade-declaration",
+            {
+              "kind": "attr",
+              "arg": "important",
+              "text": "\n      :important=\"false\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": "\n      kind=\"neutral\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "property",
+              "text": "\n      property=\"color\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "reason",
+              "text": "\n      reason=\"Not evaluated\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "selector",
+              "text": "\n      selector=\".card\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "specificity",
+              "text": "\n      specificity=\"0,1,0\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n      value=\"var(--card-color)\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "selector",
+                "property",
+                "value",
+                "reason",
+                "kind",
+                "specificity",
+                "important",
+                "source",
+                "context"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    >\n      <template #context>\n        <ui-text as=\"span\" variant=\"caption\" tone=\"secondary\">\n          Component-scoped CSS\n        </ui-text>\n      </template>\n\n      <template #source>\n        <ui-source-location label=\"Card.vue:13:3\" />\n      </template>\n    </ui-cascade-declaration>\n  </div>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

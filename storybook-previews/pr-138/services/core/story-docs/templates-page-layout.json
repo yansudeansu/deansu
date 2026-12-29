@@ -8,7 +8,7 @@
         "templates-page-layout--default": {
           "id": "templates-page-layout--default",
           "name": "Default",
-          "snippet": "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout main-id=\"main-content\">\n    <template v-if=\"true\" #header>\n      <ui-header\n        :links=\"[\n          {\n            href: '#' + ('main-content' ?? 'main-content'),\n            label: 'Documentation',\n          },\n        ]\"\n      >\n        <template #logo>\n          <ui-link\n            href=\"https://deansu.jp\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <ui-logo name=\"Deansu\" />\n          </ui-link>\n        </template>\n      </ui-header>\n    </template>\n\n    <ui-heading :level=\"1\">Documentation</ui-heading>\n    <ui-text>Learn how to analyze CSS relationships, custom properties and style conflicts.</ui-text>\n\n    <template v-if=\"true\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout main-id=\"main-content\" content-width=\"default\">\n    <template v-if=\"true\" #header>\n      <ui-header\n        :links=\"[\n          {\n            href: '#' + ('main-content' ?? 'main-content'),\n            label: 'Documentation',\n          },\n        ]\"\n      >\n        <template #logo>\n          <ui-link\n            href=\"https://deansu.jp\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <ui-logo name=\"Deansu\" />\n          </ui-link>\n        </template>\n      </ui-header>\n    </template>\n\n    <ui-heading :level=\"1\">Documentation</ui-heading>\n    <ui-text>Learn how to analyze CSS relationships, custom properties and style conflicts.</ui-text>\n\n    <template v-if=\"true\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>",
           "template": [
             "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout",
             {
@@ -16,6 +16,13 @@
               "arg": "mainId",
               "name": "main-id",
               "text": " main-id=\"main-content\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "contentWidth",
+              "name": "content-width",
+              "text": " content-width=\"default\"",
               "space": " "
             },
             ">\n    <template v-if=\"",
@@ -60,7 +67,7 @@
         "templates-page-layout--content-only": {
           "id": "templates-page-layout--content-only",
           "name": "Content Only",
-          "snippet": "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout main-id=\"standalone-content\">\n    <template v-if=\"false\" #header>\n      <ui-header\n        :links=\"[\n          {\n            href: '#' + ('standalone-content' ?? 'main-content'),\n            label: 'Documentation',\n          },\n        ]\"\n      >\n        <template #logo>\n          <ui-link\n            href=\"https://deansu.jp\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <ui-logo name=\"Deansu\" />\n          </ui-link>\n        </template>\n      </ui-header>\n    </template>\n\n    <ui-heading :level=\"1\">Documentation</ui-heading>\n    <ui-text>Learn how to analyze CSS relationships, custom properties and style conflicts.</ui-text>\n\n    <template v-if=\"false\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout main-id=\"standalone-content\" content-width=\"default\">\n    <template v-if=\"false\" #header>\n      <ui-header\n        :links=\"[\n          {\n            href: '#' + ('standalone-content' ?? 'main-content'),\n            label: 'Documentation',\n          },\n        ]\"\n      >\n        <template #logo>\n          <ui-link\n            href=\"https://deansu.jp\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <ui-logo name=\"Deansu\" />\n          </ui-link>\n        </template>\n      </ui-header>\n    </template>\n\n    <ui-heading :level=\"1\">Documentation</ui-heading>\n    <ui-text>Learn how to analyze CSS relationships, custom properties and style conflicts.</ui-text>\n\n    <template v-if=\"false\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>",
           "template": [
             "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout",
             {
@@ -68,6 +75,13 @@
               "arg": "mainId",
               "name": "main-id",
               "text": " main-id=\"standalone-content\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "contentWidth",
+              "name": "content-width",
+              "text": " content-width=\"default\"",
               "space": " "
             },
             ">\n    <template v-if=\"",
@@ -105,6 +119,65 @@
               "quote": "\"",
               "arg": "showFooter",
               "text": "false"
+            },
+            "\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>"
+          ]
+        },
+        "templates-page-layout--wide": {
+          "id": "templates-page-layout--wide",
+          "name": "Wide",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout main-id=\"main-content\" content-width=\"wide\">\n    <template v-if=\"true\" #header>\n      <ui-header\n        :links=\"[\n          {\n            href: '#' + ('main-content' ?? 'main-content'),\n            label: 'Documentation',\n          },\n        ]\"\n      >\n        <template #logo>\n          <ui-link\n            href=\"https://deansu.jp\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <ui-logo name=\"Deansu\" />\n          </ui-link>\n        </template>\n      </ui-header>\n    </template>\n\n    <ui-heading :level=\"1\">Workspace</ui-heading>\n    <ui-text>A wide content region for multi-panel tools and workspaces.</ui-text>\n\n    <template v-if=\"true\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiFooter } from '@deansu/ui';\nimport { UiHeader } from '@deansu/ui';\nimport { UiHeading } from '@deansu/ui';\nimport { UiLink } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\nimport { UiPageLayout } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-page-layout",
+            {
+              "kind": "attr",
+              "arg": "mainId",
+              "name": "main-id",
+              "text": " main-id=\"main-content\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "contentWidth",
+              "name": "content-width",
+              "text": " content-width=\"wide\"",
+              "space": " "
+            },
+            ">\n    <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showHeader",
+              "text": "true"
+            },
+            "\" #header>\n      <ui-header\n        :links=\"[\n          {\n            href: '#' + (",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "mainId",
+              "text": "'main-content'"
+            },
+            " ?? 'main-content'),\n            label: 'Documentation',\n          },\n        ]\"\n      >\n        <template #logo>\n          <ui-link\n            href=\"https://deansu.jp\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <ui-logo name=\"Deansu\" />\n          </ui-link>\n        </template>\n      </ui-header>\n    </template>\n\n    <ui-heading :level=\"1\">",
+            {
+              "kind": "text",
+              "arg": "title",
+              "text": "Workspace"
+            },
+            "</ui-heading>\n    <ui-text>",
+            {
+              "kind": "text",
+              "arg": "description",
+              "text": "A wide content region for multi-panel tools and workspaces."
+            },
+            "</ui-text>\n\n    <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showFooter",
+              "text": "true"
             },
             "\" #footer>\n      <ui-footer>\n        <ui-text as=\"span\" variant=\"label\" tone=\"muted\">\n          Released under\n          <ui-link\n            href=\"https://opensource.org/license/MIT\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            MIT\n          </ui-link>\n        </ui-text>\n      </ui-footer>\n    </template>\n  </ui-page-layout>\n</template>"
           ]

@@ -1,0 +1,27 @@
+{
+  "components": {
+    "molecules-graph-relationships": {
+      "id": "molecules-graph-relationships",
+      "name": "UiGraphRelationships",
+      "path": "./stories/molecules/UiGraphRelationships.stories.ts",
+      "stories": {
+        "molecules-graph-relationships--default": {
+          "id": "molecules-graph-relationships--default",
+          "name": "Default",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-graph-relationships--without-selection": {
+          "id": "molecules-graph-relationships--without-selection",
+          "name": "Without Selection",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "molecules-graph-relationships--disabled": {
+          "id": "molecules-graph-relationships--disabled",
+          "name": "Disabled",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -29,6 +29,25 @@
             "declarations": []
           },
           {
+            "name": "contentWidth",
+            "global": false,
+            "default": "\"default\"",
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "\"default\" | \"wide\" | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "\"default\" | \"wide\" | undefined",
+              "schema": [
+                "undefined",
+                "\"default\"",
+                "\"wide\""
+              ]
+            },
+            "declarations": []
+          },
+          {
             "name": "key",
             "global": true,
             "description": "",
@@ -317,6 +336,27 @@
             "category": "props"
           }
         },
+        "contentWidth": {
+          "name": "contentWidth",
+          "description": "",
+          "type": {
+            "name": "enum",
+            "value": [
+              "default",
+              "wide"
+            ],
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "\"default\" | \"wide\""
+            },
+            "defaultValue": {
+              "summary": "\"default\""
+            },
+            "category": "props"
+          }
+        },
         "header": {
           "name": "header",
           "description": "",
@@ -360,7 +400,7 @@
           }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type UiPageLayoutProps = {\n  /** @default \"main-content\" */\n  mainId?: string;\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiPageLayoutSlots = {\n  header: any;\n  default: any;\n  footer: any;\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type UiPageLayoutProps = {\n  /** @default \"main-content\" */\n  mainId?: string;\n  /** @default \"default\" */\n  contentWidth?: \"default\" | \"wide\";\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiPageLayoutSlots = {\n  header: any;\n  default: any;\n  footer: any;\n}\n```",
       "renderer": "vue3"
     }
   }

@@ -1,0 +1,640 @@
+{
+  "components": {
+    "organisms-file-explorer": {
+      "id": "organisms-file-explorer",
+      "name": "UiFileExplorer",
+      "path": "./stories/organisms/UiFileExplorer.stories.ts",
+      "jsDocTags": {},
+      "vueComponentMeta": {
+        "exportName": "default",
+        "displayName": "UiFileExplorer",
+        "type": 1,
+        "props": [
+          {
+            "name": "nodes",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "readonly UiFileTreeNode[]",
+            "schema": {
+              "kind": "array",
+              "type": "readonly UiFileTreeNode[]"
+            },
+            "declarations": []
+          },
+          {
+            "name": "level",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "UiHeadingLevel",
+            "schema": {
+              "kind": "enum",
+              "type": "UiHeadingLevel",
+              "schema": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "label",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "string",
+            "schema": "string",
+            "declarations": []
+          },
+          {
+            "name": "modelValue",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "string | null",
+            "schema": {
+              "kind": "enum",
+              "type": "string | null",
+              "schema": [
+                "null",
+                "string"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "expanded",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "readonly string[]",
+            "schema": {
+              "kind": "array",
+              "type": "readonly string[]"
+            },
+            "declarations": []
+          },
+          {
+            "name": "key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "PropertyKey | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "PropertyKey | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "number",
+                "symbol"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeRef | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeRef | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "Ref<any, any>",
+                {
+                  "kind": "event",
+                  "type": "(ref: Element | ComponentPublicInstance<{}, {}, {}, {}, {}, {}, {}, {}, false, ComponentOptionsBase<any, any, any, any, any, any, any, any, any, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>, ... 4 more ..., any> | null, refs: Record<...>): void"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_for",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "string | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "string | undefined",
+              "schema": [
+                "undefined",
+                "string"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeMount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:mounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUpdate",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:updated",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUnmount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:unmounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "class",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          },
+          {
+            "name": "style",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          }
+        ],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "description": "",
+            "tags": [],
+            "type": "[id: string]",
+            "signature": "(event: \"update:modelValue\", id: string): void",
+            "schema": [
+              "string"
+            ],
+            "declarations": []
+          },
+          {
+            "name": "rename",
+            "description": "",
+            "tags": [],
+            "type": "[id: string]",
+            "signature": "(event: \"rename\", id: string): void",
+            "schema": [
+              "string"
+            ],
+            "declarations": []
+          },
+          {
+            "name": "update:expanded",
+            "description": "",
+            "tags": [],
+            "type": "[ids: readonly string[]]",
+            "signature": "(event: \"update:expanded\", ids: readonly string[]): void",
+            "schema": [
+              {
+                "kind": "array",
+                "type": "readonly string[]"
+              }
+            ],
+            "declarations": []
+          },
+          {
+            "name": "create-file",
+            "description": "",
+            "tags": [],
+            "type": "[parentId: string | null]",
+            "signature": "(event: \"create-file\", parentId: string | null): void",
+            "schema": [
+              {
+                "kind": "enum",
+                "type": "string | null",
+                "schema": [
+                  "null",
+                  "string"
+                ]
+              }
+            ],
+            "declarations": []
+          },
+          {
+            "name": "create-folder",
+            "description": "",
+            "tags": [],
+            "type": "[parentId: string | null]",
+            "signature": "(event: \"create-folder\", parentId: string | null): void",
+            "schema": [
+              {
+                "kind": "enum",
+                "type": "string | null",
+                "schema": [
+                  "null",
+                  "string"
+                ]
+              }
+            ],
+            "declarations": []
+          },
+          {
+            "name": "remove",
+            "description": "",
+            "tags": [],
+            "type": "[id: string]",
+            "signature": "(event: \"remove\", id: string): void",
+            "schema": [
+              "string"
+            ],
+            "declarations": []
+          }
+        ],
+        "slots": [],
+        "exposed": [],
+        "sourceFiles": "../../packages/ui/src/organisms/file-explorer/UiFileExplorer.vue"
+      },
+      "argTypes": {
+        "nodes": {
+          "name": "nodes",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "readonly UiFileTreeNode[]",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "readonly UiFileTreeNode[]"
+            },
+            "category": "props"
+          }
+        },
+        "level": {
+          "name": "level",
+          "description": "",
+          "type": {
+            "name": "union",
+            "value": [
+              {
+                "name": "other",
+                "value": "1",
+                "required": false
+              },
+              {
+                "name": "other",
+                "value": "2",
+                "required": false
+              },
+              {
+                "name": "other",
+                "value": "3",
+                "required": false
+              },
+              {
+                "name": "other",
+                "value": "4",
+                "required": false
+              },
+              {
+                "name": "other",
+                "value": "5",
+                "required": false
+              },
+              {
+                "name": "other",
+                "value": "6",
+                "required": false
+              }
+            ],
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "UiHeadingLevel"
+            },
+            "category": "props"
+          }
+        },
+        "label": {
+          "name": "label",
+          "description": "",
+          "type": {
+            "name": "string",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "category": "props"
+          }
+        },
+        "modelValue": {
+          "name": "modelValue",
+          "description": "",
+          "type": {
+            "name": "union",
+            "value": [
+              {
+                "name": "other",
+                "value": "null",
+                "required": false
+              },
+              {
+                "name": "string",
+                "required": false
+              }
+            ],
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "string | null"
+            },
+            "category": "props"
+          }
+        },
+        "expanded": {
+          "name": "expanded",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "readonly string[]",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "readonly string[]"
+            },
+            "category": "props"
+          }
+        },
+        "update:modelValue": {
+          "name": "update:modelValue",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[id: string]"
+          },
+          "table": {
+            "type": {
+              "summary": "[id: string]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "rename": {
+          "name": "rename",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[id: string]"
+          },
+          "table": {
+            "type": {
+              "summary": "[id: string]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "update:expanded": {
+          "name": "update:expanded",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[ids: readonly string[]]"
+          },
+          "table": {
+            "type": {
+              "summary": "[ids: readonly string[]]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "create-file": {
+          "name": "create-file",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[parentId: string | null]"
+          },
+          "table": {
+            "type": {
+              "summary": "[parentId: string | null]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "create-folder": {
+          "name": "create-folder",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[parentId: string | null]"
+          },
+          "table": {
+            "type": {
+              "summary": "[parentId: string | null]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "remove": {
+          "name": "remove",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[id: string]"
+          },
+          "table": {
+            "type": {
+              "summary": "[id: string]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        }
+      },
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiFileExplorerModels = {\n  modelValue: string | null; // v-model=\"...\"\n  expanded: readonly string[]; // v-model:expanded=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiFileExplorerProps = {\n  nodes: readonly UiFileTreeNode[];\n  level: UiHeadingLevel;\n  label: string;\n}\n```\n\n## Events\n\n```\nexport type UiFileExplorerEvents = {\n  \"update:modelValue\": [id: string];\n  rename: [id: string];\n  \"update:expanded\": [ids: readonly string[]];\n  \"create-file\": [parentId: string | null];\n  \"create-folder\": [parentId: string | null];\n  remove: [id: string];\n}\n```",
+      "renderer": "vue3"
+    }
+  }
+}

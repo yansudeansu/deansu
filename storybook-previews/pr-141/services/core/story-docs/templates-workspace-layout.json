@@ -1,0 +1,22 @@
+{
+  "components": {
+    "templates-workspace-layout": {
+      "id": "templates-workspace-layout",
+      "name": "UiWorkspaceLayout",
+      "path": "./stories/templates/UiWorkspaceLayout.stories.ts",
+      "stories": {
+        "templates-workspace-layout--default": {
+          "id": "templates-workspace-layout--default",
+          "name": "Default",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "templates-workspace-layout--empty": {
+          "id": "templates-workspace-layout--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
