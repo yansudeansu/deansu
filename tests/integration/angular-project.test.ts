@@ -4,7 +4,7 @@ import { cssAdapter } from '../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../packages/adapter-react/src/index.js'
 import { vueAdapter } from '../../packages/adapter-vue/src/index.js'
-import { createAdapterRegistry } from '../../packages/core/src/index.js'
+import { createAdapterRegistry, findComponentConsumption } from '../../packages/core/src/index.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { angularFixture, createFixtureProjectAnalyzer } from './helpers/fixture-project.js'
 
@@ -156,6 +156,187 @@ describe('Angular project orchestration', () => {
 
     expect(result.contextualFindings.components).toEqual(result.findings.components)
     expect(result.contextualFindings.classes.references).toEqual(result.findings.classes.references)
+  })
+})
+
+describe('Angular authored component reference integration', () => {
+  const rootUri = 'file:///tests/fixtures/projects/angular-references/'
+
+  const component = {
+    uri: `${rootUri}Components.ts`,
+    languageId: 'typescript' as const,
+    content: `
+      import { Component } from '@angular/core'
+
+      @Component({ template: '<app-inline />' })
+      class InlineComponent {}
+
+      @Component({ templateUrl: './shared.html' })
+      class FirstComponent {}
+
+      @Component({ templateUrl: './shared.html' })
+      class SecondComponent {}
+    `,
+  }
+
+  const template = {
+    uri: `${rootUri}shared.html`,
+    languageId: 'html' as const,
+    content: '<app-child />',
+  }
+
+  function createProject() {
+    return createFixtureProjectAnalyzer({
+      name: 'angular-references',
+      documents: [component, template],
+    })
+  }
+
+  async function analyzeProject(analyzer: ReturnType<typeof createProject>['analyzer']) {
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    return update.result
+  }
+
+  it('aggregates inline and contextual external component references', async () => {
+    const { analyzer } = createProject()
+    const result = await analyzeProject(analyzer)
+    const { declarations, references } = result.findings.components
+
+    expect(result.status).toBe('complete')
+    expect(declarations).toHaveLength(3)
+    expect(references).toHaveLength(3)
+    expect(result.externalTemplates).toHaveLength(2)
+
+    expect(references.map(({ name }) => name).sort()).toEqual([
+      'app-child',
+      'app-child',
+      'app-inline',
+    ])
+
+    expect(result.contextualFindings.components).toEqual(result.findings.components)
+
+    for (const declaration of declarations) {
+      const consumption = findComponentConsumption(result.findings, declaration.location)
+
+      expect(consumption.componentReferences).toHaveLength(1)
+
+      const reference = consumption.componentReferences[0]
+
+      if (!reference) {
+        throw new Error('Expected an owned component reference')
+      }
+
+      const isInline = declaration.name === 'InlineComponent'
+      const document = isInline ? component : template
+      const expectedName = isInline ? 'app-inline' : 'app-child'
+
+      expect(reference.name).toBe(expectedName)
+      expect(reference.component).toEqual(declaration.location)
+      expect(reference.location.uri).toBe(document.uri)
+      expect(reference.nameLocation.uri).toBe(document.uri)
+
+      expect(reference.evidence).toMatchObject({
+        kind: 'source',
+        locations: [reference.nameLocation],
+      })
+
+      expect(
+        document.content.slice(
+          reference.nameLocation.range.start.offset,
+          reference.nameLocation.range.end.offset,
+        ),
+      ).toBe(expectedName)
+
+      expect(
+        document.content.slice(
+          reference.location.range.start.offset,
+          reference.location.range.end.offset,
+        ),
+      ).toBe(`<${expectedName} />`)
+    }
+  })
+
+  it('preserves distinct owners for the same authored external reference', async () => {
+    const { analyzer } = createProject()
+    const result = await analyzeProject(analyzer)
+
+    const references = result.findings.components.references.filter(
+      ({ location }) => location.uri === template.uri,
+    )
+
+    expect(references).toHaveLength(2)
+
+    const [first, second] = references
+
+    if (!first || !second) {
+      throw new Error('Expected both contextual references')
+    }
+
+    expect(first.component).toBeDefined()
+    expect(second.component).toBeDefined()
+    expect(first.component).not.toEqual(second.component)
+    expect(first.location).toEqual(second.location)
+    expect(first.nameLocation).toEqual(second.nameLocation)
+
+    const contextualReferences = result.externalTemplates.flatMap(
+      ({ result }) => result.componentReferences ?? [],
+    )
+
+    expect(references).toEqual(contextualReferences)
+  })
+
+  it('refreshes both contextual references after an external template change', async () => {
+    const { analyzer, provider } = createProject()
+    const initial = await analyzeProject(analyzer)
+
+    provider.register({
+      ...template,
+      content: '<app-replacement />',
+    })
+
+    const updated = await analyzeProject(analyzer)
+
+    expect(updated.findings.components.references.map(({ name }) => name).sort()).toEqual([
+      'app-inline',
+      'app-replacement',
+      'app-replacement',
+    ])
+
+    for (const declaration of updated.findings.components.declarations) {
+      const consumption = findComponentConsumption(updated.findings, declaration.location)
+
+      expect(consumption.componentReferences.map(({ name }) => name)).toEqual([
+        declaration.name === 'InlineComponent' ? 'app-inline' : 'app-replacement',
+      ])
+    }
+
+    expect(initial.findings.components.references.map(({ name }) => name).sort()).toEqual([
+      'app-child',
+      'app-child',
+      'app-inline',
+    ])
+  })
+
+  it('removes external component references when their template is removed', async () => {
+    const { analyzer, provider } = createProject()
+    const initial = await analyzeProject(analyzer)
+
+    expect(initial.findings.components.references).toHaveLength(3)
+    expect(provider.remove(template.uri)).toBe(true)
+
+    const updated = await analyzeProject(analyzer)
+
+    expect(updated.findings.components.declarations).toHaveLength(3)
+    expect(updated.externalTemplates).toEqual([])
+
+    expect(updated.findings.components.references.map(({ name }) => name)).toEqual(['app-inline'])
+
+    expect(initial.findings.components.references).toHaveLength(3)
   })
 })
 

@@ -7,8 +7,9 @@ component source documents and templates through the shared framework
 adapter contracts.
 
 The adapter discovers authored markup, class references, component
-declarations, embedded stylesheets, external template references, and
-external stylesheet references without executing application code.
+declarations, potential component references, embedded stylesheets,
+external template references, and external stylesheet references
+without executing application code.
 
 See the [adapter architecture](./adapters.md) for shared contracts
 and analysis responsibilities.
@@ -90,6 +91,7 @@ const result = await angularAdapter.analyze({
 console.log(result.elements)
 console.log(result.classReferences)
 console.log(result.componentDeclarations)
+console.log(result.componentReferences)
 console.log(result.styleBlocks)
 ```
 
@@ -168,6 +170,32 @@ ambiguous metadata prevents further component analysis.
 
 Component discovery does not establish that a class is compiled,
 registered, instantiated, or rendered by Angular.
+
+## Component references
+
+The adapter discovers potential component references from authored
+hyphenated HTML element names through `component-reference.ts`.
+
+Discovery uses the authored template representation rather than
+transformed Angular template nodes. References retain their authored
+order and repeated occurrences at distinct source locations.
+
+Angular built-in template elements, non-HTML elements, and descendants
+of elements marked with `ngNonBindable` are excluded.
+
+The authored tag name is verified against the template source before
+constructing a reference. Element and name locations are mapped back
+to the original TypeScript or external HTML document.
+
+Each reference preserves its name, original element and name
+locations, available component ownership, and source evidence.
+
+Inline and contextual external template analysis share the same
+discovery implementation.
+
+Hyphenated element names can also represent custom elements.
+Discovery does not resolve component selectors, imported component
+identities, attribute or class selectors, or runtime relationships.
 
 ## Component metadata
 
@@ -435,9 +463,10 @@ Component ownership is associated with an individual component
 declaration rather than automatically assigned to the complete
 TypeScript document.
 
-Authored markup, class references, embedded stylesheet blocks,
-external template references, and external stylesheet references
-retain the location of their source component.
+Authored markup, class references, component references,
+embedded stylesheet blocks, external template references, and
+external stylesheet references retain the location of their
+source component.
 
 External template analysis receives ownership through the referencing
 component's external template reference.
@@ -696,11 +725,15 @@ Template parser diagnostics from the authored and transformed
 representations are normalized and deduplicated.
 
 When the transformed template representation is unavailable,
-authored markup can remain available while unsupported binding
-interpretation remains unresolved.
+authored markup and component references can remain available
+while unsupported binding interpretation remains unresolved.
 
 When the authored template representation is unavailable, that
 template analysis fails.
+
+Public analysis results distinguish unavailable component reference
+discovery from an available but empty reference collection through
+the optional `componentReferences` property.
 
 A failed inline template does not automatically discard component
 declarations, stylesheet metadata, or findings from other components.
@@ -755,6 +788,15 @@ available standalone findings.
 
 Independent component resource relationships are preserved even
 when multiple components reference the same resource.
+
+Available contextual component references participate in shared
+project findings alongside inline template references.
+
+References from a shared external template retain independent
+component ownership even when their source locations coincide.
+
+The playground consumes these shared findings through the Explorer
+and Graph without Angular-specific component reference discovery.
 
 Embedded and external stylesheet analysis projects the component's
 styling scopes onto normalized styling findings.
@@ -843,7 +885,7 @@ The current adapter does not provide:
 - Binding-aware class composition helper recognition.
 - General TypeScript semantic analysis or import resolution.
 - Complete Angular component metadata validation.
-- Component selector resolution or component reference findings.
+- Component selector resolution or resolved component reference targets.
 - Runtime component hierarchy or DOM inspection.
 - Inline style attribute findings.
 - Resolution of dynamic or unsupported encapsulation expressions.
@@ -857,5 +899,6 @@ The current adapter does not provide:
 The adapter is available through the programmatic API and CLI
 within the source workspace.
 
-Angular project analysis is not yet integrated into the
-interactive playground.
+Angular project analysis is integrated into the interactive
+playground, including authored component references and navigation
+to their original TypeScript and HTML source locations.

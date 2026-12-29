@@ -4,6 +4,15 @@
 
 ### Minor Changes
 
+- Discover potential component references from authored hyphenated
+  HTML element names in inline and external Angular templates.
+- Preserve original element and name locations, source evidence
+  and independent component ownership.
+- Exclude Angular built-in template elements, non-HTML elements
+  and non-bindable descendants from component reference discovery.
+- Expose authored references without resolving component selectors
+  or inferring runtime component relationships.
+
 - Discover static module-level stylesheet imports independently
   of Angular component stylesheet metadata.
 - Preserve authored resource locations and distinguish ordinary

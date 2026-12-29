@@ -258,6 +258,13 @@ For Angular, this allows a shared HTML template to retain its
 original source locations while its findings identify the
 referencing TypeScript component declaration.
 
+Contextual template results can expose optional authored
+component references through `ExternalTemplateAnalysisResult`.
+
+Available component references retain their original source
+locations, evidence, and independent component ownership in
+immutable analysis snapshots.
+
 Complete and partial contextual template results take precedence
 over standalone framework interpretations of the same target.
 
@@ -392,6 +399,14 @@ stylesheet interpretations.
 Both collections preserve discovered component declarations,
 component references, and inline style findings with their
 original source locations and available component ownership.
+
+Component reference aggregation includes available references
+from complete and partial contextual external template results
+alongside effective standalone framework findings.
+
+Failed contextual template results do not contribute component
+references. Shared template occurrences retain distinct component
+owners rather than being deduplicated by source location alone.
 
 Equivalent contextual styling findings are deduplicated when their
 normalized finding collections match.
@@ -657,8 +672,8 @@ Contextual resource analysis and component relationship queries
 are available through the programmatic API.
 
 The CLI uses the shared project analyzer for filesystem-based
-project analysis. Interactive playground integration remains
-separate integration work.
+project analysis. The interactive playground uses the shared
+project analyzer with virtual source documents.
 
 ## Related analysis architecture
 

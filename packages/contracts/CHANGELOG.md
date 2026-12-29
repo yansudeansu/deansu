@@ -4,6 +4,10 @@
 
 ### Minor Changes
 
+- Extend `ExternalTemplateAnalysisResult` with optional authored
+  component references, distinguishing unavailable discovery from
+  an available empty collection.
+
 - Introduce `SourceDocumentProvenance` and optional source document
   provenance identifying workspace and dependency package origins.
 

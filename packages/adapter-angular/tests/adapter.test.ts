@@ -61,6 +61,7 @@ describe('Angular adapter public API', () => {
         status: 'complete',
         classReferences: [],
         componentDeclarations: [],
+        componentReferences: [],
         styleBlocks: [],
         externalStyleReferences: [],
         externalTemplateReferences: [],
@@ -99,6 +100,88 @@ describe('Angular adapter public API', () => {
       expect(result.classReferences).toMatchObject([
         { kind: 'static', name: 'card' },
         { kind: 'possible', name: 'active' },
+      ])
+    })
+
+    it('preserves authored component references and independent inline owners', async () => {
+      const document: SourceDocument = {
+        uri: 'file:///components.ts',
+        languageId: 'typescript',
+        content: `
+          import { Component } from '@angular/core'
+
+          @Component({ template: '<app-child />' })
+          class FirstComponent {}
+
+          @Component({ template: '<app-child /><app-footer />' })
+          class SecondComponent {}
+        `,
+      }
+
+      const result = await angularAdapter.analyze(document)
+      const references = result.componentReferences ?? []
+      const declarations = result.componentDeclarations ?? []
+
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+      expect(declarations).toHaveLength(2)
+      expect(references.map(({ name }) => name)).toEqual(['app-child', 'app-child', 'app-footer'])
+
+      expect(references.map(({ component }) => component)).toEqual([
+        declarations[0]?.location,
+        declarations[1]?.location,
+        declarations[1]?.location,
+      ])
+
+      expect(
+        references.map(({ nameLocation }) => {
+          expect(nameLocation.uri).toBe(document.uri)
+
+          return document.content.slice(
+            nameLocation.range.start.offset,
+            nameLocation.range.end.offset,
+          )
+        }),
+      ).toEqual(['app-child', 'app-child', 'app-footer'])
+
+      expect(
+        references.map(({ location }) =>
+          document.content.slice(location.range.start.offset, location.range.end.offset),
+        ),
+      ).toEqual(['<app-child />', '<app-child />', '<app-footer />'])
+
+      expect(references.map(({ evidence }) => evidence.kind)).toEqual([
+        'source',
+        'source',
+        'source',
+      ])
+    })
+
+    it('preserves recovered inline component references', async () => {
+      const document: SourceDocument = {
+        uri: 'file:///card.component.ts',
+        languageId: 'typescript',
+        content: `
+          import { Component } from '@angular/core'
+
+          @Component({
+            template: '<app-child /><div></span></div>',
+          })
+          class CardComponent {}
+        `,
+      }
+
+      const result = await angularAdapter.analyze(document)
+
+      expect(result.status).toBe('partial')
+      expect(result.diagnostics.length).toBeGreaterThan(0)
+      expect(result.componentReferences).toMatchObject([
+        {
+          name: 'app-child',
+          component: result.componentDeclarations?.[0]?.location,
+          nameLocation: { uri: document.uri },
+          evidence: { kind: 'source' },
+        },
       ])
     })
 
@@ -178,6 +261,7 @@ describe('Angular adapter public API', () => {
       expect(result.styleBlocks).toEqual([])
       expect(result).not.toHaveProperty('elements')
       expect(result).not.toHaveProperty('componentDeclarations')
+      expect(result).not.toHaveProperty('componentReferences')
 
       expect(result.diagnostics).toMatchObject([
         { code: 'angular-parse-failed', source: 'angular' },
@@ -298,6 +382,70 @@ describe('Angular adapter public API', () => {
       expect(reference.component.uri).toBe('file:///card.component.ts')
     })
 
+    it('preserves external component references and original source locations', async () => {
+      const document: SourceDocument = {
+        uri: 'file:///card.html',
+        languageId: 'html',
+        content: '<app-child><app-title /></app-child>',
+      }
+
+      const reference = await createReference()
+      const result = await getAnalyzer().analyze(document, reference)
+      const references = result.componentReferences ?? []
+
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+      expect(references.map(({ name }) => name)).toEqual(['app-child', 'app-title'])
+
+      for (const finding of references) {
+        expect(finding.component).toEqual(reference.component)
+        expect(finding.component?.uri).not.toBe(document.uri)
+        expect(finding.location.uri).toBe(document.uri)
+        expect(finding.nameLocation.uri).toBe(document.uri)
+
+        expect(
+          document.content.slice(
+            finding.nameLocation.range.start.offset,
+            finding.nameLocation.range.end.offset,
+          ),
+        ).toBe(finding.name)
+
+        expect(finding.evidence).toMatchObject({
+          kind: 'source',
+          locations: [finding.nameLocation],
+        })
+      }
+
+      expect(
+        references.map(({ location }) =>
+          document.content.slice(location.range.start.offset, location.range.end.offset),
+        ),
+      ).toEqual(['<app-child><app-title /></app-child>', '<app-title />'])
+    })
+
+    it('preserves recovered external component references', async () => {
+      const document: SourceDocument = {
+        uri: 'file:///card.html',
+        languageId: 'html',
+        content: '<app-child /><div></span></div>',
+      }
+
+      const reference = await createReference()
+      const result = await getAnalyzer().analyze(document, reference)
+
+      expect(result.status).toBe('partial')
+      expect(result.diagnostics.length).toBeGreaterThan(0)
+      expect(result.componentReferences).toMatchObject([
+        {
+          name: 'app-child',
+          component: reference.component,
+          location: { uri: document.uri },
+          nameLocation: { uri: document.uri },
+          evidence: { kind: 'source' },
+        },
+      ])
+    })
+
     it('preserves complete empty template analysis', async () => {
       const document: SourceDocument = {
         uri: 'file:///card.html',
@@ -311,6 +459,7 @@ describe('Angular adapter public API', () => {
         documentUri: document.uri,
         status: 'complete',
         classReferences: [],
+        componentReferences: [],
         elements: [],
         diagnostics: [],
       })

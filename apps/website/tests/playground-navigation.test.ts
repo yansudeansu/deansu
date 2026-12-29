@@ -377,6 +377,109 @@ it('navigates to original source ranges from all four analysis views', async () 
   expect(session.editorFiles.value).toHaveLength(2)
 })
 
+it.each(['explorer', 'graph'] as const)(
+  'navigates to original Angular component references from the %s',
+  async (inspector) => {
+    const componentContent = `
+      import { Component } from '@angular/core'
+
+      @Component({ template: '<app-inline />' })
+      class InlineComponent {}
+
+      @Component({ templateUrl: './shared.html' })
+      class FirstComponent {}
+
+      @Component({ templateUrl: './shared.html' })
+      class SecondComponent {}
+    `
+
+    const templateContent = '<app-child />'
+
+    let workspace = createPlaygroundWorkspace()
+    workspace = addPlaygroundFile(workspace, null, 'components.ts', componentContent)
+    workspace = addPlaygroundFile(workspace, null, 'shared.html', templateContent)
+
+    session.replaceWorkspace(workspace)
+
+    const { get, view, ready } = mountWorkspacePage()
+    const original = session.workspace.value
+
+    await view(inspector)
+    await ready()
+
+    async function jump(filename: string, name: string) {
+      let scope: HTMLElement
+
+      if (inspector === 'graph') {
+        get('[data-node-id][aria-label="' + name + ' Authored component reference"]').click()
+
+        await nextTick()
+
+        scope = get('[aria-label="Graph relationships"]')
+      } else {
+        scope = get('.ui-findings-explorer')
+      }
+
+      const sources = Array.from(
+        scope.querySelectorAll<HTMLButtonElement>('button.ui-source-location'),
+      ).filter((button) =>
+        button
+          .querySelector('.ui-source-location__label')
+          ?.textContent?.trim()
+          .startsWith(filename + ':'),
+      )
+
+      expect(sources.length).toBeGreaterThan(0)
+
+      const expected = inspector === 'graph' ? name : '<' + name + ' />'
+
+      const content = filename === 'components.ts' ? componentContent : templateContent
+
+      const start = content.indexOf(expected)
+      const end = start + expected.length
+
+      expect(start).toBeGreaterThanOrEqual(0)
+
+      let matched = false
+
+      for (const source of sources) {
+        expect(source.disabled).toBe(false)
+
+        get<HTMLTextAreaElement>('textarea').setSelectionRange(0, 0)
+        source.focus()
+        source.click()
+
+        await vi.waitFor(() => {
+          const editor = get<HTMLTextAreaElement>('textarea')
+
+          expect(editor.getAttribute('aria-label')).toBe(filename)
+          expect(document.activeElement).toBe(editor)
+          expect(editor.selectionEnd).toBeGreaterThan(editor.selectionStart)
+        })
+
+        const editor = get<HTMLTextAreaElement>('textarea')
+
+        if (editor.selectionStart === start && editor.selectionEnd === end) {
+          expect(editor.value.slice(start, end)).toBe(expected)
+          matched = true
+          break
+        }
+      }
+
+      expect(matched).toBe(true)
+      expect(session.activeFile.value?.name).toBe(filename)
+      expect(session.workspace.value).toBe(original)
+    }
+
+    await jump('shared.html', 'app-child')
+    await jump('components.ts', 'app-inline')
+    await jump('shared.html', 'app-child')
+
+    expect(session.editorFiles.value).toHaveLength(2)
+    expect(get<HTMLInputElement>('input[value="' + inspector + '"]').checked).toBe(true)
+  },
+)
+
 it('creates, renames and deletes workspace items through dialogs', async () => {
   const { get } = mountWorkspacePage()
 

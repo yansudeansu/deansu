@@ -45,6 +45,7 @@ describe('analyzeTemplate', () => {
           status: 'complete',
           elements: [],
           classReferences: [],
+          componentReferences: [],
           diagnostics: [],
         })
       },
@@ -192,6 +193,231 @@ describe('analyzeTemplate', () => {
       )
 
       expect(result.classReferences).toMatchObject([{ kind: 'static', name: 'card' }])
+    })
+  })
+
+  describe('authored component references', () => {
+    it('discovers potential component tags in authored source order', () => {
+      const result = analyzeTemplate(
+        external('<app-card><app-title /></app-card>' + '<app-card></app-card><app-footer />'),
+      )
+
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+      expect(result.componentReferences.map(({ name }) => name)).toEqual([
+        'app-card',
+        'app-title',
+        'app-card',
+        'app-footer',
+      ])
+    })
+
+    it('preserves original element and tag name locations', () => {
+      const content = '<app-card title="Example"><span></span></app-card>'
+      const source = external(content)
+      const result = analyzeTemplate(source)
+
+      expect(result.componentReferences).toEqual([
+        {
+          name: 'app-card',
+          location: source.location(0, content.length),
+          nameLocation: source.location(1, 9),
+          evidence: {
+            kind: 'source',
+            reason: 'Authored Angular reference using a potential component tag',
+            locations: [source.location(1, 9)],
+          },
+        },
+      ])
+
+      expect(result.componentReferences[0]).not.toHaveProperty('component')
+    })
+
+    it('preserves external template component ownership', () => {
+      const document: SourceDocument = {
+        uri: 'file:///card.component.ts',
+        languageId: 'typescript',
+        content: 'class CardComponent {}',
+      }
+
+      const owner = createSourceLocationResolver(document)(0, document.content.length)
+      const source = external('<app-child />')
+      const result = analyzeTemplate(source, owner)
+
+      expect(result.componentReferences).toMatchObject([
+        {
+          name: 'app-child',
+          location: source.location(0, source.document.content.length),
+          nameLocation: source.location(1, 10),
+          component: owner,
+        },
+      ])
+    })
+
+    it('ignores native HTML and Angular built-in elements', () => {
+      const result = analyzeTemplate(
+        external(
+          '<div><article></article></div>' +
+            '<ng-container><app-card /></ng-container>' +
+            '<ng-template><app-title /></ng-template>' +
+            '<ng-content></ng-content>',
+        ),
+      )
+
+      expect(result.status).toBe('complete')
+      expect(result.componentReferences.map(({ name }) => name)).toEqual(['app-card', 'app-title'])
+    })
+
+    it('ignores potential component tags in non-HTML namespaces', () => {
+      const result = analyzeTemplate(
+        external(
+          '<svg><custom-shape></custom-shape></svg>' +
+            '<math><custom-symbol></custom-symbol></math>' +
+            '<app-card />',
+        ),
+      )
+
+      expect(result.componentReferences.map(({ name }) => name)).toEqual(['app-card'])
+    })
+
+    it('does not infer component references from arbitrary attributes or classes', () => {
+      const result = analyzeTemplate(
+        external('<div appCard class="app-card"></div><button app-card></button>'),
+      )
+
+      expect(result.status).toBe('complete')
+      expect(result.componentReferences).toEqual([])
+    })
+
+    it('ignores non-bindable descendants while preserving the host', () => {
+      const result = analyzeTemplate(
+        external(
+          '<app-host ngNonBindable>' +
+            '<app-child><app-nested></app-nested></app-child>' +
+            '</app-host><app-sibling />',
+        ),
+      )
+
+      expect(result.componentReferences.map(({ name }) => name)).toEqual([
+        'app-host',
+        'app-sibling',
+      ])
+    })
+
+    it('does not duplicate structural directive host references', () => {
+      const result = analyzeTemplate(external('<app-card *ngIf="visible"></app-card>'))
+
+      expect(result.status).toBe('complete')
+      expect(result.componentReferences.map(({ name }) => name)).toEqual(['app-card'])
+    })
+
+    it('preserves authored references across control-flow branches', () => {
+      const result = analyzeTemplate(
+        external('@if (visible) { <app-card /> } ' + '@else { <app-placeholder /> }'),
+      )
+
+      expect(result.status).toBe('complete')
+      expect(result.componentReferences.map(({ name }) => name)).toEqual([
+        'app-card',
+        'app-placeholder',
+      ])
+    })
+
+    it('rejects component names without matching source evidence', () => {
+      const source = external('<app-card />')
+      const result = analyzeTemplate({
+        ...source,
+        read() {
+          return 'mismatch'
+        },
+      })
+
+      expect(result.elements).toHaveLength(1)
+      expect(result.componentReferences).toEqual([])
+    })
+
+    it('preserves recovered references alongside parser diagnostics', () => {
+      const result = analyzeTemplate(external('<app-card></app-card><div></span></div>'))
+
+      expect(result.status).toBe('partial')
+      expect(result.diagnostics.length).toBeGreaterThan(0)
+      expect(result.componentReferences.map(({ name }) => name)).toEqual(['app-card'])
+    })
+
+    it('preserves authored references after a transformed parser failure', () => {
+      vi.mocked(compiler.parseTemplate).mockImplementationOnce(() => {
+        throw new Error('Transformed parser failure')
+      })
+
+      const result = analyzeTemplate(external('<app-card />'))
+
+      expect(result.status).toBe('partial')
+      expect(result.componentReferences.map(({ name }) => name)).toEqual(['app-card'])
+    })
+
+    it('does not reconstruct references after an authored parser failure', () => {
+      vi.spyOn(compiler.HtmlParser.prototype, 'parse').mockImplementationOnce(() => {
+        throw new Error('Authored parser failure')
+      })
+
+      const result = analyzeTemplate(external('<app-card />'))
+
+      expect(result.status).toBe('failed')
+      expect(result.componentReferences).toEqual([])
+    })
+
+    it('maps escaped inline component names to original TypeScript locations', () => {
+      const document: SourceDocument = {
+        uri: 'file:///card.component.ts',
+        languageId: 'typescript',
+        content: [
+          "import { Component } from '@angular/core'",
+          String.raw`@Component({ template: '<app-c\u0061rd />' })`,
+          'class CardComponent {}',
+        ].join('\n'),
+      }
+
+      const parsed = parseAngularDocument(document)
+
+      if (parsed.ast === undefined) {
+        throw new Error('Expected parsed component document')
+      }
+
+      const angularSource = createAngularSource(document)
+      const component = discoverComponents(parsed.ast, angularSource)[0]
+
+      if (component === undefined) {
+        throw new Error('Expected Angular component')
+      }
+
+      const analysis = analyzeComponent(component, angularSource)
+
+      if (analysis.inlineTemplate === undefined) {
+        throw new Error('Expected inline template')
+      }
+
+      const source = createInlineTemplateSource(document, analysis.inlineTemplate)
+      const owner = analysis.declaration.location
+      const result = analyzeTemplate(source, owner)
+      const resolveLocation = createSourceLocationResolver(document)
+      const rawName = String.raw`app-c\u0061rd`
+      const rawElement = String.raw`<app-c\u0061rd />`
+      const nameStart = document.content.indexOf(rawName)
+      const elementStart = document.content.indexOf(rawElement)
+
+      expect(result.status).toBe('complete')
+      expect(result.componentReferences).toMatchObject([
+        {
+          name: 'app-card',
+          location: resolveLocation(elementStart, elementStart + rawElement.length),
+          nameLocation: resolveLocation(nameStart, nameStart + rawName.length),
+          component: owner,
+          evidence: {
+            kind: 'source',
+            locations: [resolveLocation(nameStart, nameStart + rawName.length)],
+          },
+        },
+      ])
     })
   })
 

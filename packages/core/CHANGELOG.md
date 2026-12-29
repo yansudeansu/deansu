@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Collect authored component references from complete and partial
+  contextual external template results alongside standalone
+  framework findings.
+- Preserve original component reference locations, evidence and
+  independent component ownership in immutable analysis snapshots.
+- Include contextual external template component references in
+  authored component consumption queries.
+
 - Expose shared source language detection for CLI and browser
   workspace consumers.
 

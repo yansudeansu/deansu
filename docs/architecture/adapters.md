@@ -207,6 +207,16 @@ component references.
 Template findings retain locations in the template document while
 component ownership identifies the referencing declaration.
 
+The `ExternalTemplateAnalysisResult` contract supports optional
+authored component references alongside class references and
+normalized markup.
+
+Available component references preserve their original template
+locations, analysis evidence, and referencing component ownership.
+
+Adapters are not required to provide component reference discovery
+for contextual external templates.
+
 Resource discovery and contextual template interpretation remain
 separate from resource acquisition.
 

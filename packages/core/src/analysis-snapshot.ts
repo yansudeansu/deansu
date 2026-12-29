@@ -186,6 +186,13 @@ function snapshotTemplateFindings(result: ExternalTemplateAnalysisResult) {
       result.diagnostics.map((diagnostic) => snapshotDiagnostic(diagnostic)),
     ),
     classReferences: Object.freeze(result.classReferences.map(snapshotClassReference)),
+    ...(result.componentReferences
+      ? {
+          componentReferences: Object.freeze(
+            result.componentReferences.map(snapshotComponentReference),
+          ),
+        }
+      : {}),
     ...(result.elements ? { elements: Object.freeze(result.elements.map(snapshotElement)) } : {}),
   }
 }
@@ -268,13 +275,6 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
       ? {
           componentDeclarations: Object.freeze(
             result.componentDeclarations.map(snapshotComponentDeclaration),
-          ),
-        }
-      : {}),
-    ...(result.componentReferences
-      ? {
-          componentReferences: Object.freeze(
-            result.componentReferences.map(snapshotComponentReference),
           ),
         }
       : {}),

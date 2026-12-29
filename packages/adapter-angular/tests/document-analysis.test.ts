@@ -33,6 +33,7 @@ describe('analyzeAngularDocument', () => {
         status: 'complete',
         classReferences: [],
         componentDeclarations: [],
+        componentReferences: [],
         styleBlocks: [],
         externalStyleReferences: [],
         externalTemplateReferences: [],
@@ -75,7 +76,7 @@ describe('analyzeAngularDocument', () => {
       expect(result.classReferences).toEqual([])
     })
 
-    it('does not expose unsupported finding categories', () => {
+    it('exposes component references without unsupported inline style findings', () => {
       const result = analyze(`
         import { Component } from '@angular/core'
 
@@ -87,7 +88,15 @@ describe('analyzeAngularDocument', () => {
 
       expect(result.status).toBe('complete')
       expect(result.elements).toHaveLength(1)
-      expect(result).not.toHaveProperty('componentReferences')
+      expect(result.componentReferences).toMatchObject([
+        {
+          name: 'app-child',
+          component: result.componentDeclarations?.[0]?.location,
+          location: { uri: result.documentUri },
+          nameLocation: { uri: result.documentUri },
+          evidence: { kind: 'source' },
+        },
+      ])
       expect(result).not.toHaveProperty('inlineStyles')
     })
   })

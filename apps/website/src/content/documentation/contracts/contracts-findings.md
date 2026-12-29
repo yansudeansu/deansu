@@ -53,6 +53,16 @@ available names and analysis evidence.
 Component references retain their authored names, source
 locations, available component ownership and analysis evidence.
 
+Framework analysis and contextual external template analysis
+can expose authored component references through their optional
+`componentReferences` properties.
+
+An unavailable collection is distinct from an available empty
+collection.
+
+References from shared external templates can retain different
+component owners at the same original source location.
+
 Component ownership refers to the source location of the
 owning component declaration.
 

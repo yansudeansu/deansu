@@ -36,7 +36,12 @@ export function analyzeAngularExternalTemplate(
     documentUri: document.uri,
     status: analysis.status,
     classReferences: analysis.classReferences,
-    ...(analysis.status !== 'failed' ? { elements: analysis.elements } : {}),
+    ...(analysis.status !== 'failed'
+      ? {
+          elements: analysis.elements,
+          componentReferences: analysis.componentReferences,
+        }
+      : {}),
     diagnostics: analysis.diagnostics,
   }
 }

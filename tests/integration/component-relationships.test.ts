@@ -23,6 +23,7 @@ const frameworks: readonly {
   name: string
   document: SourceDocument
   associatedStyles: boolean
+  referenceName: string
 }[] = [
   {
     name: 'React',
@@ -33,11 +34,12 @@ const frameworks: readonly {
         import './theme.css'
 
         export function Card() {
-          return <article className="card surface" />
+          return <article className="card surface"><StatusBadge /></article>
         }
       `,
     },
     associatedStyles: false,
+    referenceName: 'StatusBadge',
   },
   {
     name: 'Angular',
@@ -48,13 +50,14 @@ const frameworks: readonly {
         import { Component } from '@angular/core'
 
         @Component({
-          template: '<article class="card surface"></article>',
+          template: '<article class="card surface"><app-status-badge /></article>',
           styles: ['.card { color: red; }'],
         })
         class CardComponent {}
       `,
     },
     associatedStyles: true,
+    referenceName: 'app-status-badge',
   },
   {
     name: 'Vue',
@@ -63,7 +66,7 @@ const frameworks: readonly {
       languageId: 'vue',
       content: `
         <template>
-          <article class="card surface"></article>
+          <article class="card surface"><StatusBadge /></article>
         </template>
 
         <style scoped>
@@ -72,6 +75,7 @@ const frameworks: readonly {
       `,
     },
     associatedStyles: true,
+    referenceName: 'StatusBadge',
   },
   {
     name: 'Svelte',
@@ -79,7 +83,7 @@ const frameworks: readonly {
       uri: `${rootUri}Card.svelte`,
       languageId: 'svelte',
       content: `
-        <article class="card surface"></article>
+        <article class="card surface"><StatusBadge /></article>
 
         <style>
           .card { color: red; }
@@ -87,6 +91,7 @@ const frameworks: readonly {
       `,
     },
     associatedStyles: true,
+    referenceName: 'StatusBadge',
   },
 ]
 
@@ -116,130 +121,175 @@ function requireComponent(result: Awaited<ReturnType<typeof analyze>>) {
   return component
 }
 
-describe.each(frameworks)('$name component relationships', ({ document, associatedStyles }) => {
-  function createProject() {
-    return createFixtureProjectAnalyzer({
-      name: 'component-relationships',
-      documents: [document, theme],
+describe.each(frameworks)(
+  '$name component relationships',
+  ({ document, associatedStyles, referenceName }) => {
+    function createProject() {
+      return createFixtureProjectAnalyzer({
+        name: 'component-relationships',
+        documents: [document, theme],
+      })
+    }
+
+    it('resolves component identity from authored consumption evidence', async () => {
+      const { analyzer } = createProject()
+      const result = await analyze(analyzer)
+
+      expect(result.status).toBe('complete')
+      expect(result.findings.components.declarations).toHaveLength(1)
+
+      const component = requireComponent(result)
+      const lookup = createComponentLookup(result.findings.components.declarations)
+
+      const consumption = findComponentConsumption(result.findings, component.location)
+
+      expect(consumption.classReferences).toMatchObject([
+        { kind: 'static', name: 'card' },
+        { kind: 'static', name: 'surface' },
+      ])
+
+      for (const reference of consumption.classReferences) {
+        expect(resolveComponentOwner(lookup, reference.component)).toEqual(component)
+
+        expect(reference.location.uri).toBe(document.uri)
+      }
     })
-  }
 
-  it('resolves component identity from authored consumption evidence', async () => {
-    const { analyzer } = createProject()
-    const result = await analyze(analyzer)
+    it('preserves authored component references without resolving their targets', async () => {
+      const { analyzer } = createProject()
+      const result = await analyze(analyzer)
+      const component = requireComponent(result)
+      const lookup = createComponentLookup(result.findings.components.declarations)
+      const consumption = findComponentConsumption(result.findings, component.location)
 
-    expect(result.status).toBe('complete')
-    expect(result.findings.components.declarations).toHaveLength(1)
+      expect(result.status).toBe('complete')
+      expect(result.findings.components.declarations).toHaveLength(1)
+      expect(result.findings.components.references).toHaveLength(1)
+      expect(consumption.componentReferences).toEqual(result.findings.components.references)
+      expect(result.contextualFindings.components).toEqual(result.findings.components)
 
-    const component = requireComponent(result)
-    const lookup = createComponentLookup(result.findings.components.declarations)
+      const reference = consumption.componentReferences[0]
 
-    const consumption = findComponentConsumption(result.findings, component.location)
+      if (!reference) {
+        throw new Error('Expected an authored component reference')
+      }
 
-    expect(consumption.classReferences).toMatchObject([
-      { kind: 'static', name: 'card' },
-      { kind: 'static', name: 'surface' },
-    ])
-
-    for (const reference of consumption.classReferences) {
+      expect(reference.name).toBe(referenceName)
+      expect(reference.component).toEqual(component.location)
+      expect(reference.evidence.kind).toBe('source')
       expect(resolveComponentOwner(lookup, reference.component)).toEqual(component)
 
       expect(reference.location.uri).toBe(document.uri)
-    }
-  })
+      expect(reference.nameLocation.uri).toBe(document.uri)
 
-  it('preserves explicit styling associations without inferring ownership', async () => {
-    const { analyzer } = createProject()
-    const result = await analyze(analyzer)
-    const component = requireComponent(result)
+      expect(
+        document.content.slice(
+          reference.nameLocation.range.start.offset,
+          reference.nameLocation.range.end.offset,
+        ),
+      ).toBe(referenceName)
 
-    const resources = findComponentResources(result, component.location)
-
-    const styling = findComponentStylingFindings(result, component.location)
-
-    expect(resources.embeddedStyles).toHaveLength(associatedStyles ? 1 : 0)
-
-    expect(styling.classDefinitions.map(({ name }) => name)).toEqual(
-      associatedStyles ? ['card'] : [],
-    )
-
-    for (const definition of styling.classDefinitions) {
-      expect(definition.location.uri).toBe(document.uri)
-      expect(definition.scopes).toEqual([{ kind: 'component', owner: component.location }])
-    }
-  })
-
-  it('relates global and associated class definitions conservatively', async () => {
-    const { analyzer } = createProject()
-    const result = await analyze(analyzer)
-    const component = requireComponent(result)
-
-    const relationships = findComponentClassRelationships(result, component.location)
-
-    const globalRelationships = relationships.filter(
-      ({ definition }) => definition.location.uri === theme.uri,
-    )
-
-    expect(globalRelationships.map(({ definition }) => definition.name).sort()).toEqual([
-      'card',
-      'surface',
-    ])
-
-    for (const relationship of globalRelationships) {
-      expect(relationship.compatibility).toBe('potential')
-      expect(relationship.evidence.kind).toBe('inferred')
-    }
-
-    const localRelationships = relationships.filter(
-      ({ definition }) => definition.location.uri === document.uri,
-    )
-
-    expect(localRelationships).toHaveLength(associatedStyles ? 1 : 0)
-
-    for (const relationship of localRelationships) {
-      expect(relationship.compatibility).toBe('potential')
-      expect(relationship.reference.component).toEqual(component.location)
-    }
-  })
-
-  it('refreshes consumption and relationships after component changes', async () => {
-    const { analyzer, provider } = createProject()
-    const initial = await analyze(analyzer)
-    const originalComponent = requireComponent(initial)
-
-    provider.register({
-      ...document,
-      content: document.content
-        .replace('className="card surface"', 'className="replacement"')
-        .replace('class="card surface"', 'class="replacement"'),
+      expect(
+        document.content.slice(
+          reference.location.range.start.offset,
+          reference.location.range.end.offset,
+        ),
+      ).toBe(`<${referenceName} />`)
     })
 
-    provider.register({
-      ...theme,
-      content: '.replacement { color: green; }',
+    it('preserves explicit styling associations without inferring ownership', async () => {
+      const { analyzer } = createProject()
+      const result = await analyze(analyzer)
+      const component = requireComponent(result)
+
+      const resources = findComponentResources(result, component.location)
+
+      const styling = findComponentStylingFindings(result, component.location)
+
+      expect(resources.embeddedStyles).toHaveLength(associatedStyles ? 1 : 0)
+
+      expect(styling.classDefinitions.map(({ name }) => name)).toEqual(
+        associatedStyles ? ['card'] : [],
+      )
+
+      for (const definition of styling.classDefinitions) {
+        expect(definition.location.uri).toBe(document.uri)
+        expect(definition.scopes).toEqual([{ kind: 'component', owner: component.location }])
+      }
     })
 
-    const updated = await analyze(analyzer)
-    const component = requireComponent(updated)
+    it('relates global and associated class definitions conservatively', async () => {
+      const { analyzer } = createProject()
+      const result = await analyze(analyzer)
+      const component = requireComponent(result)
 
-    expect(
-      findComponentConsumption(updated.findings, component.location).classReferences,
-    ).toMatchObject([{ kind: 'static', name: 'replacement' }])
+      const relationships = findComponentClassRelationships(result, component.location)
 
-    expect(
-      findComponentClassRelationships(updated, component.location).map(
-        ({ definition }) => definition.name,
-      ),
-    ).toEqual(['replacement'])
+      const globalRelationships = relationships.filter(
+        ({ definition }) => definition.location.uri === theme.uri,
+      )
 
-    expect(
-      findComponentConsumption(initial.findings, originalComponent.location).classReferences,
-    ).toMatchObject([
-      { kind: 'static', name: 'card' },
-      { kind: 'static', name: 'surface' },
-    ])
-  })
-})
+      expect(globalRelationships.map(({ definition }) => definition.name).sort()).toEqual([
+        'card',
+        'surface',
+      ])
+
+      for (const relationship of globalRelationships) {
+        expect(relationship.compatibility).toBe('potential')
+        expect(relationship.evidence.kind).toBe('inferred')
+      }
+
+      const localRelationships = relationships.filter(
+        ({ definition }) => definition.location.uri === document.uri,
+      )
+
+      expect(localRelationships).toHaveLength(associatedStyles ? 1 : 0)
+
+      for (const relationship of localRelationships) {
+        expect(relationship.compatibility).toBe('potential')
+        expect(relationship.reference.component).toEqual(component.location)
+      }
+    })
+
+    it('refreshes consumption and relationships after component changes', async () => {
+      const { analyzer, provider } = createProject()
+      const initial = await analyze(analyzer)
+      const originalComponent = requireComponent(initial)
+
+      provider.register({
+        ...document,
+        content: document.content
+          .replace('className="card surface"', 'className="replacement"')
+          .replace('class="card surface"', 'class="replacement"'),
+      })
+
+      provider.register({
+        ...theme,
+        content: '.replacement { color: green; }',
+      })
+
+      const updated = await analyze(analyzer)
+      const component = requireComponent(updated)
+
+      expect(
+        findComponentConsumption(updated.findings, component.location).classReferences,
+      ).toMatchObject([{ kind: 'static', name: 'replacement' }])
+
+      expect(
+        findComponentClassRelationships(updated, component.location).map(
+          ({ definition }) => definition.name,
+        ),
+      ).toEqual(['replacement'])
+
+      expect(
+        findComponentConsumption(initial.findings, originalComponent.location).classReferences,
+      ).toMatchObject([
+        { kind: 'static', name: 'card' },
+        { kind: 'static', name: 'surface' },
+      ])
+    })
+  },
+)
 
 describe('Shared component stylesheet relationships', () => {
   const document: SourceDocument = {

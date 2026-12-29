@@ -156,6 +156,15 @@ from superseded requests.
 
 A completed update contains a `ProjectAnalysisResult`.
 
+Project findings include available authored component references
+from inline and contextual external templates through
+`findings.components.references` and
+`contextualFindings.components.references`.
+
+Shared external template references retain their individual
+component owners. These findings do not establish resolved
+target declarations.
+
 Its `sourceDocuments` collection includes the source documents
 participating in the project snapshot, including selectively
 acquired resources.

@@ -43,6 +43,7 @@ console.log(result.status)
 console.log(result.elements)
 console.log(result.classReferences)
 console.log(result.componentDeclarations)
+console.log(result.componentReferences)
 console.log(result.styleBlocks)
 console.log(result.externalTemplateReferences)
 console.log(result.externalStyleReferences)
@@ -78,7 +79,8 @@ The Angular adapter can discover:
 - Authored template elements and their relationships.
 - Static attributes and dynamic attribute expressions.
 - Static, possible and unresolved class references.
-- Component declarations and authored component ownership.
+- Component declarations and potential authored component references.
+- Authored component ownership.
 - Embedded stylesheets declared through component metadata.
 - External template and stylesheet references.
 - Statically recognizable component styling scopes.
@@ -132,7 +134,7 @@ The external stylesheet reference retains the authored specifier
 ## Documentation
 
 - [Elements and class references](/docs/frameworks/angular/elements) — Inspect authored template elements, attributes, class references and original source locations.
-- [Component analysis](/docs/frameworks/angular/components) — Discover component declarations, component metadata and source-level ownership.
+- [Component analysis](/docs/frameworks/angular/components) — Discover component declarations, authored component references and source-level ownership.
 - [Style analysis](/docs/frameworks/angular/styles) — Discover embedded stylesheets, decoded source content and available styling scopes.
 - [External resources](/docs/frameworks/angular/resources) — Discover external templates, stylesheets and their associated component ownership.
 
@@ -162,11 +164,15 @@ Deansu does not currently resolve:
 
 - Arbitrary TypeScript and Angular template expressions.
 - Dynamic component metadata.
-- Component references and runtime component hierarchy.
+- Component reference targets and runtime component hierarchy.
 - Encapsulation expressions that cannot be resolved statically.
 - Bundler configuration and unsupported resource specifiers.
 - Preprocessor compilation.
 - Computed styles and runtime styling behavior.
+
+Component reference discovery is limited to supported authored
+hyphenated HTML element names. It does not resolve attribute,
+class or compound component selectors.
 
 Angular analysis does not currently discover inline style properties
 from template attributes or style bindings.
@@ -180,5 +186,14 @@ runtime stylesheet participation or selector applicability.
 See [Angular style analysis](/docs/frameworks/angular/styles)
 for supported encapsulation modes and selector boundary syntax.
 
-The playground exposes static analysis findings. Live rendering
-and more complete contextual cascade analysis remain future work.
+The playground exposes authored component references through
+the Explorer and Graph, including references in external templates.
+
+Source navigation opens the original TypeScript or HTML document
+at the corresponding authored source range.
+
+The Graph represents authored references rather than resolved
+component relationships.
+
+Live rendering and more complete contextual cascade analysis
+remain future work.
