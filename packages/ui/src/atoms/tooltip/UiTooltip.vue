@@ -4,6 +4,7 @@ import type { UiTooltipProps } from './types.js'
 
 const props = withDefaults(defineProps<UiTooltipProps>(), {
   placement: 'top',
+  alignment: 'center',
   openDelay: 400,
   disabled: false,
   decorative: false,
@@ -69,7 +70,9 @@ function handleEscape(event: KeyboardEvent): void {
 
 function handlePointerEnter(event: PointerEvent): void {
   if (event.pointerType !== 'touch') {
+    dismissed = false
     isHovered.value = true
+    updateVisibility()
   }
 }
 
@@ -77,8 +80,17 @@ function handlePointerLeave(): void {
   isHovered.value = false
 }
 
-function handleFocusIn(): void {
-  isFocused.value = true
+function handleFocusIn(event: FocusEvent): void {
+  isFocused.value = event.target instanceof HTMLElement && event.target.matches(':focus-visible')
+}
+
+function handleActivation(event: MouseEvent): void {
+  if (event.type === 'pointerdown') {
+    isFocused.value = false
+  }
+
+  dismissed = true
+  updateVisibility()
 }
 
 function handleFocusOut(event: FocusEvent): void {
@@ -106,8 +118,11 @@ onBeforeUnmount(() => {
 <template>
   <span
     class="ui-tooltip"
+    :class="[`ui-tooltip--${placement}`, { 'ui-tooltip--open': isOpen }]"
     @pointerenter="handlePointerEnter"
     @pointerleave="handlePointerLeave"
+    @pointerdown.capture="handleActivation"
+    @click="handleActivation"
     @focusin="handleFocusIn"
     @focusout="handleFocusOut"
   >
@@ -119,7 +134,7 @@ onBeforeUnmount(() => {
       role="tooltip"
       :aria-hidden="decorative ? true : undefined"
       class="ui-tooltip__popup"
-      :class="`ui-tooltip__popup--${placement}`"
+      :class="[`ui-tooltip__popup--${placement}`, `ui-tooltip__popup--${alignment}`]"
     >
       <span class="ui-tooltip__content">{{ text }}</span>
     </span>
@@ -137,11 +152,9 @@ onBeforeUnmount(() => {
   .ui-tooltip__popup {
     position: absolute;
     z-index: 1;
-    left: 50%;
     display: block;
     inline-size: max-content;
     max-inline-size: min(18rem, calc(100vw - 2 * var(--deansu-layout-gutter)));
-    transform: translateX(-50%);
   }
 
   .ui-tooltip__popup--top {
@@ -152,6 +165,51 @@ onBeforeUnmount(() => {
   .ui-tooltip__popup--bottom {
     inset-block-start: 100%;
     padding-block-start: var(--deansu-space-8);
+  }
+
+  .ui-tooltip__popup--top.ui-tooltip__popup--center,
+  .ui-tooltip__popup--bottom.ui-tooltip__popup--center {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .ui-tooltip__popup--top.ui-tooltip__popup--start,
+  .ui-tooltip__popup--bottom.ui-tooltip__popup--start {
+    left: 0;
+    right: auto;
+  }
+
+  .ui-tooltip__popup--top.ui-tooltip__popup--end,
+  .ui-tooltip__popup--bottom.ui-tooltip__popup--end {
+    left: 100%;
+    right: auto;
+    transform: translateX(-100%);
+  }
+
+  .ui-tooltip__popup--left {
+    right: 100%;
+    padding-right: var(--deansu-space-8);
+  }
+
+  .ui-tooltip__popup--right {
+    left: 100%;
+    padding-left: var(--deansu-space-8);
+  }
+
+  .ui-tooltip__popup--left.ui-tooltip__popup--center,
+  .ui-tooltip__popup--right.ui-tooltip__popup--center {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .ui-tooltip__popup--left.ui-tooltip__popup--start,
+  .ui-tooltip__popup--right.ui-tooltip__popup--start {
+    inset-block-start: 0;
+  }
+
+  .ui-tooltip__popup--left.ui-tooltip__popup--end,
+  .ui-tooltip__popup--right.ui-tooltip__popup--end {
+    inset-block-end: 0;
   }
 
   .ui-tooltip__content {
@@ -169,30 +227,48 @@ onBeforeUnmount(() => {
     overflow-wrap: anywhere;
   }
 
-  .ui-tooltip__content::after {
+  .ui-tooltip--open::after {
     box-sizing: border-box;
     position: absolute;
-    left: 50%;
+    z-index: 2;
     width: var(--deansu-space-8);
     height: var(--deansu-space-8);
-    border: var(--deansu-border-width-thin) solid;
-    border-color: inherit;
-    background-color: inherit;
-    transform: translateX(-50%) rotate(45deg);
+    border: var(--deansu-border-width-thin) solid var(--deansu-color-border-subtle);
+    background-color: var(--deansu-color-surface-elevated);
     pointer-events: none;
     content: '';
   }
 
-  .ui-tooltip__popup--top .ui-tooltip__content::after {
-    inset-block-end: calc(-1 * var(--deansu-space-4));
+  .ui-tooltip--top::after {
+    bottom: calc(100% + var(--deansu-space-4));
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
     border-top: 0;
     border-left: 0;
   }
 
-  .ui-tooltip__popup--bottom .ui-tooltip__content::after {
-    inset-block-start: calc(-1 * var(--deansu-space-4));
+  .ui-tooltip--bottom::after {
+    top: calc(100% + var(--deansu-space-4));
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
     border-right: 0;
     border-bottom: 0;
+  }
+
+  .ui-tooltip--left::after {
+    right: calc(100% + var(--deansu-space-4));
+    top: 50%;
+    transform: translateY(-50%) rotate(45deg);
+    border-bottom: 0;
+    border-left: 0;
+  }
+
+  .ui-tooltip--right::after {
+    left: calc(100% + var(--deansu-space-4));
+    top: 50%;
+    transform: translateY(-50%) rotate(45deg);
+    border-top: 0;
+    border-right: 0;
   }
 }
 </style>

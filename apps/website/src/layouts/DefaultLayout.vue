@@ -65,7 +65,7 @@ watch(() => route.path, focusPageContent, { flush: 'post' })
 </script>
 
 <template>
-  <ui-page-layout>
+  <ui-page-layout :content-width="route.name === 'playground' ? 'wide' : 'default'">
     <template #header>
       <ui-header :links="navigationLinks">
         <template #logo>

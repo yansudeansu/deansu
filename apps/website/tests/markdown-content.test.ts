@@ -432,3 +432,55 @@ describe('Markdown renderer', () => {
     },
   )
 })
+
+describe('Markdown diagrams', () => {
+  it('preserves copyable source when rendering fails', async () => {
+    const source = 'Invalid diagram source.\n'
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined)
+
+    const { container, unmount } = mountMarkdown('```mermaid\n' + source + '```')
+
+    try {
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Diagram unavailable.')
+      })
+
+      expect(container.querySelector('.ui-diagram__image')).toBeNull()
+      expect(container.querySelector('pre code')?.textContent).toBe(source)
+
+      vi.stubGlobal('navigator', {
+        clipboard: { writeText },
+      })
+
+      container.querySelector<HTMLButtonElement>('button[data-copy-code]')?.click()
+
+      await vi.waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(source)
+      })
+    } finally {
+      unmount()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('exposes source when the rendered image fails to load', async () => {
+    const source = 'flowchart TD\n  A --> B\n'
+    const { container, unmount } = mountMarkdown('```mermaid\n' + source + '```')
+
+    try {
+      await vi.waitFor(() => {
+        expect(container.querySelector('.ui-diagram__image')).not.toBeNull()
+      })
+
+      container.querySelector('.ui-diagram__image')?.dispatchEvent(new Event('error'))
+
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Diagram unavailable.')
+        expect(container.querySelector('.ui-diagram__image')).toBeNull()
+        expect(container.querySelector('pre code')?.textContent).toBe(source)
+      })
+    } finally {
+      unmount()
+    }
+  })
+})

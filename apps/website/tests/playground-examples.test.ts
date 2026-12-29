@@ -1,91 +1,161 @@
 import { describe, expect, it } from 'vitest'
-import { createPlaygroundAnalysis } from '../src/playground/analysis.js'
-import {
-  cascadeExample,
-  notificationExample,
-  playgroundExamples,
-  themeExample,
-  type PlaygroundExample,
-} from '../src/playground/examples.js'
-import { createPreviewDocument } from '../src/playground/preview.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import { presentPlaygroundCascade } from '../src/playground/cascade-presentation.js'
+import { buildPlaygroundDependencyGraph } from '../src/playground/dependency-graph.js'
+import { presentPlaygroundExplorer } from '../src/playground/explorer-presentation.js'
+import { loadPlaygroundExample, playgroundExampleFrameworks } from '../src/playground/examples.js'
+import { getPlaygroundFiles } from '../src/playground/workspace.js'
 
-async function analyze(example: PlaygroundExample) {
-  const update = await createPlaygroundAnalysis().analyze(example.sources)
-
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed playground analysis')
-  }
-
-  return update.result
-}
-
-describe('Playground examples', () => {
-  it('provides distinct projects with stable identifiers', () => {
-    expect(playgroundExamples[0]).toBe(cascadeExample)
-    expect(playgroundExamples.length).toBeGreaterThanOrEqual(3)
-
-    const identifiers = playgroundExamples.map((example) => example.id)
-    const titles = playgroundExamples.map((example) => example.title)
-
-    expect(new Set(identifiers).size).toBe(playgroundExamples.length)
-    expect(new Set(titles).size).toBe(playgroundExamples.length)
+describe('Playground Card examples', () => {
+  it('provides an example for every supported framework', () => {
+    expect(playgroundExampleFrameworks.map(({ value }) => value)).toEqual([
+      'html',
+      'vue',
+      'react',
+      'angular',
+      'svelte',
+    ])
   })
 
-  it.each(playgroundExamples)('analyzes $title locally', async (example) => {
-    const result = await analyze(example)
+  it.each(playgroundExampleFrameworks)(
+    'creates independent nested $label workspaces',
+    async ({ value }) => {
+      const first = await loadPlaygroundExample(value)
+      const second = await loadPlaygroundExample(value)
+      const files = getPlaygroundFiles(first)
 
-    expect(result.mode).toBe('static')
-    expect(result.documents).toHaveLength(2)
-    expect(result.diagnostics).toEqual([])
-    expect(result.findings.styleRules.length).toBeGreaterThan(0)
-    expect(result.findings.classes.definitions.length).toBeGreaterThan(0)
-    expect(result.findings.classes.references.length).toBeGreaterThan(0)
-  })
+      expect(first).toEqual(second)
+      expect(first).not.toBe(second)
+      expect(first.items).not.toBe(second.items)
+      expect(new Set(first.items.map(({ id }) => id)).size).toBe(first.items.length)
+      expect(new Set(files.map(({ uri }) => uri)).size).toBe(files.length)
+      expect(files.every(({ parentId }) => parentId !== null)).toBe(true)
 
-  it.each(playgroundExamples)('renders $title through the isolated preview', (example) => {
-    const preview = createPreviewDocument(example.sources)
+      expect(files.map(({ uri }) => uri)).toEqual(
+        expect.arrayContaining([
+          'playground:///styles/tokens.css',
+          'playground:///styles/global.css',
+        ]),
+      )
+    },
+  )
 
-    expect(preview).toContain('Content-Security-Policy')
-    expect(preview).toContain(encodeURIComponent(example.sources.css))
-    expect(preview).not.toContain('<script')
-  })
+  it.each(playgroundExampleFrameworks)(
+    'discovers Card styling findings in $label',
+    async ({ value }) => {
+      const workspace = await loadPlaygroundExample(value)
+      const update = await createPlaygroundAnalyzer().analyze(workspace)
 
-  it('demonstrates shared alert classes and contextual styles', async () => {
-    const result = await analyze(notificationExample)
+      if (update.kind !== 'updated') {
+        throw new Error('Expected updated example analysis')
+      }
 
-    const references = result.findings.classes.references.filter(
-      (reference) => reference.kind !== 'unresolved' && reference.name === 'notification',
-    )
+      const result = update.result
 
-    expect(references).toHaveLength(3)
-    expect(result.findings.potentialStyleConflicts.length).toBeGreaterThan(0)
-  })
+      expect(result.sourceDocuments).toHaveLength(getPlaygroundFiles(workspace).length)
+      expect(result.status).toBe('complete')
 
-  it('demonstrates dependencies, fallbacks and potential cycles', async () => {
-    const result = await analyze(themeExample)
+      expect(result.findings.classes.definitions.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['card', 'card-title']),
+      )
+      expect(
+        result.findings.classes.references
+          .filter((reference) => 'name' in reference)
+          .map(({ name }) => name),
+      ).toEqual(expect.arrayContaining(['card', 'card-title']))
+      expect(result.findings.customProperties.definitions.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['--card-spacing', '--card-color']),
+      )
+      expect(result.findings.customProperties.references.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['--card-spacing', '--card-color']),
+      )
 
-    const { dependencies, potentiallyUnresolvedReferences, potentialCycles } =
-      result.findings.customProperties
+      if (value !== 'html') {
+        expect(result.findings.components.declarations.length).toBeGreaterThan(0)
+      }
 
-    expect(
-      dependencies.some(
-        ({ reference, definition }) =>
-          reference.name === '--brand' && definition.name === '--brand',
-      ),
-    ).toBe(true)
+      if (value === 'vue' || value === 'react' || value === 'svelte') {
+        expect(result.findings.components.references.length).toBeGreaterThan(0)
+      } else {
+        expect(result.findings.components.references).toEqual([])
+      }
 
-    expect(potentiallyUnresolvedReferences.map((reference) => reference.name)).toEqual(
-      expect.arrayContaining(['--swatch-border', '--button-radius', '--action-hover']),
-    )
+      if (value === 'angular') {
+        expect(result.externalTemplates).toHaveLength(1)
+      }
 
-    expect(
-      potentiallyUnresolvedReferences.every((reference) => reference.fallback !== undefined),
-    ).toBe(true)
+      const explorer = presentPlaygroundExplorer(result)
+      const graph = buildPlaygroundDependencyGraph(result)
+      const targets = presentPlaygroundCascade(result)
 
-    expect(potentialCycles).toHaveLength(1)
+      const files = getPlaygroundFiles(workspace)
+      const sourceUris = new Set(files.map(({ uri }) => uri))
 
-    expect(potentialCycles[0]?.definitions.map((definition) => definition.name)).toEqual(
-      expect.arrayContaining(['--radius-card', '--radius-panel']),
-    )
-  })
+      const classes = explorer.find(({ id }) => id === 'classes')
+      const card = classes?.findings.find(({ id }) => id === 'card')
+
+      expect(card?.sections.find(({ id }) => id === 'definitions')?.sources.length).toBeGreaterThan(
+        0,
+      )
+      expect(card?.sections.find(({ id }) => id === 'references')?.sources.length).toBeGreaterThan(
+        0,
+      )
+
+      for (const category of explorer) {
+        for (const finding of category.findings) {
+          for (const section of finding.sections) {
+            for (const source of section.sources) {
+              expect(sourceUris.has(source.documentUri)).toBe(true)
+            }
+          }
+        }
+      }
+
+      const cardTarget = targets.find(({ label }) => label === 'article.card')
+
+      expect(cardTarget?.source).toBeDefined()
+
+      const color = cardTarget?.properties.find(({ name }) => name === 'color')
+
+      expect(color?.declarations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            value: 'var(--card-color)',
+            kind: 'neutral',
+          }),
+        ]),
+      )
+
+      expect(color?.declarations.every(({ kind }) => kind === 'neutral')).toBe(true)
+
+      expect(graph.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(files.length)
+
+      for (const node of graph.nodes) {
+        if (node.location) {
+          expect(sourceUris.has(node.location.uri)).toBe(true)
+        }
+      }
+
+      if (value !== 'html') {
+        expect(explorer.find(({ id }) => id === 'components')).toBeDefined()
+        expect(graph.nodes.some(({ kind }) => kind === 'component')).toBe(true)
+      }
+
+      if (value === 'vue' || value === 'react' || value === 'svelte') {
+        expect(explorer.find(({ id }) => id === 'component-references')).toBeDefined()
+        expect(graph.nodes.some(({ kind }) => kind === 'component-reference')).toBe(true)
+      }
+
+      if (value === 'vue' || value === 'svelte') {
+        expect(graph.nodes.some(({ kind }) => kind === 'embedded-style')).toBe(true)
+      }
+
+      if (value === 'angular') {
+        expect(cardTarget?.source?.documentUri).toBe('playground:///src/card.component.html')
+
+        expect(graph.edges.some(({ kind }) => kind === 'external-template')).toBe(true)
+        expect(graph.edges.some(({ kind }) => kind === 'external-style')).toBe(true)
+      }
+    },
+  )
 })

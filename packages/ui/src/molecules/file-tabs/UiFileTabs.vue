@@ -3,7 +3,9 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import UiIcon from '../../atoms/icon/UiIcon.vue'
 import type { UiFileTab, UiFileTabsProps } from './types.js'
 
-const props = defineProps<UiFileTabsProps>()
+const props = withDefaults(defineProps<UiFileTabsProps>(), {
+  fill: false,
+})
 
 const emit = defineEmits<{
   'update:modelValue': [value: number]
@@ -15,6 +17,7 @@ const emit = defineEmits<{
 defineSlots<{
   default: (props: { readonly file: UiFileTab; readonly active: boolean }) => unknown
   actions?: () => unknown
+  empty?: () => unknown
 }>()
 
 const id = useId()
@@ -22,6 +25,8 @@ const tabList = useTemplateRef<HTMLElement>('tabList')
 function filenameInput() {
   return tabList.value?.querySelector<HTMLInputElement>('input')
 }
+
+const emptyState = ref<HTMLElement | null>(null)
 
 const editingId = ref<number | null>(null)
 const filename = ref('')
@@ -67,11 +72,45 @@ function selectFile(fileId: number): void {
   }
 }
 
-function focusFile(fileId: number): void {
+function focusFile(fileId: number | null): void {
+  if (fileId === null) {
+    return
+  }
+
   const tab = findTab(fileId)
 
   tab?.focus({ preventScroll: true })
   revealTab(fileId)
+}
+
+function focusEmptyState(): void {
+  const empty = emptyState.value
+
+  if (!empty) {
+    return
+  }
+
+  const candidates = empty.querySelectorAll<HTMLElement>(
+    'button, a[href], input, select, textarea, [tabindex]',
+  )
+
+  for (const candidate of candidates) {
+    if (
+      candidate.tabIndex < 0 ||
+      candidate.matches(':disabled') ||
+      candidate.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]')
+    ) {
+      continue
+    }
+
+    candidate.focus({ preventScroll: true })
+
+    if (document.activeElement === candidate) {
+      return
+    }
+  }
+
+  empty.focus({ preventScroll: true })
 }
 
 function requestRename(file: UiFileTab): void {
@@ -257,9 +296,38 @@ watch(
     }
 
     await nextTick()
-    revealTab(fileId)
+    if (fileId !== null) {
+      revealTab(fileId)
+    }
   },
   { immediate: true },
+)
+
+watch(
+  () => props.files.map((file) => file.id),
+  async (fileIds, previousFileIds) => {
+    const focused = document.activeElement
+
+    const removedFocusedTab = previousFileIds.some(
+      (fileId) => !fileIds.includes(fileId) && findTab(fileId) === focused,
+    )
+
+    if (!removedFocusedTab) {
+      return
+    }
+
+    await nextTick()
+
+    if (focused?.isConnected || document.activeElement !== document.body) {
+      return
+    }
+
+    if (props.files.length) {
+      focusFile(props.modelValue ?? props.files[0]?.id ?? null)
+    } else {
+      focusEmptyState()
+    }
+  },
 )
 
 watch(editingFile, (file) => {
@@ -272,9 +340,10 @@ defineExpose({ focusFile, requestRename })
 </script>
 
 <template>
-  <div class="ui-file-tabs">
-    <div class="ui-file-tabs__header">
+  <div class="ui-file-tabs" :class="{ 'ui-file-tabs--fill': fill }">
+    <div v-if="files.length || $slots.actions" class="ui-file-tabs__header">
       <div
+        v-if="files.length"
         ref="tabList"
         class="ui-file-tabs__list"
         :role="editingFile ? 'group' : 'tablist'"
@@ -310,7 +379,7 @@ defineExpose({ focusFile, requestRename })
             class="ui-file-tabs__tab"
             :aria-selected="editingFile ? undefined : file.id === modelValue"
             :aria-controls="panelId(file.id)"
-            :tabindex="file.id === modelValue ? 0 : -1"
+            :tabindex="file.id === modelValue || (modelValue === null && index === 0) ? 0 : -1"
             :aria-keyshortcuts="
               [file.renamable && 'F2', file.closable && 'Delete'].filter(Boolean).join(' ') ||
               undefined
@@ -349,6 +418,10 @@ defineExpose({ focusFile, requestRename })
     >
       <slot :file="file" :active="file.id === modelValue" />
     </div>
+
+    <div v-if="modelValue === null" ref="emptyState" class="ui-file-tabs__empty" tabindex="-1">
+      <slot name="empty" />
+    </div>
   </div>
 </template>
 
@@ -359,6 +432,29 @@ defineExpose({ focusFile, requestRename })
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+  }
+
+  .ui-file-tabs--fill {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .ui-file-tabs--fill .ui-file-tabs__panel:not([hidden]) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ui-file-tabs__empty {
+    display: flex;
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
   .ui-file-tabs__header {

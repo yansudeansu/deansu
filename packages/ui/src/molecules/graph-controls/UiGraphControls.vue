@@ -5,11 +5,14 @@ import type { UiGraphControlsProps } from './types.js'
 
 withDefaults(defineProps<UiGraphControlsProps>(), {
   disabled: false,
+  expandable: false,
+  expanded: false,
 })
 
 const emit = defineEmits<{
   'zoom-in': []
   'zoom-out': []
+  'update:expanded': [value: boolean]
 }>()
 </script>
 
@@ -37,6 +40,17 @@ const emit = defineEmits<{
       size="sm"
       :disabled="disabled || scale >= maxScale"
       @click="emit('zoom-in')"
+    />
+    <ui-icon-button
+      v-if="expandable"
+      :icon="expanded ? 'minimize' : 'maximize'"
+      :label="expanded ? 'Collapse graph' : 'Expand graph'"
+      tooltip-placement="bottom"
+      tooltip-alignment="end"
+      :aria-expanded="expanded"
+      size="sm"
+      :disabled="disabled"
+      @click="emit('update:expanded', !expanded)"
     />
   </div>
 </template>

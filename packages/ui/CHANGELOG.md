@@ -4,6 +4,16 @@
 
 ### Minor Changes
 
+- Introduce reusable developer workspace layouts, file explorers,
+  source editors, inspector panels and workspace controls.
+- Introduce findings, cascade and diagnostics presentation components
+  independently of the analysis engine.
+- Extend source editing with framework language support.
+- Improve dependency graph layout, routing, navigation and
+  relationship presentation.
+- Introduce a reusable diagram presentation molecule with source
+  fallback and accessible loading states.
+
 - Introduce a reusable collapsible molecule and compose expandable
   details from it.
 - Support collapsible sidebar navigation groups with active section

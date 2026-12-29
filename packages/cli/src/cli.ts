@@ -1,7 +1,6 @@
 import type { AnalysisStatus } from '@deansu/contracts'
 
 import { parseAnalysisArguments } from './analysis-arguments.js'
-import { analyzeProject } from './project-analysis.js'
 import { escapeTerminalText, formatJsonReport, formatTextReport } from './project-report.js'
 
 export interface CliOptions {
@@ -71,6 +70,7 @@ export function createCli(options: CliOptions): DeansuCli {
     }
 
     try {
+      const { analyzeProject } = await import('./project-analysis.js')
       const result = await analyzeProject(parsed.directory)
 
       options.writeOutput(

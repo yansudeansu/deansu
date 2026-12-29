@@ -15,9 +15,9 @@ keywords:
 Deansu provides a framework adapter for analyzing React JSX and TSX
 documents without running the application.
 
-The React adapter is available through the programmatic API
-and the CLI in the source workspace. React analysis is not yet
-available through the interactive playground.
+The React adapter is available through the programmatic API,
+the CLI in the source workspace, and the [interactive playground](/playground).
+The playground analyzes source files locally without running the application.
 
 ## Getting started
 
@@ -146,5 +146,5 @@ language adapter.
 Authored component ownership and styling scopes do not establish
 runtime stylesheet participation or selector applicability.
 
-Interactive playground integration will be introduced
-through subsequent framework intelligence features.
+The playground exposes static analysis findings. Live rendering
+and more complete contextual cascade analysis remain future work.

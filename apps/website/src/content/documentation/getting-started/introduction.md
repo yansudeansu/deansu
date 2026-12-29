@@ -21,6 +21,27 @@ keywords:
 Deansu is an open-source CSS intelligence toolkit that helps you understand
 how styles are connected across your projects.
 
+## How Deansu works
+
+Language adapters understand different source formats, while
+the shared analysis engine connects information across files.
+The CLI, playground and programmatic API build on this shared
+foundation.
+
+```mermaid
+flowchart TD
+    accTitle: How Deansu works
+    accDescr: Language adapters analyze source files. The shared analysis engine connects their findings for the CLI, playground and programmatic API.
+    A[Source files] --> B[Language adapters]
+    B --> C[Shared analysis engine]
+    C --> D[CLI]
+    C --> E[Playground]
+    C --> F[Programmatic API]
+```
+
+Each integration provides its own way to work with the available
+analysis findings.
+
 ## Supported analysis
 
 - Discover where CSS classes are defined and referenced.
@@ -46,8 +67,12 @@ along with [React JSX and TSX](/docs/frameworks/react),
 [Svelte components](/docs/frameworks/svelte) and
 [Angular components and templates](/docs/frameworks/angular).
 
-React, Vue, Svelte and Angular analysis are not yet available through
-the interactive playground.
+The [interactive playground](/playground) supports HTML, CSS, React,
+Vue, Svelte and Angular source analysis in local browser workspaces.
+Explore findings, investigate potential cascade relationships and
+navigate between related source files without uploading your code.
+
+Live application rendering is not yet available.
 
 Support for additional frameworks, styling technologies and editor
 integrations will be introduced as Deansu develops.

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { css } from '@codemirror/lang-css'
-import { html } from '@codemirror/lang-html'
 import { indentOnInput, indentUnit } from '@codemirror/language'
 import {
   Annotation,
@@ -12,6 +10,7 @@ import {
 } from '@codemirror/state'
 import { EditorView, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { loadEditorLanguage } from './languages.js'
 import { editorHighlighting, editorTheme } from './theme.js'
 import type { UiCodeEditorLanguage, UiCodeEditorProps } from './types.js'
 
@@ -34,14 +33,33 @@ const externalUpdate = Annotation.define<boolean>()
 
 let view: EditorView | undefined
 
-function languageExtension(language: UiCodeEditorLanguage): Extension {
-  switch (language) {
-    case 'html':
-      return html()
-    case 'css':
-      return css()
-    case 'text':
-      return []
+let languageRevision = 0
+
+async function updateLanguage(language: UiCodeEditorLanguage): Promise<void> {
+  languageRevision += 1
+  const revision = languageRevision
+  const editor = view
+
+  if (!editor) {
+    return
+  }
+
+  editor.dispatch({
+    effects: languageCompartment.reconfigure([]),
+  })
+
+  try {
+    const extension = await loadEditorLanguage(language)
+
+    if (view !== editor || revision !== languageRevision) {
+      return
+    }
+
+    editor.dispatch({
+      effects: languageCompartment.reconfigure(extension),
+    })
+  } catch {
+    // Keep the source editable as plain text if language loading fails.
   }
 }
 
@@ -82,7 +100,7 @@ onMounted(() => {
         keymap.of([...defaultKeymap, ...historyKeymap]),
         editorTheme,
         editorHighlighting,
-        languageCompartment.of(languageExtension(props.language)),
+        languageCompartment.of([]),
         settingsCompartment.of(settingsExtension()),
         EditorView.updateListener.of((update) => {
           if (
@@ -95,6 +113,8 @@ onMounted(() => {
       ],
     }),
   })
+
+  void updateLanguage(props.language)
 })
 
 watch(
@@ -124,9 +144,7 @@ watch(
 watch(
   () => props.language,
   (language) => {
-    view?.dispatch({
-      effects: languageCompartment.reconfigure(languageExtension(language)),
-    })
+    void updateLanguage(language)
   },
 )
 
@@ -140,6 +158,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  languageRevision += 1
   view?.destroy()
   view = undefined
 })

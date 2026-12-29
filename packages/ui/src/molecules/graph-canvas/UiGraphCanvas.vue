@@ -471,6 +471,51 @@ function focusNode(id: string): void {
   })
 }
 
+watch(
+  () => props.layout.nodes,
+  async (nodes) => {
+    const previousFocus = document.activeElement
+    const element = canvas.value
+
+    const removedFocusedNode =
+      previousFocus instanceof HTMLButtonElement &&
+      element?.contains(previousFocus) &&
+      previousFocus.dataset.nodeId !== undefined &&
+      !nodes.some((item) => item.node.id === previousFocus.dataset.nodeId)
+
+    if (
+      focusedNodeId.value !== null &&
+      !nodes.some((item) => item.node.id === focusedNodeId.value)
+    ) {
+      focusedNodeId.value = null
+    }
+
+    if (!removedFocusedNode || props.disabled) {
+      return
+    }
+
+    await nextTick()
+
+    if (
+      props.disabled ||
+      !element?.isConnected ||
+      canvas.value !== element ||
+      previousFocus.isConnected ||
+      document.activeElement !== document.body
+    ) {
+      return
+    }
+
+    const id = tabbableNodeId.value
+
+    if (id !== null) {
+      focusNode(id)
+    } else {
+      element.focus({ preventScroll: true })
+    }
+  },
+)
+
 function handleNodeKeyDown(event: KeyboardEvent, id: string): void {
   if (
     props.disabled ||

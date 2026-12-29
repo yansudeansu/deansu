@@ -20,7 +20,11 @@ export type { UiLinkProps, UiLinkVariant } from './atoms/link/types.js'
 export { default as UiText } from './atoms/text/UiText.vue'
 export type { UiTextElement, UiTextProps, UiTextTone, UiTextVariant } from './atoms/text/types.js'
 export { default as UiTooltip } from './atoms/tooltip/UiTooltip.vue'
-export type { UiTooltipPlacement, UiTooltipProps } from './atoms/tooltip/types.js'
+export type {
+  UiTooltipAlignment,
+  UiTooltipPlacement,
+  UiTooltipProps,
+} from './atoms/tooltip/types.js'
 export { default as UiCodeBlock } from './molecules/code-block/UiCodeBlock.vue'
 export type {
   UiCodeBlockProps,
@@ -67,3 +71,85 @@ export type { UiPageLayoutProps } from './templates/page-layout/types.js'
 export { default as UiSidebarLayout } from './templates/sidebar-layout/UiSidebarLayout.vue'
 export { default as UiDialog } from './molecules/dialog/UiDialog.vue'
 export type { UiDialogProps } from './molecules/dialog/types.js'
+
+export { default as UiTreeItem } from './molecules/tree-item/UiTreeItem.vue'
+export type { UiTreeItemProps } from './molecules/tree-item/types.js'
+
+export { default as UiTree } from './organisms/tree/UiTree.vue'
+export type { UiTreeNode, UiTreeProps } from './organisms/tree/types.js'
+
+export { default as UiWorkspaceLayout } from './templates/workspace-layout/UiWorkspaceLayout.vue'
+
+export { default as UiPanelHeader } from './molecules/panel-header/UiPanelHeader.vue'
+export type { UiPanelHeaderProps } from './molecules/panel-header/types.js'
+
+export { default as UiEmptyState } from './molecules/empty-state/UiEmptyState.vue'
+export type { UiEmptyStateProps } from './molecules/empty-state/types.js'
+
+export { default as UiFileExplorer } from './organisms/file-explorer/UiFileExplorer.vue'
+export type { UiFileExplorerProps, UiFileTreeNode } from './organisms/file-explorer/types.js'
+
+export { default as UiInspectorPanel } from './organisms/inspector-panel/UiInspectorPanel.vue'
+export type { UiInspectorPanelProps } from './organisms/inspector-panel/types.js'
+
+export { default as UiWorkspaceToolbar } from './molecules/workspace-toolbar/UiWorkspaceToolbar.vue'
+export type { UiWorkspaceToolbarProps } from './molecules/workspace-toolbar/types.js'
+
+export { default as UiWorkspaceStatusBar } from './molecules/workspace-status-bar/UiWorkspaceStatusBar.vue'
+
+export { default as UiSourceLocation } from './molecules/source-location/UiSourceLocation.vue'
+export type { UiSourceLocationProps } from './molecules/source-location/types.js'
+
+export { default as UiCascadeDeclaration } from './molecules/cascade-declaration/UiCascadeDeclaration.vue'
+export type {
+  UiCascadeDeclarationKind,
+  UiCascadeDeclarationProps,
+} from './molecules/cascade-declaration/types.js'
+
+export { default as UiFindingGroup } from './molecules/finding-group/UiFindingGroup.vue'
+export type { UiFindingGroupProps } from './molecules/finding-group/types.js'
+
+export { default as UiFindingSection } from './molecules/finding-section/UiFindingSection.vue'
+export type { UiFindingSectionProps } from './molecules/finding-section/types.js'
+
+export { default as UiCascadeInspector } from './organisms/cascade-inspector/UiCascadeInspector.vue'
+export type {
+  UiCascadeInspectorDeclaration,
+  UiCascadeInspectorProperty,
+  UiCascadeInspectorProps,
+  UiCascadeInspectorTarget,
+  UiCascadeSource,
+} from './organisms/cascade-inspector/types.js'
+
+export { default as UiSeverityIndicator } from './atoms/severity-indicator/UiSeverityIndicator.vue'
+export type {
+  UiSeverity,
+  UiSeverityIndicatorProps,
+  UiSeverityIndicatorVariant,
+} from './atoms/severity-indicator/types.js'
+
+export { default as UiDiagnosticItem } from './molecules/diagnostic-item/UiDiagnosticItem.vue'
+export type { UiDiagnosticItemProps } from './molecules/diagnostic-item/types.js'
+
+export { default as UiDiagnosticsPanel } from './organisms/diagnostics-panel/UiDiagnosticsPanel.vue'
+export type {
+  UiDiagnostic,
+  UiDiagnosticSource,
+  UiDiagnosticSeveritySummary,
+  UiDiagnosticsPanelProps,
+} from './organisms/diagnostics-panel/types.js'
+
+export { default as UiFindingsExplorer } from './organisms/findings-explorer/UiFindingsExplorer.vue'
+export type {
+  UiFindingSource,
+  UiFindingSectionData,
+  UiFinding,
+  UiFindingCategory,
+  UiFindingsExplorerProps,
+} from './organisms/findings-explorer/types.js'
+
+export { default as UiGraphRelationships } from './molecules/graph-relationships/UiGraphRelationships.vue'
+export type { UiGraphRelationshipsProps } from './molecules/graph-relationships/types.js'
+
+export { default as UiDiagram } from './molecules/diagram/UiDiagram.vue'
+export type { UiDiagramProps, UiDiagramStatus } from './molecules/diagram/types.js'

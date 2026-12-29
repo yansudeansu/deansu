@@ -106,8 +106,8 @@ copyright, and notice files.
 Duplicate notice text is removed while preserving the original
 license content.
 
-The build fails when a required installed package or its license text
-cannot be identified.
+The build fails when a required installed package cannot be identified
+or its license text is missing without a reviewed supplemental notice.
 
 The generator also supports additional package names when distribution
 content is not fully represented by Vite's bundle report.
@@ -131,6 +131,80 @@ Storybook version require these records to be reassessed.
 
 Original supplemental license files are retained in the repository
 so production builds do not need to retrieve them from the network.
+
+## Missing upstream license text
+
+A declared license expression and the corresponding license text are
+distinct pieces of licensing evidence.
+
+When a distributed dependency declares a recognized license but omits
+its license text:
+
+1. Inspect the published package and its corresponding upstream release.
+2. Search upstream history and existing issues for the original notice.
+3. Request clarification from the upstream maintainer when necessary.
+4. Review the distribution requirements before accepting a supplemental
+   notice.
+5. Obtain the standard license terms from a recognized source when the
+   original text remains unavailable.
+6. Preserve verified attribution without inventing copyright statements
+   or years.
+
+Reference guidance:
+
+- [Licensed](https://github.com/licensee/licensed), an open-source
+  dependency license compliance tool.
+- [Open Source Initiative: MIT License](https://opensource.org/license/mit).
+
+Supplemental notices do not establish licensing permission for
+dependencies without a verified license declaration.
+
+### Supplemental notice records
+
+An affected workspace may maintain a `licenses/supplemental.json`
+manifest alongside its reviewed notice files.
+
+Each record identifies the exact package name, version, license
+identifier, archive source, integrity, notice file, upstream tracking
+reference, and reason for the supplemental notice.
+
+The generator verifies the recorded integrity against the dependency
+lockfile and checks the reported license identifier.
+
+Supplemental notices are included in the generated third-party notices
+with an explicit build warning.
+
+Duplicate, unused, redundant, empty, or mismatched supplemental
+notices cause license generation to fail and require review.
+
+This mechanism is distinct from the prebundled asset records used
+by Storybook.
+
+Supplemental notice files are workspace build inputs and must be
+retained in version control.
+
+### Current supplemental notices
+
+The website includes `locate-character@3.0.0` through the Svelte
+compiler dependency.
+
+The published package declares MIT and identifies Rich Harris as its
+author, but the original license text and copyright notice are absent
+from the reviewed package and corresponding upstream release.
+
+The supplemental notice preserves the available attribution and
+reproduces the standard MIT terms for reference.
+
+Upstream tracking:
+
+https://github.com/Rich-Harris/locate-character/issues/1
+
+The original copyright notice remains unavailable. The supplemental
+notice does not establish complete legal compliance or replace a
+qualified legal assessment of distribution requirements.
+
+Reassess the record when the dependency changes or upstream provides
+the missing notice.
 
 ## Generated artifacts
 

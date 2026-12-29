@@ -16,13 +16,16 @@ const mountedApplications: {
 function mountTabs(
   options: {
     readonly files?: readonly UiFileTab[]
-    readonly selected?: number
+    readonly selected?: number | null
+    readonly fill?: boolean
+    readonly empty?: boolean
+    readonly renderEmpty?: () => ReturnType<typeof h>
     readonly actions?: boolean
     readonly validateRename?: (id: number, name: string) => string | undefined
   } = {},
 ) {
   const container = document.createElement('div')
-  const selection = ref(options.selected ?? 2)
+  const selection = ref<number | null>(options.selected === undefined ? 2 : options.selected)
   const items = ref<readonly UiFileTab[]>(options.files ?? files)
 
   const onUpdate = vi.fn<(value: number) => void>()
@@ -39,6 +42,7 @@ function mountTabs(
           label: 'Stylesheets',
           files: items.value,
           modelValue: selection.value,
+          ...(options.fill === undefined ? {} : { fill: options.fill }),
           'onUpdate:modelValue': (value: number) => {
             selection.value = value
             onUpdate(value)
@@ -53,6 +57,11 @@ function mountTabs(
             h('textarea', {
               'aria-label': file.label,
             }),
+          ...(options.renderEmpty
+            ? { empty: options.renderEmpty }
+            : options.empty
+              ? { empty: () => h('p', 'Select or create a file.') }
+              : {}),
           ...(options.actions
             ? {
                 actions: () =>
@@ -133,6 +142,225 @@ afterEach(() => {
 })
 
 describe('UiFileTabs', () => {
+  it('skips disabled empty state actions when restoring focus', async () => {
+    const { container, getTab, items, selection, onClose, onUpdate } = mountTabs({
+      files: files.slice(0, 1),
+      renderEmpty: () =>
+        h('div', [
+          h('button', { disabled: true }, 'Unavailable'),
+          h('button', { id: 'available-action' }, 'Open file'),
+        ]),
+    })
+
+    const tab = getTab('tokens.css')
+    tab.focus()
+    pressKey(tab, 'Delete')
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(2)
+
+    items.value = []
+    selection.value = null
+
+    await nextTick()
+    await nextTick()
+
+    expect(tab.isConnected).toBe(false)
+    expect(document.activeElement).toBe(container.querySelector('#available-action'))
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+
+  it('skips empty state actions excluded from sequential keyboard navigation', async () => {
+    const { container, getTab, items, selection } = mountTabs({
+      files: files.slice(0, 1),
+      renderEmpty: () =>
+        h('div', [
+          h('button', { tabindex: -1 }, 'Excluded button'),
+          h('a', { href: '#excluded', tabindex: -1 }, 'Excluded link'),
+          h('button', { id: 'available-action' }, 'Open file'),
+        ]),
+    })
+
+    const tab = getTab('tokens.css')
+    tab.focus()
+    pressKey(tab, 'Delete')
+
+    items.value = []
+    selection.value = null
+
+    await nextTick()
+    await nextTick()
+
+    expect(tab.isConnected).toBe(false)
+    expect(document.activeElement).toBe(container.querySelector('#available-action'))
+  })
+
+  it('skips empty state actions inside unavailable containers', async () => {
+    const { container, getTab, items, selection } = mountTabs({
+      files: files.slice(0, 1),
+      renderEmpty: () =>
+        h('div', [
+          h('div', { hidden: true }, [h('button', 'Hidden action')]),
+          h('div', { inert: true }, [h('button', 'Inert action')]),
+          h('div', { 'aria-hidden': 'true' }, [h('button', 'Accessibility-hidden action')]),
+          h('div', { 'aria-disabled': 'true' }, [h('button', 'Accessibility-disabled action')]),
+          h('button', { id: 'available-action' }, 'Open file'),
+        ]),
+    })
+
+    const tab = getTab('tokens.css')
+    tab.focus()
+    pressKey(tab, 'Delete')
+
+    items.value = []
+    selection.value = null
+
+    await nextTick()
+    await nextTick()
+
+    expect(tab.isConnected).toBe(false)
+    expect(document.activeElement).toBe(container.querySelector('#available-action'))
+  })
+
+  it('focuses the empty state container when every action is unavailable', async () => {
+    const { container, getTab, items, selection, onUpdate } = mountTabs({
+      files: files.slice(0, 1),
+      renderEmpty: () =>
+        h('div', [
+          h('button', { disabled: true }, 'Disabled action'),
+          h('button', { tabindex: -1 }, 'Excluded action'),
+          h('div', { hidden: true }, [h('button', 'Hidden action')]),
+          h('button', { 'aria-disabled': 'true' }, 'Unavailable action'),
+        ]),
+    })
+
+    const tab = getTab('tokens.css')
+    tab.focus()
+    pressKey(tab, 'Delete')
+
+    items.value = []
+    selection.value = null
+
+    await nextTick()
+    await nextTick()
+
+    const empty = container.querySelector<HTMLElement>('.ui-file-tabs__empty')
+
+    expect(tab.isConnected).toBe(false)
+    expect(empty).not.toBeNull()
+    expect(empty?.tabIndex).toBe(-1)
+    expect(document.activeElement).toBe(empty)
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+
+  it('provides a keyboard tab stop when no file is selected', () => {
+    const { container, getTabs, getPanels } = mountTabs({
+      selected: null,
+      empty: true,
+    })
+
+    expect(getTabs().map((tab) => tab.tabIndex)).toEqual([0, -1, -1])
+    expect(getTabs().map((tab) => tab.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'false',
+      'false',
+    ])
+    expect(getPanels().every((panel) => panel.hidden)).toBe(true)
+    expect(container.querySelector('.ui-file-tabs__empty')?.textContent).toBe(
+      'Select or create a file.',
+    )
+  })
+
+  it('selects a file from an empty selection', async () => {
+    const { container, getTab, getPanels, selection, onUpdate } = mountTabs({
+      selected: null,
+      empty: true,
+    })
+
+    getTab('global.css').click()
+    await nextTick()
+
+    expect(selection.value).toBe(3)
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith(3)
+    expect(getTab('global.css').tabIndex).toBe(0)
+    expect(getPanels().map((panel) => panel.hidden)).toEqual([true, false, true])
+    expect(container.querySelector('.ui-file-tabs__empty')).toBeNull()
+  })
+
+  it('responds to externally cleared selection without unmounting panels', async () => {
+    const { container, selection, getTabs, getPanels, onUpdate } = mountTabs({
+      empty: true,
+    })
+
+    const originalPanels = getPanels()
+
+    selection.value = null
+    await nextTick()
+
+    expect(getTabs().map((tab) => tab.tabIndex)).toEqual([0, -1, -1])
+    expect(getPanels().every((panel) => panel.hidden)).toBe(true)
+    expect(container.querySelector('.ui-file-tabs__empty')).not.toBeNull()
+    expect(onUpdate).not.toHaveBeenCalled()
+
+    getPanels().forEach((panel, index) => {
+      expect(panel).toBe(originalPanels[index])
+    })
+
+    selection.value = 2
+    await nextTick()
+
+    expect(getPanels()[0]).toBe(originalPanels[0])
+    expect(getPanels()[0]?.hidden).toBe(false)
+    expect(container.querySelector('.ui-file-tabs__empty')).toBeNull()
+  })
+
+  it('retains file creation actions when no files remain', () => {
+    const { container, getTabs, getPanels, onAdd } = mountTabs({
+      files: [],
+      selected: null,
+      actions: true,
+      empty: true,
+    })
+
+    expect(getTabs()).toHaveLength(0)
+    expect(getPanels()).toHaveLength(0)
+    expect(container.querySelector('[role="tablist"]')).toBeNull()
+    expect(container.querySelector('.ui-file-tabs__header')).not.toBeNull()
+    expect(container.querySelector('.ui-file-tabs__empty')?.textContent).toBe(
+      'Select or create a file.',
+    )
+
+    const add = container.querySelector<HTMLButtonElement>('button[aria-label="Add stylesheet"]')
+
+    expect(add).not.toBeNull()
+
+    add?.click()
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+  })
+
+  it('omits the header when there are neither files nor actions', () => {
+    const { container, getTabs, getPanels } = mountTabs({
+      files: [],
+      selected: null,
+      empty: true,
+    })
+
+    expect(getTabs()).toHaveLength(0)
+    expect(getPanels()).toHaveLength(0)
+    expect(container.querySelector('.ui-file-tabs__header')).toBeNull()
+    expect(container.querySelector('.ui-file-tabs__empty')?.textContent).toBe(
+      'Select or create a file.',
+    )
+  })
+
+  it('supports optional fill presentation', () => {
+    const normal = mountTabs()
+    const filled = mountTabs({ fill: true })
+
+    expect(normal.container.querySelector('.ui-file-tabs--fill')).toBeNull()
+    expect(filled.container.querySelector('.ui-file-tabs--fill')).not.toBeNull()
+  })
+
   it('renders a labelled tab list with filenames in source order', () => {
     const { container, getTabs } = mountTabs()
 
@@ -421,6 +649,100 @@ describe('UiFileTabs file management', () => {
     expect(onClose).toHaveBeenCalledExactlyOnceWith(2)
     expect(items.value).toHaveLength(3)
     expect(getTabs()).toHaveLength(3)
+  })
+
+  it.each([
+    [2, 'tokens.css', 3, 'global.css'],
+    [4, 'buttons.css', 3, 'global.css'],
+  ] as const)(
+    'restores focus after closing selected file %i',
+    async (closedId, closedLabel, nextId, nextLabel) => {
+      const { getTab, items, selection, onClose, onUpdate } = mountTabs({
+        selected: closedId,
+      })
+
+      const tab = getTab(closedLabel)
+      tab.focus()
+
+      expect(document.activeElement).toBe(tab)
+
+      pressKey(tab, 'Delete')
+
+      expect(onClose).toHaveBeenCalledExactlyOnceWith(closedId)
+
+      items.value = items.value.filter((file) => file.id !== closedId)
+      selection.value = nextId
+
+      await nextTick()
+      await nextTick()
+
+      expect(tab.isConnected).toBe(false)
+      expect(document.activeElement).toBe(getTab(nextLabel))
+      expect(onUpdate).not.toHaveBeenCalled()
+    },
+  )
+
+  it('restores focus to the selected tab after closing a focused inactive tab', async () => {
+    const { getTab, items, selection, onClose, onUpdate } = mountTabs()
+
+    const tab = getTab('global.css')
+    tab.focus()
+
+    pressKey(tab, 'Delete')
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(3)
+
+    items.value = items.value.filter((file) => file.id !== 3)
+
+    await nextTick()
+    await nextTick()
+
+    expect(selection.value).toBe(2)
+    expect(tab.isConnected).toBe(false)
+    expect(document.activeElement).toBe(getTab('tokens.css'))
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+
+  it('retains focus when the consumer does not close the requested file', async () => {
+    const { getTab, onClose } = mountTabs()
+
+    const tab = getTab('tokens.css')
+    tab.focus()
+
+    pressKey(tab, 'Delete')
+
+    await nextTick()
+    await nextTick()
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(2)
+    expect(tab.isConnected).toBe(true)
+    expect(document.activeElement).toBe(tab)
+  })
+
+  it('does not steal focus when the consumer closes a file after focus moves elsewhere', async () => {
+    const { container, getTab, items, selection, onClose } = mountTabs()
+
+    const outside = document.createElement('button')
+    outside.textContent = 'Other action'
+    container.append(outside)
+
+    const tab = getTab('tokens.css')
+    tab.focus()
+
+    pressKey(tab, 'Delete')
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(2)
+
+    outside.focus()
+
+    items.value = items.value.filter((file) => file.id !== 2)
+    selection.value = 3
+
+    await nextTick()
+    await nextTick()
+
+    expect(tab.isConnected).toBe(false)
+    expect(document.activeElement).toBe(outside)
   })
 
   it('protects files without management permissions', () => {

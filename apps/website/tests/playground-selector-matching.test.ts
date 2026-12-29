@@ -2,7 +2,10 @@ import { cssAdapter } from '@deansu/adapter-css'
 import type { MarkupElement } from '@deansu/contracts'
 import { matchSelectorPattern } from '@deansu/core'
 import { describe, expect, it } from 'vitest'
-import { createPlaygroundAnalysis } from '../src/playground/analysis.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import { cascadeTargets } from '../src/playground/cascade.js'
+import { targetPath } from '../src/playground/targets.js'
+import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
 const sources = {
   html: `
@@ -41,11 +44,21 @@ const sources = {
 }
 
 async function analyze() {
-  const analysis = createPlaygroundAnalysis()
-  const update = await analysis.analyze(sources)
+  let workspace = createPlaygroundWorkspace()
 
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed playground analysis')
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.html',
+    `<!doctype html><html><head><title>Settings</title></head><body>${sources.html}</body></html>`,
+  )
+
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', sources.css)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
   }
 
   return update.result
@@ -55,32 +68,13 @@ describe('Playground selector matching', () => {
   it('matches authored selectors against the correct paragraphs', async () => {
     const result = await analyze()
 
-    const markup = result.documents.find((document) => document.kind === 'framework')
+    const targets = cascadeTargets(result)
+    const preferences = targets.find(({ name }) => name === 'p')
+    const statusMessage = targets.find(({ name }) => name === 'p.status-message')
+    const body = targets.find(({ name }) => name === 'body')
 
-    if (markup?.kind !== 'framework' || !markup.result.elements) {
-      throw new Error('Expected normalized HTML elements')
-    }
-
-    const elements = markup.result.elements
-    const [article, statusMessage] = elements
-    const preferences = article?.children.find((element) => element.tagName === 'p')
-
-    if (!article || !preferences || !statusMessage) {
-      throw new Error('Expected both paragraphs')
-    }
-
-    const body: MarkupElement = {
-      origin: 'implicit',
-      tagName: 'body',
-      attributes: [],
-      children: elements,
-    }
-
-    const html: MarkupElement = {
-      origin: 'implicit',
-      tagName: 'html',
-      attributes: [],
-      children: [body],
+    if (!preferences || !statusMessage || !body) {
+      throw new Error('Expected normalized document targets')
     }
 
     const selectors = result.findings.styleRules.flatMap((rule) => rule.selectors)
@@ -90,7 +84,7 @@ describe('Playground selector matching', () => {
         selectors.map((selector) => [selector.text, matchSelectorPattern(selector.pattern, path)]),
       )
 
-    expect(matches([html, body, article, preferences])).toEqual({
+    expect(matches(targetPath(preferences))).toEqual({
       body: 'no-match',
       p: 'match',
       '.status-message': 'no-match',
@@ -99,7 +93,7 @@ describe('Playground selector matching', () => {
       'p:not(.status-message)': 'unsupported',
     })
 
-    expect(matches([html, body, statusMessage])).toEqual({
+    expect(matches(targetPath(statusMessage))).toEqual({
       body: 'no-match',
       p: 'match',
       '.status-message': 'match',
@@ -108,7 +102,7 @@ describe('Playground selector matching', () => {
       'p:not(.status-message)': 'unsupported',
     })
 
-    expect(matches([html, body]).body).toBe('match')
+    expect(matches(targetPath(body)).body).toBe('match')
   })
 
   it('preserves immutable selector patterns in analysis snapshots', async () => {

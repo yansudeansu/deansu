@@ -18,14 +18,21 @@
     "node": "24.x"
   },
   "dependencies": {
+    "@deansu/adapter-angular": "workspace:^",
     "@deansu/adapter-css": "workspace:^",
     "@deansu/adapter-html": "workspace:^",
+    "@deansu/adapter-react": "workspace:^",
+    "@deansu/adapter-svelte": "workspace:^",
+    "@deansu/adapter-vue": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
     "@deansu/ui": "workspace:^",
+    "@mermaid-js/diagram-flowchart": "13.0.0",
+    "@mermaid-js/diagram-sequence": "13.0.0",
+    "@mermaid-js/diagram-state": "13.0.0",
+    "@mermaid-js/mermaid-base": "13.0.0",
     "highlight.js": "11.13.0",
     "markdown-it": "^15.2.0",
-    "parse5": "8.1.1",
     "vue": "3.5.48",
     "vue-router": "5.7.6",
     "yaml": "2.9.1"

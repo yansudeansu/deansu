@@ -247,12 +247,16 @@ describe('UiCodeEditor', () => {
     const { props, view, unmount } = mountEditor()
 
     try {
-      expect(cssLanguage.isActiveAt(view.state, 0)).toBe(true)
+      await vi.waitFor(() => {
+        expect(cssLanguage.isActiveAt(view.state, 0)).toBe(true)
+      })
 
       props.language = 'html'
       await nextTick()
 
-      expect(htmlLanguage.isActiveAt(view.state, 0)).toBe(true)
+      await vi.waitFor(() => {
+        expect(htmlLanguage.isActiveAt(view.state, 0)).toBe(true)
+      })
       expect(view.state.doc.toString()).toBe('body {}')
 
       props.language = 'text'

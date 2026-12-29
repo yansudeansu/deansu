@@ -1,5 +1,5 @@
 import type { MarkupElement } from '@deansu/contracts'
-import type { DocumentAnalysis } from '@deansu/core'
+import type { DocumentAnalysis, ExternalTemplateAnalysis } from '@deansu/core'
 import { formatPlaygroundLocation } from './findings.js'
 
 export interface Target {
@@ -24,29 +24,20 @@ export interface PlaygroundTargets {
 /**
  * Builds inspectable HTML targets while preserving authored locations.
  */
-export function buildPlaygroundTargets(documents: readonly DocumentAnalysis[]): PlaygroundTargets {
-  const document = documents.find((item) => item.kind === 'framework')
-
-  if (document?.kind !== 'framework' || !document.result.elements?.length) {
-    return { targets: [], complete: false }
-  }
-
-  const body: MarkupElement = {
-    origin: 'implicit',
-    tagName: 'body',
-    attributes: [],
-    children: document.result.elements,
-  }
-
-  const html: MarkupElement = {
-    origin: 'implicit',
-    tagName: 'html',
-    attributes: [],
-    children: [body],
-  }
-
+export function buildPlaygroundTargets(
+  documents: readonly DocumentAnalysis[],
+  externalTemplates: readonly ExternalTemplateAnalysis[] = [],
+): PlaygroundTargets {
   const targets: Target[] = []
-  let complete = document.result.status === 'complete'
+  let complete = true
+  let documentKey = ''
+  let classAttribute = 'class'
+
+  const contextualTemplates = externalTemplates.filter(
+    ({ result }) => result.status !== 'failed' && result.elements !== undefined,
+  )
+
+  const contextualUris = new Set(contextualTemplates.map(({ targetUri }) => targetUri))
 
   function visit(element: MarkupElement, parent: Target | null, index: number): void {
     if (element.namespace && element.namespace !== 'http://www.w3.org/1999/xhtml') {
@@ -57,7 +48,7 @@ export function buildPlaygroundTargets(documents: readonly DocumentAnalysis[]): 
     const { tagName, attributes } = element
 
     const id = attributes.find((item) => item.name === 'id')?.value
-    const classes = attributes.find((item) => item.name === 'class')?.value
+    const classes = attributes.find((item) => item.name === classAttribute)?.value
 
     const name =
       tagName +
@@ -80,7 +71,7 @@ export function buildPlaygroundTargets(documents: readonly DocumentAnalysis[]): 
       parent,
       name,
       depth: parent ? parent.depth + 1 : 0,
-      key: (parent?.key ?? '') + '/' + tagName + ':' + index,
+      key: (parent?.key ?? documentKey) + '/' + tagName + ':' + index,
       label: name + ' (' + location + ')',
     }
 
@@ -89,7 +80,54 @@ export function buildPlaygroundTargets(documents: readonly DocumentAnalysis[]): 
     element.children.forEach((child, position) => visit(child, target, position))
   }
 
-  visit(html, null, 0)
+  for (const document of documents) {
+    if (document.kind !== 'framework' || contextualUris.has(document.document.uri)) {
+      continue
+    }
+
+    complete = complete && document.result.status === 'complete'
+
+    const elements = document.result.elements ?? []
+
+    if (!elements.length) {
+      continue
+    }
+
+    documentKey = document.document.uri
+    classAttribute = document.adapterId === 'react' ? 'className' : 'class'
+
+    if (
+      document.document.languageId === 'html' &&
+      !elements.some((element) => element.tagName === 'html')
+    ) {
+      const body: MarkupElement = {
+        origin: 'implicit',
+        tagName: 'body',
+        attributes: [],
+        children: elements,
+      }
+
+      const html: MarkupElement = {
+        origin: 'implicit',
+        tagName: 'html',
+        attributes: [],
+        children: [body],
+      }
+
+      visit(html, null, 0)
+    } else {
+      elements.forEach((element, index) => visit(element, null, index))
+    }
+  }
+
+  for (const [index, template] of contextualTemplates.entries()) {
+    complete = complete && template.result.status === 'complete'
+
+    documentKey = `${template.targetUri}:context:${index}`
+    classAttribute = 'class'
+
+    template.result.elements?.forEach((element, position) => visit(element, null, position))
+  }
 
   return { targets, complete }
 }

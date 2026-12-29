@@ -1,0 +1,21 @@
+.workspace-layout-story {
+  padding: var(--deansu-layout-gutter);
+}
+
+.workspace-layout-story__layout {
+  height: 42rem;
+}
+
+@media (max-width: 64rem) {
+  .workspace-layout-story__layout {
+    height: auto;
+  }
+
+  .workspace-layout-story__layout .ui-source-editor {
+    height: 28rem;
+  }
+
+  .workspace-layout-story__layout .ui-inspector-panel {
+    height: 28rem;
+  }
+}

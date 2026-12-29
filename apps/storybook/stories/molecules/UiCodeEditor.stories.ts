@@ -68,7 +68,7 @@ const meta = {
     },
     language: {
       control: 'inline-radio',
-      options: ['text', 'html', 'css'],
+      options: ['text', 'html', 'css', 'javascript', 'jsx', 'typescript', 'tsx', 'vue', 'svelte'],
     },
     readOnly: {
       control: 'boolean',
@@ -298,5 +298,113 @@ export const KeyboardNavigation: Story = {
     await userEvent.tab()
 
     await expect(canvas.getByRole('button', { name: 'Next control' })).toHaveFocus()
+  },
+}
+
+export const JavaScript: Story = {
+  args: {
+    label: 'JavaScript source',
+    language: 'javascript',
+    modelValue: `export function createCard(title) {
+  const card = document.createElement('article')
+  card.className = 'card'
+  card.textContent = title
+  return card
+}`,
+  },
+}
+
+export const JSX: Story = {
+  args: {
+    label: 'JSX source',
+    language: 'jsx',
+    modelValue: `import './card.css'
+
+export function Card({ title }) {
+  return (
+    <article className="card">
+      <h2 className="card-title">{title}</h2>
+    </article>
+  )
+}`,
+  },
+}
+
+export const TSX: Story = {
+  args: {
+    label: 'TSX source',
+    language: 'tsx',
+    modelValue: `import './card.css'
+
+interface CardProps {
+  title: string
+}
+
+export function Card({ title }: CardProps) {
+  return (
+    <article className="card">
+      <h2 className="card-title">{title}</h2>
+    </article>
+  )
+}`,
+  },
+}
+
+export const Vue: Story = {
+  args: {
+    label: 'Vue source',
+    language: 'vue',
+    modelValue: `<script setup lang="ts">
+defineProps<{ title: string }>()
+</script>
+
+<template>
+  <article class="card">
+    <h2 class="card-title">{{ title }}</h2>
+  </article>
+</template>
+
+<style scoped>
+.card {
+  padding: 1rem;
+}
+</style>`,
+  },
+}
+
+export const Angular: Story = {
+  args: {
+    label: 'Angular source',
+    language: 'typescript',
+    modelValue: `import { Component, input } from '@angular/core'
+
+@Component({
+  selector: 'app-card',
+  templateUrl: './card.html',
+  styleUrl: './card.css',
+})
+export class Card {
+  readonly title = input.required<string>()
+}`,
+  },
+}
+
+export const Svelte: Story = {
+  args: {
+    label: 'Svelte source',
+    language: 'svelte',
+    modelValue: `<script lang="ts">
+  let { title }: { title: string } = $props()
+</script>
+
+<article class="card">
+  <h2 class="card-title">{title}</h2>
+</article>
+
+<style>
+  .card {
+    padding: 1rem;
+  }
+</style>`,
   },
 }

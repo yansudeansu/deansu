@@ -18,7 +18,7 @@ export default defineConfig({
     },
     sourcemap: true,
     rolldownOptions: {
-      external: ['vue', /^@codemirror\//, /^@lezer\//],
+      external: ['vue', /^@codemirror\//, /^@lezer\//, '@replit/codemirror-lang-svelte'],
     },
   },
 })

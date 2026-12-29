@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { createPlaygroundAnalysis } from '../src/playground/analysis.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 import { buildPlaygroundDependencyGraph } from '../src/playground/dependency-graph.js'
 
 async function analyze(html: string, css: string) {
-  const update = await createPlaygroundAnalysis().analyze({ html, css })
+  let workspace = createPlaygroundWorkspace()
 
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed playground analysis')
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.html',
+    `<!doctype html><html><head><title>Example</title></head><body>${html}</body></html>`,
+  )
+
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', css)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
   }
 
   return update.result
@@ -506,17 +518,23 @@ describe('Playground custom property dependency chains', () => {
     for (const edge of uses) {
       const source = nodes.get(edge.source)
       const target = nodes.get(edge.target)
+      const sourceLocation = source?.location
+      const targetLocation = target?.location
+
+      if (!sourceLocation || !targetLocation) {
+        throw new Error('Expected authored dependency locations')
+      }
 
       const definition = result.findings.customProperties.definitions.find(
         ({ location }) =>
-          location.uri === source?.location?.uri &&
-          location.range.start.offset === source.location.range.start.offset,
+          location.uri === sourceLocation.uri &&
+          location.range.start.offset === sourceLocation.range.start.offset,
       )
 
       const reference = result.findings.customProperties.references.find(
         ({ location }) =>
-          location.uri === target?.location?.uri &&
-          location.range.start.offset === target.location.range.start.offset,
+          location.uri === targetLocation.uri &&
+          location.range.start.offset === targetLocation.range.start.offset,
       )
 
       expect(definition).toBeDefined()
@@ -788,6 +806,62 @@ describe('Playground class graph evidence', () => {
 
     expect(document).toBeDefined()
     expect(graph.nodes.filter(({ kind }) => kind === 'class')).toHaveLength(0)
+
+    expect(graph.edges).toEqual([
+      expect.objectContaining({
+        kind: 'contains',
+        source: document?.id,
+        target: reference?.id,
+      }),
+    ])
+  })
+})
+
+describe('Playground graph optional source evidence', () => {
+  it('preserves unresolved class expressions without component ownership', async () => {
+    const result = await analyze('<div class="className"></div>', '')
+    const original = result.findings.classes.references[0]
+
+    if (!original) {
+      throw new Error('Expected a source reference')
+    }
+
+    const graph = buildPlaygroundDependencyGraph({
+      ...result,
+      findings: {
+        ...result.findings,
+        classes: {
+          ...result.findings.classes,
+          references: [
+            {
+              kind: 'unresolved',
+              expression: 'className',
+              location: original.location,
+            },
+          ],
+          relationships: [],
+        },
+      },
+    })
+
+    const reference = graph.nodes.find(({ kind }) => kind === 'class-reference')
+
+    const document = graph.nodes.find(
+      ({ kind, label }) => kind === 'document' && label === 'index.html',
+    )
+
+    expect(reference).toMatchObject({
+      label: 'className',
+      referenceKind: 'unresolved',
+      location: original.location,
+    })
+
+    expect(reference).not.toHaveProperty('componentLocation')
+    expect(document).toBeDefined()
+
+    expect(graph.nodes.filter(({ kind }) => kind === 'class')).toEqual([])
+
+    expect(graph.nodes.filter(({ kind }) => kind === 'component')).toEqual([])
 
     expect(graph.edges).toEqual([
       expect.objectContaining({

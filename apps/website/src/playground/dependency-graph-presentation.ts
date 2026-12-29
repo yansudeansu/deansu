@@ -13,6 +13,21 @@ export interface PlaygroundGraphPresentation {
 }
 
 const nodePresentation = {
+  component: {
+    description: 'Component declaration',
+    tone: 'primary',
+    group: 'components',
+  },
+  'component-reference': {
+    description: 'Authored component reference',
+    tone: 'information',
+    group: 'references',
+  },
+  'embedded-style': {
+    description: 'Embedded stylesheet',
+    tone: 'neutral',
+    group: 'styles',
+  },
   document: {
     description: 'Document',
     tone: 'neutral',
@@ -63,6 +78,18 @@ const nodePresentation = {
 >
 
 const edgePresentation = {
+  imports: {
+    label: 'Imports stylesheet',
+    tone: 'information',
+  },
+  'external-style': {
+    label: 'References stylesheet',
+    tone: 'information',
+  },
+  'external-template': {
+    label: 'References template',
+    tone: 'information',
+  },
   contains: {
     label: 'Contains',
     tone: 'neutral',
@@ -92,7 +119,15 @@ const edgePresentation = {
   },
 } as const satisfies Record<PlaygroundGraphEdgeKind, Omit<UiGraphEdge, 'id' | 'source' | 'target'>>
 
-const groupOrder = ['documents', 'definitions', 'references', 'symbols', 'conflicts'] as const
+const groupOrder = [
+  'documents',
+  'components',
+  'styles',
+  'definitions',
+  'references',
+  'symbols',
+  'conflicts',
+] as const
 
 function presentNode(node: PlaygroundGraphNode): UiGraphNode {
   const presentation = nodePresentation[node.kind]
@@ -126,25 +161,7 @@ function presentNode(node: PlaygroundGraphNode): UiGraphNode {
     }
   }
 
-  switch (node.documentParticipation) {
-    case 'markup':
-      return {
-        ...base,
-        description: 'Markup document',
-      }
-    case 'included':
-      return {
-        ...base,
-        description: 'Included stylesheet',
-      }
-    case 'indexed-only':
-      return {
-        ...base,
-        description: 'Indexed-only stylesheet',
-      }
-    default:
-      return base
-  }
+  return base
 }
 
 function presentEdge(edge: PlaygroundGraphEdge): UiGraphEdge {

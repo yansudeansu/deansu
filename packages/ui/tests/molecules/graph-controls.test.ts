@@ -18,6 +18,7 @@ function mountControls(overrides: Partial<UiGraphControlsProps> = {}) {
 
   const onZoomIn = vi.fn()
   const onZoomOut = vi.fn()
+  const onUpdateExpanded = vi.fn()
 
   const container = document.createElement('div')
   const app = createApp({
@@ -26,6 +27,7 @@ function mountControls(overrides: Partial<UiGraphControlsProps> = {}) {
         ...props.value,
         onZoomIn,
         onZoomOut,
+        'onUpdate:expanded': onUpdateExpanded,
       }),
   })
 
@@ -49,6 +51,8 @@ function mountControls(overrides: Partial<UiGraphControlsProps> = {}) {
     props,
     onZoomIn,
     onZoomOut,
+    onUpdateExpanded,
+    getButton,
     zoomIn: getButton('Zoom in'),
     zoomOut: getButton('Zoom out'),
   }
@@ -113,6 +117,29 @@ describe('UiGraphControls', () => {
     expect(onZoomOut).toHaveBeenCalledWith()
   })
 
+  it('supports controlled graph expansion', async () => {
+    const { props, getButton, onUpdateExpanded } = mountControls({
+      expandable: true,
+    })
+
+    const expand = getButton('Expand graph')
+
+    expect(expand.getAttribute('aria-expanded')).toBe('false')
+    expand.click()
+
+    expect(onUpdateExpanded).toHaveBeenCalledWith(true)
+
+    props.value = { ...props.value, expanded: true }
+    await nextTick()
+
+    const collapse = getButton('Collapse graph')
+
+    expect(collapse.getAttribute('aria-expanded')).toBe('true')
+    collapse.click()
+
+    expect(onUpdateExpanded).toHaveBeenLastCalledWith(false)
+  })
+
   it('disables zoom-out at the minimum scale', () => {
     const { zoomOut, zoomIn, onZoomOut } = mountControls({
       scale: 0.1,
@@ -151,15 +178,19 @@ describe('UiGraphControls', () => {
   })
 
   it('disables every control when disabled', () => {
-    const { zoomIn, zoomOut, onZoomIn, onZoomOut } = mountControls({ disabled: true })
+    const { zoomIn, zoomOut, getButton, onZoomIn, onZoomOut, onUpdateExpanded } = mountControls({
+      disabled: true,
+      expandable: true,
+    })
 
-    for (const button of [zoomIn, zoomOut]) {
+    for (const button of [zoomIn, zoomOut, getButton('Expand graph')]) {
       expect(button.disabled).toBe(true)
       button.click()
     }
 
     expect(onZoomIn).not.toHaveBeenCalled()
     expect(onZoomOut).not.toHaveBeenCalled()
+    expect(onUpdateExpanded).not.toHaveBeenCalled()
   })
 
   it('reacts to controlled scale updates', async () => {

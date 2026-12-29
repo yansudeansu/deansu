@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Expose shared source language detection for CLI and browser
+  workspace consumers.
+
 - Introduce optional asynchronous resource acquisition during
   shared project analysis.
 - Support structured resource specifier resolution outcomes.

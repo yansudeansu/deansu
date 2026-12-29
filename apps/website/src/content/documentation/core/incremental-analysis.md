@@ -94,6 +94,17 @@ Document analysis can be reused when the document URI, source
 language, content, and selected adapter remain unchanged and the
 previous analysis contains no failed results.
 
+```mermaid
+flowchart TD
+    accTitle: Incremental analysis reuse
+    accDescr: Eligible unchanged documents reuse previous analysis. Changed or new documents are analyzed again. Both contribute to updated project findings.
+    A[Analyze project] --> B{Can analysis be reused?}
+    B -->|Yes| C[Reuse document analysis]
+    B -->|No| D[Analyze document]
+    C --> E[Update project findings]
+    D --> E
+```
+
 | Change                       | Behavior                                                   |
 | ---------------------------- | ---------------------------------------------------------- |
 | Unchanged document           | Existing eligible analysis can be reused.                  |

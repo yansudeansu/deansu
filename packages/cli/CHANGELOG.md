@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Reuse shared source language detection from `@deansu/core`
+  while preserving existing discovery behavior.
+
 - Automatically acquire supported referenced workspace and dependency
   resources without recursively scanning installed packages.
 - Include package provenance in acquired document metadata.

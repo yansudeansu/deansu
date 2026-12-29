@@ -14,10 +14,16 @@ export interface MarkdownHeadingSection {
   readonly html: string
 }
 
-export type MarkdownSection = MarkdownHtmlSection | MarkdownHeadingSection
+export interface MarkdownDiagramSection {
+  readonly kind: 'diagram'
+  readonly source: string
+  readonly html: string
+}
 
-export function createHeadingId(text: string, usedIds = new Set<string>()): string {
-  const base =
+export type MarkdownSection = MarkdownHtmlSection | MarkdownHeadingSection | MarkdownDiagramSection
+
+export function createHeadingId(text: string, usedIds = new Set<string>(), prefix = ''): string {
+  const slug =
     text
       .normalize('NFKC')
       .toLowerCase()
@@ -25,6 +31,7 @@ export function createHeadingId(text: string, usedIds = new Set<string>()): stri
       .replace(/[\s-]+/g, '-')
       .replace(/^-|-$/g, '') || 'section'
 
+  const base = prefix + slug
   let id = base
   let suffix = 2
 
@@ -41,6 +48,8 @@ export function createHeadingId(text: string, usedIds = new Set<string>()): stri
 export function renderMarkdownSections(
   source: string,
   reservedHeadingIds: readonly string[] = [],
+  anchors = true,
+  headingIdPrefix = '',
 ): readonly MarkdownSection[] {
   const environment = {}
   const tokens = markdown.parse(source, environment)
@@ -59,6 +68,27 @@ export function renderMarkdownSections(
 
   for (let index = 0; index < tokens.length; index += 1) {
     const opening = tokens[index]
+    if (
+      opening?.type === 'fence' &&
+      opening.level === 0 &&
+      opening.info.trim().toLowerCase() === 'mermaid'
+    ) {
+      appendHtml(index)
+
+      sections.push({
+        kind: 'diagram',
+        source: opening.content,
+        html: markdown.renderer.render([opening], markdown.options, environment),
+      })
+
+      start = index + 1
+      continue
+    }
+
+    if (!anchors) {
+      continue
+    }
+
     const inline = tokens[index + 1]
     const closing = tokens[index + 2]
 
@@ -94,7 +124,7 @@ export function renderMarkdownSections(
     sections.push({
       kind: 'heading',
       level,
-      id: createHeadingId(text, usedIds),
+      id: createHeadingId(text, usedIds, headingIdPrefix),
       text,
       hasLinks: children.some((child) => child.type === 'link_open'),
       html: markdown.renderer.renderInline(children, markdown.options, environment),

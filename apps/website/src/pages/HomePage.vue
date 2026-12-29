@@ -24,7 +24,8 @@ const features: readonly UiFeatureGridItem[] = [
     description="Cross-framework CSS intelligence for developers. Trace declarations to their source, understand style relationships and investigate potential conflicts across your project."
   >
     <template #actions>
-      <ui-link href="https://github.com/yansudeansu/deansu" variant="primary">
+      <ui-link href="/playground" variant="primary">Open playground</ui-link>
+      <ui-link href="https://github.com/yansudeansu/deansu" variant="text">
         View on GitHub
       </ui-link>
     </template>

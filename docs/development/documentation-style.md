@@ -181,8 +181,24 @@ details.
 Reusable website diagram components follow the existing atomic design
 architecture, accessibility requirements, and semantic design tokens.
 
-Architecture diagrams do not require a Mermaid runtime in the public
-website.
+Public website diagrams use standalone Mermaid fenced code blocks.
+The website supports flowcharts, sequence diagrams and state diagrams.
+Use flowcharts to represent dependency relationships.
+
+For public website diagrams:
+
+- Explain concepts and relationships rather than enumerate capabilities.
+- Include accessible titles and descriptions using `accTitle` and `accDescr`.
+- Prefer small diagrams that remain readable on mobile devices.
+- Do not use interactive callbacks, external links, image labels,
+  initialization directives or diagram-specific configuration overrides.
+- Preserve readable, copyable source when rendering is unavailable.
+
+The Mermaid renderer is loaded on demand by the website and follows
+the active light, dark or system theme. Rendering dependencies belong
+to the website, not the published UI or analysis packages.
+
+Architecture diagrams remain independent of the website renderer.
 
 ## Package documentation
 

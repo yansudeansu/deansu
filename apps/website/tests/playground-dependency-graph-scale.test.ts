@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { createPlaygroundAnalysis } from '../src/playground/analysis.js'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 import {
   buildPlaygroundDependencyGraph,
   type PlaygroundDependencyGraph,
 } from '../src/playground/dependency-graph.js'
 
 async function analyze(html: string, css: string) {
-  const update = await createPlaygroundAnalysis().analyze({ html, css })
+  let workspace = createPlaygroundWorkspace()
 
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed playground analysis')
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.html',
+    `<!doctype html><html><head><title>Example</title></head><body>${html}</body></html>`,
+  )
+
+  workspace = addPlaygroundFile(workspace, null, 'styles.css', css)
+
+  const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
   }
 
   return update.result

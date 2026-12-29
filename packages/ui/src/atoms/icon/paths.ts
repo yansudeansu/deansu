@@ -1,4 +1,8 @@
 export const iconPaths = {
+  'circle-x': ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z', 'm9 9 6 6m0-6-6 6'],
+  'alert-triangle': ['M12 3 2 21h20L12 3Z', 'M12 9v5m0 3h.01'],
+  info: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z', 'M12 11v6m0-10h.01'],
+  lightbulb: ['M9 18h6m-5 4h4', 'M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7v1H9Z'],
   sun: [
     'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
     'M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22',
@@ -21,6 +25,13 @@ export const iconPaths = {
     'M12 11a1 1 0 1 0 0 2 1 1 0 0-2Z',
     'M19 11a1 1 0 1 0 0 2 1 1 0 0-2Z',
   ],
+  file: ['M6 3h8l5 5v13H6Z', 'M14 3v5h5'],
+  folder: ['M3 5h7l3 3h8v12H3Z'],
+  'folder-open': ['M3 19V5h7l3 3h8v3', 'M3 19l4-8h15l-4 8H3Z'],
+  'file-plus': ['M6 3h8l5 5v13H6Z', 'M14 3v5h5', 'M12 11v6M9 14h6'],
+  'folder-plus': ['M3 5h7l3 3h8v12H3Z', 'M12 11v6M9 14h6'],
+  edit: ['M4 20l5-1 12-12-4-4L5 15Z', 'M14 6l4 4'],
+  trash: ['M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15', 'M10 10v7M14 10v7'],
   'chevron-right': ['m9 18 6-6-6-6'],
   'chevron-down': ['m6 9 6 6 6-6'],
   link: [

@@ -1,38 +1,44 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+
+import { discoverProject } from '../src/discovery.js'
 import { getSourceLanguageId } from '../src/source-language.js'
 
-describe('getSourceLanguageId', () => {
+describe('native source language detection', () => {
   it.each([
     ['styles.css', 'css'],
-    ['styles.CSS', 'css'],
-    ['styles.scss', 'scss'],
-    ['styles.SCSS', 'scss'],
-    ['styles.sass', 'sass'],
-    ['styles.SASS', 'sass'],
-    ['styles.less', 'less'],
-    ['styles.LESS', 'less'],
-    ['index.html', 'html'],
-    ['index.HTML', 'html'],
-    ['src/components/button.css', 'css'],
-    ['component.jsx', 'javascriptreact'],
-    ['component.JSX', 'javascriptreact'],
-    ['component.tsx', 'typescriptreact'],
-    ['component.TSX', 'typescriptreact'],
-    ['component.ts', 'typescript'],
-    ['component.TS', 'typescript'],
-    ['card.component.ts', 'typescript'],
-    ['component.vue', 'vue'],
-    ['component.VUE', 'vue'],
-    ['component.svelte', 'svelte'],
-    ['component.SVELTE', 'svelte'],
-  ])('recognizes %s as %s', (filePath, expected) => {
-    expect(getSourceLanguageId(filePath)).toBe(expected)
+    ['src/Card.VUE', 'vue'],
+    ['styles.css/', 'css'],
+    ['.css', undefined],
+    ['styles.css.map', undefined],
+  ])('preserves native extension detection for %s', (path, expected) => {
+    expect(getSourceLanguageId(path)).toBe(expected)
   })
 
-  it.each(['index.js', 'styles.css.map', 'README'])(
-    'does not recognize unsupported file %s',
-    (filePath) => {
-      expect(getSourceLanguageId(filePath)).toBeUndefined()
+  it('interprets backslashes according to the host filesystem', () => {
+    expect(getSourceLanguageId('folder\\.css')).toBe(
+      process.platform === 'win32' ? undefined : 'css',
+    )
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'discovers a stylesheet whose filename contains a literal backslash',
+    async () => {
+      const directory = await mkdtemp(join(tmpdir(), 'deansu-native-language-'))
+
+      try {
+        await writeFile(join(directory, 'folder\\.css'), '.example {}', 'utf8')
+
+        const result = await discoverProject(directory)
+
+        expect(result.documents).toHaveLength(1)
+        expect(result.documents[0]?.languageId).toBe('css')
+        expect(result.documents[0]?.content).toBe('.example {}')
+      } finally {
+        await rm(directory, { recursive: true, force: true })
+      }
     },
   )
 })

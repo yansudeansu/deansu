@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import {
-  createPlaygroundAnalysis,
-  type PlaygroundAnalysisUpdate,
-} from '../src/playground/analysis.js'
+import type { ProjectAnalysisUpdate } from '@deansu/core'
+import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
 import { buildPlaygroundDependencyGraph } from '../src/playground/dependency-graph.js'
 import {
-  addPlaygroundStylesheet,
+  addPlaygroundFile,
   createPlaygroundWorkspace,
-  removePlaygroundStylesheet,
-  renamePlaygroundStylesheet,
+  removePlaygroundItem,
+  renamePlaygroundItem,
   updatePlaygroundFile,
 } from '../src/playground/workspace.js'
 
-function completed(update: PlaygroundAnalysisUpdate) {
-  if (update.kind !== 'completed') {
-    throw new Error('Expected completed playground analysis')
+function completed(update: ProjectAnalysisUpdate) {
+  if (update.kind !== 'updated') {
+    throw new Error('Expected updated playground analysis')
   }
 
   return buildPlaygroundDependencyGraph(update.result)
@@ -23,22 +21,26 @@ function completed(update: PlaygroundAnalysisUpdate) {
 function createWorkspace() {
   let workspace = createPlaygroundWorkspace()
 
-  workspace = updatePlaygroundFile(workspace, 1, '<button class="button">Save</button>')
-
-  workspace = updatePlaygroundFile(
+  workspace = addPlaygroundFile(
     workspace,
-    2,
+    null,
+    'index.html',
+    '<!doctype html><html><head><title>Example</title></head><body><button class="button">Save</button></body></html>',
+  )
+
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'index.css',
     "@import './buttons.css';\n:root { --accent: blue; }",
   )
 
-  workspace = addPlaygroundStylesheet(workspace, 'buttons.css')
-
-  return updatePlaygroundFile(workspace, 3, '.button { color: var(--accent); }')
+  return addPlaygroundFile(workspace, null, 'buttons.css', '.button { color: var(--accent); }')
 }
 
 describe('Multi-file playground dependency graph', () => {
   it('represents every workspace document and its occurrences', async () => {
-    const graph = completed(await createPlaygroundAnalysis().analyze(createWorkspace()))
+    const graph = completed(await createPlaygroundAnalyzer().analyze(createWorkspace()))
 
     const documents = graph.nodes.filter(({ kind }) => kind === 'document')
 
@@ -66,7 +68,7 @@ describe('Multi-file playground dependency graph', () => {
   })
 
   it('preserves custom property dependencies across stylesheets', async () => {
-    const graph = completed(await createPlaygroundAnalysis().analyze(createWorkspace()))
+    const graph = completed(await createPlaygroundAnalyzer().analyze(createWorkspace()))
 
     const dependencies = graph.edges.filter(({ kind }) => kind === 'depends-on')
 
@@ -91,14 +93,14 @@ describe('Multi-file playground dependency graph', () => {
     expect(dependency?.evidence?.kind).toBe('inferred')
   })
 
-  it('preserves indexed occurrences in unimported stylesheets without inventing conflicts', async () => {
+  it('preserves potential conflict evidence without inventing resource relationships', async () => {
     const workspace = updatePlaygroundFile(
       createWorkspace(),
       2,
       ':root { --accent: blue; } .button { color: red; }',
     )
 
-    const graph = completed(await createPlaygroundAnalysis().analyze(workspace))
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
 
     expect(graph.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(3)
 
@@ -113,7 +115,13 @@ describe('Multi-file playground dependency graph', () => {
     )
 
     expect(graph.edges.filter(({ kind }) => kind === 'depends-on')).toHaveLength(1)
-    expect(graph.edges.filter(({ kind }) => kind === 'potential-conflict')).toEqual([])
+    expect(graph.edges.filter(({ kind }) => kind === 'imports')).toEqual([])
+
+    const conflicts = graph.edges.filter(({ kind }) => kind === 'potential-conflict')
+
+    expect(conflicts).toHaveLength(1)
+    expect(conflicts[0]?.evidence?.kind).toBe('inferred')
+    expect(conflicts[0]?.overlappingProperties).toEqual(['color'])
   })
 
   it('projects potential conflicts across imported stylesheets', async () => {
@@ -123,7 +131,7 @@ describe('Multi-file playground dependency graph', () => {
       "@import './buttons.css';\n.button { color: red; }",
     )
 
-    const graph = completed(await createPlaygroundAnalysis().analyze(workspace))
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
 
     const conflicts = graph.edges.filter(({ kind }) => kind === 'potential-conflict')
 
@@ -142,7 +150,7 @@ describe('Multi-file playground dependency graph', () => {
   })
 
   it('removes stale nodes and relationships after deleting a stylesheet', async () => {
-    const analysis = createPlaygroundAnalysis()
+    const analysis = createPlaygroundAnalyzer()
     const workspace = createWorkspace()
 
     const initial = completed(await analysis.analyze(workspace))
@@ -155,7 +163,7 @@ describe('Multi-file playground dependency graph', () => {
 
     expect(removedIds.size).toBe(3)
 
-    const graph = completed(await analysis.analyze(removePlaygroundStylesheet(workspace, 3)))
+    const graph = completed(await analysis.analyze(removePlaygroundItem(workspace, 3)))
 
     expect(graph.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(2)
     expect(graph.nodes.some(({ id }) => removedIds.has(id))).toBe(false)
@@ -170,12 +178,12 @@ describe('Multi-file playground dependency graph', () => {
   })
 
   it('updates source identities when a stylesheet is renamed', async () => {
-    const analysis = createPlaygroundAnalysis()
+    const analysis = createPlaygroundAnalyzer()
     const workspace = createWorkspace()
 
     const initial = completed(await analysis.analyze(workspace))
 
-    const renamed = renamePlaygroundStylesheet(workspace, 3, 'controls.css')
+    const renamed = renamePlaygroundItem(workspace, 3, 'controls.css')
     const graph = completed(await analysis.analyze(renamed))
 
     expect(graph.nodes.some(({ location }) => location?.uri === 'playground:///buttons.css')).toBe(
@@ -208,173 +216,117 @@ describe('Multi-file playground dependency graph', () => {
   })
 
   it('clears previous relationships when returning to an empty workspace', async () => {
-    const analysis = createPlaygroundAnalysis()
+    const analysis = createPlaygroundAnalyzer()
 
     await analysis.analyze(createWorkspace())
 
     const graph = completed(await analysis.analyze(createPlaygroundWorkspace()))
 
-    expect(graph.nodes.map(({ kind, label }) => ({ kind, label }))).toEqual([
-      { kind: 'document', label: 'index.html' },
-      { kind: 'document', label: 'index.css' },
-    ])
+    expect(graph.nodes).toEqual([])
 
     expect(graph.edges).toEqual([])
   })
 })
 
-describe('Playground graph stylesheet participation', () => {
-  it('identifies markup and the supplied stylesheet in simplified analysis', async () => {
-    const graph = completed(
-      await createPlaygroundAnalysis().analyze({
-        html: '',
-        css: '',
-      }),
-    )
-
-    expect(graph.nodes).toEqual([
-      expect.objectContaining({
-        kind: 'document',
-        label: 'index.html',
-        documentParticipation: 'markup',
-      }),
-      expect.objectContaining({
-        kind: 'document',
-        label: 'styles.css',
-        documentParticipation: 'included',
-      }),
-    ])
-  })
-
-  it('includes empty entry and imported stylesheets', async () => {
+describe('Playground graph stylesheet relationships', () => {
+  it('represents independent empty documents without inventing relationships', async () => {
     let workspace = createPlaygroundWorkspace()
 
-    workspace = addPlaygroundStylesheet(workspace, 'empty.css')
+    workspace = addPlaygroundFile(workspace, null, 'first.css', '')
+    workspace = addPlaygroundFile(workspace, null, 'second.css', '')
 
-    const analysis = createPlaygroundAnalysis()
-    const initial = completed(await analysis.analyze(workspace))
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
 
-    expect(initial.nodes).toContainEqual(
-      expect.objectContaining({
-        label: 'index.css',
-        documentParticipation: 'included',
-      }),
-    )
+    expect(graph.nodes.map(({ label }) => label)).toEqual(['first.css', 'second.css'])
+    expect(graph.edges).toEqual([])
+  })
 
-    workspace = updatePlaygroundFile(workspace, 2, "@import './empty.css';")
+  it('represents authored imports with their original source locations', async () => {
+    const graph = completed(await createPlaygroundAnalyzer().analyze(createWorkspace()))
+    const imports = graph.edges.filter(({ kind }) => kind === 'imports')
 
-    const graph = completed(await analysis.analyze(workspace))
+    expect(imports).toHaveLength(1)
 
-    expect(graph.nodes).toContainEqual(
-      expect.objectContaining({
-        label: 'empty.css',
-        documentParticipation: 'included',
-      }),
+    const relationship = imports[0]
+    const source = graph.nodes.find(({ id }) => id === relationship?.source)
+    const target = graph.nodes.find(({ id }) => id === relationship?.target)
+
+    expect(source?.label).toBe('index.css')
+    expect(target?.label).toBe('buttons.css')
+    expect(relationship?.location?.uri).toBe('playground:///index.css')
+    expect(relationship?.location?.range.start.offset).toBe(0)
+  })
+
+  it('preserves direct relationships throughout a transitive import chain', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(workspace, null, 'index.css', "@import './base.css';")
+    workspace = addPlaygroundFile(workspace, null, 'base.css', "@import './tokens.css';")
+    workspace = addPlaygroundFile(workspace, null, 'tokens.css', ':root { --accent: blue; }')
+
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
+    const nodes = new Map(graph.nodes.map((node) => [node.id, node]))
+
+    const imports = graph.edges
+      .filter(({ kind }) => kind === 'imports')
+      .map(({ source, target }) => [nodes.get(source)?.label, nodes.get(target)?.label])
+
+    expect(imports).toHaveLength(2)
+    expect(imports).toEqual(
+      expect.arrayContaining([
+        ['index.css', 'base.css'],
+        ['base.css', 'tokens.css'],
+      ]),
     )
   })
 
-  it('distinguishes included and indexed-only stylesheets', async () => {
-    const workspace = addPlaygroundStylesheet(createWorkspace(), 'experimental.css')
-
-    const graph = completed(await createPlaygroundAnalysis().analyze(workspace))
-
-    expect(
-      graph.nodes
-        .filter(({ kind }) => kind === 'document')
-        .map(({ label, documentParticipation }) => ({
-          label,
-          documentParticipation,
-        })),
-    ).toEqual([
-      { label: 'index.html', documentParticipation: 'markup' },
-      { label: 'index.css', documentParticipation: 'included' },
-      { label: 'buttons.css', documentParticipation: 'included' },
-      { label: 'experimental.css', documentParticipation: 'indexed-only' },
-    ])
-  })
-
-  it('includes transitively imported stylesheets', async () => {
-    let workspace = addPlaygroundStylesheet(createWorkspace(), 'tokens.css')
+  it('preserves repeated authored imports without duplicating document nodes', async () => {
+    let workspace = createWorkspace()
 
     workspace = updatePlaygroundFile(
       workspace,
-      3,
-      "@import './tokens.css';\n.button { color: var(--accent); }",
-    )
-
-    workspace = updatePlaygroundFile(workspace, 4, ':root { --secondary: green; }')
-
-    const graph = completed(await createPlaygroundAnalysis().analyze(workspace))
-
-    const stylesheets = graph.nodes.filter(
-      ({ documentParticipation }) => documentParticipation === 'included',
-    )
-
-    expect(stylesheets.map(({ label }) => label)).toEqual([
-      'index.css',
-      'buttons.css',
-      'tokens.css',
-    ])
-  })
-
-  it('deduplicates stylesheet participation across repeated imports', async () => {
-    const workspace = updatePlaygroundFile(
-      createWorkspace(),
       2,
       "@import './buttons.css';\n@import './buttons.css';",
     )
 
-    const update = await createPlaygroundAnalysis().analyze(workspace)
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
+    const imports = graph.edges.filter(({ kind }) => kind === 'imports')
 
-    if (update.kind !== 'completed') {
-      throw new Error('Expected completed playground analysis')
-    }
-
-    expect(update.result.includedStylesheetUris).toHaveLength(2)
-
-    expect(update.result.includedStylesheetUris).toEqual(
-      expect.arrayContaining(['playground:///index.css', 'playground:///buttons.css']),
-    )
-
-    const graph = buildPlaygroundDependencyGraph(update.result)
-
-    expect(
-      graph.nodes.filter(({ kind, label }) => kind === 'document' && label === 'buttons.css'),
-    ).toHaveLength(1)
+    expect(graph.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(3)
+    expect(imports).toHaveLength(2)
+    expect(new Set(imports.map(({ id }) => id)).size).toBe(2)
+    expect(new Set(imports.map(({ location }) => location?.range.start.offset)).size).toBe(2)
   })
 
-  it('updates participation without changing document or occurrence identities', async () => {
-    const analysis = createPlaygroundAnalysis()
+  it('removes authored relationships while preserving unaffected source identities', async () => {
+    const analysis = createPlaygroundAnalyzer()
     const workspace = createWorkspace()
-
     const initial = completed(await analysis.analyze(workspace))
 
     const updated = updatePlaygroundFile(workspace, 2, ':root { --accent: blue; }')
-
     const graph = completed(await analysis.analyze(updated))
 
-    const previousDocument = initial.nodes.find(
-      ({ kind, label }) => kind === 'document' && label === 'buttons.css',
+    expect(initial.edges.filter(({ kind }) => kind === 'imports')).toHaveLength(1)
+    expect(graph.edges.filter(({ kind }) => kind === 'imports')).toEqual([])
+
+    const buttonNodes = (value: ReturnType<typeof completed>) =>
+      value.nodes.filter(({ location }) => location?.uri === 'playground:///buttons.css')
+
+    expect(buttonNodes(initial)).toHaveLength(3)
+    expect(buttonNodes(graph)).toEqual(buttonNodes(initial))
+  })
+
+  it('does not invent resolved relationships for missing resources', async () => {
+    const workspace = addPlaygroundFile(
+      createPlaygroundWorkspace(),
+      null,
+      'index.css',
+      "@import './missing.css';",
     )
 
-    const currentDocument = graph.nodes.find(
-      ({ kind, label }) => kind === 'document' && label === 'buttons.css',
-    )
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
 
-    expect(previousDocument?.documentParticipation).toBe('included')
-    expect(currentDocument?.documentParticipation).toBe('indexed-only')
-    expect(currentDocument?.id).toBe(previousDocument?.id)
-
-    const occurrenceIds = (value: typeof graph) =>
-      value.nodes
-        .filter(
-          ({ kind, location }) =>
-            kind !== 'document' && location?.uri === 'playground:///buttons.css',
-        )
-        .map(({ id }) => id)
-
-    expect(occurrenceIds(initial)).toHaveLength(2)
-    expect(occurrenceIds(graph)).toEqual(occurrenceIds(initial))
-    expect(graph.edges.filter(({ kind }) => kind === 'depends-on')).toHaveLength(1)
+    expect(graph.nodes.map(({ label }) => label)).toEqual(['index.css'])
+    expect(graph.edges.filter(({ kind }) => kind === 'imports')).toEqual([])
   })
 })

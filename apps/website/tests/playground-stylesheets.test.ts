@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { playgroundExamples } from '../src/playground/examples.js'
 import { resolvePlaygroundStylesheets } from '../src/playground/stylesheets.js'
 import {
-  addPlaygroundStylesheet,
+  addPlaygroundFile,
+  addPlaygroundFolder,
   createPlaygroundWorkspace,
-  movePlaygroundStylesheet,
-  removePlaygroundStylesheet,
+  removePlaygroundItem,
   updatePlaygroundFile,
 } from '../src/playground/workspace.js'
 
@@ -17,22 +16,23 @@ function uri(name: string): string {
 function createWorkspace() {
   let workspace = createPlaygroundWorkspace()
 
-  workspace = addPlaygroundStylesheet(workspace, 'tokens.css')
-  workspace = addPlaygroundStylesheet(workspace, 'buttons.css')
+  workspace = addPlaygroundFile(workspace, null, 'index.css')
+  workspace = addPlaygroundFile(workspace, null, 'tokens.css')
 
-  return workspace
+  return addPlaygroundFile(workspace, null, 'buttons.css')
 }
 
 describe('Playground stylesheet resolution', () => {
-  it('resolves an empty workspace', () => {
-    const result = resolvePlaygroundStylesheets(createPlaygroundWorkspace())
+  it('does not invent an entry stylesheet for an empty workspace', () => {
+    const result = resolvePlaygroundStylesheets(createPlaygroundWorkspace(), uri('index.css'))
 
-    expect(result.orderedUris).toEqual([uri('index.css')])
-    expect(result.diagnostics).toEqual([])
+    expect(result.documents).toEqual([])
+    expect(result.entry).toBeUndefined()
+    expect(result.orderedUris).toEqual([])
   })
 
   it('keeps unimported files available for exploration', () => {
-    const result = resolvePlaygroundStylesheets(createWorkspace())
+    const result = resolvePlaygroundStylesheets(createWorkspace(), uri('index.css'))
 
     expect(result.documents.map((document) => document.uri)).toEqual([
       uri('index.css'),
@@ -46,51 +46,69 @@ describe('Playground stylesheet resolution', () => {
   it('follows explicitly authored imports', () => {
     const workspace = updatePlaygroundFile(
       createWorkspace(),
-      2,
+      1,
       "@import './buttons.css';\n@import './tokens.css';",
     )
 
-    const result = resolvePlaygroundStylesheets(workspace)
+    const result = resolvePlaygroundStylesheets(workspace, uri('index.css'))
 
     expect(result.orderedUris).toEqual([uri('buttons.css'), uri('tokens.css'), uri('index.css')])
-
     expect(result.diagnostics).toEqual([])
   })
 
-  it('keeps import order independent of tab order', () => {
-    const workspace = updatePlaygroundFile(
-      createWorkspace(),
-      2,
-      "@import './tokens.css';\n@import './buttons.css';",
-    )
-
-    const reordered = movePlaygroundStylesheet(workspace, 4, 'left')
-
-    expect(resolvePlaygroundStylesheets(reordered).orderedUris).toEqual(
-      resolvePlaygroundStylesheets(workspace).orderedUris,
-    )
-  })
-
   it('resolves nested imports', () => {
-    let workspace = updatePlaygroundFile(createWorkspace(), 2, "@import './buttons.css';")
+    let workspace = updatePlaygroundFile(createWorkspace(), 1, "@import './buttons.css';")
 
-    workspace = updatePlaygroundFile(workspace, 4, "@import './tokens.css';")
+    workspace = updatePlaygroundFile(workspace, 3, "@import './tokens.css';")
 
-    expect(resolvePlaygroundStylesheets(workspace).orderedUris).toEqual([
+    expect(resolvePlaygroundStylesheets(workspace, uri('index.css')).orderedUris).toEqual([
       uri('tokens.css'),
       uri('buttons.css'),
       uri('index.css'),
     ])
   })
 
-  it('reports imports of deleted stylesheets', () => {
-    const workspace = updatePlaygroundFile(createWorkspace(), 2, "@import './buttons.css';")
+  it('resolves imports relative to their containing files', () => {
+    let workspace = createPlaygroundWorkspace()
 
-    const updated = removePlaygroundStylesheet(workspace, 4)
-    const result = resolvePlaygroundStylesheets(updated)
+    workspace = addPlaygroundFolder(workspace, null, 'styles')
+    workspace = addPlaygroundFolder(workspace, 1, 'components')
+    workspace = addPlaygroundFile(workspace, 1, 'tokens.css')
+    workspace = addPlaygroundFile(workspace, 2, 'card.css', "@import '../tokens.css';")
+    workspace = addPlaygroundFile(
+      workspace,
+      null,
+      'main.css',
+      "@import './styles/components/card.css';",
+    )
+
+    const result = resolvePlaygroundStylesheets(workspace, uri('main.css'))
+
+    expect(result.orderedUris).toEqual([
+      uri('styles/tokens.css'),
+      uri('styles/components/card.css'),
+      uri('main.css'),
+    ])
+    expect(result.diagnostics).toEqual([])
+  })
+
+  it('supports independent stylesheet entry points', () => {
+    const workspace = createWorkspace()
+
+    expect(resolvePlaygroundStylesheets(workspace, uri('tokens.css')).orderedUris).toEqual([
+      uri('tokens.css'),
+    ])
+    expect(resolvePlaygroundStylesheets(workspace, uri('buttons.css')).orderedUris).toEqual([
+      uri('buttons.css'),
+    ])
+  })
+
+  it('reports imports of deleted stylesheets', () => {
+    const workspace = updatePlaygroundFile(createWorkspace(), 1, "@import './buttons.css';")
+    const updated = removePlaygroundItem(workspace, 3)
+    const result = resolvePlaygroundStylesheets(updated, uri('index.css'))
 
     expect(result.orderedUris).toEqual([uri('index.css')])
-
     expect(result.diagnostics[0]).toMatchObject({
       code: 'stylesheet-import-missing',
       location: { uri: uri('index.css') },
@@ -98,11 +116,11 @@ describe('Playground stylesheet resolution', () => {
   })
 
   it('reports circular imports', () => {
-    let workspace = updatePlaygroundFile(createWorkspace(), 2, "@import './buttons.css';")
+    let workspace = updatePlaygroundFile(createWorkspace(), 1, "@import './buttons.css';")
 
-    workspace = updatePlaygroundFile(workspace, 4, "@import './index.css';")
+    workspace = updatePlaygroundFile(workspace, 3, "@import './index.css';")
 
-    const result = resolvePlaygroundStylesheets(workspace)
+    const result = resolvePlaygroundStylesheets(workspace, uri('index.css'))
 
     expect(result.diagnostics[0]?.code).toBe('stylesheet-import-cycle')
   })
@@ -112,39 +130,38 @@ describe('Playground stylesheet resolution', () => {
     '//example.com/styles.css',
     'file:///styles.css',
     'data:text/css,body{}',
-    'nested/styles.css',
-    '../styles.css',
+    '/tokens.css',
   ])('rejects unsupported import targets %s', (specifier) => {
-    const workspace = updatePlaygroundFile(createWorkspace(), 2, `@import "${specifier}";`)
-
-    const result = resolvePlaygroundStylesheets(workspace)
+    const workspace = updatePlaygroundFile(createWorkspace(), 1, `@import "${specifier}";`)
+    const result = resolvePlaygroundStylesheets(workspace, uri('index.css'))
 
     expect(result.orderedUris).toEqual([uri('index.css')])
-
     expect(result.diagnostics[0]?.code).toBe('stylesheet-import-unsupported')
   })
 
-  it.each(['tokens.css', './tokens.css', '/tokens.css'])(
-    'resolves virtual stylesheet path %s',
-    (specifier) => {
-      const workspace = updatePlaygroundFile(createWorkspace(), 2, `@import "${specifier}";`)
+  it('keeps parent traversal at the virtual workspace root', () => {
+    const workspace = updatePlaygroundFile(createWorkspace(), 1, "@import '../tokens.css';")
 
-      expect(resolvePlaygroundStylesheets(workspace).orderedUris).toEqual([
-        uri('tokens.css'),
-        uri('index.css'),
-      ])
-    },
-  )
+    const result = resolvePlaygroundStylesheets(workspace, uri('index.css'))
 
-  it.each(playgroundExamples)('resolves the $title example', (example) => {
-    const result = resolvePlaygroundStylesheets(example.workspace)
-
-    const expected = example.workspace.files
-      .filter((file) => file.languageId === 'css' && file.uri !== uri('index.css'))
-      .map((file) => file.uri)
-
-    expect(result.orderedUris).toEqual([...expected, uri('index.css')])
-
+    expect(result.orderedUris).toEqual([uri('tokens.css'), uri('index.css')])
     expect(result.diagnostics).toEqual([])
+  })
+
+  it('reports missing nested resources', () => {
+    const workspace = updatePlaygroundFile(createWorkspace(), 1, "@import './nested/styles.css';")
+
+    const result = resolvePlaygroundStylesheets(workspace, uri('index.css'))
+
+    expect(result.diagnostics[0]?.code).toBe('stylesheet-import-missing')
+  })
+
+  it.each(['tokens.css', './tokens.css'])('resolves relative stylesheet path %s', (specifier) => {
+    const workspace = updatePlaygroundFile(createWorkspace(), 1, `@import "${specifier}";`)
+
+    expect(resolvePlaygroundStylesheets(workspace, uri('index.css')).orderedUris).toEqual([
+      uri('tokens.css'),
+      uri('index.css'),
+    ])
   })
 })

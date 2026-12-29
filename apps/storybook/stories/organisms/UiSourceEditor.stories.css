@@ -1,0 +1,18 @@
+.source-editor-story {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--deansu-width-768);
+  height: 32rem;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--deansu-border-width-thin) solid var(--deansu-color-border);
+  border-radius: var(--deansu-radius-md);
+  background-color: var(--deansu-color-surface);
+}
+
+.source-editor-story__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--deansu-space-4);
+}

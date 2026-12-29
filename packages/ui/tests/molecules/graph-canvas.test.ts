@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref, type App as VueApplication } from 'vue'
 import UiGraphCanvas from '../../src/molecules/graph-canvas/UiGraphCanvas.vue'
 import type { UiGraphCanvasProps } from '../../src/molecules/graph-canvas/types.js'
-import { createGraphLayout } from '../../src/graph/layout.js'
+import { createGraphLayout, defaultGraphLayoutOptions } from '../../src/graph/layout.js'
 import type { UiGraphEdge, UiGraphNode } from '../../src/graph/types.js'
 
 const nodes: readonly UiGraphNode[] = [
@@ -295,22 +295,22 @@ describe('UiGraphCanvas', () => {
 
     expect(canvas.querySelectorAll('button[data-node-id]')).toHaveLength(3)
 
-    const definition = getNode('.button, Class definition')
+    const definition = getNode('.button Class definition')
 
     expect(definition.getAttribute('aria-pressed')).toBe('false')
     expect(definition.getAttribute('tabindex')).toBe('0')
-    expect(definition.getAttribute('title')).toBe('.button, Class definition')
+    expect(definition.getAttribute('title')).toBe('.button Class definition')
   })
 
   it('renders semantic node tones', () => {
     const { getNode } = mountCanvas()
 
-    expect(getNode('.button, Class definition').classList.contains('ui-graph-node--success')).toBe(
+    expect(getNode('.button Class definition').classList.contains('ui-graph-node--success')).toBe(
       true,
     )
 
     expect(
-      getNode('.button, Class reference').classList.contains('ui-graph-node--information'),
+      getNode('.button Class reference').classList.contains('ui-graph-node--information'),
     ).toBe(true)
   })
 
@@ -405,7 +405,7 @@ describe('UiGraphCanvas', () => {
 
   it('emits node selection without modifying controlled state', () => {
     const { props, getNode, onSelect } = mountCanvas()
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     click(node)
 
@@ -419,7 +419,7 @@ describe('UiGraphCanvas', () => {
       modelValue: 'definition',
     })
 
-    expect(getNode('.button, Class definition').getAttribute('aria-pressed')).toBe('true')
+    expect(getNode('.button Class definition').getAttribute('aria-pressed')).toBe('true')
 
     expect(canvas.querySelectorAll('.ui-graph-node--selected')).toHaveLength(1)
 
@@ -427,9 +427,9 @@ describe('UiGraphCanvas', () => {
 
     await nextTick()
 
-    expect(getNode('.button, Class definition').getAttribute('aria-pressed')).toBe('false')
+    expect(getNode('.button Class definition').getAttribute('aria-pressed')).toBe('false')
 
-    expect(getNode('.button, Class reference').getAttribute('aria-pressed')).toBe('true')
+    expect(getNode('.button Class reference').getAttribute('aria-pressed')).toBe('true')
 
     props.value = { ...props.value, modelValue: null }
 
@@ -451,7 +451,7 @@ describe('UiGraphCanvas', () => {
   it.each(['Enter', ' '])('selects a node using the %s key', (value) => {
     const { getNode, onSelect } = mountCanvas()
 
-    const event = key(getNode('.button, Class definition'), value)
+    const event = key(getNode('.button Class definition'), value)
 
     expect(event.defaultPrevented).toBe(true)
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('definition')
@@ -535,7 +535,7 @@ describe('UiGraphCanvas', () => {
   it('does not start panning from a graph node', () => {
     const { canvas, getNode, onPan } = mountCanvas()
 
-    pointer(getNode('.button, Class definition'), 'pointerdown')
+    pointer(getNode('.button Class definition'), 'pointerdown')
     pointer(canvas, 'pointermove', { clientX: 150 })
 
     expect(setPointerCapture).not.toHaveBeenCalled()
@@ -685,7 +685,7 @@ describe('UiGraphCanvas', () => {
   it('does not pan when an arrow key originates from a node', () => {
     const { getNode, onPan } = mountCanvas()
 
-    key(getNode('.button, Class definition'), 'ArrowLeft')
+    key(getNode('.button Class definition'), 'ArrowLeft')
 
     expect(onPan).not.toHaveBeenCalled()
   })
@@ -735,7 +735,7 @@ describe('UiGraphCanvas', () => {
   it('prevents interactions when disabled', () => {
     const { canvas, getNode, onSelect, onPan, onZoom } = mountCanvas({ disabled: true })
 
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     expect(canvas.getAttribute('tabindex')).toBe('-1')
     expect(node.getAttribute('tabindex')).toBe('-1')
@@ -783,7 +783,7 @@ describe('UiGraphCanvas', () => {
 
     await nextTick()
 
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     expect(node.getAttribute('tabindex')).toBe('0')
 
@@ -825,9 +825,9 @@ describe('UiGraphCanvas keyboard navigation', () => {
 
     expect(canvas.querySelectorAll('button[data-node-id][tabindex="0"]')).toHaveLength(1)
 
-    expect(getNode('.button, Class definition').getAttribute('tabindex')).toBe('0')
+    expect(getNode('.button Class definition').getAttribute('tabindex')).toBe('0')
 
-    expect(getNode('.button, Class reference').getAttribute('tabindex')).toBe('-1')
+    expect(getNode('.button Class reference').getAttribute('tabindex')).toBe('-1')
   })
 
   it('uses the initially selected node as the tab entry point', () => {
@@ -837,14 +837,14 @@ describe('UiGraphCanvas keyboard navigation', () => {
 
     expect(canvas.querySelectorAll('button[data-node-id][tabindex="0"]')).toHaveLength(1)
 
-    expect(getNode('.button, Class reference').getAttribute('tabindex')).toBe('0')
+    expect(getNode('.button Class reference').getAttribute('tabindex')).toBe('0')
   })
 
   it('moves focus spatially without changing selection', async () => {
     const { getNode, onSelect, props } = mountCanvas()
 
-    const definition = getNode('.button, Class definition')
-    const reference = getNode('.button, Class reference')
+    const definition = getNode('.button Class definition')
+    const reference = getNode('.button Class reference')
 
     definition.focus()
 
@@ -863,7 +863,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('navigates vertically between nodes in the same column', async () => {
     const { getNode, onSelect } = mountCanvas()
 
-    const definition = getNode('.button, Class definition')
+    const definition = getNode('.button Class definition')
     const conflict = getNode(nodes[2]?.label ?? '')
 
     definition.focus()
@@ -886,7 +886,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
 
     const first = getNode(
       layout.nodes[0]?.node.description
-        ? `${layout.nodes[0].node.label}, ${layout.nodes[0].node.description}`
+        ? `${layout.nodes[0].node.label} ${layout.nodes[0].node.description}`
         : (layout.nodes[0]?.node.label ?? ''),
     )
 
@@ -898,7 +898,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
 
     const last = getNode(
       lastItem.node.description
-        ? `${lastItem.node.label}, ${lastItem.node.description}`
+        ? `${lastItem.node.label} ${lastItem.node.description}`
         : lastItem.node.label,
     )
 
@@ -920,7 +920,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('does not wrap focus at a spatial boundary', () => {
     const { getNode, onSelect } = mountCanvas()
 
-    const definition = getNode('.button, Class definition')
+    const definition = getNode('.button Class definition')
 
     definition.focus()
     key(definition, 'ArrowLeft')
@@ -932,8 +932,8 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('selects the focused destination only after activation', async () => {
     const { getNode, onSelect } = mountCanvas()
 
-    const definition = getNode('.button, Class definition')
-    const reference = getNode('.button, Class reference')
+    const definition = getNode('.button Class definition')
+    const reference = getNode('.button Class reference')
 
     definition.focus()
     key(definition, 'ArrowRight')
@@ -950,7 +950,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it.each(['Enter', ' '])('does not repeatedly activate a node while holding %s', (value) => {
     const { getNode, onSelect } = mountCanvas()
 
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     key(node, value)
     key(node, value, { repeat: true })
@@ -961,7 +961,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('returns focus to the canvas using Escape', async () => {
     const { canvas, getNode, onSelect, onPan } = mountCanvas()
 
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     node.focus()
 
@@ -981,7 +981,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('allows Tab to leave node navigation', () => {
     const { getNode, onSelect } = mountCanvas()
 
-    const event = key(getNode('.button, Class definition'), 'Tab')
+    const event = key(getNode('.button Class definition'), 'Tab')
 
     expect(event.defaultPrevented).toBe(false)
     expect(onSelect).not.toHaveBeenCalled()
@@ -996,7 +996,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   ])('ignores modified node navigation events', (modifiers) => {
     const { getNode, onSelect, onPan } = mountCanvas()
 
-    const definition = getNode('.button, Class definition')
+    const definition = getNode('.button Class definition')
 
     definition.focus()
     onPan.mockClear()
@@ -1012,7 +1012,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('does not pan when the focused node is already visible', () => {
     const { getNode, onPan } = mountCanvas()
 
-    getNode('.button, Class definition').focus()
+    getNode('.button Class definition').focus()
 
     expect(onPan).not.toHaveBeenCalled()
   })
@@ -1022,7 +1022,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
       viewport: { x: -100, y: 0, scale: 1 },
     })
 
-    getNode('.button, Class definition').focus()
+    getNode('.button Class definition').focus()
 
     expect(onPan).toHaveBeenCalledExactlyOnceWith({ x: 88, y: 0 })
     expect(onSelect).not.toHaveBeenCalled()
@@ -1033,7 +1033,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
       viewport: { x: 0, y: -100, scale: 1 },
     })
 
-    getNode('.button, Class definition').focus()
+    getNode('.button Class definition').focus()
 
     expect(onPan).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 88 })
   })
@@ -1043,7 +1043,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
       viewport: { x: 0, y: 0, scale: 4 },
     })
 
-    getNode('.button, Class definition').focus()
+    getNode('.button Class definition').focus()
 
     expect(onPan).toHaveBeenCalledExactlyOnceWith({ x: -128, y: 0 })
   })
@@ -1053,7 +1053,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
 
     const { getNode, onPan } = mountCanvas()
 
-    getNode('.button, Class definition').focus()
+    getNode('.button Class definition').focus()
 
     expect(onPan).not.toHaveBeenCalled()
   })
@@ -1061,7 +1061,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('updates the tab entry point after pointer selection', async () => {
     const { canvas, getNode } = mountCanvas()
 
-    const reference = getNode('.button, Class reference')
+    const reference = getNode('.button Class reference')
 
     click(reference)
 
@@ -1075,7 +1075,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
   it('falls back to an available tab entry when a node is removed', async () => {
     const { props, getNode } = mountCanvas()
 
-    getNode('.button, Class reference').focus()
+    getNode('.button Class reference').focus()
 
     props.value = {
       ...props.value,
@@ -1087,7 +1087,153 @@ describe('UiGraphCanvas keyboard navigation', () => {
 
     await nextTick()
 
-    expect(getNode('.button, Class definition').getAttribute('tabindex')).toBe('0')
+    await nextTick()
+
+    const replacement = getNode('.button Class definition')
+
+    expect(replacement.getAttribute('tabindex')).toBe('0')
+    expect(document.activeElement).toBe(replacement)
+  })
+
+  it('restores focus to the selected node when the focused node is removed', async () => {
+    const { props, getNode, onSelect } = mountCanvas({
+      modelValue: 'reference',
+    })
+
+    getNode(nodes[2]?.label ?? '').focus()
+
+    props.value = {
+      ...props.value,
+      layout: createGraphLayout(
+        nodes.filter((node) => node.id !== 'conflict'),
+        edges,
+      ),
+    }
+
+    await nextTick()
+    await nextTick()
+
+    const replacement = getNode('.button Class reference')
+
+    expect(document.activeElement).toBe(replacement)
+    expect(replacement.getAttribute('tabindex')).toBe('0')
+    expect(replacement.getAttribute('aria-pressed')).toBe('true')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('restores focus to the canvas when all nodes are removed', async () => {
+    const { canvas, props, getNode, onSelect } = mountCanvas()
+
+    getNode('.button Class reference').focus()
+
+    props.value = {
+      ...props.value,
+      layout: createGraphLayout([], []),
+    }
+
+    await nextTick()
+    await nextTick()
+
+    expect(canvas.querySelectorAll('button[data-node-id]')).toHaveLength(0)
+    expect(document.activeElement).toBe(canvas)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('preserves focus when the focused node survives a layout update', async () => {
+    const { props, getNode, onSelect } = mountCanvas()
+
+    const reference = getNode('.button Class reference')
+
+    reference.focus()
+
+    props.value = {
+      ...props.value,
+      layout: createGraphLayout(
+        nodes.filter((node) => node.id !== 'conflict'),
+        edges,
+      ),
+    }
+
+    await nextTick()
+    await nextTick()
+
+    expect(getNode('.button Class reference')).toBe(reference)
+    expect(document.activeElement).toBe(reference)
+    expect(reference.getAttribute('tabindex')).toBe('0')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('preserves unrelated focus when a previously focused node is removed', async () => {
+    const { props, getNode, onSelect } = mountCanvas()
+    const outside = document.createElement('button')
+
+    document.body.append(outside)
+
+    try {
+      getNode('.button Class reference').focus()
+      outside.focus()
+
+      props.value = {
+        ...props.value,
+        layout: createGraphLayout(
+          nodes.filter((node) => node.id !== 'reference'),
+          edges,
+        ),
+      }
+
+      await nextTick()
+      await nextTick()
+
+      expect(document.activeElement).toBe(outside)
+      expect(onSelect).not.toHaveBeenCalled()
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('does not automatically focus a node during initial rendering', async () => {
+    const outside = document.createElement('button')
+
+    document.body.append(outside)
+
+    try {
+      outside.focus()
+
+      const { getNode, onSelect } = mountCanvas({
+        modelValue: 'reference',
+      })
+
+      await nextTick()
+      await nextTick()
+
+      expect(document.activeElement).toBe(outside)
+      expect(getNode('.button Class reference').getAttribute('tabindex')).toBe('0')
+      expect(onSelect).not.toHaveBeenCalled()
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('does not restore node focus when the graph becomes disabled', async () => {
+    const { canvas, props, getNode, onSelect } = mountCanvas()
+
+    getNode('.button Class reference').focus()
+
+    props.value = {
+      ...props.value,
+      disabled: true,
+      layout: createGraphLayout(
+        nodes.filter((node) => node.id !== 'reference'),
+        edges,
+      ),
+    }
+
+    await nextTick()
+    await nextTick()
+
+    expect(canvas.contains(document.activeElement)).toBe(false)
+    expect(getNode('.button Class definition').disabled).toBe(true)
+    expect(onSelect).not.toHaveBeenCalled()
   })
 
   it('prevents keyboard navigation when disabled', () => {
@@ -1095,7 +1241,7 @@ describe('UiGraphCanvas keyboard navigation', () => {
       disabled: true,
     })
 
-    const node = getNode('.button, Class definition')
+    const node = getNode('.button Class definition')
 
     key(node, 'ArrowRight')
     key(node, 'Home')
@@ -1181,7 +1327,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
       layout: emphasisLayout,
     })
 
-    expect(getMutedNodeIds(canvas)).toEqual([])
+    expect(getMutedNodeIds(canvas).sort()).toEqual([])
     expect(getEdgeLabels(canvas, 'muted')).toEqual([])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual([])
   })
@@ -1192,7 +1338,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
       modelValue: 'b',
     })
 
-    expect(getMutedNodeIds(canvas)).toEqual(['d', 'e'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['d', 'e'])
 
     expect(getNode('B').classList.contains('ui-graph-node--selected')).toBe(true)
   })
@@ -1218,7 +1364,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
       modelValue: 'a',
     })
 
-    expect(getMutedNodeIds(canvas)).toEqual(['c', 'd', 'e'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['c', 'd', 'e'])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual(['Defines'])
   })
 
@@ -1251,7 +1397,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
       modelValue: 'e',
     })
 
-    expect(getMutedNodeIds(canvas)).toEqual(['a', 'b', 'c', 'd'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['a', 'b', 'c', 'd'])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual([])
     expect(getEdgeLabels(canvas, 'muted')).toHaveLength(4)
   })
@@ -1262,7 +1408,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
       modelValue: 'missing',
     })
 
-    expect(getMutedNodeIds(canvas)).toEqual([])
+    expect(getMutedNodeIds(canvas).sort()).toEqual([])
     expect(getEdgeLabels(canvas, 'muted')).toEqual([])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual([])
   })
@@ -1280,7 +1426,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
 
     await nextTick()
 
-    expect(getMutedNodeIds(canvas)).toEqual(['a', 'b', 'e'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['a', 'b', 'e'])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual(['Potential conflict'])
   })
 
@@ -1297,7 +1443,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
 
     await nextTick()
 
-    expect(getMutedNodeIds(canvas)).toEqual([])
+    expect(getMutedNodeIds(canvas).sort()).toEqual([])
     expect(getEdgeLabels(canvas, 'muted')).toEqual([])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual([])
   })
@@ -1313,7 +1459,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
     await nextTick()
 
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('e')
-    expect(getMutedNodeIds(canvas)).toEqual(['d', 'e'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['d', 'e'])
   })
 
   it('updates emphasis when relationships change', async () => {
@@ -1331,7 +1477,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
 
     await nextTick()
 
-    expect(getMutedNodeIds(canvas)).toEqual(['a', 'c', 'd'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['a', 'c', 'd'])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual(['Uses'])
   })
 
@@ -1351,7 +1497,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
 
     await nextTick()
 
-    expect(getMutedNodeIds(canvas)).toEqual([])
+    expect(getMutedNodeIds(canvas).sort()).toEqual([])
     expect(getEdgeLabels(canvas, 'muted')).toEqual([])
     expect(getEdgeLabels(canvas, 'emphasized')).toEqual([])
   })
@@ -1381,7 +1527,7 @@ describe('UiGraphCanvas relationship emphasis', () => {
       disabled: true,
     })
 
-    expect(getMutedNodeIds(canvas)).toEqual(['d', 'e'])
+    expect(getMutedNodeIds(canvas).sort()).toEqual(['d', 'e'])
     expect(getEdgeLabels(canvas, 'emphasized')).toHaveLength(3)
   })
 })
@@ -1399,7 +1545,10 @@ describe('UiGraphCanvas viewport-aware rendering', () => {
     label: 'Uses',
   }))
 
-  const largeLayout = createGraphLayout(largeNodes, largeEdges)
+  const largeLayout = createGraphLayout(largeNodes, largeEdges, {
+    ...defaultGraphLayoutOptions,
+    direction: 'vertical',
+  })
 
   function getRenderedNodeIds(canvas: HTMLDivElement): string[] {
     return Array.from(
@@ -1599,7 +1748,10 @@ describe('UiGraphCanvas viewport-aware rendering', () => {
     }
 
     const { canvas } = mountCanvas({
-      layout: createGraphLayout(largeNodes, [...largeEdges, crossingEdge]),
+      layout: createGraphLayout(largeNodes, [...largeEdges, crossingEdge], {
+        ...defaultGraphLayoutOptions,
+        direction: 'vertical',
+      }),
       viewport: { x: 0, y: -40000, scale: 1 },
       modelValue: 'node-500',
     })

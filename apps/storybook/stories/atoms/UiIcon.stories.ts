@@ -20,7 +20,24 @@ const meta = {
   argTypes: {
     name: {
       control: 'select',
-      options: ['sun', 'monitor', 'moon', 'search', 'close'],
+      options: [
+        'sun',
+        'monitor',
+        'moon',
+        'search',
+        'close',
+        'file',
+        'folder',
+        'folder-open',
+        'file-plus',
+        'folder-plus',
+        'edit',
+        'trash',
+        'circle-x',
+        'alert-triangle',
+        'info',
+        'lightbulb',
+      ],
     },
     size: {
       control: 'inline-radio',
@@ -68,5 +85,71 @@ export const Small: Story = {
 export const Large: Story = {
   args: {
     size: 'lg',
+  },
+}
+
+export const File: Story = {
+  args: {
+    name: 'file',
+  },
+}
+
+export const Folder: Story = {
+  args: {
+    name: 'folder',
+  },
+}
+
+export const FolderOpen: Story = {
+  args: {
+    name: 'folder-open',
+  },
+}
+
+export const FilePlus: Story = {
+  args: {
+    name: 'file-plus',
+  },
+}
+
+export const FolderPlus: Story = {
+  args: {
+    name: 'folder-plus',
+  },
+}
+
+export const Edit: Story = {
+  args: {
+    name: 'edit',
+  },
+}
+
+export const Trash: Story = {
+  args: {
+    name: 'trash',
+  },
+}
+
+export const Error: Story = {
+  args: {
+    name: 'circle-x',
+  },
+}
+
+export const Warning: Story = {
+  args: {
+    name: 'alert-triangle',
+  },
+}
+
+export const Information: Story = {
+  args: {
+    name: 'info',
+  },
+}
+
+export const Hint: Story = {
+  args: {
+    name: 'lightbulb',
   },
 }

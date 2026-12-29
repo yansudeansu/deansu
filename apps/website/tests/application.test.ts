@@ -56,9 +56,10 @@ describe('website application', () => {
     expect(main?.querySelector('p')?.textContent).toContain(
       'Cross-framework CSS intelligence for developers.',
     )
-    expect(main?.querySelector('a')?.getAttribute('href')).toBe(
-      'https://github.com/yansudeansu/deansu',
-    )
+    expect(main?.querySelector('a')?.getAttribute('href')).toBe('/playground')
+    expect(
+      main?.querySelector('a[href="https://github.com/yansudeansu/deansu"]')?.textContent?.trim(),
+    ).toBe('View on GitHub')
 
     expect(footer?.textContent).toContain('© 2026 yansudeansu')
     expect(license?.textContent).toBe('MIT License')
@@ -97,30 +98,40 @@ describe('website application', () => {
     expect(storybook?.textContent?.trim()).toBe('Storybook')
   })
 
-  it('shows the static color cascade from the Alerts playground example', async () => {
+  it('shows the Card cascade using the shared read-only inspector', async () => {
     const { container } = await mountWebsite()
 
-    await vi.waitFor(() => {
-      const preview = container.querySelector('.analysis-preview')
-      const rows = preview?.querySelectorAll('.cascade__row')
+    await vi.waitFor(
+      () => {
+        const preview = container.querySelector('.analysis-preview')
+        const rows = preview?.querySelectorAll('.ui-cascade-declaration')
 
-      expect(preview?.textContent).toContain('Cascade example')
-      expect(preview?.textContent).toContain('Alerts - Static analysis')
-      expect(preview?.textContent).toContain('div.notification.success')
-      expect(preview?.textContent).toContain('index.html:2:3')
-      expect(rows).toHaveLength(3)
-      expect(rows?.[0]?.textContent).toContain('Highest priority')
-      expect(rows?.[0]?.textContent).toContain('variants.css:3:3')
-      expect(rows?.[0]?.textContent).toContain('light-dark(#176640, #8ee3b3)')
-      expect(rows?.[1]?.textContent).toContain('Lower specificity')
-      expect(rows?.[1]?.textContent).toContain('alerts.css:11:3')
-      expect(rows?.[1]?.classList.contains('cascade__row--lower')).toBe(true)
-      expect(rows?.[2]?.textContent).toContain('Ancestor only')
-      expect(rows?.[2]?.textContent).toContain('global.css:9:3')
-      expect(preview?.querySelectorAll('.source-location--read-only')).toHaveLength(4)
-      expect(preview?.querySelector('button, iframe, .cm-editor')).toBeNull()
-      expect(preview?.textContent).not.toContain('Browse elements')
-    })
+        expect(preview?.textContent).toContain('Cascade example')
+        expect(preview?.textContent).toContain('Card - Static analysis')
+        expect(preview?.textContent).toContain('article.card')
+        expect(preview?.textContent).toContain('src/index.html:10:1')
+        expect(preview?.textContent).toContain(
+          'Declaration applicability, cascade priority or inheritance could not be established.',
+        )
+        expect(rows).toHaveLength(6)
+        expect(rows?.[0]?.textContent).toContain('styles/global.css:10:3')
+        expect(rows?.[0]?.textContent).toContain('#222')
+        expect(rows?.[1]?.textContent).toContain('src/card.css:2:3')
+        expect(rows?.[1]?.textContent).toContain('var(--card-color)')
+        expect(preview?.querySelectorAll('.ui-cascade-declaration--neutral')).toHaveLength(6)
+        expect(preview?.querySelectorAll('.ui-source-location--read-only')).toHaveLength(7)
+        expect(preview?.querySelector('button.ui-source-location')).toBeNull()
+        expect(preview?.querySelector('iframe, .cm-editor')).toBeNull()
+        expect(preview?.textContent).not.toContain('Browse elements')
+        expect(preview?.textContent).not.toContain('Highest priority')
+        expect(preview?.textContent).not.toContain('article.card (')
+      },
+      { timeout: 5000 },
+    )
+
+    expect(container.querySelector('main a[href="/playground"]')?.textContent?.trim()).toBe(
+      'Open playground',
+    )
   })
 
   it('displays the current project version', async () => {
@@ -181,7 +192,7 @@ describe('website application', () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(name)
-      expect(container.querySelector('main h1')?.textContent).toBe(heading)
+      expect(container.querySelector('main h1')?.textContent?.trim()).toBe(heading)
       expect(link?.getAttribute('aria-current')).toBe('page')
     })
   })
