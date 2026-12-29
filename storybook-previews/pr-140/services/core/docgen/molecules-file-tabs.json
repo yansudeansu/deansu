@@ -16,8 +16,34 @@
             "description": "Identity of the currently selected file.",
             "tags": [],
             "required": true,
-            "type": "number",
-            "schema": "number",
+            "type": "number | null",
+            "schema": {
+              "kind": "enum",
+              "type": "number | null",
+              "schema": [
+                "null",
+                "number"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "fill",
+            "global": false,
+            "default": "false",
+            "description": "Whether the tabs fill the available container height.",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
             "declarations": []
           },
           {
@@ -370,17 +396,25 @@
             "tags": [],
             "schema": "any",
             "declarations": []
+          },
+          {
+            "name": "empty",
+            "type": "any",
+            "description": "",
+            "tags": [],
+            "schema": "any",
+            "declarations": []
           }
         ],
         "exposed": [
           {
             "name": "focusFile",
-            "type": "(fileId: number) => void",
+            "type": "(fileId: number | null) => void",
             "description": "",
             "tags": [],
             "schema": {
               "kind": "event",
-              "type": "(fileId: number): void"
+              "type": "(fileId: number | null): void"
             },
             "declarations": []
           },
@@ -403,12 +437,40 @@
           "name": "modelValue",
           "description": "Identity of the currently selected file.",
           "type": {
-            "name": "number",
+            "name": "union",
+            "value": [
+              {
+                "name": "other",
+                "value": "null",
+                "required": false
+              },
+              {
+                "name": "number",
+                "required": false
+              }
+            ],
             "required": true
           },
           "table": {
             "type": {
-              "summary": "number"
+              "summary": "number | null"
+            },
+            "category": "props"
+          }
+        },
+        "fill": {
+          "name": "fill",
+          "description": "Whether the tabs fill the available container height.",
+          "type": {
+            "name": "boolean",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
             },
             "category": "props"
           }
@@ -553,16 +615,30 @@
             "category": "slots"
           }
         },
+        "empty": {
+          "name": "empty",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "any"
+          },
+          "table": {
+            "type": {
+              "summary": "any"
+            },
+            "category": "slots"
+          }
+        },
         "focusFile": {
           "name": "focusFile",
           "description": "",
           "type": {
             "name": "other",
-            "value": "(fileId: number) => void"
+            "value": "(fileId: number | null) => void"
           },
           "table": {
             "type": {
-              "summary": "(fileId: number) => void"
+              "summary": "(fileId: number | null) => void"
             },
             "category": "exposed"
           },
@@ -588,7 +664,7 @@
           }
         }
       },
-      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiFileTabsModels = {\n  /** Identity of the currently selected file. */\n  modelValue: number; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiFileTabsProps = {\n  /** Files in their displayed order. */\n  files: readonly UiFileTab[];\n  /** Accessible name of the tab list. */\n  label: string;\n  /** Return an error message when a proposed filename is invalid. */\n  validateRename?: ((id: number, name: string) => string) | undefined;\n}\n```\n\n## Events\n\n```\nexport type UiFileTabsEvents = {\n  \"update:modelValue\": [value: number];\n  rename: [id: number];\n  \"commit-rename\": [id: number, name: string];\n  close: [id: number];\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiFileTabsSlots = {\n  default: { readonly file: UiFileTab; readonly active: boolean; };\n  actions: any;\n}\n```\n\n## Exposed\n\nAvailable on the component instance through a template ref.\n\n```\nexport type UiFileTabsExposed = {\n  focusFile: (fileId: number) => void;\n  requestRename: (file: UiFileTab) => void;\n}\n```",
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiFileTabsModels = {\n  /** Identity of the currently selected file. */\n  modelValue: number | null; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiFileTabsProps = {\n  /**\n   * Whether the tabs fill the available container height.\n   *\n   * @default false\n   */\n  fill?: boolean;\n  /** Files in their displayed order. */\n  files: readonly UiFileTab[];\n  /** Accessible name of the tab list. */\n  label: string;\n  /** Return an error message when a proposed filename is invalid. */\n  validateRename?: ((id: number, name: string) => string) | undefined;\n}\n```\n\n## Events\n\n```\nexport type UiFileTabsEvents = {\n  \"update:modelValue\": [value: number];\n  rename: [id: number];\n  \"commit-rename\": [id: number, name: string];\n  close: [id: number];\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiFileTabsSlots = {\n  default: { readonly file: UiFileTab; readonly active: boolean; };\n  actions: any;\n  empty: any;\n}\n```\n\n## Exposed\n\nAvailable on the component instance through a template ref.\n\n```\nexport type UiFileTabsExposed = {\n  focusFile: (fileId: number | null) => void;\n  requestRename: (file: UiFileTab) => void;\n}\n```",
       "renderer": "vue3"
     }
   }

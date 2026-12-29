@@ -16,14 +16,18 @@
             "description": "",
             "tags": [],
             "required": true,
-            "type": "\"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\"",
+            "type": "\"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\"",
             "schema": {
               "kind": "enum",
-              "type": "\"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\"",
+              "type": "\"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\"",
               "schema": [
                 "\"search\"",
                 "\"link\"",
+                "\"info\"",
                 "\"close\"",
+                "\"circle-x\"",
+                "\"alert-triangle\"",
+                "\"lightbulb\"",
                 "\"sun\"",
                 "\"monitor\"",
                 "\"moon\"",
@@ -32,6 +36,13 @@
                 "\"maximize\"",
                 "\"minimize\"",
                 "\"more-horizontal\"",
+                "\"file\"",
+                "\"folder\"",
+                "\"folder-open\"",
+                "\"file-plus\"",
+                "\"folder-plus\"",
+                "\"edit\"",
+                "\"trash\"",
                 "\"chevron-right\"",
                 "\"chevron-down\""
               ]
@@ -313,7 +324,11 @@
             "value": [
               "search",
               "link",
+              "info",
               "close",
+              "circle-x",
+              "alert-triangle",
+              "lightbulb",
               "sun",
               "monitor",
               "moon",
@@ -322,6 +337,13 @@
               "maximize",
               "minimize",
               "more-horizontal",
+              "file",
+              "folder",
+              "folder-open",
+              "file-plus",
+              "folder-plus",
+              "edit",
+              "trash",
               "chevron-right",
               "chevron-down"
             ],
@@ -329,7 +351,7 @@
           },
           "table": {
             "type": {
-              "summary": "\"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\""
+              "summary": "\"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\""
             },
             "category": "props"
           }
@@ -357,7 +379,7 @@
           }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type UiIconProps = {\n  name: \"search\" | \"link\" | \"close\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"chevron-right\" | \"chevron-down\";\n  /** @default \"md\" */\n  size?: UiIconSize;\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type UiIconProps = {\n  name: \"search\" | \"link\" | \"info\" | \"close\" | \"circle-x\" | \"alert-triangle\" | \"lightbulb\" | \"sun\" | \"monitor\" | \"moon\" | \"plus\" | \"minus\" | \"maximize\" | \"minimize\" | \"more-horizontal\" | \"file\" | \"folder\" | \"folder-open\" | \"file-plus\" | \"folder-plus\" | \"edit\" | \"trash\" | \"chevron-right\" | \"chevron-down\";\n  /** @default \"md\" */\n  size?: UiIconSize;\n}\n```",
       "renderer": "vue3"
     }
   }

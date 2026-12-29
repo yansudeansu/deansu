@@ -69,6 +69,21 @@
           "id": "molecules-file-tabs--final-stylesheet",
           "name": "Final Stylesheet",
           "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--empty": {
+          "id": "molecules-file-tabs--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--full-height": {
+          "id": "molecules-file-tabs--full-height",
+          "name": "Full Height",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "molecules-file-tabs--close-final-tab": {
+          "id": "molecules-file-tabs--close-final-tab",
+          "name": "Close Final Tab",
+          "warning": "No static snippet: the `setup` function could not be read statically."
         }
       }
     }

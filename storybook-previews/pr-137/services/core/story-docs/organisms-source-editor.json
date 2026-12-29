@@ -1,0 +1,37 @@
+{
+  "components": {
+    "organisms-source-editor": {
+      "id": "organisms-source-editor",
+      "name": "UiSourceEditor",
+      "path": "./stories/organisms/UiSourceEditor.stories.ts",
+      "stories": {
+        "organisms-source-editor--default": {
+          "id": "organisms-source-editor--default",
+          "name": "Default",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "organisms-source-editor--empty": {
+          "id": "organisms-source-editor--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "organisms-source-editor--read-only": {
+          "id": "organisms-source-editor--read-only",
+          "name": "Read Only",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "organisms-source-editor--source-navigation": {
+          "id": "organisms-source-editor--source-navigation",
+          "name": "Source Navigation",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "organisms-source-editor--reopen-file": {
+          "id": "organisms-source-editor--reopen-file",
+          "name": "Reopen File",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

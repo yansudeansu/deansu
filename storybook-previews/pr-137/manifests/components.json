@@ -131,6 +131,16 @@
         "$ref": "../services/core/story-docs/atoms-link.json#/components/atoms-link"
       }
     },
+    "atoms-severity-indicator": {
+      "id": "atoms-severity-indicator",
+      "name": "UiSeverityIndicator",
+      "docgen": {
+        "$ref": "../services/core/docgen/atoms-severity-indicator.json#/components/atoms-severity-indicator"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/atoms-severity-indicator.json#/components/atoms-severity-indicator"
+      }
+    },
     "atoms-text": {
       "id": "atoms-text",
       "name": "UiText",
@@ -149,6 +159,16 @@
       },
       "stories": {
         "$ref": "../services/core/story-docs/atoms-tooltip.json#/components/atoms-tooltip"
+      }
+    },
+    "molecules-cascade-declaration": {
+      "id": "molecules-cascade-declaration",
+      "name": "UiCascadeDeclaration",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-cascade-declaration.json#/components/molecules-cascade-declaration"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-cascade-declaration.json#/components/molecules-cascade-declaration"
       }
     },
     "molecules-code-block": {
@@ -191,6 +211,26 @@
         "$ref": "../services/core/story-docs/molecules-details.json#/components/molecules-details"
       }
     },
+    "molecules-diagnostic-item": {
+      "id": "molecules-diagnostic-item",
+      "name": "UiDiagnosticItem",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-diagnostic-item.json#/components/molecules-diagnostic-item"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-diagnostic-item.json#/components/molecules-diagnostic-item"
+      }
+    },
+    "molecules-diagram": {
+      "id": "molecules-diagram",
+      "name": "UiDiagram",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-diagram.json#/components/molecules-diagram"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-diagram.json#/components/molecules-diagram"
+      }
+    },
     "molecules-dialog": {
       "id": "molecules-dialog",
       "name": "UiDialog",
@@ -201,6 +241,16 @@
         "$ref": "../services/core/story-docs/molecules-dialog.json#/components/molecules-dialog"
       }
     },
+    "molecules-empty-state": {
+      "id": "molecules-empty-state",
+      "name": "UiEmptyState",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-empty-state.json#/components/molecules-empty-state"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-empty-state.json#/components/molecules-empty-state"
+      }
+    },
     "molecules-file-tabs": {
       "id": "molecules-file-tabs",
       "name": "UiFileTabs",
@@ -209,6 +259,26 @@
       },
       "stories": {
         "$ref": "../services/core/story-docs/molecules-file-tabs.json#/components/molecules-file-tabs"
+      }
+    },
+    "molecules-finding-group": {
+      "id": "molecules-finding-group",
+      "name": "UiFindingGroup",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-finding-group.json#/components/molecules-finding-group"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-finding-group.json#/components/molecules-finding-group"
+      }
+    },
+    "molecules-graph-relationships": {
+      "id": "molecules-graph-relationships",
+      "name": "UiGraphRelationships",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-graph-relationships.json#/components/molecules-graph-relationships"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-graph-relationships.json#/components/molecules-graph-relationships"
       }
     },
     "molecules-headinganchor": {
@@ -231,6 +301,16 @@
         "$ref": "../services/core/story-docs/molecules-logo.json#/components/molecules-logo"
       }
     },
+    "molecules-panel-header": {
+      "id": "molecules-panel-header",
+      "name": "UiPanelHeader",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-panel-header.json#/components/molecules-panel-header"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-panel-header.json#/components/molecules-panel-header"
+      }
+    },
     "molecules-segmented-control": {
       "id": "molecules-segmented-control",
       "name": "UiSegmentedControl",
@@ -239,6 +319,16 @@
       },
       "stories": {
         "$ref": "../services/core/story-docs/molecules-segmented-control.json#/components/molecules-segmented-control"
+      }
+    },
+    "molecules-source-location": {
+      "id": "molecules-source-location",
+      "name": "UiSourceLocation",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-source-location.json#/components/molecules-source-location"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-source-location.json#/components/molecules-source-location"
       }
     },
     "molecules-theme-switcher": {
@@ -251,6 +341,46 @@
         "$ref": "../services/core/story-docs/molecules-theme-switcher.json#/components/molecules-theme-switcher"
       }
     },
+    "molecules-tree-item": {
+      "id": "molecules-tree-item",
+      "name": "UiTreeItem",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-tree-item.json#/components/molecules-tree-item"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-tree-item.json#/components/molecules-tree-item"
+      }
+    },
+    "molecules-workspace-status-bar": {
+      "id": "molecules-workspace-status-bar",
+      "name": "UiWorkspaceStatusBar",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-workspace-status-bar.json#/components/molecules-workspace-status-bar"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-workspace-status-bar.json#/components/molecules-workspace-status-bar"
+      }
+    },
+    "molecules-workspace-toolbar": {
+      "id": "molecules-workspace-toolbar",
+      "name": "UiWorkspaceToolbar",
+      "docgen": {
+        "$ref": "../services/core/docgen/molecules-workspace-toolbar.json#/components/molecules-workspace-toolbar"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/molecules-workspace-toolbar.json#/components/molecules-workspace-toolbar"
+      }
+    },
+    "organisms-cascade-inspector": {
+      "id": "organisms-cascade-inspector",
+      "name": "UiCascadeInspector",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-cascade-inspector.json#/components/organisms-cascade-inspector"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-cascade-inspector.json#/components/organisms-cascade-inspector"
+      }
+    },
     "organisms-dependencygraph": {
       "id": "organisms-dependencygraph",
       "name": "UiDependencyGraph",
@@ -261,6 +391,16 @@
         "$ref": "../services/core/story-docs/organisms-dependencygraph.json#/components/organisms-dependencygraph"
       }
     },
+    "organisms-diagnostics-panel": {
+      "id": "organisms-diagnostics-panel",
+      "name": "UiDiagnosticsPanel",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-diagnostics-panel.json#/components/organisms-diagnostics-panel"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-diagnostics-panel.json#/components/organisms-diagnostics-panel"
+      }
+    },
     "organisms-feature-grid": {
       "id": "organisms-feature-grid",
       "name": "UiFeatureGrid",
@@ -269,6 +409,26 @@
       },
       "stories": {
         "$ref": "../services/core/story-docs/organisms-feature-grid.json#/components/organisms-feature-grid"
+      }
+    },
+    "organisms-file-explorer": {
+      "id": "organisms-file-explorer",
+      "name": "UiFileExplorer",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-file-explorer.json#/components/organisms-file-explorer"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-file-explorer.json#/components/organisms-file-explorer"
+      }
+    },
+    "organisms-findings-explorer": {
+      "id": "organisms-findings-explorer",
+      "name": "UiFindingsExplorer",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-findings-explorer.json#/components/organisms-findings-explorer"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-findings-explorer.json#/components/organisms-findings-explorer"
       }
     },
     "organisms-footer": {
@@ -301,6 +461,16 @@
         "$ref": "../services/core/story-docs/organisms-hero.json#/components/organisms-hero"
       }
     },
+    "organisms-inspector-panel": {
+      "id": "organisms-inspector-panel",
+      "name": "UiInspectorPanel",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-inspector-panel.json#/components/organisms-inspector-panel"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-inspector-panel.json#/components/organisms-inspector-panel"
+      }
+    },
     "organisms-search": {
       "id": "organisms-search",
       "name": "UiSearch",
@@ -321,6 +491,26 @@
         "$ref": "../services/core/story-docs/organisms-sidebar.json#/components/organisms-sidebar"
       }
     },
+    "organisms-source-editor": {
+      "id": "organisms-source-editor",
+      "name": "UiSourceEditor",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-source-editor.json#/components/organisms-source-editor"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-source-editor.json#/components/organisms-source-editor"
+      }
+    },
+    "organisms-tree": {
+      "id": "organisms-tree",
+      "name": "UiTree",
+      "docgen": {
+        "$ref": "../services/core/docgen/organisms-tree.json#/components/organisms-tree"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/organisms-tree.json#/components/organisms-tree"
+      }
+    },
     "templates-page-layout": {
       "id": "templates-page-layout",
       "name": "UiPageLayout",
@@ -339,6 +529,16 @@
       },
       "stories": {
         "$ref": "../services/core/story-docs/templates-sidebar-layout.json#/components/templates-sidebar-layout"
+      }
+    },
+    "templates-workspace-layout": {
+      "id": "templates-workspace-layout",
+      "name": "UiWorkspaceLayout",
+      "docgen": {
+        "$ref": "../services/core/docgen/templates-workspace-layout.json#/components/templates-workspace-layout"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/templates-workspace-layout.json#/components/templates-workspace-layout"
       }
     }
   },
