@@ -14,7 +14,9 @@ import type {
   MarkupAttribute,
   MarkupDynamicAttribute,
   MarkupElement,
+  ResourceResolutionLimitation,
   StylingAnalysisResult,
+  StylesheetApplicability,
   StylesheetImport,
 } from '@deansu/contracts'
 import { snapshotClassDefinition, snapshotClassReference } from './class-findings.js'
@@ -103,9 +105,50 @@ function snapshotElement(element: MarkupElement): MarkupElement {
   })
 }
 
+function snapshotStylesheetApplicability(
+  applicability: StylesheetApplicability,
+): StylesheetApplicability {
+  return Object.freeze({
+    ...applicability,
+    conditions: Object.freeze(
+      applicability.conditions.map((condition) =>
+        Object.freeze({
+          ...condition,
+          location: snapshotLocation(condition.location),
+        }),
+      ),
+    ),
+    limitations: Object.freeze(
+      applicability.limitations.map((limitation) =>
+        Object.freeze({
+          ...limitation,
+          location: snapshotLocation(limitation.location),
+        }),
+      ),
+    ),
+  })
+}
+
+function snapshotResourceResolutionLimitation(
+  limitation: ResourceResolutionLimitation,
+): ResourceResolutionLimitation {
+  return Object.freeze({
+    ...limitation,
+    location: snapshotLocation(limitation.location),
+  })
+}
+
 function snapshotStyleBlock(block: EmbeddedStyleBlock): EmbeddedStyleBlock {
   return Object.freeze({
     ...block,
+    ...(block.applicability
+      ? { applicability: snapshotStylesheetApplicability(block.applicability) }
+      : {}),
+    ...(block.resolutionLimitation
+      ? {
+          resolutionLimitation: snapshotResourceResolutionLimitation(block.resolutionLimitation),
+        }
+      : {}),
     location: snapshotLocation(block.location),
     ...(block.component ? { component: snapshotLocation(block.component) } : {}),
     ...(block.mappedContent
@@ -125,6 +168,16 @@ function snapshotStyleBlock(block: EmbeddedStyleBlock): EmbeddedStyleBlock {
 function snapshotExternalStyleReference(reference: ExternalStyleReference): ExternalStyleReference {
   return Object.freeze({
     ...reference,
+    ...(reference.applicability
+      ? { applicability: snapshotStylesheetApplicability(reference.applicability) }
+      : {}),
+    ...(reference.resolutionLimitation
+      ? {
+          resolutionLimitation: snapshotResourceResolutionLimitation(
+            reference.resolutionLimitation,
+          ),
+        }
+      : {}),
     location: snapshotLocation(reference.location),
     specifierLocation: snapshotLocation(reference.specifierLocation),
     ...(reference.component ? { component: snapshotLocation(reference.component) } : {}),

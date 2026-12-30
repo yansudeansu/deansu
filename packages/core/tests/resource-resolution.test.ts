@@ -16,6 +16,34 @@ const stylesheet: SourceDocument = {
 }
 
 describe('resolveResource', () => {
+  it.each(['relative-url', 'module'] as const)(
+    'forwards the authored resolution mode %s',
+    (mode) => {
+      const provider = createSourceDocumentIndex()
+      provider.register(stylesheet)
+
+      const resolveSpecifier = vi.fn<ResourceSpecifierResolver>(() => ({
+        kind: 'resolved',
+        uri: stylesheet.uri,
+      }))
+
+      const result = resolveResource(
+        '../styles/theme.scss',
+        importerUri,
+        provider,
+        resolveSpecifier,
+        mode,
+      )
+
+      expect(result).toEqual({ kind: 'resolved', document: stylesheet })
+      expect(resolveSpecifier).toHaveBeenCalledExactlyOnceWith(
+        '../styles/theme.scss',
+        importerUri,
+        mode,
+      )
+    },
+  )
+
   it('resolves a resource from the supplied document provider', () => {
     const provider = createSourceDocumentIndex()
     provider.register(stylesheet)

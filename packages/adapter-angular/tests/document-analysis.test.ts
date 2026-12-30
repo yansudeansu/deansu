@@ -113,6 +113,7 @@ describe('analyzeAngularDocument', () => {
       expect(result.externalStyleReferences).toHaveLength(1)
 
       expect(reference).toMatchObject({
+        resolutionMode: 'module',
         specifier: '@deansu/ui/styles.css',
         languageId: 'css',
         scopes: [{ kind: 'global' }],
@@ -140,6 +141,7 @@ describe('analyzeAngularDocument', () => {
 
       expect(result.externalStyleReferences).toMatchObject([
         {
+          resolutionMode: 'module',
           specifier: './theme.module.css',
           languageId: 'css',
           scopes: [{ kind: 'unknown' }],

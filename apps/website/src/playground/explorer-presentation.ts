@@ -6,7 +6,11 @@ import {
 } from '@deansu/core'
 import type { UiFindingCategory, UiFindingSectionData, UiFindingSource } from '@deansu/ui'
 import { groupPlaygroundOccurrences } from './findings.js'
-import { formatPlaygroundPath, presentSourceLocation } from './source-presentation.js'
+import {
+  formatPlaygroundPath,
+  presentSourceDocument,
+  presentSourceLocation,
+} from './source-presentation.js'
 
 function section(
   id: string,
@@ -118,6 +122,53 @@ export function presentPlaygroundExplorer(
           section('references', 'Authored references', distinctLocations(group.references)),
         ],
       })),
+    },
+    {
+      id: 'stylesheet-references',
+      label: 'Stylesheet references',
+      findings: project.resourceRelationships.flatMap(({ resource, target }) => {
+        if (resource.kind === 'external-template') {
+          return []
+        }
+
+        const { reference } = resource
+
+        return [
+          {
+            id: JSON.stringify(reference.location),
+            label: reference.specifier,
+            summary: `Resolution: ${target.kind}`,
+            sections: [
+              ...(resource.kind === 'external-style' && resource.reference.applicability
+                ? [
+                    section(
+                      'conditions',
+                      'Applicability conditions',
+                      resource.reference.applicability.conditions.map((condition) => ({
+                        ...presentSourceLocation(condition.location),
+                        context: condition.text,
+                      })),
+                    ),
+                    section(
+                      'limitations',
+                      'Applicability limitations',
+                      resource.reference.applicability.limitations.map((limitation) => ({
+                        ...presentSourceLocation(limitation.location),
+                        context: limitation.reason,
+                      })),
+                    ),
+                  ].filter(({ sources }) => sources.length > 0)
+                : []),
+              section('reference', 'Authored reference', [
+                presentSourceLocation(reference.specifierLocation),
+              ]),
+              ...(target.kind === 'resolved'
+                ? [section('target', 'Resolved stylesheet', [presentSourceDocument(target.uri)])]
+                : []),
+            ],
+          },
+        ]
+      }),
     },
     {
       id: 'classes',

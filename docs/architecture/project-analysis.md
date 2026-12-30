@@ -186,6 +186,22 @@ resource specifiers into document URIs.
 
 Targets must already be available through the document provider.
 
+External stylesheet references can declare a resource resolution mode:
+
+- `relative-url`: resolve as a relative URL without package-name fallback.
+- `module`: use the consumer's supported module resolution policy.
+
+HTML stylesheet links declare relative URL semantics. Authored stylesheet
+module imports discovered in React, Angular and Svelte declare module semantics.
+References without a mode retain the existing consumer resolution policy.
+
+Resolution and acquisition consumers receive this mode when available.
+Acquisition session results distinguish references with different modes.
+
+Authored resolution limitations prevent both resolution and acquisition.
+The resulting unsupported relationships preserve the limitation reason and
+its original source location.
+
 The local resource resolver supports conservative project-relative
 resolution through a consumer-supplied URI normalizer.
 
@@ -321,6 +337,34 @@ Traversal detects active import cycles and limits the number of
 resolved, noncyclic contextual import occurrences.
 
 Import traversal order does not establish CSS cascade precedence.
+
+### Stylesheet ordering evidence
+
+The public core function `getProjectStylesheetOrder(project, documentUri)`
+provides an on-demand view of stylesheet occurrences within an effective
+framework document interpretation.
+
+The result includes:
+
+- `roots`: embedded and external stylesheet occurrences in authored order.
+- `orderedStyles`: supported import expansion followed by the importing
+  stylesheet occurrence.
+- `status`: complete, incomplete, or unavailable ordering evidence.
+
+Repeated references and imports retain distinct occurrences. Contextual
+analysis results, ownership, import chains and original source locations
+remain available without reparsing or deduplicating stylesheet sources.
+
+Ordering is independent of document provider registration order.
+Unrelated indexed stylesheets are not included.
+
+Incomplete evidence must not establish definitive contextual cascade priority.
+Complete evidence describes the available ordering relationships, not runtime
+stylesheet applicability, insertion order or cascade winners.
+
+Consumers can reuse this query without introducing independent resource
+discovery. Full contextual cascade analysis and isolated live rendering
+remain separate responsibilities.
 
 ## Component resource associations
 

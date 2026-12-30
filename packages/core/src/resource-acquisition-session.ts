@@ -1,4 +1,4 @@
-import type { SourceDocument } from '@deansu/contracts'
+import type { ResourceResolutionMode, SourceDocument } from '@deansu/contracts'
 import type { ResourceAcquirer } from './resource-acquisition.js'
 import type {
   ResourceSpecifierResolution,
@@ -26,6 +26,7 @@ export function createResourceAcquisitionSession({
   async function acquire(
     importer: SourceDocument,
     specifier: string,
+    mode?: ResourceResolutionMode,
   ): Promise<SourceDocument | undefined> {
     if (!isCurrent()) {
       return
@@ -38,11 +39,15 @@ export function createResourceAcquisitionSession({
       resolutions.set(importer.uri, references)
     }
 
-    if (references.has(specifier)) {
+    const key = JSON.stringify([specifier, mode])
+
+    if (references.has(key)) {
       return
     }
 
-    const result = await acquireResource(importer, specifier)
+    const result = await (mode === undefined
+      ? acquireResource(importer, specifier)
+      : acquireResource(importer, specifier, mode))
 
     if (!isCurrent()) {
       return
@@ -59,7 +64,7 @@ export function createResourceAcquisitionSession({
         documents.register(document)
       }
 
-      references.set(specifier, {
+      references.set(key, {
         kind: 'resolved',
         uri: document.uri,
       })
@@ -67,13 +72,16 @@ export function createResourceAcquisitionSession({
       return isNew ? documents.get(document.uri) : undefined
     }
 
-    references.set(specifier, Object.freeze({ ...result }))
+    references.set(key, Object.freeze({ ...result }))
 
     return undefined
   }
 
-  const resolve: ResourceSpecifierResolver = (specifier, importerUri) =>
-    resolutions.get(importerUri)?.get(specifier) ?? resolveSpecifier(specifier, importerUri)
+  const resolve: ResourceSpecifierResolver = (specifier, importerUri, mode) =>
+    resolutions.get(importerUri)?.get(JSON.stringify([specifier, mode])) ??
+    (mode === undefined
+      ? resolveSpecifier(specifier, importerUri)
+      : resolveSpecifier(specifier, importerUri, mode))
 
   return Object.freeze({
     acquire,

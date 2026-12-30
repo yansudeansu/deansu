@@ -161,6 +161,93 @@ async function analyze(analyzer: ProjectAnalyzer) {
   return update.result
 }
 
+describe('Project resource exclusion policy', () => {
+  it.each([true, false])('preserves provider exclusion metadata: %s', async (excluded) => {
+    const fixture = createFixture([component])
+    const isExcluded = vi.fn(() => excluded)
+
+    const analyzer = createProjectAnalyzer({
+      registry: createAdapterRegistry([fixture.framework, fixture.styling]),
+      provider: {
+        get: fixture.provider.get,
+        list: fixture.provider.list,
+        isExcluded,
+      },
+      resolveSpecifier: fixture.resolveSpecifier,
+    })
+
+    const result = await analyze(analyzer)
+    const kind = excluded ? 'excluded' : 'missing'
+
+    expect(result.status).toBe('partial')
+    expect(result.resourceRelationships).toHaveLength(1)
+    expect(result.resourceRelationships[0]?.target).toEqual({
+      kind,
+      uri: stylesheet.uri,
+    })
+    expect(result.diagnostics).toMatchObject([{ code: `core-resource-${kind}` }])
+    expect(result.externalStyles).toEqual([])
+    expect(result.importedStyles).toEqual([])
+    expect(result.sourceDocuments).toEqual([component])
+    expect(isExcluded).toHaveBeenCalledExactlyOnceWith(stylesheet.uri)
+    expect(fixture.styling.analyze).not.toHaveBeenCalled()
+  })
+
+  it('reflects exclusion policy changes without modifying previous snapshots', async () => {
+    const fixture = createFixture([component])
+    const isExcluded = vi.fn(() => true)
+
+    const analyzer = createProjectAnalyzer({
+      registry: createAdapterRegistry([fixture.framework, fixture.styling]),
+      provider: {
+        get: fixture.provider.get,
+        list: fixture.provider.list,
+        isExcluded,
+      },
+      resolveSpecifier: fixture.resolveSpecifier,
+    })
+
+    const excluded = await analyze(analyzer)
+
+    isExcluded.mockReturnValue(false)
+
+    const missing = await analyze(analyzer)
+
+    expect(missing.resourceRelationships[0]?.target).toEqual({
+      kind: 'missing',
+      uri: stylesheet.uri,
+    })
+    expect(missing.diagnostics).toMatchObject([{ code: 'core-resource-missing' }])
+
+    fixture.provider.register(stylesheet)
+    isExcluded.mockReturnValue(true)
+    isExcluded.mockClear()
+
+    const resolved = await analyze(analyzer)
+
+    expect(resolved.status).toBe('complete')
+    expect(resolved.diagnostics).toEqual([])
+    expect(resolved.resourceRelationships[0]?.target).toEqual({
+      kind: 'resolved',
+      uri: stylesheet.uri,
+    })
+    expect(resolved.externalStyles).toHaveLength(1)
+    expect(isExcluded).not.toHaveBeenCalled()
+
+    expect(excluded.resourceRelationships[0]?.target).toEqual({
+      kind: 'excluded',
+      uri: stylesheet.uri,
+    })
+    expect(excluded.diagnostics).toMatchObject([{ code: 'core-resource-excluded' }])
+    expect(excluded.externalStyles).toEqual([])
+    expect(missing.externalStyles).toEqual([])
+    expect(missing.resourceRelationships[0]?.target.kind).toBe('missing')
+
+    expect(fixture.framework.analyze).toHaveBeenCalledTimes(1)
+    expect(fixture.styling.analyze).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('Project resource analysis', () => {
   it('exposes resolved resource relationships', async () => {
     const { analyzer } = createFixture([component, stylesheet])
@@ -365,6 +452,177 @@ describe('Project resource analysis', () => {
 
     expect(current.status).toBe('partial')
     expect(current.resourceRelationships[0]?.target.kind).toBe('missing')
+  })
+})
+
+describe('Authored stylesheet acquisition limitations', () => {
+  it('does not acquire restricted external stylesheets', async () => {
+    const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+      kind: 'acquired',
+      document: stylesheet,
+    }))
+
+    const { analyzer, framework, resolveSpecifier } = createFixture(
+      [component],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    const location = createSourceLocationResolver(component)(0, component.content.length)
+
+    framework.analyze.mockImplementationOnce((document) => ({
+      ...createFrameworkResult(document),
+      externalStyleReferences: [
+        {
+          specifier: document.content,
+          location,
+          specifierLocation: location,
+          scopes: [],
+          resolutionLimitation: {
+            reason: 'Authored stylesheet resolution is unsupported.',
+            location,
+          },
+        },
+      ],
+    }))
+
+    const result = await analyze(analyzer)
+
+    expect(acquireResource).not.toHaveBeenCalled()
+    expect(resolveSpecifier).not.toHaveBeenCalled()
+    expect(result.sourceDocuments).toEqual([component])
+    expect(result.externalStyles).toEqual([])
+    expect(result.resourceRelationships.map(({ target }) => target)).toEqual([
+      { kind: 'unsupported' },
+    ])
+    expect(result.status).toBe('partial')
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'core-resource-unsupported',
+        location,
+      },
+    ])
+  })
+
+  it.each([true, false])(
+    'preserves acquisition eligibility with restricted occurrence first: %s',
+    async (restrictedFirst) => {
+      const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+        kind: 'acquired',
+        document: stylesheet,
+      }))
+
+      const importer: SourceDocument = {
+        ...component,
+        content: './shared.css ./shared.css',
+      }
+
+      const { analyzer, framework, resolveSpecifier } = createFixture(
+        [importer],
+        true,
+        undefined,
+        undefined,
+        undefined,
+        acquireResource,
+      )
+
+      const locate = createSourceLocationResolver(importer)
+
+      const references = [locate(0, 12), locate(13, 25)].map((location, index) => ({
+        specifier: './shared.css',
+        location,
+        specifierLocation: location,
+        scopes: [],
+        ...((index === 0) === restrictedFirst
+          ? {
+              resolutionLimitation: {
+                reason: 'Authored stylesheet resolution is unsupported.',
+                location,
+              },
+            }
+          : {}),
+      }))
+
+      framework.analyze.mockImplementationOnce((document) => ({
+        ...createFrameworkResult(document),
+        externalStyleReferences: references,
+      }))
+
+      const result = await analyze(analyzer)
+
+      const resolved = {
+        kind: 'resolved',
+        uri: stylesheet.uri,
+      }
+      const unsupported = { kind: 'unsupported' }
+
+      expect(acquireResource).toHaveBeenCalledExactlyOnceWith(importer, './shared.css')
+      expect(resolveSpecifier).not.toHaveBeenCalled()
+      expect(result.sourceDocuments).toEqual([importer, stylesheet])
+      expect(result.resourceRelationships.map(({ target }) => target)).toEqual(
+        restrictedFirst ? [unsupported, resolved] : [resolved, unsupported],
+      )
+      expect(result.externalStyles).toHaveLength(1)
+      expect(result.externalStyles[0]?.reference.location).toEqual(
+        references[restrictedFirst ? 1 : 0]?.location,
+      )
+      expect(result.status).toBe('partial')
+    },
+  )
+
+  it('allows acquisition when only applicability is limited', async () => {
+    const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+      kind: 'acquired',
+      document: stylesheet,
+    }))
+
+    const { analyzer, framework } = createFixture(
+      [component],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    const location = createSourceLocationResolver(component)(0, component.content.length)
+
+    framework.analyze.mockImplementationOnce((document) => ({
+      ...createFrameworkResult(document),
+      externalStyleReferences: [
+        {
+          specifier: document.content,
+          location,
+          specifierLocation: location,
+          scopes: [],
+          applicability: {
+            conditions: [],
+            limitations: [
+              {
+                kind: 'disabled',
+                reason: 'Authored stylesheet is disabled.',
+                location,
+              },
+            ],
+          },
+        },
+      ],
+    }))
+
+    const result = await analyze(analyzer)
+
+    expect(acquireResource).toHaveBeenCalledExactlyOnceWith(component, './shared.css')
+    expect(result.resourceRelationships[0]?.target).toEqual({
+      kind: 'resolved',
+      uri: stylesheet.uri,
+    })
+    expect(result.externalStyles).toHaveLength(1)
+    expect(result.externalStyles[0]?.reference.applicability).toMatchObject({
+      limitations: [{ kind: 'disabled' }],
+    })
   })
 })
 
@@ -781,6 +1039,97 @@ describe('Project imported stylesheet analysis', () => {
 })
 
 describe('Project embedded stylesheet imports', () => {
+  it.each([true, false])(
+    'preserves authored findings for restricted embedded imports with indexed target: %s',
+    async (indexed) => {
+      const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+        kind: 'acquired',
+        document: stylesheet,
+      }))
+
+      const { analyzer, framework, styling, resolveSpecifier } = createFixture(
+        indexed ? [component, stylesheet] : [component],
+        true,
+        undefined,
+        undefined,
+        undefined,
+        acquireResource,
+      )
+
+      const locate = createSourceLocationResolver(component)
+      const location = locate(0, component.content.length)
+      const resolutionLimitation = {
+        reason: 'Authored resource resolution is unsupported.',
+        location: locate(0, 1),
+      }
+
+      framework.analyze.mockImplementationOnce((document) => ({
+        ...createFrameworkResult(document),
+        styleBlocks: [
+          {
+            languageId: 'css',
+            location,
+            scopes: [{ kind: 'component', owner: location }],
+            resolutionLimitation,
+          },
+        ],
+      }))
+
+      const result = await analyze(analyzer)
+
+      expect(result.status).toBe('partial')
+      expect(acquireResource).not.toHaveBeenCalled()
+      expect(resolveSpecifier).not.toHaveBeenCalled()
+
+      expect(result.sourceDocuments).toEqual(indexed ? [component, stylesheet] : [component])
+      expect(result.embeddedStyles).toHaveLength(1)
+      expect(result.embeddedStyles[0]?.block.resolutionLimitation).toEqual(resolutionLimitation)
+      expect(result.embeddedStyles[0]?.result.status).toBe('complete')
+      expect(result.embeddedStyles[0]?.result.rules).toHaveLength(1)
+      expect(result.externalStyles).toEqual([])
+      expect(result.importedStyles).toEqual([])
+
+      expect(result.resourceRelationships).toMatchObject([
+        {
+          importerUri: component.uri,
+          resource: {
+            kind: 'stylesheet-import',
+            reference: {
+              specifier: './shared.css',
+              location,
+              specifierLocation: location,
+            },
+            resolutionLimitation,
+          },
+          target: { kind: 'unsupported' },
+        },
+      ])
+
+      expect(result.diagnostics).toEqual([
+        {
+          code: 'core-resource-unsupported',
+          severity: 'warning',
+          source: 'core',
+          message:
+            'Resource unsupported: ./shared.css (Authored resource resolution is unsupported.)',
+          location: resolutionLimitation.location,
+        },
+      ])
+
+      const expectedUris = indexed ? [component.uri, stylesheet.uri] : [component.uri]
+
+      expect(result.findings.styleRules.map(({ location }) => location.uri).sort()).toEqual(
+        [...expectedUris].sort(),
+      )
+
+      expect(
+        result.contextualFindings.styleRules.map(({ location }) => location.uri).sort(),
+      ).toEqual([...expectedUris].sort())
+
+      expect(styling.analyze).toHaveBeenCalledTimes(indexed ? 2 : 1)
+    },
+  )
+
   it('expands embedded imports and preserves original component locations', async () => {
     const { analyzer, framework, styling } = createFixture([
       component,
@@ -1737,6 +2086,238 @@ describe('Project effective resource interpretation', () => {
 })
 
 describe('Project resource acquisition', () => {
+  it.each(['relative-url', 'module'] as const)(
+    'propagates %s without an acquisition service',
+    async (mode) => {
+      const { analyzer, framework, resolveSpecifier } = createFixture([component, stylesheet])
+
+      framework.analyze.mockImplementation((document) => {
+        const location = createSourceLocationResolver(document)(0, document.content.length)
+
+        return {
+          ...createFrameworkResult(document),
+          externalStyleReferences: [
+            {
+              specifier: document.content,
+              location,
+              specifierLocation: location,
+              scopes: [],
+              resolutionMode: mode,
+            },
+          ],
+        }
+      })
+
+      const result = await analyze(analyzer)
+
+      expect(resolveSpecifier).toHaveBeenCalledWith(component.content, component.uri, mode)
+      expect(result.resourceRelationships[0]?.target).toEqual({
+        kind: 'resolved',
+        uri: stylesheet.uri,
+      })
+    },
+  )
+
+  it('isolates acquisition outcomes by authored resolution mode', async () => {
+    const acquireResource = vi.fn<ResourceAcquirer>(async (_, __, mode) => {
+      if (mode === 'module') {
+        return { kind: 'acquired', document: stylesheet }
+      }
+
+      return mode === 'relative-url' ? { kind: 'missing' } : { kind: 'unsupported' }
+    })
+
+    const { analyzer, framework } = createFixture(
+      [component],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    framework.analyze.mockImplementation((document) => {
+      const location = createSourceLocationResolver(document)(0, document.content.length)
+
+      return {
+        ...createFrameworkResult(document),
+        externalStyleReferences: (
+          ['relative-url', 'module', undefined, 'relative-url', 'module', undefined] as const
+        ).map((mode) => ({
+          specifier: document.content,
+          location,
+          specifierLocation: location,
+          scopes: [],
+          ...(mode === undefined ? {} : { resolutionMode: mode }),
+        })),
+      }
+    })
+
+    const result = await analyze(analyzer)
+
+    expect(acquireResource.mock.calls).toEqual([
+      [component, component.content, 'relative-url'],
+      [component, component.content, 'module'],
+      [component, component.content],
+    ])
+
+    expect(result.resourceRelationships.map(({ target }) => target.kind)).toEqual([
+      'missing',
+      'resolved',
+      'unsupported',
+      'missing',
+      'resolved',
+      'unsupported',
+    ])
+  })
+
+  it.each(['scss', 'sass', 'less'])(
+    'preserves acquired stylesheets with unsupported languages: %s',
+    async (languageId) => {
+      const unsupported: SourceDocument = {
+        uri: root + 'shared.' + languageId,
+        languageId,
+        content: '.card { color: red; }',
+      }
+
+      const owner: SourceDocument = {
+        ...component,
+        content: './shared.' + languageId,
+      }
+
+      const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+        kind: 'acquired',
+        document: unsupported,
+      }))
+
+      const { analyzer, provider, styling, resolveSpecifier } = createFixture(
+        [owner],
+        true,
+        undefined,
+        undefined,
+        undefined,
+        acquireResource,
+      )
+
+      const result = await analyze(analyzer)
+
+      expect(result.status).toBe('partial')
+      expect(result.sourceDocuments).toEqual([owner, unsupported])
+      expect(result.unsupportedDocuments).toEqual([unsupported])
+      expect(result.documents.map(({ document }) => document)).toEqual([owner])
+
+      expect(result.resourceRelationships).toMatchObject([
+        {
+          importerUri: owner.uri,
+          resource: {
+            kind: 'external-style',
+            reference: { specifier: owner.content },
+          },
+          target: {
+            kind: 'unsupported-language',
+            uri: unsupported.uri,
+            languageId,
+          },
+        },
+      ])
+
+      expect(result.diagnostics.map(({ code }) => code).sort()).toEqual([
+        'core-resource-unsupported-language',
+        'core-unsupported-project-language',
+      ])
+
+      expect(result.externalStyles).toEqual([])
+      expect(result.importedStyles).toEqual([])
+      expect(result.findings.styleRules).toEqual([])
+      expect(result.contextualFindings.styleRules).toEqual([])
+
+      expect(styling.analyze).not.toHaveBeenCalled()
+      expect(resolveSpecifier).not.toHaveBeenCalled()
+      expect(acquireResource).toHaveBeenCalledExactlyOnceWith(owner, owner.content)
+
+      expect(provider.list()).toEqual([owner])
+    },
+  )
+
+  it.each([
+    { placement: 'late' as const },
+    { placement: 'leading' as const, modifiers: 'print' },
+    { placement: 'leading' as const, modifiers: 'layer(theme)' },
+    { placement: 'leading' as const, modifiers: 'supports(display: grid)' },
+  ])('does not acquire or expand ineligible stylesheet imports: %j', async (eligibility) => {
+    const acquireResource = vi.fn<ResourceAcquirer>(async () => ({
+      kind: 'acquired',
+      document: stylesheet,
+    }))
+
+    const { analyzer, styling, resolveSpecifier } = createFixture(
+      [component, stylesheet, tokens],
+      true,
+      undefined,
+      undefined,
+      undefined,
+      acquireResource,
+    )
+
+    styling.analyze.mockImplementation((document) => {
+      const location = createSourceLocationResolver(document)(0, document.content.length)
+
+      return {
+        ...createStylingResult(document),
+        imports:
+          document.uri === stylesheet.uri
+            ? [
+                {
+                  specifier: './tokens.css',
+                  location,
+                  specifierLocation: location,
+                  ...eligibility,
+                },
+              ]
+            : [],
+      }
+    })
+
+    const result = await analyze(analyzer)
+
+    expect(result.status).toBe('partial')
+    expect(acquireResource).toHaveBeenCalledTimes(1)
+    expect(acquireResource).toHaveBeenCalledWith(component, './shared.css')
+
+    expect(resolveSpecifier).toHaveBeenCalledWith('./tokens.css', stylesheet.uri)
+
+    expect(result.externalStyles).toHaveLength(1)
+    expect(result.importedStyles).toEqual([])
+    expect(result.sourceDocuments).toEqual([component, stylesheet, tokens])
+
+    expect(result.resourceRelationships).toMatchObject([
+      {
+        importerUri: component.uri,
+        target: { kind: 'resolved', uri: stylesheet.uri },
+      },
+      {
+        importerUri: stylesheet.uri,
+        resource: {
+          kind: 'stylesheet-import',
+          reference: {
+            specifier: './tokens.css',
+            ...eligibility,
+          },
+        },
+        target: { kind: 'resolved', uri: tokens.uri },
+      },
+    ])
+
+    expect(result.diagnostics).toMatchObject([
+      {
+        code:
+          eligibility.placement === 'late'
+            ? 'stylesheet-import-late'
+            : 'stylesheet-import-modifiers-unsupported',
+      },
+    ])
+  })
+
   it('recursively acquires referenced documents and preserves provenance', async () => {
     const acquiredStylesheet: SourceDocument = {
       ...stylesheet,

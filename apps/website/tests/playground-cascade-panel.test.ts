@@ -28,6 +28,72 @@ async function present(html: string, css: string) {
 }
 
 describe('Playground cascade presentation', () => {
+  it('preserves stylesheet media conditions through nested imports', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(
+      workspace,
+      null,
+      'index.html',
+      '<!doctype html><html><head><title>Test</title>' +
+        '<link rel="stylesheet" href="./styles.css" media="print">' +
+        '</head><body><p class="notice">Saved</p></body></html>',
+    )
+    workspace = addPlaygroundFile(workspace, null, 'styles.css', "@import './tokens.css';")
+    workspace = addPlaygroundFile(workspace, null, 'tokens.css', '.notice { width: 20px; }')
+
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const target = presentPlaygroundCascade(update.result).find(({ label }) => label === 'p.notice')
+
+    expect(target?.properties.find(({ name }) => name === 'width')?.declarations).toEqual([
+      expect.objectContaining({
+        value: '20px',
+        reason: 'Conditional',
+        kind: 'neutral',
+      }),
+    ])
+  })
+
+  it('excludes unrelated indexed stylesheets from HTML cascade candidates', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(
+      workspace,
+      null,
+      'index.html',
+      '<!doctype html><html><head><title>Test</title>' +
+        '<link rel="stylesheet" href="./styles.css">' +
+        '</head><body><p class="notice">Saved</p></body></html>',
+    )
+    workspace = addPlaygroundFile(workspace, null, 'styles.css', "@import './tokens.css';")
+    workspace = addPlaygroundFile(workspace, null, 'tokens.css', '.notice { width: 20px; }')
+    workspace = addPlaygroundFile(workspace, null, 'unrelated.css', '.notice { width: 99px; }')
+
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const target = presentPlaygroundCascade(update.result).find(({ label }) => label === 'p.notice')
+    const property = target?.properties.find(({ name }) => name === 'width')
+
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        value: '20px',
+        kind: 'neutral',
+        source: expect.objectContaining({
+          documentUri: 'playground:///tokens.css',
+        }),
+      }),
+    ])
+  })
+
   it('presents competing external declarations as neutral evidence', async () => {
     const targets = await present(
       '<button class="button primary">Save</button>',
@@ -199,6 +265,59 @@ async function presentEmbedded(html: string, css: string) {
 }
 
 describe('Authored cascade presentation', () => {
+  it('keeps declaration priority neutral when stylesheet ordering is incomplete', async () => {
+    const content = `<!doctype html>
+<html>
+  <head>
+    <title>Test</title>
+    <style>.notice { width: 20px; }</style>
+    <link rel="stylesheet" href="./missing.css">
+  </head>
+  <body><p class="notice">Saved</p></body>
+</html>`
+
+    const workspace = addPlaygroundFile(createPlaygroundWorkspace(), null, 'index.html', content)
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const target = presentPlaygroundCascade(update.result).find(({ label }) => label === 'p.notice')
+    const property = target?.properties.find(({ name }) => name === 'width')
+
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({ value: '20px', kind: 'neutral' }),
+    ])
+    expect(property?.explanation).toContain('could not be established')
+  })
+
+  it('keeps inert embedded stylesheet declarations neutral', async () => {
+    const content = `<!doctype html>
+<html>
+  <head><title>Test</title></head>
+  <body>
+    <template><style>.notice { width: 99px; }</style></template>
+    <style>.notice { width: 20px; }</style>
+    <p class="notice">Saved</p>
+  </body>
+</html>`
+
+    const workspace = addPlaygroundFile(createPlaygroundWorkspace(), null, 'index.html', content)
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const target = presentPlaygroundCascade(update.result).find(({ label }) => label === 'p.notice')
+    const declarations = target?.properties.find(({ name }) => name === 'width')?.declarations
+
+    expect(declarations).toHaveLength(2)
+    expect(declarations?.every(({ kind }) => kind === 'neutral')).toBe(true)
+    expect(declarations?.find(({ value }) => value === '99px')?.reason).toMatch(/template/i)
+  })
+
   it('preserves established declaration priority within an authored document', async () => {
     const { targets } = await presentEmbedded(
       '<p class="notice">Saved</p>',

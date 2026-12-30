@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Discover static stylesheet module imports in module and instance scripts through shared adapter utilities.
+
 - Register Svelte styling boundary interpretation through the
   optional framework adapter capability for contextual boundary
   collection in shared project analysis.

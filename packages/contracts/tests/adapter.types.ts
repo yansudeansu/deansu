@@ -17,13 +17,18 @@ import type {
   LanguageId,
   MappedSourceContent,
   MarkupElement,
+  ResourceResolutionLimitation,
+  ResourceResolutionMode,
   SourceDocument,
   SourceLocation,
+  StyleCondition,
   StyleRule,
   StyleScope,
   StylingAdapter,
   StylingAnalysisResult,
+  StylesheetApplicability,
   StylesheetImport,
+  StylesheetLimitation,
 } from '../src/index.js'
 
 // Language identification
@@ -61,13 +66,60 @@ expectTypeOf<FrameworkAnalysisResult['styleBlocks']>().toEqualTypeOf<
   readonly EmbeddedStyleBlock[]
 >()
 
+// Stylesheet applicability
+expectTypeOf<StylesheetApplicability['conditions']>().toEqualTypeOf<readonly StyleCondition[]>()
+expectTypeOf<StylesheetApplicability['limitations']>().toEqualTypeOf<
+  readonly StylesheetLimitation[]
+>()
+expectTypeOf<StylesheetApplicability>().toEqualTypeOf<Readonly<StylesheetApplicability>>()
+expectTypeOf<StylesheetLimitation['kind']>().toEqualTypeOf<
+  'disabled' | 'alternate' | 'inert' | 'unsupported'
+>()
+expectTypeOf<StylesheetLimitation['reason']>().toEqualTypeOf<string>()
+expectTypeOf<StylesheetLimitation['location']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<StylesheetLimitation>().toEqualTypeOf<Readonly<StylesheetLimitation>>()
+
+// Resource resolution semantics
+expectTypeOf<ResourceResolutionMode>().toEqualTypeOf<'relative-url' | 'module'>()
+
+// Resource resolution limitations
+expectTypeOf<ResourceResolutionLimitation['reason']>().toEqualTypeOf<string>()
+expectTypeOf<ResourceResolutionLimitation['location']>().toEqualTypeOf<SourceLocation>()
+expectTypeOf<ResourceResolutionLimitation>().toEqualTypeOf<Readonly<ResourceResolutionLimitation>>()
+
 // Embedded stylesheets
+expectTypeOf<EmbeddedStyleBlock['resolutionLimitation']>().toEqualTypeOf<
+  ResourceResolutionLimitation | undefined
+>()
+expectTypeOf<
+  Omit<EmbeddedStyleBlock, 'applicability' | 'resolutionLimitation'>
+>().toExtend<EmbeddedStyleBlock>()
+expectTypeOf<EmbeddedStyleBlock['applicability']>().toEqualTypeOf<
+  StylesheetApplicability | undefined
+>()
+expectTypeOf<EmbeddedStyleBlock>().toEqualTypeOf<Readonly<EmbeddedStyleBlock>>()
+expectTypeOf<Omit<EmbeddedStyleBlock, 'applicability'>>().toExtend<EmbeddedStyleBlock>()
 expectTypeOf<EmbeddedStyleBlock['location']>().toEqualTypeOf<SourceLocation>()
 expectTypeOf<EmbeddedStyleBlock['mappedContent']>().toEqualTypeOf<MappedSourceContent | undefined>()
 expectTypeOf<EmbeddedStyleBlock['component']>().toEqualTypeOf<SourceLocation | undefined>()
 expectTypeOf<EmbeddedStyleBlock['scopes']>().toEqualTypeOf<readonly StyleScope[]>()
 
 // External stylesheet references
+expectTypeOf<ExternalStyleReference['resolutionMode']>().toEqualTypeOf<
+  ResourceResolutionMode | undefined
+>()
+expectTypeOf<Omit<ExternalStyleReference, 'resolutionMode'>>().toExtend<ExternalStyleReference>()
+expectTypeOf<ExternalStyleReference['resolutionLimitation']>().toEqualTypeOf<
+  ResourceResolutionLimitation | undefined
+>()
+expectTypeOf<
+  Omit<ExternalStyleReference, 'applicability' | 'resolutionLimitation'>
+>().toExtend<ExternalStyleReference>()
+expectTypeOf<ExternalStyleReference['applicability']>().toEqualTypeOf<
+  StylesheetApplicability | undefined
+>()
+expectTypeOf<ExternalStyleReference>().toEqualTypeOf<Readonly<ExternalStyleReference>>()
+expectTypeOf<Omit<ExternalStyleReference, 'applicability'>>().toExtend<ExternalStyleReference>()
 expectTypeOf<FrameworkAnalysisResult['externalStyleReferences']>().toEqualTypeOf<
   readonly ExternalStyleReference[] | undefined
 >()

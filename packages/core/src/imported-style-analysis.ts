@@ -274,6 +274,11 @@ export async function analyzeImportedStyles(
       continue
     }
 
+    // Shared resource relationships retain the authored resolution diagnostic.
+    if (embedded.block.resolutionLimitation !== undefined) {
+      continue
+    }
+
     const importerUri = embedded.block.location.uri
     const importer = available.get(importerUri)
 

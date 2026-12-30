@@ -1,7 +1,12 @@
-import type { EmbeddedStyleBlock, MarkupElement } from '@deansu/contracts'
+import type {
+  EmbeddedStyleBlock,
+  MarkupElement,
+  ResourceResolutionLimitation,
+} from '@deansu/contracts'
 
 import { visitElements } from './element.js'
 import type { HtmlSourceReader } from './source.js'
+import { extractStylesheetApplicability } from './stylesheet-applicability.js'
 
 function isCssStyleElement(element: MarkupElement): boolean {
   if (element.tagName !== 'style' || element.namespace !== 'http://www.w3.org/1999/xhtml') {
@@ -21,15 +26,20 @@ function isCssStyleElement(element: MarkupElement): boolean {
 export function extractStyleBlocks(
   elements: readonly MarkupElement[],
   source: HtmlSourceReader,
+  documentResolutionLimitation?: ResourceResolutionLimitation,
 ): readonly EmbeddedStyleBlock[] {
   const styleBlocks: EmbeddedStyleBlock[] = []
 
-  visitElements(elements, (element) => {
+  visitElements(elements, (element, templates) => {
     if (!isCssStyleElement(element) || !element.startTagLocation || !element.endTagLocation) {
       return
     }
 
     styleBlocks.push({
+      applicability: extractStylesheetApplicability(element, templates),
+      ...(documentResolutionLimitation
+        ? { resolutionLimitation: documentResolutionLimitation }
+        : {}),
       languageId: 'css',
       location: source.resolveLocation(
         element.startTagLocation.range.end.offset,

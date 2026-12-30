@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Declare module resolution semantics for discovered stylesheet imports.
+
 - Expose shared static stylesheet import discovery through
   `discoverStyleImports` for framework adapters.
 

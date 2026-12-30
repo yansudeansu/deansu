@@ -439,6 +439,140 @@ describe('Contextual stylesheet import analysis', () => {
   })
 })
 
+describe('Authored contextual import resolution limitations', () => {
+  function restrict(embedded: EmbeddedStyleAnalysis): EmbeddedStyleAnalysis {
+    return {
+      ...embedded,
+      block: {
+        ...embedded.block,
+        resolutionLimitation: {
+          reason: 'Authored resource resolution is unsupported.',
+          location: embedded.block.location,
+        },
+      },
+    }
+  }
+
+  it.each([true, false])(
+    'does not access restricted imports when the target is available: %s',
+    async (available) => {
+      const fixture = await createFixture(available ? [stylesheet] : [])
+      const embedded = restrict(fixture.embedded([createImport(component, './shared.css')]))
+      const resolveSpecifier = vi.fn(fixture.options.resolveSpecifier)
+      const prepareResource = vi.fn(() => Promise.resolve())
+      const selectStylingAdapter = vi.fn(() => undefined)
+
+      const expansion = await analyzeImportedStyles(fixture.analyses, [embedded], [], {
+        ...fixture.options,
+        resolveSpecifier,
+        prepareResource,
+        selectStylingAdapter,
+      })
+
+      expect(resolveSpecifier).not.toHaveBeenCalled()
+      expect(prepareResource).not.toHaveBeenCalled()
+      expect(selectStylingAdapter).not.toHaveBeenCalled()
+      expect(expansion.styles).toEqual([])
+      expect(expansion.diagnostics).toEqual([])
+    },
+  )
+
+  it.each([true, false])(
+    'preserves independent import eligibility with restricted origin first: %s',
+    async (restrictedFirst) => {
+      const fixture = await createFixture()
+      const eligible = fixture.embedded([createImport(component, './shared.css')])
+      const restricted = restrict(eligible)
+      const resolveSpecifier = vi.fn(fixture.options.resolveSpecifier)
+      const prepareResource = vi.fn(() => Promise.resolve())
+
+      const expansion = await analyzeImportedStyles(
+        fixture.analyses,
+        restrictedFirst ? [restricted, eligible] : [eligible, restricted],
+        [],
+        {
+          ...fixture.options,
+          resolveSpecifier,
+          prepareResource,
+        },
+      )
+
+      expect(expansion.diagnostics).toEqual([])
+      expect(expansion.styles).toHaveLength(1)
+      expect(expansion.styles[0]?.origin).toEqual({
+        kind: 'embedded',
+        importerUri: component.uri,
+        block: eligible.block,
+      })
+      expect(expansion.styles[0]?.targetUri).toBe(stylesheet.uri)
+      expect(resolveSpecifier).toHaveBeenCalledTimes(1)
+      expect(prepareResource).toHaveBeenCalledExactlyOnceWith('./shared.css', component.uri)
+    },
+  )
+
+  it('does not confuse applicability with import resolution eligibility', async () => {
+    const fixture = await createFixture()
+    const embedded = fixture.embedded([createImport(component, './shared.css')])
+    const conditional: EmbeddedStyleAnalysis = {
+      ...embedded,
+      block: {
+        ...embedded.block,
+        applicability: {
+          conditions: [],
+          limitations: [
+            {
+              kind: 'inert',
+              reason: 'Authored stylesheet applicability is limited.',
+              location: embedded.block.location,
+            },
+          ],
+        },
+      },
+    }
+
+    const expansion = await analyzeImportedStyles(
+      fixture.analyses,
+      [conditional],
+      [],
+      fixture.options,
+    )
+
+    expect(expansion.diagnostics).toEqual([])
+    expect(expansion.styles).toHaveLength(1)
+    expect(expansion.styles[0]?.origin).toEqual({
+      kind: 'embedded',
+      importerUri: component.uri,
+      block: conditional.block,
+    })
+    expect(expansion.styles[0]?.targetUri).toBe(stylesheet.uri)
+  })
+
+  it('preserves eligible external imports alongside restricted embedded origins', async () => {
+    const fixture = await createFixture()
+    const embedded = restrict(fixture.embedded([createImport(component, './shared.css')]))
+    const external = fixture.external([createImport(stylesheet, './tokens.css')])
+    const resolveSpecifier = vi.fn(fixture.options.resolveSpecifier)
+    const prepareResource = vi.fn(() => Promise.resolve())
+
+    const expansion = await analyzeImportedStyles(fixture.analyses, [embedded], [external], {
+      ...fixture.options,
+      resolveSpecifier,
+      prepareResource,
+    })
+
+    expect(expansion.diagnostics).toEqual([])
+    expect(expansion.styles).toHaveLength(1)
+    expect(expansion.styles[0]?.origin).toEqual({
+      kind: 'external',
+      importerUri: component.uri,
+      reference: external.reference,
+    })
+    expect(expansion.styles[0]?.targetUri).toBe(tokens.uri)
+    expect(resolveSpecifier).toHaveBeenCalledTimes(1)
+    expect(prepareResource).toHaveBeenCalledExactlyOnceWith('./tokens.css', stylesheet.uri)
+  })
+})
+
 describe('Contextual stylesheet import edge cases', () => {
   it('reports unsupported imported styling languages', async () => {
     const unsupported: SourceDocument = {

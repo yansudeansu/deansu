@@ -124,7 +124,7 @@ export async function createFilesystemResourceAcquisition({
     })
   }
 
-  const acquireResource: ResourceAcquirer = async (importer, specifier) => {
+  const acquireResource: ResourceAcquirer = async (importer, specifier, mode) => {
     const local = localResolver(specifier, importer.uri)
     const provenance = importer.provenance
     const explicitRelative = specifier.startsWith('./') || specifier.startsWith('../')
@@ -145,7 +145,7 @@ export async function createFilesystemResourceAcquisition({
       }
     }
 
-    if (provenance === undefined && explicitRelative) {
+    if (provenance === undefined && (explicitRelative || mode === 'relative-url')) {
       return local
     }
 
@@ -157,12 +157,13 @@ export async function createFilesystemResourceAcquisition({
     attempts += 1
 
     let resolution =
-      provenance !== undefined && !specifier.startsWith('@')
+      provenance !== undefined && (mode === 'relative-url' || !specifier.startsWith('@'))
         ? await resolvePackageRelativeResource(specifier, importer.uri, provenance, packageOptions)
         : await resolvePackageResource(specifier, importer.uri, packageOptions)
 
     if (
       provenance !== undefined &&
+      mode !== 'relative-url' &&
       !explicitRelative &&
       !specifier.startsWith('@') &&
       resolution.kind === 'missing'

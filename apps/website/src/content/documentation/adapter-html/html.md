@@ -42,16 +42,17 @@ read the document URI or acquire external resources.
 
 ## Supported analysis
 
-| Feature              | Available analysis                                        |
-| -------------------- | --------------------------------------------------------- |
-| HTML documents       | Normalized document element structure.                    |
-| HTML fragments       | Explicit fragment parsing.                                |
-| Elements             | Authored and implicit elements, namespaces and hierarchy. |
-| Attributes           | Normalized names, decoded values and source locations.    |
-| Classes              | Static class references and original source ranges.       |
-| Template content     | Separately represented template element content.          |
-| Embedded stylesheets | Supported CSS content within style elements.              |
-| Diagnostics          | Recoverable parser and source-mapping problems.           |
+| Feature              | Available analysis                                         |
+| -------------------- | ---------------------------------------------------------- |
+| HTML documents       | Normalized document element structure.                     |
+| HTML fragments       | Explicit fragment parsing.                                 |
+| Elements             | Authored and implicit elements, namespaces and hierarchy.  |
+| Attributes           | Normalized names, decoded values and source locations.     |
+| Classes              | Static class references and original source ranges.        |
+| Template content     | Separately represented template element content.           |
+| Embedded stylesheets | Supported CSS content within style elements.               |
+| Linked stylesheets   | Authored stylesheet references and applicability evidence. |
+| Diagnostics          | Recoverable parser and source-mapping problems.            |
 
 The adapter discovers markup information. Relationships between
 markup and stylesheets are analyzed by `@deansu/core`.
@@ -60,7 +61,7 @@ markup and stylesheets are analyzed by `@deansu/core`.
 
 - [Document and fragment analysis](/docs/markup/html/documents) — Configure HTML document and fragment parsing and interpret analysis results.
 - [Elements and class references](/docs/markup/html/elements) — Inspect normalized HTML elements, attributes, class references and original source locations.
-- [Embedded styles](/docs/markup/html/styles) — Discover embedded CSS stylesheets in HTML and analyze them through the shared project analyzer.
+- [Stylesheets](/docs/markup/html/styles) — Discover embedded and linked stylesheets through shared project analysis.
 
 ## API reference
 

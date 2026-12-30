@@ -430,6 +430,126 @@ describe('Contextual template metadata', () => {
 })
 
 describe('analyzeProject', () => {
+  describe('Authored stylesheet resolution semantics', () => {
+    it.each([
+      {
+        name: 'HTML links without a local target',
+        filename: 'index.html',
+        content: createHtml('<link rel="stylesheet" href="vendor/styles.css">'),
+        local: false,
+        expectedTarget: 'missing',
+      },
+      {
+        name: 'HTML links with a local target',
+        filename: 'index.html',
+        content: createHtml('<link rel="stylesheet" href="vendor/styles.css">'),
+        local: true,
+        expectedTarget: 'resolved',
+      },
+      {
+        name: 'JavaScript stylesheet imports',
+        filename: 'main.ts',
+        content: "import 'vendor/styles.css'",
+        local: false,
+        expectedTarget: 'resolved',
+      },
+    ])(
+      'preserves resolution semantics for $name',
+      async ({ filename, content, local, expectedTarget }) => {
+        const directory = await mkdtemp(join(tmpdir(), 'deansu-stylesheet-semantics-'))
+
+        try {
+          const root = await realpath(directory)
+          const dependency = join(root, 'node_modules/vendor')
+          const dependencyUri = pathToFileURL(join(dependency, 'styles.css')).href
+          const localUri = pathToFileURL(join(root, 'vendor/styles.css')).href
+          const importerUri = pathToFileURL(join(root, filename)).href
+
+          await mkdir(dependency, { recursive: true })
+
+          await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages: []', 'utf8')
+
+          await writeFile(
+            join(dependency, 'package.json'),
+            JSON.stringify({
+              name: 'vendor',
+              exports: { './styles.css': './styles.css' },
+            }),
+            'utf8',
+          )
+
+          await writeFile(join(dependency, 'styles.css'), '.dependency { color: red; }', 'utf8')
+
+          await writeFile(join(root, filename), content, 'utf8')
+
+          if (local) {
+            await mkdir(join(root, 'vendor'), { recursive: true })
+            await writeFile(join(root, 'vendor/styles.css'), '.local { color: blue; }', 'utf8')
+          }
+
+          const result = await analyzeProject(root)
+          const expectedUri = filename === 'index.html' ? localUri : dependencyUri
+
+          expect(result.resourceRelationships).toHaveLength(1)
+
+          expect(result.resourceRelationships[0]).toMatchObject({
+            importerUri,
+            resource: {
+              kind: 'external-style',
+              reference: {
+                specifier: 'vendor/styles.css',
+              },
+            },
+            target: {
+              kind: expectedTarget,
+              uri: expectedUri,
+            },
+          })
+
+          expect(result.status).toBe(expectedTarget === 'missing' ? 'partial' : 'complete')
+
+          expect(result.documents.map(({ uri }) => uri).sort()).toEqual(
+            [importerUri, ...(expectedTarget === 'resolved' ? [expectedUri] : [])].sort(),
+          )
+
+          if (expectedTarget === 'missing') {
+            expect(result.diagnostics).toMatchObject([
+              {
+                code: 'core-resource-missing',
+                severity: 'warning',
+                uri: importerUri,
+              },
+            ])
+
+            expect(result.contextualFindings.styleRules).toEqual([])
+          } else {
+            expect(result.diagnostics).toEqual([])
+
+            expect(
+              result.contextualFindings.styleRules.map(({ location }) => location.uri),
+            ).toEqual([expectedUri])
+          }
+
+          if (filename === 'index.html') {
+            expect(result.documents.some(({ uri }) => uri === dependencyUri)).toBe(false)
+          } else {
+            expect(result.documents).toContainEqual(
+              expect.objectContaining({
+                uri: dependencyUri,
+                provenance: expect.objectContaining({
+                  origin: 'dependency',
+                  packageName: 'vendor',
+                }),
+              }),
+            )
+          }
+        } finally {
+          await rm(directory, { recursive: true, force: true })
+        }
+      },
+    )
+  })
+
   it('discovers and analyzes documents directly from the filesystem', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'deansu-analysis-'))
 

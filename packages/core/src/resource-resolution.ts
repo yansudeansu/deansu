@@ -1,4 +1,4 @@
-import type { DocumentProvider, SourceDocument } from '@deansu/contracts'
+import type { DocumentProvider, ResourceResolutionMode, SourceDocument } from '@deansu/contracts'
 
 export type ResourceSpecifierResolution =
   | { readonly kind: 'resolved'; readonly uri: string }
@@ -15,6 +15,7 @@ export type ResourceSpecifierResolution =
 export type ResourceSpecifierResolver = (
   specifier: string,
   importerUri: string,
+  mode?: ResourceResolutionMode,
 ) => ResourceSpecifierResolution
 
 export type ResourceResolution =
@@ -44,8 +45,12 @@ export function resolveResource(
   importerUri: string,
   provider: DocumentProvider,
   resolveSpecifier: ResourceSpecifierResolver,
+  mode?: ResourceResolutionMode,
 ): ResourceResolution {
-  const resolution = resolveSpecifier(specifier, importerUri)
+  const resolution =
+    mode === undefined
+      ? resolveSpecifier(specifier, importerUri)
+      : resolveSpecifier(specifier, importerUri, mode)
 
   if (resolution.kind !== 'resolved') {
     return resolution

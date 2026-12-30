@@ -9,8 +9,8 @@ It is implemented in `@deansu/adapter-html` using the framework adapter
 contracts defined in `@deansu/contracts`.
 
 The adapter extracts normalized markup structures, attributes, class references,
-embedded stylesheets, and parser diagnostics while preserving original source
-locations.
+embedded stylesheets, external stylesheet references, applicability evidence,
+and parser diagnostics while preserving original source locations.
 
 ## Parser selection
 
@@ -65,17 +65,20 @@ Both configurations implement the same framework adapter contract.
 
 ## Architecture
 
-| Module               | Responsibility                                |
-| -------------------- | --------------------------------------------- |
-| `adapter.ts`         | Adapter orchestration and analysis results.   |
-| `parser.ts`          | HTML parsing and parser diagnostics.          |
-| `source.ts`          | Original source text and location resolution. |
-| `attribute.ts`       | Attribute normalization and source ranges.    |
-| `attribute-value.ts` | Entity-aware attribute value source mapping.  |
-| `element.ts`         | Element normalization and tree traversal.     |
-| `reference.ts`       | Class reference extraction.                   |
-| `style-block.ts`     | Embedded stylesheet extraction.               |
-| `index.ts`           | Public package exports.                       |
+| Module                        | Responsibility                                                |
+| ----------------------------- | ------------------------------------------------------------- |
+| `adapter.ts`                  | Adapter orchestration and analysis results.                   |
+| `parser.ts`                   | HTML parsing and parser diagnostics.                          |
+| `source.ts`                   | Original source text and location resolution.                 |
+| `attribute.ts`                | Attribute normalization and source ranges.                    |
+| `attribute-value.ts`          | Entity-aware attribute value source mapping.                  |
+| `element.ts`                  | Element normalization and tree traversal.                     |
+| `reference.ts`                | Class reference extraction.                                   |
+| `style-block.ts`              | Embedded stylesheet extraction.                               |
+| `external-style.ts`           | External stylesheet reference discovery.                      |
+| `stylesheet-applicability.ts` | Authored stylesheet conditions and applicability limitations. |
+| `stylesheet-resolution.ts`    | Authored resource resolution limitations.                     |
+| `index.ts`                    | Public package exports.                                       |
 
 Parser-specific data structures remain internal to the adapter.
 
@@ -161,6 +164,34 @@ Standalone HTML does not introduce additional component-specific styling scopes.
 
 Stylesheet extraction does not establish that a stylesheet is active at runtime.
 
+## External stylesheet references
+
+The adapter discovers HTML link elements whose rel attribute contains the
+case-insensitive stylesheet token.
+
+References preserve the decoded href, original source locations and authored
+order, including repeated references to the same stylesheet.
+
+The adapter declares relative URL resolution semantics. Shared project analysis
+resolves supported local references without falling back to package-name
+resolution.
+
+Missing href attributes and inconsistent source metadata produce diagnostics.
+
+Unsupported URL forms, unsupported stylesheet types and document-level base
+href declarations retain explicit resolution limitations. Discovery does not
+authorize resource acquisition or network access.
+
+## Stylesheet applicability
+
+Embedded and external stylesheets retain authored media conditions and
+applicability limitations, including disabled and alternate stylesheets,
+inert template content and unsupported declarative shadow DOM contexts.
+
+These findings describe static evidence rather than runtime stylesheet activity.
+Shared project analysis preserves authored stylesheet occurrences and supported
+import expansion order without establishing full contextual cascade priority.
+
 ## Diagnostics
 
 Analysis results use the shared analysis status contract:
@@ -193,6 +224,8 @@ The adapter includes runtime tests for:
 - HTML entity decoding and source mapping.
 - Class references.
 - Embedded stylesheets.
+- External stylesheet references and authored occurrence order.
+- Stylesheet applicability and resolution limitations.
 - Missing and inconsistent source metadata.
 - Parser and analysis failure handling.
 
@@ -207,7 +240,7 @@ The adapter does not currently perform:
 - CSS cascade resolution.
 - Dynamic class expression analysis.
 - Inline style attribute analysis.
-- External stylesheet resolution.
+- Independent resource resolution or acquisition.
 - SVG stylesheet content normalization.
 - Stylesheet media condition evaluation.
 - Runtime DOM inspection.

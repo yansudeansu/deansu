@@ -62,6 +62,123 @@ describe('CSS stylesheet imports', () => {
     expect(result.imports).toHaveLength(2)
   })
 
+  it.each([
+    String.raw`"./sh\61 red.css"`,
+    String.raw`url(./sh\61 red.css)`,
+    String.raw`url("./sh\61 red.css")`,
+  ])('decodes escaped import targets while preserving source: %s', (target) => {
+    const content = `@import ${target};`
+    const result = extract(content)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.imports).toHaveLength(1)
+
+    const [item] = result.imports
+
+    if (!item) {
+      throw new Error('Expected a stylesheet import')
+    }
+
+    expect(item.specifier).toBe('./shared.css')
+    expect(item.placement).toBe('leading')
+    expect(item.specifierLocation.uri).toBe('playground:///index.css')
+
+    const range = item.specifierLocation.range
+
+    expect(content.slice(range.start.offset, range.end.offset)).toBe(target)
+    expect(content.slice(item.location.range.start.offset, item.location.range.end.offset)).toBe(
+      content,
+    )
+  })
+
+  it('decodes escaped remote schemes without resolving them', () => {
+    const target = String.raw`"\68 ttps://example.com/style.css"`
+    const content = `@import ${target};`
+    const result = extract(content)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.imports).toHaveLength(1)
+
+    const [item] = result.imports
+
+    if (!item) {
+      throw new Error('Expected a stylesheet import')
+    }
+
+    expect(item.specifier).toBe('https://example.com/style.css')
+
+    const range = item.specifierLocation.range
+
+    expect(content.slice(range.start.offset, range.end.offset)).toBe(target)
+  })
+
+  it('preserves distinct authored locations for equivalent import targets', () => {
+    const targets = ['"./shared.css"', String.raw`url(./sh\61 red.css)`, "'./shared.css'"]
+    const rules = targets.map((target) => `@import ${target};`)
+    const content = rules.join('\n')
+    const result = extract(content)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.imports.map(({ specifier }) => specifier)).toEqual([
+      './shared.css',
+      './shared.css',
+      './shared.css',
+    ])
+    expect(
+      result.imports.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(rules)
+    expect(
+      result.imports.map(({ specifierLocation }) =>
+        content.slice(specifierLocation.range.start.offset, specifierLocation.range.end.offset),
+      ),
+    ).toEqual(targets)
+    let offset = 0
+    const expectedOffsets = rules.map((rule) => {
+      const start = offset
+      offset += rule.length + 1
+      return start
+    })
+
+    expect(result.imports.map(({ location }) => location.range.start.offset)).toEqual(
+      expectedOffsets,
+    )
+  })
+
+  it('marks imports following a layer block as late', () => {
+    const result = extract(`
+      @layer reset {}
+      @import './shared.css';
+    `)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.imports).toMatchObject([{ specifier: './shared.css', placement: 'late' }])
+  })
+
+  it('preserves authored order across conditional and unconditional imports', () => {
+    const result = extract(`
+      @import './shared.css' screen;
+      @import './tokens.css';
+      @import './shared.css' layer(theme);
+      @import './shared.css';
+    `)
+
+    expect(result.diagnostics).toEqual([])
+    expect(
+      result.imports.map(({ specifier, placement, modifiers }) => ({
+        specifier,
+        placement,
+        modifiers,
+      })),
+    ).toEqual([
+      { specifier: './shared.css', placement: 'leading', modifiers: 'screen' },
+      { specifier: './tokens.css', placement: 'leading', modifiers: undefined },
+      { specifier: './shared.css', placement: 'leading', modifiers: 'layer(theme)' },
+      { specifier: './shared.css', placement: 'leading', modifiers: undefined },
+    ])
+  })
+
   it('preserves external targets without resolving them', () => {
     const result = extract(`
       @import 'https://example.com/styles.css';

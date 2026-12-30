@@ -146,6 +146,7 @@ describe('React stylesheet imports', () => {
 
     expect(result.externalStyleReferences).toEqual([
       {
+        resolutionMode: 'module',
         specifier: './theme.css',
         languageId: 'css',
         scopes: [{ kind: 'global' }],

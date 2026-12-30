@@ -6,10 +6,12 @@ import type {
 } from '@deansu/contracts'
 
 import { normalizeElements } from './element.js'
+import { extractExternalStyleReferences } from './external-style.js'
 import { parseHtmlDocument, type HtmlParseMode } from './parser.js'
 import { extractClassReferences } from './reference.js'
 import { createHtmlSourceReader } from './source.js'
 import { extractStyleBlocks } from './style-block.js'
+import { extractDocumentBaseResolutionLimitation } from './stylesheet-resolution.js'
 
 export interface HtmlAdapterOptions {
   readonly mode?: HtmlParseMode
@@ -60,8 +62,19 @@ export function createHtmlAdapter({
         const source = createHtmlSourceReader(document)
         const elements = normalizeElements(parsed.root, source)
         const references = extractClassReferences(elements, source)
-        const styleBlocks = extractStyleBlocks(elements, source)
-        const diagnostics = [...parsed.diagnostics, ...references.diagnostics]
+        const documentResolutionLimitation = extractDocumentBaseResolutionLimitation(elements)
+
+        const styleBlocks = extractStyleBlocks(elements, source, documentResolutionLimitation)
+        const externalStyles = extractExternalStyleReferences(
+          elements,
+          source,
+          documentResolutionLimitation,
+        )
+        const diagnostics = [
+          ...parsed.diagnostics,
+          ...references.diagnostics,
+          ...externalStyles.diagnostics,
+        ]
 
         return {
           documentUri: document.uri,
@@ -70,6 +83,7 @@ export function createHtmlAdapter({
           elements,
           classReferences: references.classReferences,
           styleBlocks,
+          externalStyleReferences: externalStyles.externalStyleReferences,
         }
       } catch (error) {
         return failedResult(document, [

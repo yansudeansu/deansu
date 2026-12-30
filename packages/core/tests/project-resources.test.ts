@@ -162,6 +162,58 @@ describe('Project resource resolution', () => {
     expect(result.diagnostics).toEqual([])
   })
 
+  it('accepts standalone stylesheets without import discovery', () => {
+    const stylingResult = { ...createStylingResult(stylesheet) }
+    delete stylingResult.imports
+
+    expect(stylingResult).not.toHaveProperty('imports')
+
+    const analysis: DocumentAnalysis = {
+      kind: 'styling',
+      adapterId: 'css',
+      document: stylesheet,
+      result: stylingResult,
+    }
+
+    const resolver = vi.fn(resolveSpecifier)
+
+    const result = resolveProjectResources([analysis], [], createProvider(), resolver)
+
+    expect(result.relationships).toEqual([])
+    expect(result.diagnostics).toEqual([])
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
+  it('accepts embedded stylesheets without import discovery', () => {
+    const stylingResult = { ...createStylingResult(component) }
+    delete stylingResult.imports
+
+    expect(stylingResult).not.toHaveProperty('imports')
+
+    const embedded: EmbeddedStyleAnalysis = {
+      adapterId: 'css',
+      block: {
+        languageId: 'css',
+        location,
+        scopes: styleReference.scopes,
+      },
+      result: stylingResult,
+    }
+
+    const resolver = vi.fn(resolveSpecifier)
+
+    const result = resolveProjectResources(
+      [createComponentAnalysis()],
+      [embedded],
+      createProvider(),
+      resolver,
+    )
+
+    expect(result.relationships).toEqual([])
+    expect(result.diagnostics).toEqual([])
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
   it('resolves external styles and templates with their authored context', () => {
     const result = resolveProjectResources(
       [
@@ -679,5 +731,222 @@ describe('External template resource resolution', () => {
       kind: 'unsupported',
     })
     expect(result.diagnostics[0]?.code).toBe('core-resource-unsupported')
+  })
+})
+
+describe('Authored resource resolution limitations', () => {
+  const limitation = {
+    reason: 'Authored resource resolution is unsupported.',
+    location: createSourceLocationResolver(component)(0, 1),
+  }
+
+  const restrictedReference: ExternalStyleReference = {
+    ...styleReference,
+    resolutionLimitation: limitation,
+  }
+
+  const expectedDiagnostic = {
+    code: 'core-resource-unsupported',
+    severity: 'warning',
+    message: `Resource unsupported: ./shared.css (${limitation.reason})`,
+    source: 'core',
+    location: limitation.location,
+  }
+
+  function createObservedProvider() {
+    return {
+      get: vi.fn(() => stylesheet),
+      list: vi.fn(() => [stylesheet]),
+      isExcluded: vi.fn(() => false),
+    }
+  }
+
+  it('preserves restricted external stylesheet relationships without resource access', () => {
+    const provider = createObservedProvider()
+    const resolver = vi.fn(resolveSpecifier)
+
+    const result = resolveProjectResources(
+      [createComponentAnalysis([restrictedReference]), createStylesheetAnalysis()],
+      [],
+      provider,
+      resolver,
+    )
+
+    expect(result.relationships).toEqual([
+      {
+        importerUri: component.uri,
+        resource: {
+          kind: 'external-style',
+          reference: restrictedReference,
+        },
+        target: { kind: 'unsupported' },
+      },
+    ])
+
+    expect(result.diagnostics).toEqual([expectedDiagnostic])
+    expect(resolver).not.toHaveBeenCalled()
+    expect(provider.get).not.toHaveBeenCalled()
+    expect(provider.list).not.toHaveBeenCalled()
+    expect(provider.isExcluded).not.toHaveBeenCalled()
+  })
+
+  it('preserves embedded import limitations without resource access', () => {
+    const provider = createObservedProvider()
+    const resolver = vi.fn(resolveSpecifier)
+
+    const embedded: EmbeddedStyleAnalysis = {
+      adapterId: 'css',
+      block: {
+        languageId: 'css',
+        location,
+        scopes: styleReference.scopes,
+        resolutionLimitation: limitation,
+      },
+      result: {
+        ...createStylingResult(component),
+        imports: [stylesheetImport],
+      },
+    }
+
+    const result = resolveProjectResources(
+      [createComponentAnalysis(), createStylesheetAnalysis()],
+      [embedded],
+      provider,
+      resolver,
+    )
+
+    expect(result.relationships).toEqual([
+      {
+        importerUri: component.uri,
+        resource: {
+          kind: 'stylesheet-import',
+          reference: stylesheetImport,
+          scopes: styleReference.scopes,
+          resolutionLimitation: limitation,
+        },
+        target: { kind: 'unsupported' },
+      },
+    ])
+
+    expect(result.diagnostics).toEqual([expectedDiagnostic])
+    expect(resolver).not.toHaveBeenCalled()
+    expect(provider.get).not.toHaveBeenCalled()
+    expect(provider.list).not.toHaveBeenCalled()
+    expect(provider.isExcluded).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])(
+    'preserves independent occurrence eligibility with restricted occurrence first: %s',
+    (restrictedFirst) => {
+      const provider = createObservedProvider()
+      const resolver = vi.fn(resolveSpecifier)
+
+      const references = restrictedFirst
+        ? [restrictedReference, styleReference]
+        : [styleReference, restrictedReference]
+
+      const result = resolveProjectResources(
+        [createComponentAnalysis(references), createStylesheetAnalysis()],
+        [],
+        provider,
+        resolver,
+      )
+
+      const resolved = {
+        kind: 'resolved',
+        uri: stylesheet.uri,
+      }
+
+      const unsupported = { kind: 'unsupported' }
+
+      expect(result.relationships.map(({ target }) => target)).toEqual(
+        restrictedFirst ? [unsupported, resolved] : [resolved, unsupported],
+      )
+
+      expect(result.relationships.map(({ resource }) => resource)).toEqual(
+        references.map((reference) => ({
+          kind: 'external-style',
+          reference,
+        })),
+      )
+
+      expect(result.diagnostics).toEqual([expectedDiagnostic])
+
+      expect(resolver).toHaveBeenCalledExactlyOnceWith('./shared.css', component.uri)
+
+      expect(provider.get).toHaveBeenCalledExactlyOnceWith(stylesheet.uri)
+    },
+  )
+
+  it('does not confuse stylesheet applicability with resolution eligibility', () => {
+    const reference: ExternalStyleReference = {
+      ...styleReference,
+      applicability: {
+        conditions: [
+          {
+            kind: 'media',
+            text: 'print',
+            mediaType: 'print',
+            location,
+          },
+        ],
+        limitations: [
+          {
+            kind: 'disabled',
+            reason: 'The stylesheet is authored as disabled.',
+            location,
+          },
+        ],
+      },
+    }
+
+    const resolver = vi.fn(resolveSpecifier)
+
+    const result = resolveProjectResources(
+      [createComponentAnalysis([reference]), createStylesheetAnalysis()],
+      [],
+      createProvider(),
+      resolver,
+    )
+
+    expect(result.relationships).toEqual([
+      {
+        importerUri: component.uri,
+        resource: {
+          kind: 'external-style',
+          reference,
+        },
+        target: {
+          kind: 'resolved',
+          uri: stylesheet.uri,
+        },
+      },
+    ])
+
+    expect(result.diagnostics).toEqual([])
+    expect(resolver).toHaveBeenCalledExactlyOnceWith('./shared.css', component.uri)
+  })
+
+  it('does not restrict unrelated external template relationships', () => {
+    const resolver = vi.fn(resolveSpecifier)
+
+    const result = resolveProjectResources(
+      [
+        createComponentAnalysis([restrictedReference], [templateReference]),
+        createStylesheetAnalysis(),
+        createTemplateAnalysis(),
+      ],
+      [],
+      createProvider(),
+      resolver,
+    )
+
+    expect(result.relationships.map(({ target }) => target)).toEqual([
+      { kind: 'unsupported' },
+      { kind: 'resolved', uri: template.uri },
+    ])
+
+    expect(result.diagnostics).toEqual([expectedDiagnostic])
+    expect(resolver).toHaveBeenCalledExactlyOnceWith('./card.html', component.uri)
   })
 })

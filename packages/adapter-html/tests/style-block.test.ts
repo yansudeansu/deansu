@@ -31,6 +31,10 @@ describe('extractStyleBlocks', () => {
 
     expect(blocks).toEqual([
       {
+        applicability: {
+          conditions: [],
+          limitations: [],
+        },
         languageId: 'css',
         scopes: [],
         location: {
@@ -76,6 +80,10 @@ describe('extractStyleBlocks', () => {
   it('preserves empty stylesheets', () => {
     expect(analyzeStyleBlocks('<style></style>')).toEqual([
       {
+        applicability: {
+          conditions: [],
+          limitations: [],
+        },
         languageId: 'css',
         scopes: [],
         location: {

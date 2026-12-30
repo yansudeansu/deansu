@@ -1,9 +1,10 @@
 import type { AdapterAnalysisResult, AdapterMetadata } from './adapter.js'
 import type { ComponentDeclaration, ComponentReference } from './component.js'
-import type { StyleScope } from './context.js'
+import type { StyleScope, StylesheetApplicability } from './context.js'
 import type { InlineStyleFinding } from './inline-style.js'
 import type { LanguageId } from './language.js'
 import type { ClassReference } from './reference.js'
+import type { ResourceResolutionLimitation, ResourceResolutionMode } from './resource.js'
 import type { MappedSourceContent, SourceDocument, SourceLocation } from './source.js'
 import type { MarkupElement } from './markup.js'
 import type { StyleRule } from './rule.js'
@@ -13,6 +14,12 @@ import type { StyleBoundaryFindings } from './style-boundary.js'
  * Represents a stylesheet embedded within a source document.
  */
 export interface EmbeddedStyleBlock {
+  /** Authored stylesheet applicability evidence, when available. */
+  readonly applicability?: StylesheetApplicability
+
+  /** Limitation affecting resource resolution originating within this block. */
+  readonly resolutionLimitation?: ResourceResolutionLimitation
+
   readonly languageId: LanguageId
 
   /**
@@ -44,6 +51,19 @@ export interface EmbeddedStyleBlock {
  * The target remains unresolved and may refer to a local or external resource.
  */
 export interface ExternalStyleReference {
+  /** Authored stylesheet applicability evidence, when available. */
+  readonly applicability?: StylesheetApplicability
+
+  /** Limitation preventing resolution of the referenced stylesheet. */
+  readonly resolutionLimitation?: ResourceResolutionLimitation
+
+  /**
+   * Authored resolution semantics, when established by the adapter.
+   *
+   * Undefined retains the consumer's existing resolution policy.
+   */
+  readonly resolutionMode?: ResourceResolutionMode
+
   readonly specifier: string
   readonly languageId?: LanguageId
 

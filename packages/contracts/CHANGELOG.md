@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Expose stylesheet applicability, resource resolution limitations and explicit resource resolution modes.
+
 - Extend `ExternalTemplateAnalysisResult` with optional authored
   component references, distinguishing unavailable discovery from
   an available empty collection.

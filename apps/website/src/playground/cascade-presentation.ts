@@ -1,4 +1,8 @@
-import { evaluateClassScopeCompatibility, type ProjectAnalysisResult } from '@deansu/core'
+import {
+  evaluateClassScopeCompatibility,
+  getProjectStylesheetOrder,
+  type ProjectAnalysisResult,
+} from '@deansu/core'
 import type { UiCascadeInspectorTarget } from '@deansu/ui'
 import { cascadeReports, cascadeTargets } from './cascade.js'
 import { presentSourceLocation } from './source-presentation.js'
@@ -15,7 +19,43 @@ export function presentPlaygroundCascade(
   return cascadeTargets(project).map((target) => {
     const component = target.element.component
 
-    const rules = project.contextualFindings.styleRules.filter((rule) => {
+    const owner = project.effectiveDocuments.find(
+      ({ document }) => document.uri === target.ownerUri,
+    )
+    const order =
+      owner?.document.languageId === 'html'
+        ? getProjectStylesheetOrder(project, target.ownerUri)
+        : undefined
+    const limitations = new Map<object, string>()
+
+    const candidates = order
+      ? order.orderedStyles.flatMap((occurrence) => {
+          const origin = occurrence.kind === 'imported' ? occurrence.analysis.origin : occurrence
+
+          const applicability =
+            origin.kind === 'embedded'
+              ? ('analysis' in origin ? origin.analysis.block : origin.block).applicability
+              : ('analysis' in origin ? origin.analysis.reference : origin.reference).applicability
+
+          const conditions = applicability?.conditions ?? []
+
+          return occurrence.analysis.result.rules.map((rule) => {
+            const contextualRule = {
+              ...rule,
+              conditions: [...conditions, ...rule.conditions],
+            }
+            const reasons = applicability?.limitations.map(({ reason }) => reason) ?? []
+
+            if (reasons.length) {
+              limitations.set(contextualRule, reasons.join(' '))
+            }
+
+            return contextualRule
+          })
+        })
+      : project.contextualFindings.styleRules
+
+    const rules = candidates.filter((rule) => {
       const compatibility = evaluateClassScopeCompatibility(
         rule.scopes,
         component ? { component } : {},
@@ -40,9 +80,11 @@ export function presentPlaygroundCascade(
         )
 
         const uncertain =
+          (order !== undefined && order.status !== 'complete') ||
           documents.size > 1 ||
           report.rows.some(
             ({ candidate, label }) =>
+              limitations.has(candidate.rule) ||
               label === 'Not evaluated' ||
               target.element.origin !== 'authored' ||
               candidate.rule.location.uri !== target.element.location.uri,
@@ -67,9 +109,10 @@ export function presentPlaygroundCascade(
               ? { specificity: candidate.selector.specificity.join(',') }
               : {}),
             reason:
-              uncertain && label !== 'Conditional' && label !== 'Not evaluated'
+              limitations.get(candidate.rule) ??
+              (uncertain && label !== 'Conditional' && label !== 'Not evaluated'
                 ? 'Potentially applicable declaration'
-                : label,
+                : label),
             kind: uncertain || kind === 'other' ? ('neutral' as const) : kind,
             source: presentSourceLocation(candidate.declaration.location),
           })),
