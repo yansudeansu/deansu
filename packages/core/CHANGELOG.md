@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Expose shared stylesheet occurrence ordering through `getProjectStylesheetOrder`.
+- Respect authored resolution limitations and resolution modes during resource resolution and acquisition.
+
 - Collect authored component references from complete and partial
   contextual external template results alongside standalone
   framework findings.

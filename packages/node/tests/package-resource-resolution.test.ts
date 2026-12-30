@@ -540,6 +540,79 @@ describe('Filesystem resource acquisition', () => {
     },
   )
 
+  it.each(['workspace', 'dependency'] as const)(
+    'preserves relative URL semantics within %s packages',
+    async (origin) => {
+      const project = await createProject(origin)
+      const tokens = join(dirname(project.target), 'tokens.css')
+      await writeFile(tokens, '.tokens {}', 'utf8')
+
+      const { acquisition, importer } = await createAcquisition(project)
+      const result = await acquisition.acquireResource(importer, specifier, 'module')
+
+      if (result.kind !== 'acquired') {
+        throw new Error('Expected acquired stylesheet')
+      }
+
+      expect(
+        await acquisition.acquireResource(result.document, 'tokens.css', 'relative-url'),
+      ).toEqual({
+        kind: 'acquired',
+        document: {
+          uri: pathToFileURL(tokens).href,
+          languageId: 'css',
+          content: '.tokens {}',
+          provenance: result.document.provenance,
+        },
+      })
+
+      expect(await acquisition.acquireResource(result.document, specifier, 'relative-url')).toEqual(
+        { kind: 'unsupported' },
+      )
+
+      expect(
+        await acquisition.acquireResource(result.document, 'missing.css', 'relative-url'),
+      ).toMatchObject({ kind: 'missing' })
+    },
+  )
+
+  it('prevents relative URLs from falling back to unscoped packages', async () => {
+    const project = await createProject('dependency')
+    const vendor = join(project.packageRoot, 'node_modules/vendor')
+
+    await mkdir(vendor, { recursive: true })
+    await writeFile(
+      join(vendor, 'package.json'),
+      JSON.stringify({
+        name: 'vendor',
+        exports: { './styles.css': './styles.css' },
+      }),
+      'utf8',
+    )
+    await writeFile(join(vendor, 'styles.css'), '.vendor {}', 'utf8')
+
+    const { acquisition, importer } = await createAcquisition(project)
+    const result = await acquisition.acquireResource(importer, specifier, 'module')
+
+    if (result.kind !== 'acquired') {
+      throw new Error('Expected acquired stylesheet')
+    }
+
+    expect(
+      await acquisition.acquireResource(result.document, 'vendor/styles.css', 'relative-url'),
+    ).toMatchObject({ kind: 'missing' })
+
+    expect(
+      await acquisition.acquireResource(result.document, 'vendor/styles.css', 'module'),
+    ).toMatchObject({
+      kind: 'acquired',
+      document: {
+        uri: pathToFileURL(join(vendor, 'styles.css')).href,
+        content: '.vendor {}',
+      },
+    })
+  })
+
   it('deduplicates multiple exports targeting the same canonical file', async () => {
     const project = await createProject()
 

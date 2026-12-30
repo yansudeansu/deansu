@@ -1,6 +1,11 @@
 export type { AdapterAnalysisResult, AdapterMetadata, AnalysisStatus } from './adapter.js'
 export type { ComponentDeclaration, ComponentReference } from './component.js'
-export type { StyleCondition, StyleScope } from './context.js'
+export type {
+  StyleCondition,
+  StyleScope,
+  StylesheetApplicability,
+  StylesheetLimitation,
+} from './context.js'
 export type {
   CustomPropertyContext,
   CustomPropertyDefinition,
@@ -31,6 +36,7 @@ export type { LanguageId } from './language.js'
 export type { MarkupAttribute, MarkupDynamicAttribute, MarkupElement } from './markup.js'
 export type { StyleProvenance } from './provenance.js'
 export type { ClassDefinition, ClassReference, ClassReferenceRelationship } from './reference.js'
+export type { ResourceResolutionLimitation, ResourceResolutionMode } from './resource.js'
 export type { StyleLayer, StyleNestingContext, StyleRule } from './rule.js'
 export type {
   SelectorArgument,

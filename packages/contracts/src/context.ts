@@ -17,6 +17,26 @@ export interface StyleCondition {
 }
 
 /**
+ * An authored limitation affecting stylesheet applicability
+ * or interpretation.
+ */
+export interface StylesheetLimitation {
+  readonly kind: 'disabled' | 'alternate' | 'inert' | 'unsupported'
+  readonly reason: string
+  readonly location: SourceLocation
+}
+
+/**
+ * Authored evidence affecting stylesheet applicability.
+ *
+ * Does not establish runtime applicability or resource resolution.
+ */
+export interface StylesheetApplicability {
+  readonly conditions: readonly StyleCondition[]
+  readonly limitations: readonly StylesheetLimitation[]
+}
+
+/**
  * A boundary restricting where a style can apply.
  */
 export type StyleScope =

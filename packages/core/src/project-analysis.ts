@@ -42,6 +42,8 @@ import {
   collectProjectResourceDiagnostics,
   collectProjectResourceReferences,
   discoverProjectResourceRelationships,
+  getProjectResourceResolutionLimitation,
+  getProjectResourceResolutionMode,
   type ProjectResourceRelationship,
 } from './project-resources.js'
 import type { ResourceAcquirer } from './resource-acquisition.js'
@@ -242,12 +244,16 @@ export function createProjectAnalyzer({
 
       const projectResolver = acquisition?.resolve ?? resolveSpecifier
 
-      async function acquireAndAnalyze(importer: SourceDocument, specifier: string): Promise<void> {
+      async function acquireAndAnalyze(
+        importer: SourceDocument,
+        specifier: string,
+        mode?: Parameters<ResourceAcquirer>[2],
+      ): Promise<void> {
         if (!acquisition || currentRevision !== revision) {
           return
         }
 
-        const document = await acquisition.acquire(importer, specifier)
+        const document = await acquisition.acquire(importer, specifier, mode)
 
         if (currentRevision !== revision || !document) {
           return
@@ -293,6 +299,10 @@ export function createProjectAnalyzer({
           )
 
           for (const resource of references) {
+            if (getProjectResourceResolutionLimitation(resource) !== undefined) {
+              continue
+            }
+
             if (
               resource.kind === 'stylesheet-import' &&
               getStylesheetImportDiagnostic(resource.reference)
@@ -300,7 +310,11 @@ export function createProjectAnalyzer({
               continue
             }
 
-            await acquireAndAnalyze(analysis.document, resource.reference.specifier)
+            await acquireAndAnalyze(
+              analysis.document,
+              resource.reference.specifier,
+              getProjectResourceResolutionMode(resource),
+            )
 
             if (currentRevision !== revision) {
               return

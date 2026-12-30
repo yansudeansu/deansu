@@ -1,4 +1,4 @@
-import type { MarkupAttribute } from '@deansu/contracts'
+import type { MarkupAttribute, MarkupElement } from '@deansu/contracts'
 import type { DefaultTreeAdapterTypes } from 'parse5'
 
 import type { HtmlSourceReader } from './source.js'
@@ -74,4 +74,13 @@ export function normalizeAttributes(
       ...normalizeAttributeLocations(text, attributeLocation.startOffset, qualifiedName, source),
     }
   })
+}
+
+export function findAttribute(element: MarkupElement, name: string) {
+  return element.attributes.find(
+    (attribute) =>
+      attribute.name === name &&
+      attribute.namespace === undefined &&
+      attribute.prefix === undefined,
+  )
 }

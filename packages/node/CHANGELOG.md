@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Respect relative URL resolution semantics without package-name fallback during filesystem resource acquisition.
+
 - Support selective workspace and installed dependency resource
   acquisition through `createFilesystemResourceAcquisition`.
 - Resolve supported package exports, stylesheet entry points

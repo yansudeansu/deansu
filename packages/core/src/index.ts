@@ -116,6 +116,14 @@ export {
 export { detectPotentialStyleConflicts } from './style-conflict.js'
 export { getComparablePropertyName } from './property-overlap.js'
 export {
+  getProjectStylesheetOrder,
+  type OrderedStylesheetOccurrence,
+  type ProjectStylesheetOrder,
+  type ProjectStylesheetOrderSource,
+  type StylesheetOrderStatus,
+  type StylesheetRootOccurrence,
+} from './stylesheet-order.js'
+export {
   resolveStylesheetImports,
   type ResolvedStylesheet,
   type ResolvedStylesheetImport,

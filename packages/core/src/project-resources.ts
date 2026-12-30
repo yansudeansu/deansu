@@ -3,6 +3,8 @@ import type {
   DocumentProvider,
   ExternalStyleReference,
   ExternalTemplateReference,
+  ResourceResolutionLimitation,
+  ResourceResolutionMode,
   StylesheetImport,
   StyleScope,
 } from '@deansu/contracts'
@@ -26,6 +28,7 @@ export type ProjectResourceReference =
       readonly kind: 'stylesheet-import'
       readonly reference: StylesheetImport
       readonly scopes: readonly StyleScope[]
+      readonly resolutionLimitation?: ResourceResolutionLimitation
     }
 
 export type ProjectResourceTarget =
@@ -62,6 +65,30 @@ export interface ProjectResourceRelationship {
   readonly importerUri: string
   readonly resource: ProjectResourceReference
   readonly target: ProjectResourceTarget
+}
+
+/**
+ * Returns authored evidence preventing resolution of this resource occurrence.
+ *
+ * Absence of a limitation does not authorize resource access.
+ */
+export function getProjectResourceResolutionLimitation(
+  resource: ProjectResourceReference,
+): ResourceResolutionLimitation | undefined {
+  switch (resource.kind) {
+    case 'external-style':
+      return resource.reference.resolutionLimitation
+    case 'stylesheet-import':
+      return resource.resolutionLimitation
+    case 'external-template':
+      return undefined
+  }
+}
+
+export function getProjectResourceResolutionMode(
+  resource: ProjectResourceReference,
+): ResourceResolutionMode | undefined {
+  return resource.kind === 'external-style' ? resource.reference.resolutionMode : undefined
 }
 
 export function collectProjectResourceReferences(
@@ -108,6 +135,9 @@ export function collectProjectResourceReferences(
         kind: 'stylesheet-import',
         reference,
         scopes: embedded.block.scopes,
+        ...(embedded.block.resolutionLimitation !== undefined
+          ? { resolutionLimitation: embedded.block.resolutionLimitation }
+          : {}),
       })
     }
   }
@@ -129,16 +159,20 @@ export function collectProjectResourceDiagnostics(
 
   for (const { resource, target } of relationships) {
     if (target.kind !== 'resolved') {
+      const limitation = getProjectResourceResolutionLimitation(resource)
+
       diagnostics.push(
         snapshotDiagnostic({
           code: `core-resource-${target.kind}`,
           severity: 'warning',
           message:
-            target.kind === 'unsupported-language'
-              ? `Unsupported stylesheet language (${target.languageId}): ${resource.reference.specifier}`
-              : `Resource ${target.kind}: ${resource.reference.specifier}`,
+            limitation !== undefined
+              ? `Resource unsupported: ${resource.reference.specifier} (${limitation.reason})`
+              : target.kind === 'unsupported-language'
+                ? `Unsupported stylesheet language (${target.languageId}): ${resource.reference.specifier}`
+                : `Resource ${target.kind}: ${resource.reference.specifier}`,
           source: 'core',
-          location: resource.reference.location,
+          location: limitation?.location ?? resource.reference.location,
         }),
       )
     }
@@ -166,11 +200,16 @@ export function discoverProjectResourceRelationships(
     importerUri: string,
     resource: ProjectResourceReference,
   ): ProjectResourceTarget {
+    if (getProjectResourceResolutionLimitation(resource) !== undefined) {
+      return { kind: 'unsupported' }
+    }
+
     const resolution = resolveResource(
       resource.reference.specifier,
       importerUri,
       provider,
       resolveSpecifier,
+      getProjectResourceResolutionMode(resource),
     )
 
     if (resolution.kind !== 'resolved') {

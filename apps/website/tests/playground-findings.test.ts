@@ -45,6 +45,158 @@ async function analyze() {
 }
 
 describe('Playground findings', () => {
+  it('presents authored stylesheet references', async () => {
+    const categories = await analyze()
+    const stylesheets = categories.find(({ id }) => id === 'stylesheet-references')
+
+    expect(stylesheets?.label).toBe('Stylesheet references')
+    expect(stylesheets?.findings).toHaveLength(1)
+
+    const finding = stylesheets?.findings[0]
+
+    expect(finding?.label).toBe('styles.css')
+
+    expect(finding?.summary).toBe('Resolution: resolved')
+
+    const target = finding?.sections.find(({ id }) => id === 'target')
+
+    expect(target?.sources).toEqual([
+      {
+        documentUri: 'playground:///styles.css',
+        label: 'styles.css',
+      },
+    ])
+
+    const authored = finding?.sections.find(({ id }) => id === 'reference')
+
+    expect(authored?.sources).toHaveLength(1)
+    expect(authored?.sources[0]?.documentUri).toBe('playground:///index.html')
+  })
+
+  it('preserves independent stylesheet applicability evidence', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(
+      workspace,
+      null,
+      'index.html',
+      `<!doctype html>
+<html>
+<head>
+  <title>Example</title>
+  <link rel="stylesheet" href="styles.css" media="print">
+  <link rel="alternate stylesheet" href="styles.css" disabled>
+</head>
+<body></body>
+</html>`,
+    )
+
+    workspace = addPlaygroundFile(workspace, null, 'styles.css', '.card { color: red; }')
+
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const findings = presentPlaygroundExplorer(update.result).find(
+      ({ id }) => id === 'stylesheet-references',
+    )?.findings
+
+    expect(findings).toHaveLength(2)
+    expect(findings?.[0]?.id).not.toBe(findings?.[1]?.id)
+    expect(findings?.map(({ summary }) => summary)).toEqual([
+      'Resolution: resolved',
+      'Resolution: resolved',
+    ])
+
+    const conditions = findings?.[0]?.sections.find(({ id }) => id === 'conditions')
+    const limitations = findings?.[1]?.sections.find(({ id }) => id === 'limitations')
+
+    expect(conditions?.sources.map(({ context }) => context)).toEqual(['print'])
+    expect(limitations?.sources).toHaveLength(2)
+  })
+
+  it.each([
+    ['missing.css', 'missing'],
+    ['https://example.com/styles.css', 'unsupported'],
+  ])('preserves authored navigation for %s', async (specifier, status) => {
+    const html = `<!doctype html>
+<html>
+<head>
+  <title>Example</title>
+  <link rel="stylesheet" href="${specifier}">
+</head>
+<body></body>
+</html>`
+
+    const workspace = addPlaygroundFile(createPlaygroundWorkspace(), null, 'index.html', html)
+
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const findings = presentPlaygroundExplorer(update.result).find(
+      ({ id }) => id === 'stylesheet-references',
+    )?.findings
+
+    expect(findings).toHaveLength(1)
+
+    const finding = findings?.[0]
+    expect(finding?.label).toBe(specifier)
+    expect(finding?.summary).toBe(`Resolution: ${status}`)
+    expect(finding?.sections.find(({ id }) => id === 'target')).toBeUndefined()
+
+    const authored = finding?.sections.find(({ id }) => id === 'reference')
+    expect(authored?.sources).toHaveLength(1)
+
+    const location = authored?.sources[0]
+    expect(location?.documentUri).toBe('playground:///index.html')
+    expect(html.slice(location?.start, location?.end)).toBe(specifier)
+  })
+
+  it('presents shared CSS import relationships', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    for (const [name, content] of [
+      ['main.css', "@import './shared.css';"],
+      ['shared.css', "@import './tokens.css';"],
+      ['tokens.css', ':root { --brand: blue; }'],
+      ['unrelated.css', '.unused { color: red; }'],
+    ] as const) {
+      workspace = addPlaygroundFile(workspace, null, name, content)
+    }
+
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected updated analysis')
+    }
+
+    const findings = presentPlaygroundExplorer(update.result).find(
+      ({ id }) => id === 'stylesheet-references',
+    )?.findings
+
+    expect(findings).toHaveLength(2)
+
+    for (const [specifier, importer, target] of [
+      ['./shared.css', 'main.css', 'shared.css'],
+      ['./tokens.css', 'shared.css', 'tokens.css'],
+    ]) {
+      const finding = findings?.find(({ label }) => label === specifier)
+
+      expect(finding?.summary).toBe('Resolution: resolved')
+      expect(finding?.sections.find(({ id }) => id === 'reference')?.sources[0]?.documentUri).toBe(
+        `playground:///${importer}`,
+      )
+      expect(finding?.sections.find(({ id }) => id === 'target')?.sources[0]?.documentUri).toBe(
+        `playground:///${target}`,
+      )
+    }
+  })
+
   it('presents class definitions and static references', async () => {
     const categories = await analyze()
     const classes = categories.find(({ id }) => id === 'classes')

@@ -52,10 +52,22 @@ describe('Playground resource resolution', () => {
     })
   })
 
+  it.each(['../tokens.css', 'tokens.css', './tokens.css'])(
+    'resolves stylesheet path %s within the virtual workspace root',
+    (specifier) => {
+      expect(resolvePlaygroundResource(specifier, 'playground:///index.css')).toEqual({
+        kind: 'resolved',
+        uri: 'playground:///tokens.css',
+      })
+    },
+  )
+
   it.each([
     'https://example.com/theme.css',
     'file:///project/theme.css',
     '//example.com/theme.css',
+    'data:text/css,body{}',
+    '/tokens.css',
   ])('rejects external resource reference %s', (specifier) => {
     expect(resolvePlaygroundResource(specifier, 'playground:///src/Card.vue')).toEqual({
       kind: 'unsupported',

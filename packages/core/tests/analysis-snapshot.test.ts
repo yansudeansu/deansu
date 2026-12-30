@@ -731,6 +731,256 @@ describe('Stylesheet discovery snapshots', () => {
   })
 })
 
+describe('Stylesheet applicability snapshots', () => {
+  function createApplicability() {
+    return {
+      conditions: [
+        {
+          kind: 'media' as const,
+          text: 'print',
+          mediaType: 'print' as const,
+          location: createLocation(htmlUri, 10, 15),
+        },
+      ],
+      limitations: [
+        {
+          kind: 'disabled' as const,
+          reason: 'Authored disabled attribute',
+          location: createLocation(htmlUri, 16, 24),
+        },
+      ],
+    }
+  }
+
+  function createApplicabilityResult() {
+    const result = createFrameworkResult()
+
+    return {
+      ...result,
+      styleBlocks: result.styleBlocks.map((block) => ({
+        ...block,
+        applicability: createApplicability(),
+      })),
+      externalStyleReferences: result.externalStyleReferences.map((reference) => ({
+        ...reference,
+        applicability: createApplicability(),
+      })),
+    } satisfies FrameworkAnalysisResult
+  }
+
+  it('preserves and deeply freezes stylesheet applicability evidence', () => {
+    const result = createApplicabilityResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]?.applicability).not.toBe(result.styleBlocks[0]?.applicability)
+    expect(snapshot.externalStyleReferences?.[0]?.applicability).not.toBe(
+      result.externalStyleReferences[0]?.applicability,
+    )
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates applicability snapshots from subsequent adapter mutations', () => {
+    const result = createApplicabilityResult()
+    const expected = createApplicabilityResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    for (const stylesheet of [...result.styleBlocks, ...result.externalStyleReferences]) {
+      const applicability = stylesheet.applicability
+      const condition = applicability.conditions[0]
+      const limitation = applicability.limitations[0]
+
+      if (!condition || !limitation) {
+        throw new Error('Expected stylesheet applicability evidence')
+      }
+
+      expect(Object.isFrozen(applicability)).toBe(false)
+      expect(Object.isFrozen(condition)).toBe(false)
+      expect(Object.isFrozen(limitation)).toBe(false)
+      expect(Object.isFrozen(condition.location)).toBe(false)
+      expect(Object.isFrozen(limitation.location)).toBe(false)
+
+      condition.text = 'changed'
+      condition.location = createLocation(htmlUri, 0, 1)
+      limitation.reason = 'Changed limitation'
+      limitation.location = createLocation(htmlUri, 1, 2)
+
+      applicability.conditions.length = 0
+      applicability.limitations.length = 0
+    }
+
+    expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves absent stylesheet applicability evidence', () => {
+    const result = createFrameworkResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]).not.toHaveProperty('applicability')
+    expect(snapshot.externalStyleReferences?.[0]).not.toHaveProperty('applicability')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves explicitly empty stylesheet applicability evidence', () => {
+    const result = createApplicabilityResult()
+
+    for (const stylesheet of [...result.styleBlocks, ...result.externalStyleReferences]) {
+      stylesheet.applicability.conditions.length = 0
+      stylesheet.applicability.limitations.length = 0
+    }
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]?.applicability).toEqual({
+      conditions: [],
+      limitations: [],
+    })
+    expect(snapshot.externalStyleReferences?.[0]?.applicability).toEqual({
+      conditions: [],
+      limitations: [],
+    })
+    expectDeepFrozen(snapshot)
+  })
+})
+
+describe('Resource resolution limitation snapshots', () => {
+  function createResolutionLimitation() {
+    return {
+      reason: 'Authored resource resolution is unsupported',
+      location: createLocation(htmlUri, 10, 25),
+    }
+  }
+
+  function createResolutionLimitationResult() {
+    const result = createFrameworkResult()
+
+    return {
+      ...result,
+      styleBlocks: result.styleBlocks.map((block) => ({
+        ...block,
+        resolutionLimitation: createResolutionLimitation(),
+      })),
+      externalStyleReferences: result.externalStyleReferences.map((reference) => ({
+        ...reference,
+        resolutionLimitation: createResolutionLimitation(),
+      })),
+    } satisfies FrameworkAnalysisResult
+  }
+
+  it('preserves and deeply freezes embedded stylesheet resolution limitations', () => {
+    const result = createResolutionLimitationResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    const limitation = snapshot.styleBlocks[0]?.resolutionLimitation
+
+    expect(limitation).toBeDefined()
+    expect(limitation).toEqual(result.styleBlocks[0]?.resolutionLimitation)
+    expect(limitation).not.toBe(result.styleBlocks[0]?.resolutionLimitation)
+    expectDeepFrozen(limitation)
+  })
+
+  it('preserves and deeply freezes external stylesheet resolution limitations', () => {
+    const result = createResolutionLimitationResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    const limitation = snapshot.externalStyleReferences?.[0]?.resolutionLimitation
+
+    expect(limitation).toBeDefined()
+    expect(limitation).toEqual(result.externalStyleReferences[0]?.resolutionLimitation)
+    expect(limitation).not.toBe(result.externalStyleReferences[0]?.resolutionLimitation)
+    expectDeepFrozen(limitation)
+  })
+
+  it('isolates resolution limitation snapshots from subsequent adapter mutations', () => {
+    const result = createResolutionLimitationResult()
+    const expected = createResolutionLimitationResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    for (const stylesheet of [...result.styleBlocks, ...result.externalStyleReferences]) {
+      const limitation = stylesheet.resolutionLimitation
+
+      expect(Object.isFrozen(limitation)).toBe(false)
+      expect(Object.isFrozen(limitation.location)).toBe(false)
+
+      limitation.reason = 'Changed resolution limitation'
+      limitation.location = createLocation(htmlUri, 0, 1)
+    }
+
+    expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+
+  it.each(['relative-url', 'module'] as const)(
+    'preserves authored stylesheet resolution mode %s',
+    (resolutionMode) => {
+      const original = createFrameworkResult()
+
+      const result = {
+        ...original,
+        externalStyleReferences: original.externalStyleReferences.map((reference) => ({
+          ...reference,
+          resolutionMode,
+        })),
+      } satisfies FrameworkAnalysisResult
+
+      const snapshot = snapshotFrameworkResult(result)
+
+      expect(snapshot.externalStyleReferences).toEqual(result.externalStyleReferences)
+
+      for (const reference of snapshot.externalStyleReferences ?? []) {
+        expect(reference.resolutionMode).toBe(resolutionMode)
+        expect(Object.isFrozen(reference)).toBe(true)
+      }
+
+      expectDeepFrozen(snapshot)
+    },
+  )
+
+  it('isolates stylesheet resolution modes from subsequent adapter mutations', () => {
+    const original = createFrameworkResult()
+
+    const result = {
+      ...original,
+      externalStyleReferences: original.externalStyleReferences.map((reference) => ({
+        ...reference,
+        resolutionMode: 'relative-url' as 'relative-url' | 'module',
+      })),
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    for (const reference of result.externalStyleReferences) {
+      reference.resolutionMode = 'module'
+    }
+
+    expect(snapshot.externalStyleReferences?.[0]?.resolutionMode).toBe('relative-url')
+    expect(result.externalStyleReferences[0]?.resolutionMode).toBe('module')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves absent stylesheet resolution semantics', () => {
+    const result = createFrameworkResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.externalStyleReferences?.[0]).not.toHaveProperty('resolutionMode')
+    expectDeepFrozen(snapshot)
+  })
+
+  it('preserves absent resource resolution limitation evidence', () => {
+    const result = createFrameworkResult()
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.styleBlocks[0]).not.toHaveProperty('resolutionLimitation')
+    expect(snapshot.externalStyleReferences?.[0]).not.toHaveProperty('resolutionLimitation')
+    expectDeepFrozen(snapshot)
+  })
+})
+
 describe('location-aware styling snapshots', () => {
   const componentUri = 'file:///Button.vue'
   const offset = 100

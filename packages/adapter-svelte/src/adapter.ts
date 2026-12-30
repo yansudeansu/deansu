@@ -1,3 +1,4 @@
+import { discoverStyleImports } from '@deansu/adapter-utils'
 import type {
   AnalysisDiagnostic,
   FrameworkAdapter,
@@ -62,6 +63,13 @@ export function createSvelteAdapter(): FrameworkAdapter {
         const elements = normalizeElements(root.fragment, source)
         const references = extractClassReferences(root.fragment, source)
         const styleBlocks = discoverStyles(root, source)
+        const externalStyleReferences = [root.module, root.instance]
+          .flatMap((script) =>
+            script ? discoverStyleImports({ program: script.content }, source) : [],
+          )
+          .sort(
+            (left, right) => left.location.range.start.offset - right.location.range.start.offset,
+          )
 
         diagnostics.push(...references.diagnostics)
 
@@ -83,6 +91,7 @@ export function createSvelteAdapter(): FrameworkAdapter {
           ],
           componentReferences: discoverComponentReferences(root.fragment, source),
           styleBlocks,
+          externalStyleReferences,
         }
       } catch (error) {
         return failedResult(document, [

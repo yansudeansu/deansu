@@ -77,6 +77,7 @@ export function discoverStyleImports(
     const isModule = /\.module\.[^./]+$/i.test(pathname)
 
     references.push({
+      resolutionMode: 'module',
       specifier,
       languageId,
       location: source.location(statement.start, statement.end),

@@ -65,11 +65,15 @@ export function normalizeElements(
 
 export function visitElements(
   elements: readonly MarkupElement[],
-  visitor: (element: MarkupElement) => void,
+  visit: (element: MarkupElement, templates: readonly MarkupElement[]) => void,
+  templates: readonly MarkupElement[] = [],
 ): void {
-  elements.forEach((element) => {
-    visitor(element)
-    visitElements(element.children, visitor)
-    visitElements(element.templateContent ?? [], visitor)
-  })
+  for (const element of elements) {
+    visit(element, templates)
+    visitElements(element.children, visit, templates)
+
+    if (element.templateContent) {
+      visitElements(element.templateContent, visit, [...templates, element])
+    }
+  }
 }

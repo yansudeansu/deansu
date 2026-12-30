@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Minor Changes
+
+- Discover authored HTML stylesheet links, preserving reference order, source locations, applicability evidence and resolution limitations.
+
 ### Patch Changes
 
 - Reuse shared attribute value source mapping from

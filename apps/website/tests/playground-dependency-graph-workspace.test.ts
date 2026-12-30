@@ -229,6 +229,71 @@ describe('Multi-file playground dependency graph', () => {
 })
 
 describe('Playground graph stylesheet relationships', () => {
+  it('updates HTML stylesheet relationships when a target is removed and restored', async () => {
+    const analysis = createPlaygroundAnalyzer()
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(
+      workspace,
+      null,
+      'index.html',
+      '<link rel="stylesheet" href="./card.css">' +
+        '<link rel="stylesheet" href="./missing.css">' +
+        '<link rel="stylesheet" href="https://example.com/remote.css">',
+    )
+    workspace = addPlaygroundFile(workspace, null, 'card.css', '')
+
+    const initial = completed(await analysis.analyze(workspace))
+    expect(initial.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(2)
+    expect(initial.edges.filter(({ kind }) => kind === 'external-style')).toHaveLength(1)
+
+    workspace = removePlaygroundItem(workspace, 2)
+    const removed = completed(await analysis.analyze(workspace))
+
+    expect(removed.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(1)
+    expect(removed.edges.filter(({ kind }) => kind === 'external-style')).toEqual([])
+
+    workspace = addPlaygroundFile(workspace, null, 'card.css', '')
+    const restored = completed(await analysis.analyze(workspace))
+
+    expect(restored.nodes).toEqual(initial.nodes)
+    expect(restored.edges).toEqual(initial.edges)
+  })
+
+  it('preserves authored HTML stylesheet relationships', async () => {
+    let workspace = createPlaygroundWorkspace()
+    const first = '<link rel="stylesheet" href="./card.css">'
+    const second = '<link rel="stylesheet" href="./card.css" media="print">'
+    const content = first + second
+
+    workspace = addPlaygroundFile(workspace, null, 'index.html', content)
+    workspace = addPlaygroundFile(workspace, null, 'card.css', "@import './tokens.css';")
+    workspace = addPlaygroundFile(workspace, null, 'tokens.css', '')
+    workspace = addPlaygroundFile(workspace, null, 'unrelated.css', '')
+
+    const graph = completed(await createPlaygroundAnalyzer().analyze(workspace))
+    const links = graph.edges.filter(({ kind }) => kind === 'external-style')
+    const imports = graph.edges.filter(({ kind }) => kind === 'imports')
+    const label = (id: string) => graph.nodes.find((node) => node.id === id)?.label
+
+    expect(links).toHaveLength(2)
+    expect(new Set(links.map(({ id }) => id)).size).toBe(2)
+    expect(links.map(({ source, target }) => [label(source), label(target)])).toEqual([
+      ['index.html', 'card.css'],
+      ['index.html', 'card.css'],
+    ])
+    expect(links.map(({ location }) => location?.uri)).toEqual([
+      'playground:///index.html',
+      'playground:///index.html',
+    ])
+    expect(links.map(({ location }) => location?.range.start.offset)).toEqual([0, first.length])
+    expect(imports.map(({ source, target }) => [label(source), label(target)])).toEqual([
+      ['card.css', 'tokens.css'],
+    ])
+    expect(graph.nodes.filter(({ label }) => label === 'card.css')).toHaveLength(1)
+    expect(graph.nodes.some(({ label }) => label === 'unrelated.css')).toBe(true)
+  })
+
   it('represents independent empty documents without inventing relationships', async () => {
     let workspace = createPlaygroundWorkspace()
 

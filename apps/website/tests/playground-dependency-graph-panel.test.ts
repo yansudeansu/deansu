@@ -369,6 +369,35 @@ describe('PlaygroundDependencyGraph selection panel', () => {
 })
 
 describe('PlaygroundDependencyGraph relationship source navigation', () => {
+  it('navigates from an HTML document to its authored stylesheet reference', async () => {
+    const { result, navigate, select, rows } = await mountGraph(
+      '<link rel="stylesheet" href="./styles.css">',
+      '.button { color: blue; }',
+    )
+
+    await select('index.html Document')
+
+    const relationship = result.value.resourceRelationships.find(
+      ({ resource }) => resource.kind === 'external-style',
+    )
+
+    if (!relationship) {
+      throw new Error('Expected stylesheet relationship')
+    }
+
+    const source = presentSourceLocation(relationship.resource.reference.location)
+    const row = rows().find((item) => item.textContent?.includes(source.label))
+    const button = row?.querySelector<HTMLButtonElement>('button.ui-source-location')
+
+    if (!button) {
+      throw new Error('Expected stylesheet relationship source')
+    }
+
+    button.click()
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(source)
+  })
+
   it('navigates from a class symbol to its authored definition', async () => {
     const { result, navigate, select, rows } = await mountGraph(
       '<button class="button">Save</button>',

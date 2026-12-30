@@ -1,4 +1,4 @@
-import type { SourceDocument } from '@deansu/contracts'
+import type { ResourceResolutionMode, SourceDocument } from '@deansu/contracts'
 import type { ResourceSpecifierResolution } from './resource-resolution.js'
 
 export type ResourceAcquisitionResult =
@@ -17,4 +17,5 @@ export type ResourceAcquisitionResult =
 export type ResourceAcquirer = (
   importer: SourceDocument,
   specifier: string,
+  mode?: ResourceResolutionMode,
 ) => Promise<ResourceAcquisitionResult>

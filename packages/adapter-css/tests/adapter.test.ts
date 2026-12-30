@@ -96,6 +96,30 @@ describe('cssAdapter', () => {
     expect(result.classDefinitions.map(({ name }) => name)).toEqual(['button'])
   })
 
+  it('preserves escaped and repeated import evidence across discovery APIs', async () => {
+    const document = createDocument(String.raw`
+      @import "./sh\61 red.css";
+      @import url(./shared.css) screen;
+      @import url("./sh\61 red.css");
+      .button { color: red; }
+    `)
+
+    const extracted = extractCssImports(document)
+    const result = await cssAdapter.analyze(document)
+
+    expect(extracted.diagnostics).toEqual([])
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+    expect(result.imports).toEqual(extracted.imports)
+    expect(result.imports).toHaveLength(3)
+    expect(result.imports?.map(({ specifier }) => specifier)).toEqual([
+      './shared.css',
+      './shared.css',
+      './shared.css',
+    ])
+    expect(result.classDefinitions.map(({ name }) => name)).toEqual(['button'])
+  })
+
   it('preserves imports after recoverable syntax errors', async () => {
     const document = createDocument("@import './tokens.css'; .broken { color red; height: 1px; }")
 

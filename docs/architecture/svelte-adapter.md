@@ -159,6 +159,27 @@ styling analysis.
 If recovery cannot establish a matching stylesheet, the original
 parser diagnostic is preserved.
 
+## External stylesheet references
+
+The adapter discovers static stylesheet module imports in both module
+and instance scripts using the shared adapter utilities.
+
+References preserve authored order, repeated occurrences, decoded
+specifiers and original source locations.
+
+Ordinary stylesheet imports retain global scope metadata. CSS Modules
+imports retain unknown scope without resolving imported class bindings.
+
+References declare module resolution semantics and are resolved through
+shared project analysis.
+
+Type-only imports are excluded. Dynamic imports, stylesheet links in
+Svelte markup and runtime stylesheet insertion are not established by
+this discovery capability.
+
+Authored import order does not establish runtime stylesheet insertion
+order or contextual cascade priority.
+
 ## Styling scopes
 
 Embedded Svelte stylesheets carry component scope metadata

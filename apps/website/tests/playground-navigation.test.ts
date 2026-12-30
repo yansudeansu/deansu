@@ -292,7 +292,7 @@ it('navigates to original source ranges from all four analysis views', async () 
   const html = [
     '<!doctype html>',
     '<html lang="en">',
-    '<head><title>Card</title></head>',
+    '<head><title>Card</title><link rel="stylesheet" href="./styles.css"></head>',
     '<body>',
     '<article class="card">Hello world</article>',
     '</body>',
@@ -310,14 +310,14 @@ it('navigates to original source ranges from all four analysis views', async () 
   const { root, get, view, ready } = mountWorkspacePage()
   await ready()
 
-  async function jump(filename: string, scope: string) {
+  async function jump(filename: string, scope: string, line?: number) {
     const source = Array.from(
       root.querySelectorAll<HTMLButtonElement>(scope + ' button.ui-source-location'),
     ).find((button) =>
       button
         .querySelector('.ui-source-location__label')
         ?.textContent?.trim()
-        .startsWith(filename + ':'),
+        .startsWith(filename + ':' + (line === undefined ? '' : `${line}:`)),
     )
 
     if (!source) {
@@ -353,7 +353,8 @@ it('navigates to original source ranges from all four analysis views', async () 
 
   expect(session.editorFiles.value).toHaveLength(2)
 
-  expect(await jump('index.html', '.ui-findings-explorer')).toContain('card')
+  expect(await jump('index.html', '.ui-findings-explorer', 3)).toContain('./styles.css')
+  expect(await jump('index.html', '.ui-findings-explorer', 5)).toContain('card')
 
   await view('cascade')
 

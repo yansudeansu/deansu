@@ -106,6 +106,21 @@ are identified from their declarations rather than their filenames.
 Supported embedded stylesheets, external stylesheets, external
 templates and stylesheet imports are analyzed automatically.
 
+HTML stylesheet links are discovered in authored order and resolved
+as supported local URLs, without package-name fallback.
+
+Resource relationships retain repeated references, original source
+locations, authored media conditions and applicability limitations.
+
+Missing or unsupported stylesheet references appear in project
+diagnostics. Authored resolution limitations prevent resource acquisition.
+
+JSON output exposes this relationship evidence. Human-readable reports
+summarize resource relationships and include source-located diagnostics.
+
+These findings do not establish runtime stylesheet activity or
+definitive contextual cascade winners.
+
 SCSS, Sass and Less files are discovered so unsupported stylesheet
 languages can be reported explicitly. Their contents are not
 interpreted by a preprocessor.

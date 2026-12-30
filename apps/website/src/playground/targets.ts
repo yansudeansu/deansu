@@ -4,6 +4,8 @@ import { formatPlaygroundLocation } from './findings.js'
 
 export interface Target {
   readonly element: MarkupElement
+  readonly documentUri: string
+  readonly ownerUri: string
   readonly parent: Target | null
   readonly name: string
   readonly depth: number
@@ -31,6 +33,8 @@ export function buildPlaygroundTargets(
   const targets: Target[] = []
   let complete = true
   let documentKey = ''
+  let documentUri = ''
+  let ownerUri = ''
   let classAttribute = 'class'
 
   const contextualTemplates = externalTemplates.filter(
@@ -68,6 +72,8 @@ export function buildPlaygroundTargets(
 
     const target = {
       element,
+      documentUri,
+      ownerUri,
       parent,
       name,
       depth: parent ? parent.depth + 1 : 0,
@@ -94,6 +100,8 @@ export function buildPlaygroundTargets(
     }
 
     documentKey = document.document.uri
+    documentUri = document.document.uri
+    ownerUri = document.document.uri
     classAttribute = document.adapterId === 'react' ? 'className' : 'class'
 
     if (
@@ -124,6 +132,8 @@ export function buildPlaygroundTargets(
     complete = complete && template.result.status === 'complete'
 
     documentKey = `${template.targetUri}:context:${index}`
+    documentUri = template.targetUri
+    ownerUri = template.importerUri
     classAttribute = 'class'
 
     template.result.elements?.forEach((element, position) => visit(element, null, position))

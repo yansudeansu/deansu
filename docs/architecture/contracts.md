@@ -84,6 +84,28 @@ See [adapter utilities](./adapter-utils.md) for shared decoding
 operations and [adapter architecture](./adapters.md) for source
 location translation.
 
+## Stylesheet applicability and resolution
+
+Embedded stylesheet blocks and external stylesheet references can provide
+`StylesheetApplicability` evidence containing authored conditions and limitations.
+
+Explicitly empty condition and limitation arrays indicate that no such evidence
+was discovered. An absent applicability value indicates unavailable evidence.
+Neither establishes runtime stylesheet activity.
+
+`StylesheetLimitation` preserves a limitation kind, reason and original source
+location.
+
+`ResourceResolutionLimitation` identifies authored evidence that prevents
+resource resolution and acquisition. Its absence does not authorize acquisition.
+
+External stylesheet references can additionally declare a
+`ResourceResolutionMode` of `relative-url` or `module`. An absent mode retains
+the existing consumer resolution policy.
+
+These contracts preserve static evidence independently of runtime rendering,
+resource acquisition environments and contextual cascade computation.
+
 ## Optional framework capabilities
 
 Framework analysis results may provide component declarations,
