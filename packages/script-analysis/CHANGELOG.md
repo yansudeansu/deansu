@@ -4,6 +4,8 @@
 
 ### Added
 
+- Share lexical module-binding usage evidence across bootstrap interpreters, distinguishing unrelated names and shadowed bindings from runtime mutations and potential escapes.
+
 - Add shared module-level bootstrap discovery with import-binding validation, independent factory occurrence tracking, and source-located unresolved bootstrap diagnostics.
 - Shared script parsing with language-specific syntax support and authored
   source diagnostics.

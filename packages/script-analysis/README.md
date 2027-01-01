@@ -42,6 +42,10 @@ a script parser dependency through this architecture.
 
 ## Authored bootstrap discovery
 
+Bootstrap interpreters share conservative module-binding usage evidence for each parsed syntax tree. Unrelated property names, type syntax, labels and independently shadowed bindings do not invalidate application handles. Runtime writes, potential escapes and conflicting module declarations remain grounds for unresolved discovery.
+
+Binding usage evidence is cached by syntax-tree identity. Script interpreters treat the shared tree as read-only; reparsed documents receive independent evidence. This analysis does not provide general symbol resolution, type checking or runtime execution guarantees.
+
 Framework interpreters supply supported bootstrap APIs to shared
 script analysis. Discovery relies on authored import bindings and
 recognized module-level operations rather than filenames or module

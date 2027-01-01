@@ -1,6 +1,6 @@
 import type { File } from '@babel/parser'
 import { traverse } from '@babel/types'
-import { findConflictingModuleBindings } from './module-bindings.js'
+import { getModuleBindingUsage } from './binding-usage.js'
 import type { CallExpression, Node } from '@babel/types'
 import type {
   AnalysisDiagnostic,
@@ -61,10 +61,11 @@ export function discoverBootstrapEntries(
   const imports = new Map<string, BootstrapImport>()
   const handles = new Map<string, BootstrapHandle>()
   const entries: ApplicationEntryEvidence[] = []
-  const unsafe = new Set(findConflictingModuleBindings(ast))
+  const usage = getModuleBindingUsage(ast)
+  const unsafe = new Set(usage.unsafe)
   const recordedFactories = new Set<CallExpression>()
-  const memberUses = new Map<string, Set<string>>()
-  const directCalls = new Set<string>()
+  const memberUses = usage.memberUses
+  const directCalls = usage.directCalls
 
   for (const statement of ast.program.body) {
     if (
@@ -100,53 +101,6 @@ export function discoverBootstrapEntries(
       })
     }
   }
-
-  // Reject direct writes and potential escapes of imported namespaces
-  // or application handles, including writes inside nested functions.
-  traverse(ast, {
-    enter(node, ancestors) {
-      if (node.type !== 'Identifier') return
-
-      const parent = ancestors.at(-1)?.node
-      const grandparent = ancestors.at(-2)?.node
-
-      if (!parent) return
-
-      if (
-        parent.type === 'ImportSpecifier' ||
-        parent.type === 'ImportNamespaceSpecifier' ||
-        parent.type === 'ImportDefaultSpecifier' ||
-        (parent.type === 'VariableDeclarator' && parent.id === node)
-      ) {
-        return
-      }
-
-      if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) {
-        return
-      }
-
-      if (parent.type === 'CallExpression' && parent.callee === node) {
-        directCalls.add(node.name)
-        return
-      }
-
-      if (
-        parent.type === 'MemberExpression' &&
-        parent.object === node &&
-        !parent.computed &&
-        grandparent?.type === 'CallExpression' &&
-        grandparent.callee === parent &&
-        parent.property.type === 'Identifier'
-      ) {
-        const methods = memberUses.get(node.name) ?? new Set<string>()
-        methods.add(parent.property.name)
-        memberUses.set(node.name, methods)
-        return
-      }
-
-      unsafe.add(node.name)
-    },
-  })
 
   function hasOnlyAllowedMethods(name: string, allowed: readonly string[]): boolean {
     return [...(memberUses.get(name) ?? [])].every((method) => allowed.includes(method))

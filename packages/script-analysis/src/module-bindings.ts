@@ -64,7 +64,13 @@ export function findConflictingModuleBindings(ast: File): ReadonlySet<string> {
       continue
     }
 
-    if (node.type === 'VariableDeclaration' && node.kind === 'var') {
+    if (
+      node.type === 'ForStatement' ||
+      node.type === 'ForInStatement' ||
+      node.type === 'ForOfStatement' ||
+      node.type === 'LabeledStatement' ||
+      (node.type === 'VariableDeclaration' && node.kind === 'var')
+    ) {
       continue
     }
 
