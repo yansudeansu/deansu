@@ -171,3 +171,154 @@ describe.each(angularPlatforms)('Angular $factory completion evidence', ({ facto
     expect(operations).toEqual([incomplete, spread])
   })
 })
+
+describe.each(['mount', 'hydrate'])('Svelte %s invalid options consistency', (operation) => {
+  it.each([
+    'void 0',
+    '(void 0) as any',
+    '(void 0)!',
+    '(void 0) satisfies any',
+    'void getOptions()',
+  ])('rejects invalid options: %s', async (options) => {
+    const result = await analyze(`
+        import { ${operation} } from 'svelte';
+        ${operation}(App, ${options});
+      `)
+
+    expect(result.applicationEntries ?? []).toEqual([])
+    expect(result.status).toBe('partial')
+    expect(result.diagnostics).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'bootstrap-unresolved' })]),
+    )
+  })
+
+  it.each([
+    'getOptions()',
+    'getOptions() as any',
+    'options!',
+    '{ ...options }',
+    '{ [key]: value }',
+    '{ target: void 0, ...options }',
+    '{ ...options, target: container }',
+  ])('preserves opaque options: %s', async (options) => {
+    const result = await analyze(`
+        import { ${operation} } from 'svelte';
+        ${operation}(App, ${options});
+      `)
+
+    expect(result.applicationEntries).toHaveLength(1)
+    expect(result.status).toBe('complete')
+    expect(result.diagnostics).toEqual([])
+  })
+})
+
+describe.each(angularPlatforms)(
+  'Angular $factory unsupported completion wrappers',
+  ({ factory, module }) => {
+    const prefix = `
+      import { ${factory} } from '${module}';
+      const platform = ${factory}();
+    `
+
+    const valid = 'platform.bootstrapModule(First)'
+    const completion = 'platform.bootstrapModule(Second)'
+
+    const unsupported = [
+      `${completion}.catch(...handlers)`,
+      `${completion}.unknown()`,
+      `${completion}['catch'](handler)`,
+      `${completion}.then(handler).unknown()`,
+    ]
+
+    it.each(unsupported)('retains unresolved evidence in isolation: %s', async (operation) => {
+      const result = await analyze(`${prefix}\n${operation};`)
+
+      expect(result.applicationEntries ?? []).toEqual([])
+      expect(result.status).toBe('partial')
+      expect(
+        result.diagnostics.filter((diagnostic) => diagnostic.code === 'bootstrap-unresolved'),
+      ).toHaveLength(1)
+    })
+
+    it.each(
+      unsupported.flatMap((operation) => [
+        [valid, operation],
+        [operation, valid],
+      ]),
+    )('retains independent unresolved evidence: %s; %s', async (first, last) => {
+      const content = `${prefix}\n${first};\n${last};`
+      const result = await analyze(content)
+
+      expect(result.applicationEntries).toHaveLength(1)
+      expect(result.status).toBe('partial')
+
+      const unresolved = result.diagnostics.filter(
+        (diagnostic) => diagnostic.code === 'bootstrap-unresolved',
+      )
+
+      expect(unresolved).toHaveLength(1)
+
+      const location = unresolved[0]?.location
+
+      if (!location) {
+        throw new Error('Missing unresolved completion location')
+      }
+
+      expect(content.slice(location.range.start.offset, location.range.end.offset)).toBe(completion)
+
+      const entry = result.applicationEntries?.[0]
+
+      if (!entry) {
+        throw new Error('Missing confirmed application entry')
+      }
+
+      expect(
+        content.slice(entry.location.range.start.offset, entry.location.range.end.offset),
+      ).toBe(valid)
+    })
+
+    it('retains multiple unsupported operations independently', async () => {
+      const content = [
+        prefix,
+        `${completion}.catch(...handlers);`,
+        `${valid};`,
+        'platform.bootstrapModule(Third).unknown();',
+      ].join('\n')
+
+      const result = await analyze(content)
+
+      expect(result.applicationEntries).toHaveLength(1)
+      expect(result.status).toBe('partial')
+
+      const unresolved = result.diagnostics.filter(
+        (diagnostic) => diagnostic.code === 'bootstrap-unresolved',
+      )
+
+      expect(
+        unresolved.map((diagnostic) => {
+          const location = diagnostic.location
+
+          if (!location) {
+            throw new Error('Missing unresolved completion location')
+          }
+
+          return content.slice(location.range.start.offset, location.range.end.offset)
+        }),
+      ).toEqual([completion, 'platform.bootstrapModule(Third)'])
+    })
+
+    it('preserves supported promise wrappers', async () => {
+      const content = [
+        prefix,
+        `${valid}.catch(handler);`,
+        `${completion}.then(handler).finally(cleanup);`,
+      ].join('\n')
+
+      const result = await analyze(content)
+
+      expect(result.applicationEntries).toHaveLength(2)
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+    })
+  },
+)

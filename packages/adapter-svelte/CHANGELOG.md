@@ -43,4 +43,4 @@
 
 ### Fixed
 
-- Reject statically invalid mounting and hydration targets through transparent TypeScript expressions while preserving opaque options.
+- Reject statically invalid mounting and hydration options and targets through transparent TypeScript expressions while preserving opaque options.

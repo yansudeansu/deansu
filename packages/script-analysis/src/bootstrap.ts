@@ -68,7 +68,7 @@ export function discoverBootstrapEntries(
   const unsafe = new Set(usage.unsafe)
   const recordedFactories = new Set<CallExpression>()
   const recordedOperations = new Set<CallExpression>()
-  const incompleteCompletions = new Map<CallExpression, BootstrapHandle>()
+  const unresolvedCompletions = new Map<CallExpression, BootstrapHandle>()
   const memberUses = usage.memberUses
   const directCalls = usage.directCalls
 
@@ -263,6 +263,7 @@ export function discoverBootstrapEntries(
   function inspectOperation(expression: Node): void {
     let candidate = expression
     let requiresPromise = false
+    let supportedWrappers = true
 
     if (candidate.type === 'AwaitExpression') {
       candidate = candidate.argument
@@ -273,32 +274,35 @@ export function discoverBootstrapEntries(
       const handle = resolveOperation(candidate)
 
       if (handle) {
-        if (!requiresPromise || handle.api.promiseResult) {
-          const complete =
-            handle.api.completionMethod === undefined ||
-            hasArguments(candidate, handle.api.completionArguments ?? 0)
+        const complete =
+          supportedWrappers &&
+          (!requiresPromise || handle.api.promiseResult) &&
+          (handle.api.completionMethod === undefined ||
+            hasArguments(candidate, handle.api.completionArguments ?? 0))
 
-          if (complete) {
-            record(handle, candidate)
-          } else if (handle.api.identityOperation === 'completion') {
-            incompleteCompletions.set(candidate, handle)
-          }
+        if (complete) {
+          record(handle, candidate)
+        } else if (handle.api.identityOperation === 'completion') {
+          unresolvedCompletions.set(candidate, handle)
         }
+
         return
       }
 
       const { callee } = candidate
 
-      if (
-        callee.type !== 'MemberExpression' ||
-        callee.computed ||
-        callee.property.type !== 'Identifier' ||
-        !['then', 'catch', 'finally'].includes(callee.property.name) ||
-        callee.object.type !== 'CallExpression' ||
-        candidate.arguments.some((argument) => argument.type === 'SpreadElement')
-      ) {
+      if (callee.type !== 'MemberExpression' || callee.object.type !== 'CallExpression') {
         return
       }
+
+      // Unsupported wrappers cannot confirm an entry, but their
+      // underlying completion may still provide unresolved evidence.
+      supportedWrappers =
+        supportedWrappers &&
+        !callee.computed &&
+        callee.property.type === 'Identifier' &&
+        ['then', 'catch', 'finally'].includes(callee.property.name) &&
+        candidate.arguments.every((argument) => argument.type !== 'SpreadElement')
 
       requiresPromise = true
       candidate = callee.object
@@ -366,8 +370,8 @@ export function discoverBootstrapEntries(
   }
 
   // Completion-based APIs can establish independent applications
-  // from one factory. Retain each incomplete operation separately.
-  for (const [completion, handle] of incompleteCompletions) {
+  // from one factory. Retain each unresolved operation separately.
+  for (const [completion, handle] of unresolvedCompletions) {
     reportUnresolved(completion, handle.binding)
     recordedFactories.add(handle.call)
   }

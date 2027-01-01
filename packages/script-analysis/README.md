@@ -117,11 +117,14 @@ stylesheet ordering. React and Vue retain factory-based application identity.
 
 Svelte target validation looks through transparent TypeScript expressions,
 including assertions, non-null expressions, and `satisfies`. Statically
-invalid array targets and `void` expressions do not establish application
+invalid array targets and `void` expressions in either the options argument
+or target value do not establish application
 entries. Opaque expressions and potentially overriding properties or spreads
 remain subject to conservative authored-evidence analysis.
 
 For Angular platform factories, each recognized incomplete completion
 retains its own source-located `bootstrap-unresolved` diagnostic, even when
 another completion on the same platform establishes a confirmed entry.
+Unsupported promise wrappers retain unresolved completion evidence without
+expanding the supported operation syntax.
 The resulting analysis is partial without discarding confirmed entries.

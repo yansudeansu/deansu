@@ -25,21 +25,21 @@ const validateMountingOptions: BootstrapArgumentValidator = (call) => {
     return current
   }
 
+  const isInvalidValue = (value: { type: string; operator?: string }): boolean =>
+    value.type === 'NullLiteral' ||
+    value.type === 'BooleanLiteral' ||
+    value.type === 'NumericLiteral' ||
+    value.type === 'StringLiteral' ||
+    value.type === 'BigIntLiteral' ||
+    value.type === 'ArrayExpression' ||
+    (value.type === 'UnaryExpression' && value.operator === 'void')
+
   const argument = call.arguments[1]
   const options = argument ? unwrap(argument) : undefined
 
   if (!options) return false
 
-  if (
-    options.type === 'NullLiteral' ||
-    options.type === 'BooleanLiteral' ||
-    options.type === 'NumericLiteral' ||
-    options.type === 'StringLiteral' ||
-    options.type === 'BigIntLiteral' ||
-    options.type === 'ArrayExpression'
-  ) {
-    return false
-  }
+  if (isInvalidValue(options)) return false
 
   // Dynamically supplied options remain opaque to static discovery.
   if (options.type !== 'ObjectExpression') return true
@@ -74,16 +74,7 @@ const validateMountingOptions: BootstrapArgumentValidator = (call) => {
 
     const value = unwrap(property.value)
 
-    target =
-      value.type === 'NullLiteral' ||
-      value.type === 'BooleanLiteral' ||
-      value.type === 'NumericLiteral' ||
-      value.type === 'StringLiteral' ||
-      value.type === 'BigIntLiteral' ||
-      value.type === 'ArrayExpression' ||
-      (value.type === 'UnaryExpression' && value.operator === 'void')
-        ? 'missing'
-        : 'present'
+    target = isInvalidValue(value) ? 'missing' : 'present'
   }
 
   return target !== 'missing'

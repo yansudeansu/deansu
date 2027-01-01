@@ -76,4 +76,4 @@
 
 ### Fixed
 
-- Retain incomplete module bootstrap diagnostics alongside valid completions on the same platform.
+- Retain incomplete and unsupported module bootstrap diagnostics alongside valid completions on the same platform.
