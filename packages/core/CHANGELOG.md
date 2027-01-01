@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Preserve framework provenance through immutable analysis snapshots, external template interpretation, stylesheet ordering, and contextual explanations.
+- Dispatch framework-specific capabilities and contextual stylesheet adapter selection using originating framework evidence.
+
 - Preserve authored application entry evidence in immutable analysis snapshots.
 - Expose source-backed application entry candidates from effective standalone document analyses.
 

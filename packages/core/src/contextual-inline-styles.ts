@@ -42,8 +42,13 @@ export function collectContextualInlineStyles(
   const elementKey = getSourceLocationKey(element.location)
   const associations: ContextualInlineStyleAssociation[] = []
 
+  const frameworkId =
+    element.frameworkId ??
+    (context.kind === 'external-template' ? context.analysis.reference.frameworkId : undefined)
+
   function belongsToTarget(finding: InlineStyleFinding): boolean {
     if (
+      finding.frameworkId !== frameworkId ||
       finding.location.uri !== context.documentUri ||
       finding.element.uri !== context.documentUri ||
       getSourceLocationKey(finding.element) !== elementKey

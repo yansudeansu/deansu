@@ -402,6 +402,7 @@ function getExternalReferenceKey(reference: ExternalStyleAnalysis['reference']):
     getSourceLocationKey(reference.location),
     getSourceLocationKey(reference.specifierLocation),
     getStyleScopesKey(reference.scopes),
+    reference.frameworkId,
   ])
 }
 
@@ -660,6 +661,7 @@ function getEmbeddedBlockKey(block: EmbeddedStyleAnalysis['block']): string {
     block.languageId,
     getSourceLocationKey(block.location),
     getStyleScopesKey(block.scopes),
+    block.frameworkId,
   ])
 }
 

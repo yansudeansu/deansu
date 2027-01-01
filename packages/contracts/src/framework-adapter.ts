@@ -1,3 +1,4 @@
+import type { FrameworkProvenance } from './framework-provenance.js'
 import type { AdapterAnalysisResult, AdapterMetadata } from './adapter.js'
 import type { ComponentDeclaration, ComponentReference } from './component.js'
 import type { AnalysisEvidence } from './evidence.js'
@@ -14,7 +15,7 @@ import type { StyleBoundaryFindings } from './style-boundary.js'
 /**
  * Represents a stylesheet embedded within a source document.
  */
-export interface EmbeddedStyleBlock {
+export interface EmbeddedStyleBlock extends FrameworkProvenance {
   /** Authored stylesheet applicability evidence, when available. */
   readonly applicability?: StylesheetApplicability
 
@@ -51,7 +52,7 @@ export interface EmbeddedStyleBlock {
  *
  * The target remains unresolved and may refer to a local or external resource.
  */
-export interface ExternalStyleReference {
+export interface ExternalStyleReference extends FrameworkProvenance {
   /** Authored stylesheet applicability evidence, when available. */
   readonly applicability?: StylesheetApplicability
 
@@ -85,7 +86,7 @@ export interface ExternalStyleReference {
  *
  * The target remains unresolved and retains its component association.
  */
-export interface ExternalTemplateReference {
+export interface ExternalTemplateReference extends FrameworkProvenance {
   readonly specifier: string
   readonly languageId?: LanguageId
 
@@ -104,7 +105,7 @@ export interface ExternalTemplateReference {
  *
  * Does not establish runtime execution or stylesheet insertion order.
  */
-export interface ApplicationEntryEvidence {
+export interface ApplicationEntryEvidence extends FrameworkProvenance {
   readonly kind: 'document' | 'bootstrap'
   readonly location: SourceLocation
   readonly evidence: AnalysisEvidence
@@ -193,9 +194,7 @@ export interface ExternalTemplateAnalyzer {
  * An adapter responsible for analyzing framework components
  * or markup documents.
  */
-export interface FrameworkAdapter extends AdapterMetadata {
-  readonly kind: 'framework'
-
+export interface FrameworkCapabilities {
   readonly externalTemplates?: ExternalTemplateAnalyzer
 
   /**
@@ -208,6 +207,19 @@ export interface FrameworkAdapter extends AdapterMetadata {
     rules: readonly StyleRule[],
     scopes: readonly StyleScope[],
   ) => StyleBoundaryFindings
+}
+
+/**
+ * An adapter responsible for framework or markup analysis.
+ */
+export interface FrameworkAdapter extends AdapterMetadata, FrameworkCapabilities {
+  readonly kind: 'framework'
+
+  /**
+   * Resolves capabilities owned by a framework within a composed adapter.
+   * Unknown framework identities must not select another framework.
+   */
+  readonly getFrameworkCapabilities?: (frameworkId: string) => FrameworkCapabilities | undefined
 
   readonly analyze: (
     document: SourceDocument,

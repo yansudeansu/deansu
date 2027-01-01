@@ -31,18 +31,21 @@ export function addOwnedStylesheetConcepts(
   evidence: ExplanationApplicabilityEvidence,
   markup: ExplanationMarkupEvidence | undefined,
 ): void {
+  const { occurrence, resource } = evidence.occurrence
+
   if (
     markup === undefined ||
-    markup.adapterId === null ||
-    evidence.occurrence.resource.location.uri !== markup.ownerUri
+    (markup.frameworkId ?? markup.adapterId) === null ||
+    resource.location.uri !== markup.ownerUri ||
+    (resource.frameworkId !== undefined &&
+      resource.frameworkId !== (markup.frameworkId ?? markup.adapterId))
   ) {
     return
   }
 
-  const { occurrence, resource } = evidence.occurrence
   const scopes = evidence.applicability.scope.scopes
 
-  if (markup.adapterId === 'html' && markup.contextKind === 'document') {
+  if ((markup.frameworkId ?? markup.adapterId) === 'html' && markup.contextKind === 'document') {
     const rootKind =
       occurrence.kind === 'imported' ? occurrence.analysis.origin.kind : occurrence.kind
 
@@ -63,7 +66,7 @@ export function addOwnedStylesheetConcepts(
       (scope.owner?.uri ?? resource.component?.uri) === markup.ownerUri,
   )
 
-  switch (markup.adapterId) {
+  switch (markup.frameworkId ?? markup.adapterId) {
     case 'angular':
       if (hasOwnedComponentScope || hasOwnedShadowScope) {
         concepts.add('angular.view-encapsulation')
@@ -157,7 +160,7 @@ export function addMarkupSelectorConcepts(
   const constraints = getSubjectMarkupConstraints(selector.pattern)
 
   if (
-    markup.adapterId === 'html' &&
+    (markup.frameworkId ?? markup.adapterId) === 'html' &&
     markup.contextKind === 'document' &&
     constraints.defaultAttributeComparison
   ) {
@@ -177,7 +180,7 @@ export function addMarkupSelectorConcepts(
         (constraints.classAttribute || constraints.classNames.has(attribute.name))),
   )
 
-  switch (markup.adapterId) {
+  switch (markup.frameworkId ?? markup.adapterId) {
     case 'html':
       concepts.add('html.class-attribute')
       return
@@ -230,11 +233,11 @@ function getInlineStyleConcept(
     return undefined
   }
 
-  if (markup.adapterId === 'html' && markup.contextKind === 'document') {
+  if ((markup.frameworkId ?? markup.adapterId) === 'html' && markup.contextKind === 'document') {
     return 'html.style-attribute'
   }
 
-  if (markup.adapterId === 'react') {
+  if ((markup.frameworkId ?? markup.adapterId) === 'react') {
     return 'react.inline-style'
   }
 
@@ -243,7 +246,7 @@ function getInlineStyleConcept(
     (finding.content === undefined && finding.entries.length > 0)
 
   if (hasFrameworkInputs) {
-    switch (markup.adapterId) {
+    switch (markup.frameworkId ?? markup.adapterId) {
       case 'angular':
         return 'angular.style-binding'
 
@@ -316,9 +319,9 @@ export function addInlineStyleConcepts(
  * with the corresponding framework documentation.
  */
 export function getConditionalRenderingConcept(
-  adapterId: string | null | undefined,
+  frameworkId: string | null | undefined,
 ): ContextualEducationalConcept | undefined {
-  switch (adapterId) {
+  switch (frameworkId) {
     case 'react':
       return 'react.conditional-rendering'
 

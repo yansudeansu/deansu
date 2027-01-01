@@ -327,6 +327,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../../packages/core
+      '@deansu/script-analysis':
+        specifier: workspace:^
+        version: link:../../packages/script-analysis
       '@deansu/ui':
         specifier: workspace:^
         version: link:../../packages/ui
@@ -382,6 +385,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
+      '@deansu/script-analysis':
+        specifier: workspace:^
+        version: link:../script-analysis
 
   packages/adapter-css:
     dependencies:
@@ -431,6 +437,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
+      '@deansu/script-analysis':
+        specifier: workspace:^
+        version: link:../script-analysis
 
   packages/adapter-svelte:
     dependencies:
@@ -509,6 +518,9 @@ importers:
       '@deansu/node':
         specifier: workspace:^
         version: link:../node
+      '@deansu/script-analysis':
+        specifier: workspace:^
+        version: link:../script-analysis
     devDependencies:
       '@types/node':
         specifier: 24.19.5
@@ -540,6 +552,18 @@ importers:
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
+
+  packages/script-analysis:
+    dependencies:
+      '@babel/parser':
+        specifier: 8.1.9
+        version: 8.1.9
+      '@deansu/adapter-utils':
+        specifier: workspace:^
+        version: link:../adapter-utils
+      '@deansu/contracts':
+        specifier: workspace:^
+        version: link:../contracts
 
   packages/ui:
     dependencies:

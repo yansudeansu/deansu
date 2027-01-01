@@ -96,7 +96,7 @@ export async function analyzeExternalStyles(
           importer.document,
           reference,
           target.document,
-          importer.adapterId,
+          reference.frameworkId ?? importer.adapterId,
         ) ?? standaloneAdapter
 
       if (!adapter) {

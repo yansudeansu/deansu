@@ -78,6 +78,40 @@ function createAdapter(id = 'css', languageId = 'css') {
 }
 
 describe('analyzeEmbeddedStyles', () => {
+  it('selects contextual adapters using finding-level framework provenance', async () => {
+    const { analysis } = createFixture()
+    const css = createAdapter()
+    const scss = createAdapter('scss', 'scss')
+    const contextual = createAdapter('angular-css')
+
+    const composed = {
+      ...analysis,
+      adapterId: 'script',
+      result: {
+        ...analysis.result,
+        styleBlocks: analysis.result.styleBlocks.map((block, index) =>
+          index === 0 ? { ...block, frameworkId: 'angular' } : block,
+        ),
+      },
+    }
+
+    const selectStylingAdapter = vi.fn(
+      (_document: SourceDocument, _block: EmbeddedStyleBlock, frameworkId: string) =>
+        frameworkId === 'angular' ? contextual : undefined,
+    )
+
+    const results = await analyzeEmbeddedStyles(composed, {
+      registry: createAdapterRegistry([css, scss]),
+      selectStylingAdapter,
+    })
+
+    expect(selectStylingAdapter.mock.calls.map((call) => call[2])).toEqual(['angular', 'script'])
+    expect(results.map(({ adapterId }) => adapterId)).toEqual(['angular-css', 'scss'])
+    expect(results[0]?.block.frameworkId).toBe('angular')
+    expect(results[1]?.block).not.toHaveProperty('frameworkId')
+    expect(css.analyze).not.toHaveBeenCalled()
+  })
+
   it('selects adapters using authored styling languages', async () => {
     const { analysis } = createFixture()
     const css = createAdapter()

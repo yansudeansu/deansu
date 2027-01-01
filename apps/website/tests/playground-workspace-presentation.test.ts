@@ -276,7 +276,7 @@ describe('Playground analysis-aware language presentation', () => {
     )
 
     expect(analysis.kind).toBe('framework')
-    expect(analysis.adapterId).toBe('angular')
+    expect(analysis.adapterId).toBe('script')
 
     expect(presentPlaygroundLanguage('typescript', analysis)).toBe('TypeScript')
   })
@@ -284,8 +284,11 @@ describe('Playground analysis-aware language presentation', () => {
   it('presents discovered Angular components as Angular', async () => {
     const analysis = await analyzeAngularComponent()
 
-    expect(analysis.adapterId).toBe('angular')
+    expect(analysis.adapterId).toBe('script')
     expect(analysis.result.componentDeclarations?.length).toBeGreaterThan(0)
+    expect(analysis.result.componentDeclarations).toEqual(
+      expect.arrayContaining([expect.objectContaining({ frameworkId: 'angular' })]),
+    )
 
     expect(presentPlaygroundLanguage('typescript', analysis)).toBe('Angular')
   })
@@ -325,7 +328,7 @@ describe('Playground analysis-aware language presentation', () => {
     const current = update.result.documents.find(({ document }) => document.uri === uri)
 
     expect(current).toBeDefined()
-    expect(current?.adapterId).toBe('angular')
+    expect(current?.adapterId).toBe('script')
     expect(presentPlaygroundLanguage('typescript', current)).toBe('TypeScript')
   })
 
@@ -343,9 +346,50 @@ describe('Playground analysis-aware language presentation', () => {
     )
 
     expect(analysis.kind).toBe('framework')
-    expect(analysis.adapterId).toBe('react')
+    expect(analysis.adapterId).toBe('script')
     expect(presentPlaygroundLanguage('typescript', analysis)).toBe('TypeScript')
     expect(presentPlaygroundLanguage('typescriptreact', analysis)).toBe('React')
+  })
+
+  it('preserves standalone Angular presentation without explicit provenance', async () => {
+    const analysis = await analyzeAngularComponent()
+    const declarations = analysis.result.componentDeclarations ?? []
+
+    expect(declarations.length).toBeGreaterThan(0)
+
+    const standalone = {
+      ...analysis,
+      adapterId: 'angular',
+      result: {
+        ...analysis.result,
+        componentDeclarations: declarations.map(({ frameworkId: _frameworkId, ...declaration }) => {
+          void _frameworkId
+          return declaration
+        }),
+      },
+    }
+
+    expect(presentPlaygroundLanguage('typescript', standalone)).toBe('Angular')
+  })
+
+  it('does not infer Angular provenance for unattributed composed declarations', async () => {
+    const analysis = await analyzeAngularComponent()
+    const declarations = analysis.result.componentDeclarations ?? []
+
+    expect(declarations.length).toBeGreaterThan(0)
+
+    const unattributed = {
+      ...analysis,
+      result: {
+        ...analysis.result,
+        componentDeclarations: declarations.map(({ frameworkId: _frameworkId, ...declaration }) => {
+          void _frameworkId
+          return declaration
+        }),
+      },
+    }
+
+    expect(presentPlaygroundLanguage('typescript', unattributed)).toBe('TypeScript')
   })
 
   it('retains the TypeScript label when component declarations are omitted', async () => {

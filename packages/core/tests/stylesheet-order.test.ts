@@ -1331,6 +1331,157 @@ describe('Authored stylesheet evidence completeness', () => {
   })
 })
 
+describe('Framework stylesheet provenance isolation', () => {
+  it.each(['react', undefined])(
+    'rejects embedded interpretation substitution with provenance %s',
+    (frameworkId) => {
+      const base = createEmbeddedStyle(10)
+
+      const authored: EmbeddedStyleAnalysis = {
+        ...base,
+        block: { ...base.block, frameworkId: 'angular' },
+      }
+
+      const substitute: EmbeddedStyleAnalysis = {
+        ...base,
+        block: {
+          ...base.block,
+          ...(frameworkId === undefined ? {} : { frameworkId }),
+        },
+      }
+
+      const order = getProjectStylesheetOrder(
+        {
+          ...createProject([authored]),
+          effectiveEmbeddedStyles: [substitute],
+        },
+        document.uri,
+      )
+
+      expect(order.status).toBe('incomplete')
+      expect(order.limitations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            reason: 'occurrence-mismatch',
+            resourceKind: 'embedded',
+          }),
+        ]),
+      )
+    },
+  )
+
+  it.each(['react', undefined])(
+    'rejects external interpretation substitution with provenance %s',
+    (frameworkId) => {
+      const base = createExternalStyle(10)
+
+      const authored: ExternalStyleAnalysis = {
+        ...base,
+        reference: { ...base.reference, frameworkId: 'angular' },
+      }
+
+      const substitute: ExternalStyleAnalysis = {
+        ...base,
+        reference: {
+          ...base.reference,
+          ...(frameworkId === undefined ? {} : { frameworkId }),
+        },
+      }
+
+      const order = getProjectStylesheetOrder(
+        {
+          ...createProject([], [authored]),
+          externalStyles: [substitute],
+        },
+        document.uri,
+      )
+
+      expect(order.status).toBe('incomplete')
+      expect(order.orderedStyles).toEqual([])
+      expect(order.limitations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            reason: 'root-interpretation-unavailable',
+            root: expect.objectContaining({
+              kind: 'external',
+              relationship: createRelationship(authored),
+            }),
+          }),
+        ]),
+      )
+    },
+  )
+
+  it.each([false, true])(
+    'isolates imported styles across equivalent embedded roots (reverse: %s)',
+    (reverse) => {
+      const reference = createImport(document, stylesheet, 12)
+      const base = createEmbeddedStyle(10)
+
+      const angular: EmbeddedStyleAnalysis = {
+        ...base,
+        block: { ...base.block, frameworkId: 'angular' },
+        result: { ...base.result, imports: [reference] },
+      }
+
+      const react: EmbeddedStyleAnalysis = {
+        ...angular,
+        block: { ...angular.block, frameworkId: 'react' },
+      }
+
+      const chain = [
+        {
+          importerUri: document.uri,
+          reference,
+          targetUri: stylesheet.uri,
+        },
+      ]
+
+      const angularImported = createImportedStyle(
+        {
+          kind: 'embedded',
+          importerUri: document.uri,
+          block: { ...angular.block },
+        },
+        chain,
+        stylesheet,
+      )
+
+      const reactImported = createImportedStyle(
+        {
+          kind: 'embedded',
+          importerUri: document.uri,
+          block: { ...react.block },
+        },
+        chain,
+        stylesheet,
+      )
+
+      const roots = reverse ? [react, angular] : [angular, react]
+
+      const order = getProjectStylesheetOrder(
+        {
+          ...createProject(roots),
+          importedStyles: reverse
+            ? [angularImported, reactImported]
+            : [reactImported, angularImported],
+        },
+        document.uri,
+      )
+
+      expect(order.status).toBe('complete')
+      expect(order.orderedStyles).toHaveLength(4)
+
+      for (const [index, root] of roots.entries()) {
+        const imported = root === angular ? angularImported : reactImported
+
+        expect(order.orderedStyles[index * 2]?.analysis).toBe(imported)
+        expect(order.orderedStyles[index * 2 + 1]?.analysis).toBe(root)
+      }
+    },
+  )
+})
+
 describe('Stylesheet occurrence identity integrity', () => {
   it('detects different authored identities despite equal occurrence counts', () => {
     const first = createEmbeddedStyle(10)
@@ -2486,6 +2637,47 @@ describe('Combined contextual applicability', () => {
     expect(result.outcome).toBe('match')
   })
 
+  it.each([
+    ['angular', 'component', 'potential', 'match'],
+    ['react', 'component', 'restricted', 'outside-scope'],
+    [undefined, 'component', 'potential', 'match'],
+    ['react', 'global', 'potential', 'match'],
+  ] as const)(
+    'preserves framework ownership for %s with %s scope',
+    (frameworkId, scopeKind, compatibility, outcome) => {
+      const { target, occurrence, rule, selector } = createFixture()
+      const owner = resolve(150, 160)
+
+      const element = {
+        ...target.element,
+        component: owner,
+        ...(frameworkId === undefined ? {} : { frameworkId }),
+      }
+
+      const result = evaluateContextualSelectorApplicability(
+        { ...target, element, path: [element] },
+        {
+          ...occurrence,
+          association: 'established',
+          resource: {
+            ...occurrence.resource,
+            component: owner,
+            frameworkId: 'angular',
+          },
+        },
+        {
+          ...rule,
+          scopes: scopeKind === 'component' ? [{ kind: 'component', owner }] : [{ kind: 'global' }],
+        },
+        selector('card'),
+        [],
+      )
+
+      expect(result.scope.compatibility).toBe(compatibility)
+      expect(result.outcome).toBe(outcome)
+    },
+  )
+
   it('excludes ordinary scoped selectors from another component', () => {
     const { target, occurrence, rule, selector } = createFixture()
     const owner = resolve(150, 160)
@@ -2795,6 +2987,95 @@ describe('Combined contextual applicability', () => {
       expect(boundaries).toEqual([boundary])
       expect(boundaries[0]).toBe(boundary)
       expect(Object.isFrozen(boundaries)).toBe(true)
+    })
+
+    it('selects only boundaries belonging to the originating framework', () => {
+      const { occurrence, crossing, boundary, interpretation } = createBoundaryFixture()
+
+      const attributedOccurrence = {
+        ...occurrence,
+        resource: {
+          ...occurrence.resource,
+          frameworkId: 'vue',
+        },
+      }
+
+      const matching = {
+        ...interpretation,
+        frameworkId: 'vue',
+      }
+
+      const unrelated = {
+        ...interpretation,
+        frameworkId: 'other',
+      }
+
+      expect(
+        getContextualSelectorBoundaries(attributedOccurrence, crossing, [
+          unrelated,
+          interpretation,
+          matching,
+        ]),
+      ).toEqual([boundary])
+
+      expect(
+        getContextualSelectorBoundaries(attributedOccurrence, crossing, [
+          unrelated,
+          interpretation,
+        ]),
+      ).toEqual([])
+    })
+
+    it('does not apply attributed boundaries to unattributed resources', () => {
+      const { occurrence, crossing, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [
+          {
+            ...interpretation,
+            frameworkId: 'vue',
+          },
+        ]),
+      ).toEqual([])
+    })
+
+    it('does not grant selector reach through another framework interpretation', () => {
+      const { target, occurrence, rule, interpretation } = createBoundaryFixture()
+
+      const attributedOccurrence = {
+        ...occurrence,
+        resource: {
+          ...occurrence.resource,
+          frameworkId: 'vue',
+        },
+      }
+
+      const unrelated = {
+        ...interpretation,
+        frameworkId: 'other',
+      }
+
+      const matching = {
+        ...interpretation,
+        frameworkId: 'vue',
+      }
+
+      const isolated = evaluateContextualRuleApplicability(target, attributedOccurrence, rule, [
+        unrelated,
+      ])
+
+      expect(isolated.map(({ outcome }) => outcome)).toEqual(['outside-scope', 'outside-scope'])
+
+      expect(isolated.map(({ scope }) => scope.boundaries.length)).toEqual([0, 0])
+
+      const associated = evaluateContextualRuleApplicability(target, attributedOccurrence, rule, [
+        unrelated,
+        matching,
+      ])
+
+      expect(associated.map(({ outcome }) => outcome)).toEqual(['outside-scope', 'uncertain'])
+
+      expect(associated.map(({ scope }) => scope.boundaries.length)).toEqual([0, 1])
     })
 
     it('does not grant boundary reach to neighboring selectors', () => {

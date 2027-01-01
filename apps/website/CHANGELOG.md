@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Use shared script analysis for JavaScript, TypeScript, JSX, and TSX playground documents.
+- Preserve framework-specific contextual findings and analysis-aware Angular language presentation.
+
 - Discover authored standalone HTML application entries in user-created workspaces.
 - Establish application context through deliberate source inspection while preserving it during editor navigation.
 - Reconcile deliberate application entry selection during pending analysis and release discovered selections that lose authored entry evidence.

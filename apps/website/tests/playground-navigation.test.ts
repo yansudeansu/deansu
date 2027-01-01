@@ -140,6 +140,8 @@ function mountWorkspacePage() {
   async function ready() {
     await nextTick()
     await vi.advanceTimersByTimeAsync(200)
+    await vi.dynamicImportSettled()
+    await nextTick()
 
     await vi.waitFor(() => {
       expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analysis complete')

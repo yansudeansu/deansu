@@ -1,3 +1,4 @@
+import type { FrameworkProvenance } from './framework-provenance.js'
 import type { StyleScope } from './context.js'
 import type { StyleProvenance } from './provenance.js'
 import type { SourceLocation } from './source.js'
@@ -24,19 +25,21 @@ interface ClassReferenceBase {
 /**
  * A class reference discovered within a source document.
  */
-export type ClassReference =
-  | (ClassReferenceBase & {
-      readonly kind: 'static'
-      readonly name: string
-    })
-  | (ClassReferenceBase & {
-      readonly kind: 'possible'
-      readonly name: string
-    })
-  | (ClassReferenceBase & {
-      readonly kind: 'unresolved'
-      readonly expression: string
-    })
+export type ClassReference = FrameworkProvenance &
+  (
+    | (ClassReferenceBase & {
+        readonly kind: 'static'
+        readonly name: string
+      })
+    | (ClassReferenceBase & {
+        readonly kind: 'possible'
+        readonly name: string
+      })
+    | (ClassReferenceBase & {
+        readonly kind: 'unresolved'
+        readonly expression: string
+      })
+  )
 
 /**
  * A relationship between a class definition and a known

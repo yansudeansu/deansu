@@ -7,8 +7,12 @@ export function getPlaygroundAdapterKey(languageIds: readonly LanguageId[]): str
   return [
     languages.has('html') ? 'html' : '',
     languages.has('vue') ? 'vue' : '',
-    languages.has('javascriptreact') || languages.has('typescriptreact') ? 'react' : '',
-    languages.has('typescript') ? 'angular' : '',
+    languages.has('javascript') ||
+    languages.has('typescript') ||
+    languages.has('javascriptreact') ||
+    languages.has('typescriptreact')
+      ? 'script'
+      : '',
     languages.has('svelte') ? 'svelte' : '',
     languages.has('css') ? 'css' : '',
   ]
@@ -54,22 +58,26 @@ export async function createPlaygroundAdapters(key: string) {
     }
   }
 
-  if (frameworks.has('html') || frameworks.has('angular')) {
+  if (frameworks.has('html') || frameworks.has('script')) {
     const { htmlAdapter } = await import('@deansu/adapter-html')
 
     adapters.push(htmlAdapter)
   }
 
-  if (frameworks.has('react')) {
-    const { reactAdapter } = await import('@deansu/adapter-react')
+  if (frameworks.has('script')) {
+    const [
+      { createScriptAdapter },
+      { createReactScriptInterpreter },
+      { createAngularScriptInterpreter },
+    ] = await Promise.all([
+      import('@deansu/script-analysis'),
+      import('@deansu/adapter-react'),
+      import('@deansu/adapter-angular'),
+    ])
 
-    adapters.push(reactAdapter)
-  }
-
-  if (frameworks.has('angular')) {
-    const { angularAdapter } = await import('@deansu/adapter-angular')
-
-    adapters.push(angularAdapter)
+    adapters.push(
+      createScriptAdapter([createReactScriptInterpreter(), createAngularScriptInterpreter()]),
+    )
   }
 
   return {

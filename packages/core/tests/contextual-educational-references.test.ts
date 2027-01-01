@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import {
+  addMarkupSelectorConcepts,
+  getConditionalRenderingConcept,
+} from '../src/contextual-explanation-framework-concepts.js'
+import type { ExplanationMarkupEvidence } from '../src/contextual-explanation-evidence.js'
 
 import {
   contextualEducationalReferences,
@@ -187,4 +192,84 @@ describe('contextual educational references', () => {
 
     expect(getContextualEducationalReferences('css.specificity')).toEqual(references)
   })
+})
+
+describe('Framework-specific conditional rendering concepts', () => {
+  it.each([
+    ['react', 'react.conditional-rendering'],
+    ['angular', 'angular.conditional-rendering'],
+    ['vue', 'vue.conditional-rendering'],
+    ['svelte', 'svelte.conditional-rendering'],
+  ] as const)(
+    'associates %s with its own conditional rendering semantics',
+    (frameworkId, concept) => {
+      expect(getConditionalRenderingConcept(frameworkId)).toBe(concept)
+    },
+  )
+
+  it.each(['script', 'html', 'unknown', null, undefined])(
+    'does not infer framework semantics from %s',
+    (frameworkId) => {
+      expect(getConditionalRenderingConcept(frameworkId)).toBeUndefined()
+    },
+  )
+})
+
+describe('Markup explanation framework provenance', () => {
+  it.each([
+    ['script', 'react', true],
+    ['angular', 'react', true],
+    ['react', undefined, true],
+    ['react', 'angular', false],
+    ['script', undefined, false],
+  ] as const)(
+    'uses semantic identity for adapter %s and provenance %s',
+    (adapterId, frameworkId, expectedReactConcept) => {
+      const markup: ExplanationMarkupEvidence = {
+        adapterId,
+        ownerUri: 'file:///project/component.tsx',
+        contextKind: 'document',
+        attributes: [],
+        dynamicAttributes: [],
+        classEvidence: {
+          established: ['card'],
+          possible: [],
+          complete: true,
+        },
+        ...(frameworkId === undefined ? {} : { frameworkId }),
+      }
+
+      const concepts = new Set<ContextualEducationalConcept>()
+
+      const selector: Parameters<typeof addMarkupSelectorConcepts>[2] = {
+        text: '.card',
+        location: {
+          uri: 'file:///project/component.css',
+          range: {
+            start: { line: 0, column: 0, offset: 0 },
+            end: { line: 0, column: 5, offset: 5 },
+          },
+        },
+        provenance: { kind: 'authored' },
+        pattern: [
+          {
+            combinator: null,
+            tests: [{ kind: 'class', name: 'card' }],
+          },
+        ],
+      }
+
+      addMarkupSelectorConcepts(concepts, markup, selector)
+
+      expect(concepts.has('react.class-name')).toBe(expectedReactConcept)
+
+      expect(getConditionalRenderingConcept(markup.frameworkId ?? markup.adapterId)).toBe(
+        expectedReactConcept
+          ? 'react.conditional-rendering'
+          : frameworkId === 'angular'
+            ? 'angular.conditional-rendering'
+            : undefined,
+      )
+    },
+  )
 })

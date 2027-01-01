@@ -1655,6 +1655,120 @@ describe('Framework discovery snapshots', () => {
     expectDeepFrozen(snapshot)
   })
 
+  describe('External template framework provenance', () => {
+    it('attributes all contextual finding types and nested markup without mutation', () => {
+      const discovery = createDiscoveryResult()
+      const location = createLocation(htmlUri, 0, 10)
+
+      const leaf = {
+        origin: 'authored' as const,
+        tagName: 'span',
+        location,
+        attributes: [],
+        children: [],
+      }
+
+      const element = {
+        ...leaf,
+        tagName: 'template',
+        children: [leaf],
+        templateContent: [leaf],
+      }
+
+      const reference = {
+        kind: 'static' as const,
+        name: 'card',
+        location,
+      }
+
+      const result = {
+        documentUri: htmlUri,
+        status: 'complete',
+        diagnostics: [],
+        classReferences: [reference],
+        componentReferences: discovery.componentReferences,
+        inlineStyles: discovery.inlineStyles,
+        elements: [element],
+      } satisfies ExternalTemplateAnalysisResult
+
+      const original = JSON.stringify(result)
+
+      const snapshot = snapshotExternalTemplateResult(result, 'angular')
+      const other = snapshotExternalTemplateResult(result, 'other')
+
+      expect(snapshot.classReferences).toEqual([{ ...reference, frameworkId: 'angular' }])
+
+      expect(snapshot.componentReferences).toEqual(
+        result.componentReferences.map((finding) => ({
+          ...finding,
+          frameworkId: 'angular',
+        })),
+      )
+
+      expect(snapshot.inlineStyles).toEqual(
+        result.inlineStyles.map((finding) => ({
+          ...finding,
+          frameworkId: 'angular',
+        })),
+      )
+
+      expect(snapshot.elements).toEqual([
+        {
+          ...element,
+          frameworkId: 'angular',
+          children: [{ ...leaf, frameworkId: 'angular' }],
+          templateContent: [{ ...leaf, frameworkId: 'angular' }],
+        },
+      ])
+
+      expect(other.elements?.[0]?.frameworkId).toBe('other')
+      expect(snapshot.elements?.[0]?.frameworkId).toBe('angular')
+
+      expect(JSON.stringify(result)).toBe(original)
+      expect(Object.isFrozen(element)).toBe(false)
+      expect(Object.isFrozen(leaf)).toBe(false)
+      expectDeepFrozen(snapshot)
+      expectDeepFrozen(other)
+    })
+
+    it('preserves absent optional findings during attribution', () => {
+      const result = {
+        documentUri: htmlUri,
+        status: 'complete',
+        diagnostics: [],
+        classReferences: [],
+      } satisfies ExternalTemplateAnalysisResult
+
+      const snapshot = snapshotExternalTemplateResult(result, 'angular')
+
+      expect(snapshot).toEqual(result)
+      expect(snapshot).not.toHaveProperty('componentReferences')
+      expect(snapshot).not.toHaveProperty('inlineStyles')
+      expect(snapshot).not.toHaveProperty('elements')
+      expectDeepFrozen(snapshot)
+    })
+
+    it('preserves explicitly empty optional findings during attribution', () => {
+      const result = {
+        documentUri: htmlUri,
+        status: 'complete',
+        diagnostics: [],
+        classReferences: [],
+        componentReferences: [],
+        inlineStyles: [],
+        elements: [],
+      } satisfies ExternalTemplateAnalysisResult
+
+      const snapshot = snapshotExternalTemplateResult(result, 'angular')
+
+      expect(snapshot).toEqual(result)
+      expect(snapshot.componentReferences).not.toBe(result.componentReferences)
+      expect(snapshot.inlineStyles).not.toBe(result.inlineStyles)
+      expect(snapshot.elements).not.toBe(result.elements)
+      expectDeepFrozen(snapshot)
+    })
+  })
+
   it('preserves and deeply freezes external template component references', () => {
     const discovery = createDiscoveryResult()
     const result = {

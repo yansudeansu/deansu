@@ -80,8 +80,9 @@ export function presentPlaygroundLanguage(languageId: string, analysis?: Documen
       return 'React'
     case 'typescript':
       return analysis?.kind === 'framework' &&
-        analysis.adapterId === 'angular' &&
-        analysis.result.componentDeclarations?.length
+        analysis.result.componentDeclarations?.some(
+          (declaration) => (declaration.frameworkId ?? analysis.adapterId) === 'angular',
+        )
         ? 'Angular'
         : 'TypeScript'
     case 'javascript':

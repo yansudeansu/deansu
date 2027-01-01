@@ -11,11 +11,12 @@ import { angularAdapter, createAngularAdapter } from '../src/index.js'
 
 describe('Angular adapter public API', () => {
   describe('public exports', () => {
-    it('exposes the adapter factory, default instance, and boundary analysis helper', () => {
+    it('exposes the adapter factory, default instance, boundary helper, and script interpreter factory', () => {
       expect(Object.keys(publicApi).sort()).toEqual([
         'analyzeAngularStyleBoundaries',
         'angularAdapter',
         'createAngularAdapter',
+        'createAngularScriptInterpreter',
       ])
     })
 

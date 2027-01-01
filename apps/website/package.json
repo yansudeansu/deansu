@@ -26,6 +26,7 @@
     "@deansu/adapter-vue": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
+    "@deansu/script-analysis": "workspace:^",
     "@deansu/ui": "workspace:^",
     "@mermaid-js/diagram-flowchart": "13.0.0",
     "@mermaid-js/diagram-sequence": "13.0.0",

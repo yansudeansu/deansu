@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Expose a React script interpreter for shared script analysis while preserving standalone adapter behavior.
+- Reuse shared script parsing and authored import discovery during composed analysis.
+
 - Preserve authored local module dependencies and supported JSX and TSX class evidence.
 - Extend inline style normalization for contextual declaration analysis.
 

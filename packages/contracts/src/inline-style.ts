@@ -1,3 +1,4 @@
+import type { FrameworkProvenance } from './framework-provenance.js'
 import type { LanguageId } from './language.js'
 import type { MappedSourceContent, SourceLocation } from './source.js'
 
@@ -83,7 +84,7 @@ export interface InlineStyleDeclarationInputs {
  * Entries retain authored order and do not establish the final
  * runtime style object or computed CSS declarations.
  */
-export interface InlineStyleFinding {
+export interface InlineStyleFinding extends FrameworkProvenance {
   readonly location: SourceLocation
   readonly element: SourceLocation
   readonly component?: SourceLocation

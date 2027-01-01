@@ -68,6 +68,7 @@ export function getContextualSelectorBoundaries(
 
   for (const interpretation of interpretations) {
     if (
+      interpretation.frameworkId !== resource.frameworkId ||
       getSourceLocationKey(interpretation.component) !== ownerKey ||
       getStyleScopesKey(interpretation.scopes) !== scopesKey ||
       (interpretation.result !== result &&
@@ -110,13 +111,27 @@ export function evaluateContextualStyleScope(
   const component = getMarkupTargetComponent(target)
   const boundaries = getContextualSelectorBoundaries(occurrence, selector, interpretations)
 
-  const compatibility = evaluateClassScopeCompatibility(
-    rule.scopes,
-    component === undefined ? {} : { component },
-  )
+  const targetFrameworkId =
+    target.element.frameworkId ??
+    (target.context.kind === 'external-template'
+      ? target.context.analysis.reference.frameworkId
+      : undefined)
+
+  const resourceFrameworkId = occurrence.resource.frameworkId
+
+  const incompatibleFrameworkOwnership =
+    targetFrameworkId !== undefined &&
+    resourceFrameworkId !== undefined &&
+    targetFrameworkId !== resourceFrameworkId &&
+    rule.scopes.some((scope) => scope.kind === 'component')
+
+  const compatibility = incompatibleFrameworkOwnership
+    ? 'restricted'
+    : evaluateClassScopeCompatibility(rule.scopes, component === undefined ? {} : { component })
 
   return Object.freeze({
-    compatibility: boundaries.length > 0 ? 'uncertain' : compatibility,
+    compatibility:
+      boundaries.length > 0 && !incompatibleFrameworkOwnership ? 'uncertain' : compatibility,
     ...(component === undefined ? {} : { component }),
     scopes: rule.scopes,
     boundaries,

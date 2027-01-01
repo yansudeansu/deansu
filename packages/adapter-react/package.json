@@ -42,7 +42,8 @@
     "@babel/types": "8.1.8",
     "@deansu/adapter-utils": "workspace:^",
     "@deansu/contracts": "workspace:^",
-    "@deansu/core": "workspace:^"
+    "@deansu/core": "workspace:^",
+    "@deansu/script-analysis": "workspace:^"
   },
   "publishConfig": {
     "access": "public"

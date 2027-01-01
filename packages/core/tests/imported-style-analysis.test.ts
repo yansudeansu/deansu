@@ -143,6 +143,82 @@ async function createFixture(
 }
 
 describe('Contextual stylesheet import analysis', () => {
+  it.each(['embedded', 'external'] as const)(
+    'preserves framework provenance throughout nested imports from %s styles',
+    async (kind) => {
+      const leaf: SourceDocument = {
+        uri: root + 'leaf.css',
+        languageId: 'css',
+        content: 'leaf',
+      }
+
+      const fixture = await createFixture(
+        [stylesheet, tokens, leaf],
+        new Map([
+          [stylesheet.uri, [createImport(stylesheet, './tokens.css')]],
+          [tokens.uri, [createImport(tokens, './leaf.css')]],
+        ]),
+      )
+
+      const composed = fixture.analyses.map((analysis) =>
+        analysis.kind === 'framework' ? { ...analysis, adapterId: 'script' } : analysis,
+      )
+
+      const embedded = fixture.embedded([createImport(component, './shared.css')])
+      const external = fixture.external([createImport(stylesheet, './tokens.css')])
+
+      const selectStylingAdapter = vi.fn(() => undefined)
+
+      const expansion = await analyzeImportedStyles(
+        composed,
+        kind === 'embedded'
+          ? [
+              {
+                ...embedded,
+                block: { ...embedded.block, frameworkId: 'angular' },
+              },
+            ]
+          : [],
+        kind === 'external'
+          ? [
+              {
+                ...external,
+                reference: { ...external.reference, frameworkId: 'angular' },
+              },
+            ]
+          : [],
+        { ...fixture.options, selectStylingAdapter },
+      )
+
+      const expectedTargets =
+        kind === 'embedded' ? [stylesheet.uri, tokens.uri, leaf.uri] : [tokens.uri, leaf.uri]
+
+      expect(expansion.diagnostics).toEqual([])
+      expect(expansion.styles.map(({ targetUri }) => targetUri)).toEqual(expectedTargets)
+      expect(selectStylingAdapter).toHaveBeenCalledTimes(expectedTargets.length)
+
+      for (const [index, style] of expansion.styles.entries()) {
+        expect(style.importChain).toHaveLength(index + 1)
+        expect(selectStylingAdapter).toHaveBeenNthCalledWith(
+          index + 1,
+          style.origin,
+          style.importChain,
+          expect.objectContaining({ uri: expectedTargets[index] }),
+          'angular',
+        )
+
+        const provenance =
+          style.origin.kind === 'embedded'
+            ? style.origin.block.frameworkId
+            : style.origin.reference.frameworkId
+
+        expect(provenance).toBe('angular')
+      }
+
+      expect(fixture.styling.analyze).toHaveBeenCalledTimes(3)
+    },
+  )
+
   it('expands nested imports from embedded stylesheets', async () => {
     const nested = createImport(stylesheet, './tokens.css')
 

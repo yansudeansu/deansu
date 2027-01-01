@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Introduce optional framework provenance on authored findings and framework-specific capability lookup for composed adapters.
+- Expose shared source position and location resolvers independently of the project analysis engine.
+
 - Introduce optional authored application entry evidence with original source locations.
 
 - Extend markup contracts with attribute, class, structural and element identity evidence.

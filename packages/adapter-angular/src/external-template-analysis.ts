@@ -6,6 +6,7 @@ import type {
   SourceLocation,
 } from '@deansu/contracts'
 import type { ClassBindingScope } from './class-binding-scope.js'
+import type { ExternalTemplateScopeStore } from './external-template-scope-evidence.js'
 import { analyzeComponent } from './component-analysis.js'
 import { discoverComponents } from './component.js'
 import { parseAngularDocument } from './parser.js'
@@ -24,16 +25,22 @@ function sameLocation(left: SourceLocation, right: SourceLocation): boolean {
 function resolveExternalClassBindingScope(
   reference: ExternalTemplateReference,
   context?: ExternalTemplateAnalysisContext,
+  scopeEvidence?: ExternalTemplateScopeStore,
 ): ClassBindingScope {
   const importer = context?.importer
 
   if (
     importer === undefined ||
-    importer.languageId !== 'typescript' ||
+    (importer.languageId !== 'typescript' &&
+      (scopeEvidence === undefined || importer.languageId !== 'typescriptreact')) ||
     importer.uri !== reference.component.uri ||
     importer.uri !== reference.location.uri
   ) {
     return 'unknown'
+  }
+
+  if (scopeEvidence !== undefined) {
+    return scopeEvidence.resolve(importer, reference)
   }
 
   const parsed = parseAngularDocument(importer)
@@ -69,6 +76,7 @@ export function analyzeAngularExternalTemplate(
   document: SourceDocument,
   reference: ExternalTemplateReference,
   context?: ExternalTemplateAnalysisContext,
+  scopeEvidence?: ExternalTemplateScopeStore,
 ): ExternalTemplateAnalysisResult {
   const languageId = document.languageId !== 'html' ? document.languageId : reference.languageId
 
@@ -93,7 +101,7 @@ export function analyzeAngularExternalTemplate(
   const analysis = analyzeTemplate(
     source,
     reference.component,
-    resolveExternalClassBindingScope(reference, context),
+    resolveExternalClassBindingScope(reference, context, scopeEvidence),
   )
 
   return {

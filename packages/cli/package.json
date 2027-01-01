@@ -48,7 +48,8 @@
     "@deansu/adapter-vue": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
-    "@deansu/node": "workspace:^"
+    "@deansu/node": "workspace:^",
+    "@deansu/script-analysis": "workspace:^"
   },
   "publishConfig": {
     "access": "public"

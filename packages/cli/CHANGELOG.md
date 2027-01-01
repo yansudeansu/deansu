@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Use composed script analysis for JavaScript, TypeScript, JSX, and TSX while retaining framework-specific interpretation capabilities.
+
 - Reuse shared source language detection from `@deansu/core`
   while preserving existing discovery behavior.
 

@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Expose an Angular script interpreter supporting TypeScript and TSX composition while preserving standalone adapter behavior.
+- Reuse document-specific class binding scope evidence during composed external template interpretation without reparsing the importing script.
+
 - Preserve contextual class binding, structural and inline style evidence across supported templates.
 - Discover authored local module dependencies for shared project analysis.
 
