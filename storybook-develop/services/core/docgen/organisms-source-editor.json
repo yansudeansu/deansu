@@ -361,6 +361,21 @@
             "declarations": []
           },
           {
+            "name": "selection-change",
+            "description": "",
+            "tags": [],
+            "type": "[id: number, selection: UiCodeEditorSelection]",
+            "signature": "(event: \"selection-change\", id: number, selection: UiCodeEditorSelection): void",
+            "schema": [
+              "number",
+              {
+                "kind": "object",
+                "type": "UiCodeEditorSelection"
+              }
+            ],
+            "declarations": []
+          },
+          {
             "name": "close",
             "description": "",
             "tags": [],
@@ -574,6 +589,23 @@
             "disable": true
           }
         },
+        "selection-change": {
+          "name": "selection-change",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[id: number, selection: UiCodeEditorSelection]"
+          },
+          "table": {
+            "type": {
+              "summary": "[id: number, selection: UiCodeEditorSelection]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
         "close": {
           "name": "close",
           "description": "",
@@ -671,7 +703,7 @@
           }
         }
       },
-      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiSourceEditorModels = {\n  modelValue: number | null; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiSourceEditorProps = {\n  files: readonly UiSourceEditorFile[];\n  heading: string;\n  level: UiHeadingLevel;\n  readOnly?: boolean;\n  wrap?: boolean;\n}\n```\n\n## Events\n\n```\nexport type UiSourceEditorEvents = {\n  \"update:modelValue\": [id: number];\n  close: [id: number];\n  \"update:content\": [id: number, content: string];\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiSourceEditorSlots = {\n  actions: any;\n  \"empty-actions\": any;\n}\n```\n\n## Exposed\n\nAvailable on the component instance through a template ref.\n\n```\nexport type UiSourceEditorExposed = {\n  focusFile: (id: number) => void;\n  selectRange: (id: number, start: number, end: number) => void;\n}\n```",
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiSourceEditorModels = {\n  modelValue: number | null; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiSourceEditorProps = {\n  files: readonly UiSourceEditorFile[];\n  heading: string;\n  level: UiHeadingLevel;\n  readOnly?: boolean;\n  wrap?: boolean;\n}\n```\n\n## Events\n\n```\nexport type UiSourceEditorEvents = {\n  \"update:modelValue\": [id: number];\n  \"selection-change\": [id: number, selection: UiCodeEditorSelection];\n  close: [id: number];\n  \"update:content\": [id: number, content: string];\n}\n```\n\n## Slots\n\nEach slot is typed with the props it passes to its content.\n\n```\nexport type UiSourceEditorSlots = {\n  actions: any;\n  \"empty-actions\": any;\n}\n```\n\n## Exposed\n\nAvailable on the component instance through a template ref.\n\n```\nexport type UiSourceEditorExposed = {\n  focusFile: (id: number) => void;\n  selectRange: (id: number, start: number, end: number) => void;\n}\n```",
       "renderer": "vue3"
     }
   }

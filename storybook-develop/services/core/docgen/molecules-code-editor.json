@@ -365,6 +365,20 @@
               "string"
             ],
             "declarations": []
+          },
+          {
+            "name": "selection-change",
+            "description": "",
+            "tags": [],
+            "type": "[selection: UiCodeEditorSelection]",
+            "signature": "(event: \"selection-change\", selection: UiCodeEditorSelection): void",
+            "schema": [
+              {
+                "kind": "object",
+                "type": "UiCodeEditorSelection"
+              }
+            ],
+            "declarations": []
           }
         ],
         "slots": [],
@@ -519,6 +533,23 @@
             "disable": true
           }
         },
+        "selection-change": {
+          "name": "selection-change",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[selection: UiCodeEditorSelection]"
+          },
+          "table": {
+            "type": {
+              "summary": "[selection: UiCodeEditorSelection]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
         "focus": {
           "name": "focus",
           "description": "",
@@ -554,7 +585,7 @@
           }
         }
       },
-      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiCodeEditorModels = {\n  modelValue: string; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiCodeEditorProps = {\n  label: string;\n  /** @default \"text\" */\n  language?: UiCodeEditorLanguage;\n  /** @default false */\n  readOnly?: boolean;\n  /** @default false */\n  wrap?: boolean;\n  /**\n   * Fill a container with a defined height and scroll internally.\n   *\n   * @default false\n   */\n  fill?: boolean;\n}\n```\n\n## Events\n\n```\nexport type UiCodeEditorEvents = {\n  \"update:modelValue\": [value: string];\n}\n```\n\n## Exposed\n\nAvailable on the component instance through a template ref.\n\n```\nexport type UiCodeEditorExposed = {\n  focus: () => void;\n  selectRange: (start: number, end: number) => void;\n}\n```",
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type UiCodeEditorModels = {\n  modelValue: string; // v-model=\"...\"\n}\n```\n\n## Props\n\n```\nexport type UiCodeEditorProps = {\n  label: string;\n  /** @default \"text\" */\n  language?: UiCodeEditorLanguage;\n  /** @default false */\n  readOnly?: boolean;\n  /** @default false */\n  wrap?: boolean;\n  /**\n   * Fill a container with a defined height and scroll internally.\n   *\n   * @default false\n   */\n  fill?: boolean;\n}\n```\n\n## Events\n\n```\nexport type UiCodeEditorEvents = {\n  \"update:modelValue\": [value: string];\n  \"selection-change\": [selection: UiCodeEditorSelection];\n}\n```\n\n## Exposed\n\nAvailable on the component instance through a template ref.\n\n```\nexport type UiCodeEditorExposed = {\n  focus: () => void;\n  selectRange: (start: number, end: number) => void;\n}\n```",
       "renderer": "vue3"
     }
   }
