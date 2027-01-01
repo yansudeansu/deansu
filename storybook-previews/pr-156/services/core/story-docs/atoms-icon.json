@@ -1,0 +1,588 @@
+{
+  "components": {
+    "atoms-icon": {
+      "id": "atoms-icon",
+      "name": "UiIcon",
+      "path": "./stories/atoms/UiIcon.stories.ts",
+      "stories": {
+        "atoms-icon--search": {
+          "id": "atoms-icon--search",
+          "name": "Search",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"search\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"search\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--sun": {
+          "id": "atoms-icon--sun",
+          "name": "Sun",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"sun\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"sun\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--monitor": {
+          "id": "atoms-icon--monitor",
+          "name": "Monitor",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"monitor\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"monitor\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--moon": {
+          "id": "atoms-icon--moon",
+          "name": "Moon",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"moon\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"moon\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--close": {
+          "id": "atoms-icon--close",
+          "name": "Close",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"close\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"close\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--small": {
+          "id": "atoms-icon--small",
+          "name": "Small",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"search\" size=\"sm\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"search\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"sm\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--large": {
+          "id": "atoms-icon--large",
+          "name": "Large",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"search\" size=\"lg\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"search\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"lg\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--file": {
+          "id": "atoms-icon--file",
+          "name": "File",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"file\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"file\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--folder": {
+          "id": "atoms-icon--folder",
+          "name": "Folder",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"folder\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"folder\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--folder-open": {
+          "id": "atoms-icon--folder-open",
+          "name": "Folder Open",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"folder-open\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"folder-open\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--file-plus": {
+          "id": "atoms-icon--file-plus",
+          "name": "File Plus",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"file-plus\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"file-plus\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--folder-plus": {
+          "id": "atoms-icon--folder-plus",
+          "name": "Folder Plus",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"folder-plus\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"folder-plus\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--edit": {
+          "id": "atoms-icon--edit",
+          "name": "Edit",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"edit\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"edit\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--trash": {
+          "id": "atoms-icon--trash",
+          "name": "Trash",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"trash\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"trash\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--error": {
+          "id": "atoms-icon--error",
+          "name": "Error",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"circle-x\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"circle-x\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--warning": {
+          "id": "atoms-icon--warning",
+          "name": "Warning",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"alert-triangle\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"alert-triangle\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--information": {
+          "id": "atoms-icon--information",
+          "name": "Information",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"info\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"info\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        },
+        "atoms-icon--hint": {
+          "id": "atoms-icon--hint",
+          "name": "Hint",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon name=\"lightbulb\" size=\"md\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\n</script>\n\n<template>\n  <UiIcon",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"lightbulb\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "name",
+                "size"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,252 @@
+{
+  "components": {
+    "molecules-diagnostic-item": {
+      "id": "molecules-diagnostic-item",
+      "name": "UiDiagnosticItem",
+      "path": "./stories/molecules/UiDiagnosticItem.stories.ts",
+      "stories": {
+        "molecules-diagnostic-item--unresolved-custom-property": {
+          "id": "molecules-diagnostic-item--unresolved-custom-property",
+          "name": "Unresolved Custom Property",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item\n      description=\"No definition of --card-color was found in the analyzed workspace.\"\n      severity=\"warning\"\n      severityLabel=\"Warning\"\n      title=\"Potentially unresolved custom property\"\n    >\n      <template #source>\n        <ui-source-location label=\"Card.vue:13:3\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n      description=\"No definition of --card-color was found in the analyzed workspace.\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severity",
+              "text": "\n      severity=\"warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severityLabel",
+              "text": "\n      severityLabel=\"Warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n      title=\"Potentially unresolved custom property\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "severity",
+                "severityLabel",
+                "title",
+                "description",
+                "source",
+                "related"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    >\n      <template #source>\n        <ui-source-location label=\"Card.vue:13:3\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>"
+          ]
+        },
+        "molecules-diagnostic-item--missing-resource": {
+          "id": "molecules-diagnostic-item--missing-resource",
+          "name": "Missing Resource",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item\n      description=\"Resource missing: ./theme.css\"\n      severity=\"warning\"\n      severityLabel=\"Warning\"\n      title=\"Missing stylesheet\"\n    >\n      <template #source>\n        <ui-source-location label=\"global.css:2:1\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n      description=\"Resource missing: ./theme.css\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severity",
+              "text": "\n      severity=\"warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severityLabel",
+              "text": "\n      severityLabel=\"Warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n      title=\"Missing stylesheet\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "severity",
+                "severityLabel",
+                "title",
+                "description",
+                "source",
+                "related"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    >\n      <template #source>\n        <ui-source-location label=\"global.css:2:1\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>"
+          ]
+        },
+        "molecules-diagnostic-item--related-locations": {
+          "id": "molecules-diagnostic-item--related-locations",
+          "name": "Related Locations",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item\n      description=\"global.css → tokens.css → global.css\"\n      severity=\"warning\"\n      severityLabel=\"Warning\"\n      title=\"Potential resource cycle\"\n    >\n      <template #source>\n        <ui-source-location label=\"tokens.css:1:1\" read-only />\n      </template>\n      <template #related>\n        <ui-text variant=\"caption\" tone=\"secondary\">\n          Related locations\n        </ui-text>\n        <ui-source-location label=\"global.css:1:1\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n      description=\"global.css → tokens.css → global.css\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severity",
+              "text": "\n      severity=\"warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severityLabel",
+              "text": "\n      severityLabel=\"Warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n      title=\"Potential resource cycle\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "severity",
+                "severityLabel",
+                "title",
+                "description",
+                "source",
+                "related"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    >\n      <template #source>\n        <ui-source-location label=\"tokens.css:1:1\" read-only />\n      </template>\n      <template #related>\n        <ui-text variant=\"caption\" tone=\"secondary\">\n          Related locations\n        </ui-text>\n        <ui-source-location label=\"global.css:1:1\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>"
+          ]
+        },
+        "molecules-diagnostic-item--analysis-limitation": {
+          "id": "molecules-diagnostic-item--analysis-limitation",
+          "name": "Analysis Limitation",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item\n      description=\"The class expression cannot be resolved statically.\"\n      severity=\"info\"\n      severityLabel=\"Information\"\n      title=\"Dynamic class reference\"\n    >\n      <template #source>\n        <ui-source-location label=\"Card.vue:13:3\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n      description=\"The class expression cannot be resolved statically.\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severity",
+              "text": "\n      severity=\"info\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severityLabel",
+              "text": "\n      severityLabel=\"Information\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n      title=\"Dynamic class reference\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "severity",
+                "severityLabel",
+                "title",
+                "description",
+                "source",
+                "related"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    >\n      <template #source>\n        <ui-source-location label=\"Card.vue:13:3\" read-only />\n      </template>\n    </ui-diagnostic-item>\n  </div>\n</template>"
+          ]
+        },
+        "molecules-diagnostic-item--without-location": {
+          "id": "molecules-diagnostic-item--without-location",
+          "name": "Without Location",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item\n      description=\"Some resources could not be analyzed.\"\n      severity=\"warning\"\n      severityLabel=\"Warning\"\n      title=\"Analysis incomplete\"\n    />\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiDiagnosticItem } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"diagnostic-item-story\">\n    <ui-diagnostic-item",
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n      description=\"Some resources could not be analyzed.\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severity",
+              "text": "\n      severity=\"warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "severityLabel",
+              "text": "\n      severityLabel=\"Warning\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n      title=\"Analysis incomplete\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "severity",
+                "severityLabel",
+                "title",
+                "description",
+                "source",
+                "related"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    />\n  </div>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,58 @@
+{
+  "components": {
+    "molecules-logo": {
+      "id": "molecules-logo",
+      "name": "UiLogo",
+      "path": "./stories/molecules/UiLogo.stories.ts",
+      "stories": {
+        "molecules-logo--wordmark": {
+          "id": "molecules-logo--wordmark",
+          "name": "Wordmark",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-logo name=\"Deansu\">\n    <template v-if=\"false\" #icon>\n      <ui-icon name=\"search\" size=\"lg\" />\n    </template>\n  </ui-logo>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-logo",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"Deansu\"",
+              "space": " "
+            },
+            ">\n    <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showIcon",
+              "text": "false"
+            },
+            "\" #icon>\n      <ui-icon name=\"search\" size=\"lg\" />\n    </template>\n  </ui-logo>\n</template>"
+          ]
+        },
+        "molecules-logo--with-icon": {
+          "id": "molecules-logo--with-icon",
+          "name": "With Icon",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-logo name=\"Style Explorer\">\n    <template v-if=\"true\" #icon>\n      <ui-icon name=\"search\" size=\"lg\" />\n    </template>\n  </ui-logo>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiIcon } from '@deansu/ui';\nimport { UiLogo } from '@deansu/ui';\n</script>\n\n<template>\n  <ui-logo",
+            {
+              "kind": "attr",
+              "arg": "name",
+              "text": " name=\"Style Explorer\"",
+              "space": " "
+            },
+            ">\n    <template v-if=\"",
+            {
+              "kind": "value",
+              "in": "attribute",
+              "quote": "\"",
+              "arg": "showIcon",
+              "text": "true"
+            },
+            "\" #icon>\n      <ui-icon name=\"search\" size=\"lg\" />\n    </template>\n  </ui-logo>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
