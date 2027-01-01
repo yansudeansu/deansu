@@ -40,3 +40,7 @@
 - Integrate embedded stylesheets and supported stylesheet imports
   with shared project analysis.
 - Report parser diagnostics and unsupported analysis conditions.
+
+### Fixed
+
+- Reject statically invalid mounting and hydration targets through transparent TypeScript expressions while preserving opaque options.

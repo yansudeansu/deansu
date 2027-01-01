@@ -73,3 +73,7 @@
     and failed analysis conditions.
 - Integrate Angular documents with shared project resource analysis
   without executing application code or compiling Angular templates.
+
+### Fixed
+
+- Retain incomplete module bootstrap diagnostics alongside valid completions on the same platform.

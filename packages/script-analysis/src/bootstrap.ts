@@ -68,6 +68,7 @@ export function discoverBootstrapEntries(
   const unsafe = new Set(usage.unsafe)
   const recordedFactories = new Set<CallExpression>()
   const recordedOperations = new Set<CallExpression>()
+  const incompleteCompletions = new Map<CallExpression, BootstrapHandle>()
   const memberUses = usage.memberUses
   const directCalls = usage.directCalls
 
@@ -252,11 +253,7 @@ export function discoverBootstrapEntries(
           ? handles.get(callee.object.name)
           : undefined
 
-    if (
-      handle &&
-      handle.api.completionMethod === callee.property.name &&
-      hasArguments(call, handle.api.completionArguments ?? 0)
-    ) {
+    if (handle && handle.api.completionMethod === callee.property.name) {
       return handle
     }
 
@@ -277,7 +274,15 @@ export function discoverBootstrapEntries(
 
       if (handle) {
         if (!requiresPromise || handle.api.promiseResult) {
-          record(handle, candidate)
+          const complete =
+            handle.api.completionMethod === undefined ||
+            hasArguments(candidate, handle.api.completionArguments ?? 0)
+
+          if (complete) {
+            record(handle, candidate)
+          } else if (handle.api.identityOperation === 'completion') {
+            incompleteCompletions.set(candidate, handle)
+          }
         }
         return
       }
@@ -339,6 +344,34 @@ export function discoverBootstrapEntries(
     }
   }
 
+  function reportUnresolved(node: CallExpression, binding: BootstrapImport): void {
+    if (node.start == null || node.end == null) return
+
+    const primary = location(node.start, node.end)
+    const relatedLocations =
+      binding.node.start != null && binding.node.end != null
+        ? [location(binding.node.start, binding.node.end)]
+        : []
+
+    diagnostics.push({
+      code: 'bootstrap-unresolved',
+      source: frameworkId,
+      severity: 'info',
+      message:
+        'The authored framework factory call could not establish an application entry. Its binding or completion operation is incomplete or unsupported by static discovery.',
+      documentUri: primary.uri,
+      location: primary,
+      relatedLocations,
+    })
+  }
+
+  // Completion-based APIs can establish independent applications
+  // from one factory. Retain each incomplete operation separately.
+  for (const [completion, handle] of incompleteCompletions) {
+    reportUnresolved(completion, handle.binding)
+    recordedFactories.add(handle.call)
+  }
+
   // Report recognizable module-level factory calls that could not
   // establish an entry. Do not treat these candidates as confirmed roots.
   traverse(ast, {
@@ -390,22 +423,7 @@ export function discoverBootstrapEntries(
         return
       }
 
-      const primary = location(node.start, node.end)
-      const relatedLocations =
-        binding.node.start != null && binding.node.end != null
-          ? [location(binding.node.start, binding.node.end)]
-          : []
-
-      diagnostics.push({
-        code: 'bootstrap-unresolved',
-        source: frameworkId,
-        severity: 'info',
-        message:
-          'The authored framework factory call could not establish an application entry. Its binding or completion operation is incomplete or unsupported by static discovery.',
-        documentUri: primary.uri,
-        location: primary,
-        relatedLocations,
-      })
+      reportUnresolved(node, binding)
     },
   })
 

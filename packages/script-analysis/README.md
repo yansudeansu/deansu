@@ -114,3 +114,14 @@ Legacy Svelte constructor-based mounting is not inferred.
 These operations establish authored application entry evidence, not proof of
 successful runtime execution, valid DOM targets, stylesheet inclusion, or
 stylesheet ordering. React and Vue retain factory-based application identity.
+
+Svelte target validation looks through transparent TypeScript expressions,
+including assertions, non-null expressions, and `satisfies`. Statically
+invalid array targets and `void` expressions do not establish application
+entries. Opaque expressions and potentially overriding properties or spreads
+remain subject to conservative authored-evidence analysis.
+
+For Angular platform factories, each recognized incomplete completion
+retains its own source-located `bootstrap-unresolved` diagnostic, even when
+another completion on the same platform establishes a confirmed entry.
+The resulting analysis is partial without discarding confirmed entries.

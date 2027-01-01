@@ -8,7 +8,25 @@ type BootstrapArgumentValidator = NonNullable<
 
 // Reject demonstrably missing targets without evaluating runtime expressions.
 const validateMountingOptions: BootstrapArgumentValidator = (call) => {
-  const options = call.arguments[1]
+  const unwrap = <T extends { type: string }>(node: T): T => {
+    let current = node
+
+    while (
+      current.type === 'TSAsExpression' ||
+      current.type === 'TSTypeAssertion' ||
+      current.type === 'TSNonNullExpression' ||
+      current.type === 'TSSatisfiesExpression' ||
+      current.type === 'TSInstantiationExpression' ||
+      current.type === 'ParenthesizedExpression'
+    ) {
+      current = (current as T & { expression: T }).expression
+    }
+
+    return current
+  }
+
+  const argument = call.arguments[1]
+  const options = argument ? unwrap(argument) : undefined
 
   if (!options) return false
 
@@ -54,14 +72,16 @@ const validateMountingOptions: BootstrapArgumentValidator = (call) => {
       continue
     }
 
-    const value = property.value
+    const value = unwrap(property.value)
 
     target =
       value.type === 'NullLiteral' ||
       value.type === 'BooleanLiteral' ||
       value.type === 'NumericLiteral' ||
       value.type === 'StringLiteral' ||
-      value.type === 'BigIntLiteral'
+      value.type === 'BigIntLiteral' ||
+      value.type === 'ArrayExpression' ||
+      (value.type === 'UnaryExpression' && value.operator === 'void')
         ? 'missing'
         : 'present'
   }
