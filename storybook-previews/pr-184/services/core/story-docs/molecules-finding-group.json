@@ -1,0 +1,153 @@
+{
+  "components": {
+    "molecules-finding-group": {
+      "id": "molecules-finding-group",
+      "name": "UiFindingGroup",
+      "path": "./stories/molecules/UiFindingGroup.stories.ts",
+      "stories": {
+        "molecules-finding-group--class": {
+          "id": "molecules-finding-group--class",
+          "name": "Class",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFindingGroup } from '@deansu/ui';\nimport { UiFindingSection } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"finding-group-story\">\n    <ui-finding-group label=\".card\" monospace open summary=\"2 def., 1 ref.\">\n      <ui-finding-section label=\"Definitions\" :count=\"2\">\n        <ui-source-location label=\"Card.vue:12:1\">\n          <template #context>Component-scoped CSS</template>\n        </ui-source-location>\n\n        <ui-source-location label=\"global.css:3:1\">\n          <template #context>Global CSS</template>\n        </ui-source-location>\n      </ui-finding-section>\n\n      <ui-finding-section label=\"References\" :count=\"1\">\n        <ui-source-location label=\"Card.vue:6:19\" />\n      </ui-finding-section>\n    </ui-finding-group>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiFindingGroup } from '@deansu/ui';\nimport { UiFindingSection } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"finding-group-story\">\n    <ui-finding-group",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\".card\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " monospace",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "open",
+              "text": " open",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "summary",
+              "text": " summary=\"2 def., 1 ref.\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "label",
+                "summary",
+                "open",
+                "monospace",
+                "default"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            ">\n      <ui-finding-section label=\"Definitions\" :count=\"2\">\n        <ui-source-location label=\"Card.vue:12:1\">\n          <template #context>Component-scoped CSS</template>\n        </ui-source-location>\n\n        <ui-source-location label=\"global.css:3:1\">\n          <template #context>Global CSS</template>\n        </ui-source-location>\n      </ui-finding-section>\n\n      <ui-finding-section label=\"References\" :count=\"1\">\n        <ui-source-location label=\"Card.vue:6:19\" />\n      </ui-finding-section>\n    </ui-finding-group>\n  </div>\n</template>"
+          ]
+        },
+        "molecules-finding-group--custom-property": {
+          "id": "molecules-finding-group--custom-property",
+          "name": "Custom Property",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFindingGroup } from '@deansu/ui';\nimport { UiFindingSection } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"finding-group-story\">\n    <ui-finding-group\n      label=\"--card-spacing\"\n      monospace\n      open\n      summary=\"1 def., 1 ref.\"\n    >\n      <ui-finding-section label=\"Definitions\" :count=\"1\">\n        <ui-text variant=\"code\">--card-spacing: 1rem;</ui-text>\n        <ui-source-location label=\"tokens.css:2:3\" />\n      </ui-finding-section>\n\n      <ui-finding-section label=\"References\" :count=\"1\">\n        <ui-text variant=\"code\">\n          padding: var(--card-spacing);\n        </ui-text>\n        <ui-source-location label=\"global.css:4:3\" />\n      </ui-finding-section>\n    </ui-finding-group>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiFindingGroup } from '@deansu/ui';\nimport { UiFindingSection } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"finding-group-story\">\n    <ui-finding-group",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n      label=\"--card-spacing\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": "\n      monospace",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "open",
+              "text": "\n      open",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "summary",
+              "text": "\n      summary=\"1 def., 1 ref.\"",
+              "space": "\n      "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "label",
+                "summary",
+                "open",
+                "monospace",
+                "default"
+              ],
+              "separator": "\n      ",
+              "spread": true,
+              "text": "",
+              "space": "\n      "
+            },
+            "\n    >\n      <ui-finding-section label=\"Definitions\" :count=\"1\">\n        <ui-text variant=\"code\">--card-spacing: 1rem;</ui-text>\n        <ui-source-location label=\"tokens.css:2:3\" />\n      </ui-finding-section>\n\n      <ui-finding-section label=\"References\" :count=\"1\">\n        <ui-text variant=\"code\">\n          padding: var(--card-spacing);\n        </ui-text>\n        <ui-source-location label=\"global.css:4:3\" />\n      </ui-finding-section>\n    </ui-finding-group>\n  </div>\n</template>"
+          ]
+        },
+        "molecules-finding-group--component": {
+          "id": "molecules-finding-group--component",
+          "name": "Component",
+          "snippet": "<script lang=\"ts\" setup>\nimport { UiFindingGroup } from '@deansu/ui';\nimport { UiFindingSection } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"finding-group-story\">\n    <ui-finding-group label=\"Card\" :monospace=\"false\" open summary=\"1 consumer\">\n      <ui-finding-section label=\"Source\">\n        <ui-source-location label=\"src/Card.vue\" read-only />\n      </ui-finding-section>\n\n      <ui-finding-section label=\"Consumed by\" :count=\"1\">\n        <ui-source-location label=\"App.vue:7:3\" />\n      </ui-finding-section>\n\n      <ui-finding-section label=\"Styling context\">\n        <ui-text variant=\"label\">Component-scoped CSS</ui-text>\n        <ui-source-location label=\"Card.vue:11:1\" />\n      </ui-finding-section>\n    </ui-finding-group>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport { UiFindingGroup } from '@deansu/ui';\nimport { UiFindingSection } from '@deansu/ui';\nimport { UiSourceLocation } from '@deansu/ui';\nimport { UiText } from '@deansu/ui';\n</script>\n\n<template>\n  <div class=\"finding-group-story\">\n    <ui-finding-group",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\"Card\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "monospace",
+              "text": " :monospace=\"false\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "open",
+              "text": " open",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "summary",
+              "text": " summary=\"1 consumer\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "label",
+                "summary",
+                "open",
+                "monospace",
+                "default"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            ">\n      <ui-finding-section label=\"Source\">\n        <ui-source-location label=\"src/Card.vue\" read-only />\n      </ui-finding-section>\n\n      <ui-finding-section label=\"Consumed by\" :count=\"1\">\n        <ui-source-location label=\"App.vue:7:3\" />\n      </ui-finding-section>\n\n      <ui-finding-section label=\"Styling context\">\n        <ui-text variant=\"label\">Component-scoped CSS</ui-text>\n        <ui-source-location label=\"Card.vue:11:1\" />\n      </ui-finding-section>\n    </ui-finding-group>\n  </div>\n</template>"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

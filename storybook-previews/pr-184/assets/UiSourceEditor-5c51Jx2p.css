@@ -1,0 +1,1 @@
+.source-editor-story{width:100%;max-width:var(--deansu-width-768);border:var(--deansu-border-width-thin) solid var(--deansu-color-border);border-radius:var(--deansu-radius-md);background-color:var(--deansu-color-surface);flex-direction:column;min-width:0;height:32rem;display:flex;overflow:hidden}.source-editor-story__actions{gap:var(--deansu-space-4);flex-wrap:wrap;display:flex}
