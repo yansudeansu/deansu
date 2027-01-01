@@ -582,8 +582,20 @@ resolution and resource acquisition.
 The [interactive playground](/playground) uses the shared project
 analyzer with an in-memory workspace and local resource resolution.
 It supports framework source analysis without executing applications
-or acquiring remote resources. Contextual cascade analysis remains
-limited to supported static findings.
+or acquiring remote resources.
+
+The Cascade inspector uses project-wide analysis while allowing
+you to focus on the active source file or inspect all available
+elements.
+
+Select a supported element or stylesheet location to investigate
+relevant declarations. When available, source links connect
+findings to the original markup, stylesheets and custom property
+definitions.
+
+Application entry points and supported stylesheet profiles can
+provide additional ordering evidence. Missing project relationships,
+dynamic imports and runtime-dependent styling can limit the result.
 
 See [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),

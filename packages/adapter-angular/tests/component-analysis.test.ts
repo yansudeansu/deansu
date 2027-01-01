@@ -186,6 +186,7 @@ describe('Components without resource metadata', () => {
 
     expect(result).toEqual({
       declaration: components[0]?.declaration,
+      classBindingScope: properties === 'standalone: true' ? 'native' : 'unknown',
       externalTemplateReferences: [],
       styleBlocks: [],
       externalStyleReferences: [],

@@ -19,6 +19,8 @@ import {
   type EmbeddedStyleAnalysisOptions,
 } from './embedded-style-analysis.js'
 
+import { analyzeInlineStyles, type InlineStyleAnalysis } from './inline-style-analysis.js'
+
 export type DocumentAnalysisUpdate =
   | {
       readonly kind: 'updated' | 'unchanged'
@@ -36,6 +38,7 @@ interface AnalysisEntry {
   readonly adapter: DocumentAnalysisAdapter
   readonly analysis: DocumentAnalysis
   readonly embeddedStyles: readonly EmbeddedStyleAnalysis[]
+  readonly inlineStyles: readonly InlineStyleAnalysis[]
 }
 
 export interface DocumentAnalysisIndex {
@@ -55,6 +58,8 @@ export interface DocumentAnalysisIndex {
   readonly list: () => readonly DocumentAnalysis[]
 
   readonly listEmbeddedStyles: (uri?: string) => readonly EmbeddedStyleAnalysis[]
+
+  readonly listInlineStyles: (uri?: string) => readonly InlineStyleAnalysis[]
 
   readonly listStyleRules: () => readonly StyleRule[]
 }
@@ -139,7 +144,8 @@ export function createDocumentAnalysisIndex(
         previous.analysis.document.content === snapshot.content &&
         hasSameDocumentProvenance(previous.analysis.document.provenance, snapshot.provenance) &&
         previous.analysis.result.status !== 'failed' &&
-        previous.embeddedStyles.every(({ result }) => result.status !== 'failed')
+        previous.embeddedStyles.every(({ result }) => result.status !== 'failed') &&
+        previous.inlineStyles.every(({ status }) => status !== 'failed')
       ) {
         pending.delete(snapshot.uri)
 
@@ -168,12 +174,26 @@ export function createDocumentAnalysisIndex(
         return { kind: 'superseded' }
       }
 
+      const inlineStyles =
+        analysis.kind === 'framework' && analysis.result.status !== 'failed' && embeddedOptions
+          ? await analyzeInlineStyles(
+              analysis.document,
+              analysis.result.inlineStyles ?? [],
+              embeddedOptions.registry,
+            )
+          : Object.freeze([])
+
+      if (pending.get(snapshot.uri) !== token) {
+        return { kind: 'superseded' }
+      }
+
       pending.delete(snapshot.uri)
 
       const entry: AnalysisEntry = {
         adapter,
         analysis,
         embeddedStyles,
+        inlineStyles,
       }
 
       replaceFindings(entry)
@@ -206,6 +226,11 @@ export function createDocumentAnalysisIndex(
       uri === undefined
         ? [...entries.values()].flatMap(({ embeddedStyles }) => embeddedStyles)
         : (entries.get(uri)?.embeddedStyles ?? Object.freeze([])),
+
+    listInlineStyles: (uri) =>
+      uri === undefined
+        ? [...entries.values()].flatMap(({ inlineStyles }) => inlineStyles)
+        : (entries.get(uri)?.inlineStyles ?? Object.freeze([])),
 
     listStyleRules: () =>
       [...entries.values()].flatMap((entry) =>

@@ -1,5 +1,11 @@
 import type { SourceDocument } from '../../packages/contracts/src/index.js'
 import { describe, expect, it } from 'vitest'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
+import { rankContextualPropertyDeclarations } from '../../packages/core/src/contextual-declaration-priority.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { createFixtureProjectAnalyzer, type FixtureProject } from './helpers/fixture-project.js'
 
@@ -168,6 +174,188 @@ const scenarios: readonly NestingScenario[] = [
 ]
 
 describe.each(scenarios)('$name implicit nesting', (scenario) => {
+  it('preserves contextual nested declaration ranking evidence', async () => {
+    const project: FixtureProject = {
+      name,
+      documents: scenario.documents,
+    }
+
+    const { analyzer } = createFixtureProjectAnalyzer(project)
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    const result = update.result
+    const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+    const associations = collectContextualStylesheets(result, contexts)
+
+    if (scenario.name === 'CSS standalone') {
+      expect(associations).toEqual([])
+      return
+    }
+
+    const association = associations.find(
+      ({ context }) => context.documentUri === scenario.documents[0]?.uri,
+    )
+
+    if (!association) {
+      throw new Error('Expected contextual stylesheet association')
+    }
+
+    const targets = collectMarkupTargets(association.context)
+    const target = targets.find(({ element }) => element.tagName === 'span')
+
+    if (!target) {
+      throw new Error('Expected nested selector target')
+    }
+
+    const ranking = rankContextualPropertyDeclarations(
+      target,
+      association,
+      'color',
+      result.componentStyleBoundaries,
+      result,
+    )
+
+    const candidates = [
+      ...(ranking.leading ? [ranking.leading] : []),
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.conditional,
+      ...ranking.uncertain,
+      ...ranking.unsupported,
+      ...ranking.excluded,
+    ]
+
+    const nested = candidates.find(
+      (candidate) =>
+        candidate.kind === 'stylesheet' &&
+        candidate.selector.text === '.label' &&
+        candidate.rule.nesting?.length === 1,
+    )
+
+    if (!nested || nested.kind !== 'stylesheet') {
+      throw new Error('Expected contextual nested declaration candidate')
+    }
+
+    expect(nested.selector.specificity).toEqual([0, 2, 0])
+    expect(nested.declaration.value.trim()).toBe('blue')
+    expect(readFixtureLocation(project, nested.selector.location)).toBe('.label')
+    if (!nested.declaration.valueLocation) {
+      throw new Error('Expected authored nested declaration value location')
+    }
+
+    expect(readFixtureLocation(project, nested.declaration.valueLocation)).toBe('blue')
+
+    if (scenario.documents[0]?.languageId === 'html') {
+      expect(ranking.orderEstablished).toBe(true)
+      expect(ranking.status).toBe('established')
+      expect(ranking.leading).toEqual(nested)
+      expect(ranking.uncertain).toEqual([])
+      expect(ranking.unsupported).toEqual([])
+    } else {
+      expect(ranking.orderEstablished).toBe(false)
+      expect(['uncertain', 'unsupported']).toContain(ranking.status)
+    }
+  })
+
+  it('preserves contextual inherited declaration ranking evidence', async () => {
+    const project: FixtureProject = {
+      name,
+      documents: scenario.documents,
+    }
+
+    const { analyzer } = createFixtureProjectAnalyzer(project)
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    const result = update.result
+    const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+    const associations = collectContextualStylesheets(result, contexts)
+
+    if (scenario.name === 'CSS standalone') {
+      expect(associations).toEqual([])
+      return
+    }
+
+    const association = associations.find(
+      ({ context }) => context.documentUri === scenario.documents[0]?.uri,
+    )
+
+    if (!association) {
+      throw new Error('Expected contextual stylesheet association')
+    }
+
+    const targets = collectMarkupTargets(association.context)
+    const target = targets.find(({ element }) => element.tagName === 'article')
+
+    if (!target) {
+      throw new Error('Expected inherited selector target')
+    }
+
+    const ranking = rankContextualPropertyDeclarations(
+      target,
+      association,
+      'padding',
+      result.componentStyleBoundaries,
+      result,
+    )
+
+    const candidates = [
+      ...(ranking.leading ? [ranking.leading] : []),
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.conditional,
+      ...ranking.uncertain,
+      ...ranking.unsupported,
+      ...ranking.excluded,
+    ]
+
+    const inherited = candidates.find(
+      (candidate) =>
+        candidate.kind === 'stylesheet' &&
+        candidate.rule.selectorOrigin === 'inherited' &&
+        candidate.selector.text === '.card',
+    )
+
+    if (!inherited || inherited.kind !== 'stylesheet') {
+      throw new Error('Expected contextual inherited declaration candidate')
+    }
+
+    expect(inherited.rule.nesting).toHaveLength(1)
+    expect(inherited.rule.selectors).toEqual(inherited.rule.nesting?.[0]?.selectors)
+    expect(inherited.selector.specificity).toEqual([0, 1, 0])
+    expect(inherited.selector.provenance.kind).toBe('authored')
+    expect(inherited.declaration.property).toBe('padding')
+    expect(inherited.declaration.value.trim()).toBe('1rem')
+    expect(inherited.declaration.provenance.kind).toBe('authored')
+    expect(inherited.ruleIndex).toBe(2)
+    expect(inherited.declarationIndex).toBe(0)
+    expect(inherited.rule.scopes.map(({ kind }) => kind)).toEqual(scenario.scopeKinds)
+    expect(readFixtureLocation(project, inherited.selector.location)).toBe('.card')
+
+    if (!inherited.declaration.valueLocation) {
+      throw new Error('Expected authored inherited declaration value location')
+    }
+
+    expect(readFixtureLocation(project, inherited.declaration.valueLocation)).toBe('1rem')
+
+    if (scenario.documents[0]?.languageId === 'html') {
+      expect(ranking.orderEstablished).toBe(true)
+      expect(ranking.status).toBe('established')
+      expect(ranking.leading).toEqual(inherited)
+      expect(ranking.lowerPriority).toEqual([])
+      expect(ranking.uncertain).toEqual([])
+      expect(ranking.unsupported).toEqual([])
+    } else {
+      expect(ranking.orderEstablished).toBe(false)
+      expect(['uncertain', 'unsupported']).toContain(ranking.status)
+    }
+  })
+
   it('preserves nested findings and contextual source information', async () => {
     const project: FixtureProject = {
       name,
@@ -233,6 +421,57 @@ describe.each(scenarios)('$name implicit nesting', (scenario) => {
         declarations: ['padding'],
       },
     ])
+
+    const nested = analysis.rules[1]?.selectors[0]
+    const enclosing = analysis.rules[1]?.nesting?.[0]?.selectors[0]
+    const pattern = nested?.pattern
+    const parent = pattern?.[0]?.tests[0]
+    const subject = pattern?.[1]?.tests[0]
+
+    if (
+      !nested ||
+      !enclosing ||
+      !pattern ||
+      parent?.kind !== 'functional' ||
+      subject?.kind !== 'class'
+    ) {
+      throw new Error('Expected preserved nested selector evidence')
+    }
+
+    expect(nested.text).toBe('.label')
+    expect(nested.specificity).toEqual([0, 2, 0])
+    expect(enclosing.text).toBe('.card')
+    expect(enclosing.specificity).toEqual([0, 1, 0])
+    expect(pattern).toHaveLength(2)
+
+    expect(parent.name).toBe('is')
+    expect(parent.selectors).toHaveLength(1)
+    expect(parent.selectors[0]).toEqual(enclosing.pattern)
+
+    expect(pattern[0]?.combinator).toBeNull()
+    expect(pattern[0]?.location).toBeUndefined()
+    expect(parent.location).toBeUndefined()
+    expect(pattern[1]?.combinator).toBe('descendant')
+    expect(pattern[1]?.combinatorLocation).toBeUndefined()
+
+    const parentClass = parent.selectors[0]?.[0]?.tests[0]
+
+    if (parentClass?.kind !== 'class' || !parentClass.location || !subject.location) {
+      throw new Error('Expected authored nested selector locations')
+    }
+
+    expect(parentClass.name).toBe('card')
+    expect(subject.name).toBe('label')
+    expect(readFixtureLocation(project, parentClass.location)).toBe('.card')
+    expect(readFixtureLocation(project, subject.location)).toBe('.label')
+    expect(readFixtureLocation(project, enclosing.location)).toBe('.card')
+    expect(readFixtureLocation(project, nested.location)).toBe('.label')
+
+    expect(Object.isFrozen(pattern)).toBe(true)
+    expect(Object.isFrozen(parent)).toBe(true)
+    expect(Object.isFrozen(parent.selectors)).toBe(true)
+    expect(Object.isFrozen(parent.selectors[0])).toBe(true)
+    expect(Object.isFrozen(parentClass)).toBe(true)
 
     expect(analysis.classDefinitions.map(({ name }) => name)).toEqual(['card', 'label'])
 

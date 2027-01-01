@@ -59,6 +59,17 @@ component styling scopes.
 | `analyzeSvelteStyleBoundaries`  | Interpret Svelte-specific styling boundaries.     |
 | `svelteSelectorArgumentPseudos` | Supported Svelte selector argument configuration. |
 
+### Contextual styling evidence
+
+Svelte analysis provides supported attribute, class directive
+and inline style evidence from authored component templates.
+
+Local module and stylesheet references retain source locations
+for project analysis.
+
+The core analysis engine evaluates relevant styling relationships
+using the available markup and boundary evidence.
+
 ## Requirements
 
 - Node.js 24.11.0 or later.
@@ -73,8 +84,11 @@ Styling analysis requires appropriate styling language adapters.
 Indeterminate expression fragments and class composition helper
 calls remain unresolved.
 
-Inline style property findings and component target resolution
-are not currently supported.
+Supported inline styles preserve authored declaration evidence
+and source locations.
+
+Dynamic expressions can limit inline style analysis. Component
+target resolution remains limited.
 
 Embedded stylesheet languages are preserved, but preprocessor
 semantics require appropriate styling adapters.

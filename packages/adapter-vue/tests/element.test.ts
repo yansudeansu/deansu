@@ -226,7 +226,6 @@ describe('normalizeElements', () => {
   })
 
   it.each([
-    ':[name]="value"',
     'v-bind',
     ':data-state',
     ':data-state.camel="state"',
@@ -237,6 +236,47 @@ describe('normalizeElements', () => {
     const [element] = normalizeTemplate(`<template><div ${binding} /></template>`)
 
     expect(element).not.toHaveProperty('dynamicAttributes')
+  })
+
+  it.each([
+    [':[name]="value"', 'name', '[name]', 'value'],
+    ['v-bind:[attributeName]="identifier"', 'attributeName', '[attributeName]', 'identifier'],
+    [':[name].camel="value"', 'name', '[name]', 'value'],
+  ])('preserves dynamic attribute names for %s', (binding, nameExpression, rawName, expression) => {
+    const content = `<template><div ${binding} /></template>`
+    const [element] = normalizeTemplate(content)
+    const attribute = element?.dynamicAttributes?.[0]
+
+    expect(element?.attributes).toEqual([])
+    expect(element?.dynamicAttributes).toHaveLength(1)
+    expect(attribute).toMatchObject({
+      kind: 'dynamic-name',
+      nameExpression,
+      expression,
+    })
+
+    if (attribute?.kind !== 'dynamic-name') {
+      throw new Error('Expected a dynamic attribute name')
+    }
+
+    const readLocation = (location: typeof attribute.location) =>
+      content.slice(location.range.start.offset, location.range.end.offset)
+
+    expect(readLocation(attribute.location)).toBe(binding)
+    expect(readLocation(attribute.nameLocation)).toBe(rawName)
+    expect(readLocation(attribute.expressionLocation)).toBe(expression)
+  })
+
+  it('preserves dynamic names alongside static and named dynamic attributes', () => {
+    const [element] = normalizeTemplate(
+      '<template><div class="card" :[name]="value" :id="identifier" /></template>',
+    )
+
+    expect(element?.attributes).toMatchObject([{ name: 'class', value: 'card' }])
+    expect(element?.dynamicAttributes).toMatchObject([
+      { kind: 'dynamic-name', nameExpression: 'name', expression: 'value' },
+      { kind: 'expression', name: 'id', expression: 'identifier' },
+    ])
   })
 
   it('preserves dynamic attributes in authored order', () => {
@@ -251,7 +291,160 @@ describe('normalizeElements', () => {
     ])
   })
 
+  describe('class membership evidence', () => {
+    it.each([
+      ['<div />', [], [], true],
+      ['<div class="card active" />', ['card', 'active'], [], true],
+      ['<div class="card&#45;active" />', ['card-active'], [], true],
+      ['<div :class="\'card\'" />', ['card'], [], true],
+      ['<div class="card" :class="{ active: visible }" />', ['card'], ['active'], true],
+      ['<div class="card" :class="classes" />', ['card'], [], false],
+      ['<div class="card" v-bind="{ class: \'active\' }" />', ['card', 'active'], [], true],
+      ['<div class="card" :[\'class\']="\'active\'" />', ['active'], [], true],
+      ['<div class="card" v-bind="{ \'^.class\': value }" />', [], ['card'], false],
+      ['<div class="card" :class.prop.attr="value" />', [], ['card'], false],
+      ['<div class="card" v-custom />', [], ['card'], false],
+      ['<div class="card" v-show="visible" />', ['card'], [], true],
+      ['<div class="card" v-if="visible" />', ['card'], [], true],
+      ['<div class="card" v-for="item in items" />', ['card'], [], true],
+      ['<div v-pre :class="classes" />', [], [], true],
+      ['<svg class="card" />', ['card'], [], true],
+      ['<math class="card" />', ['card'], [], true],
+      ['<MyCard class="card" />', [], [], false],
+      ['<my-card class="card" />', [], [], false],
+      ['<component :is="target" class="card" />', [], [], false],
+      ['<slot class="card" />', [], [], false],
+      ['<template v-if="visible" class="card"><div /></template>', [], [], false],
+    ])('preserves contextual class evidence for %s', (markup, established, possible, complete) => {
+      const [element] = normalizeTemplate(`<template>${markup}</template>`)
+
+      expect(element?.structure).toBe('template')
+      expect(element?.classEvidence).toEqual({
+        established,
+        possible,
+        complete,
+      })
+    })
+
+    it('preserves independent membership evidence on nested elements', () => {
+      const [element] = normalizeTemplate(
+        '<template><MyCard class="wrapper">' +
+          '<span class="label" :class="{ active: visible }" />' +
+          '</MyCard></template>',
+      )
+
+      expect(element?.classEvidence).toEqual({
+        established: [],
+        possible: [],
+        complete: false,
+      })
+
+      expect(element?.children[0]?.classEvidence).toEqual({
+        established: ['label'],
+        possible: ['active'],
+        complete: true,
+      })
+      expect(element?.children[0]?.structure).toBe('template')
+    })
+  })
+
   it('supports empty templates', () => {
     expect(normalizeTemplate('<template></template>')).toEqual([])
+  })
+})
+
+describe('normalized element identity', () => {
+  it('distinguishes native elements from component references', () => {
+    const elements = normalizeTemplate(
+      '<template><div /><MyCard /><svg><circle /></svg></template>',
+    )
+
+    expect(elements).toMatchObject([
+      { tagName: 'div', identity: 'native' },
+      { tagName: 'MyCard', identity: 'component' },
+      {
+        tagName: 'svg',
+        identity: 'native',
+        children: [{ tagName: 'circle', identity: 'native' }],
+      },
+    ])
+  })
+})
+
+describe('template structural evidence', () => {
+  it.each([
+    ['<div />', 'established', 'single'],
+    ['<div v-if="active" />', 'conditional', 'single'],
+    ['<div v-for="item in items" />', 'conditional', 'repeated'],
+    ['<div v-show="active" />', 'established', 'single'],
+    ['<MyCard />', 'unknown', 'unknown'],
+    ['<div v-custom />', 'unknown', 'unknown'],
+  ] as const)('preserves structural evidence for %s', (markup, presence, multiplicity) => {
+    const [target] = normalizeTemplate('<template>' + markup + '</template>')
+
+    expect(target?.structuralEvidence).toEqual({
+      presence,
+      multiplicity,
+      parent: 'unknown',
+      children: presence === 'unknown' ? 'unknown' : 'established',
+    })
+  })
+
+  it('propagates repeated contexts to descendants', () => {
+    const [target] = normalizeTemplate(
+      '<template><section v-for="item in items"><div /></section></template>',
+    )
+
+    expect(target?.children[0]?.structuralEvidence).toMatchObject({
+      presence: 'conditional',
+      multiplicity: 'repeated',
+    })
+  })
+
+  it('preserves uncertainty across component boundaries', () => {
+    const [target] = normalizeTemplate('<template><MyCard><div /></MyCard></template>')
+
+    expect(target?.children[0]?.structuralEvidence?.presence).toBe('unknown')
+  })
+})
+
+describe('native structural relationships', () => {
+  function elements(markup: string) {
+    return normalizeTemplate('<template>' + markup + '</template>')
+  }
+
+  it('establishes direct native parent relationships', () => {
+    const [parent] = elements('<div><span /><p /></div>')
+
+    expect(parent?.structuralEvidence?.children).toBe('established')
+    expect(parent?.children).toHaveLength(2)
+    expect(parent?.children[0]?.structuralEvidence?.parent).toBe('established')
+    expect(parent?.children[1]?.structuralEvidence?.parent).toBe('established')
+  })
+
+  it('establishes empty native child sequences', () => {
+    const [parent] = elements('<div />')
+
+    expect(parent?.structuralEvidence?.children).toBe('established')
+    expect(parent?.children).toHaveLength(0)
+  })
+
+  it('does not establish children across component boundaries', () => {
+    const [parent] = elements('<div><MyCard /></div>')
+
+    expect(parent?.structuralEvidence?.children).toBe('unknown')
+    expect(parent?.children[0]?.structuralEvidence?.parent).toBe('unknown')
+  })
+
+  it('preserves uncertainty for dynamically supplied content', () => {
+    const [parent] = elements('<div v-html="content"><span /></div>')
+
+    expect(parent?.structuralEvidence?.children).toBe('unknown')
+  })
+
+  it('preserves conditional child presence', () => {
+    const [parent] = elements('<div><span v-if="active" /></div>')
+
+    expect(parent?.children[0]?.structuralEvidence?.presence).toBe('conditional')
   })
 })

@@ -50,6 +50,21 @@ Ownership and resource associations remain independent of styling
 scope and do not establish runtime component hierarchy or
 exclusive stylesheet ownership.
 
+### Contextual analysis contracts
+
+The public contracts describe authored module imports, markup
+attribute and class evidence, structural relationships and
+inline style declaration inputs.
+
+Styling adapters can provide declaration value evidence,
+structured selector tests and custom property registrations.
+
+Optional discovery collections distinguish unavailable analysis
+from completed discovery with an empty result.
+
+Consumers using exhaustive switches should review the additional
+markup and selector variants.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

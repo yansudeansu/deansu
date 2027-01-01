@@ -44,6 +44,36 @@ console.log(documents.list())
 Additional public utilities support source mapping, selector
 comparison, declaration priority, and styling boundaries.
 
+### Contextual cascade analysis
+
+Use `collectMarkupContexts` and `collectMarkupTargets` to identify
+elements within their authored document and component contexts.
+
+`collectContextualStylesheets` associates stylesheet occurrences
+with those contexts. Consumers can supply an application entry
+point and a supported module stylesheet profile when the relevant
+project assumptions are known.
+
+| Operation                                  | Purpose                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| `getProjectModuleStylesheetOrder`          | Inspect authored module stylesheet ordering.                              |
+| `collectContextualInlineStyles`            | Collect inline declarations associated with a markup target.              |
+| `rankContextualPropertyDeclarations`       | Compare declarations for a selected element and property.                 |
+| `traceContextualColorInheritance`          | Trace supported color inheritance through authored ancestors.             |
+| `traceContextualCustomPropertyDefinitions` | Investigate contextual custom property definitions.                       |
+| `substituteContextualPropertyValue`        | Substitute supported custom property references in a leading declaration. |
+| `explainContextualPriority`                | Produce structured declaration priority explanations.                     |
+| `explainContextualInheritance`             | Produce structured inheritance explanations.                              |
+
+Contextual analysis preserves original source locations and
+distinguishes declaration priority from value resolution.
+
+A declaration can have established priority while its value
+still depends on unresolved custom properties or runtime information.
+
+See [Static cascade analysis](https://github.com/yansudeansu/deansu/blob/master/docs/architecture/cascade-analysis.md)
+for supported behavior and limitations.
+
 ### Component ownership and relationships
 
 | Export                                    | Purpose                                                                     |

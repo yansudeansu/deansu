@@ -289,8 +289,8 @@ describe('normalizeElement', () => {
 
       expect(element.dynamicAttributes).toMatchObject([
         {
-          kind: 'expression',
-          name: 'class.active',
+          kind: 'class-toggle',
+          name: 'active',
           expression: 'enabled',
         },
         {
@@ -398,5 +398,81 @@ describe('normalizeElement', () => {
 
       expect(element).not.toHaveProperty('endTagLocation')
     })
+  })
+})
+
+describe('Angular element class evidence', () => {
+  it.each([
+    ['<div></div>', [], [], true],
+    ['<div class="card active"></div>', ['card', 'active'], [], true],
+    ['<div class="card card"></div>', ['card'], [], true],
+    ['<div class=""></div>', [], [], true],
+    ['<div [title]="title"></div>', [], [], true],
+    ['<div class="card" [title]="title"></div>', ['card'], [], true],
+    ['<div [class.card]="true"></div>', ['card'], [], true],
+    ['<div [class.card]="false"></div>', [], [], true],
+    ['<div [class.card]="enabled"></div>', [], ['card'], true],
+    ['<div class="card" [class.card]="false"></div>', [], [], true],
+    ['<div class="card" [class.card]="null"></div>', [], [], true],
+    ['<div class="card" [class.card]="undefined"></div>', ['card'], [], true],
+    ['<div class="card" [class.card]="enabled"></div>', [], ['card'], true],
+    ['<div class="card" [class.active]="true"></div>', ['card', 'active'], [], true],
+    ['<div class="card active" [class.card]="false"></div>', ['active'], [], true],
+    ['<div [class.active]="true" [class.card]="false"></div>', ['active'], [], true],
+    ['<div class="card" [attr.class]="\'active\'"></div>', ['active'], [], true],
+    ['<div class="card" [attr.class]="null"></div>', [], [], true],
+    ['<div class="card" [attr.class]="classes"></div>', [], [], false],
+    ['<div [attr.class]="false"></div>', ['false'], [], true],
+    ['<div class="card" [class]="\'active\'"></div>', [], ['active', 'card'], false],
+    ['<div class="card" [ngClass]="\'active\'"></div>', [], ['active', 'card'], false],
+    ['<div class="card" [class]="classes"></div>', [], ['card'], false],
+    ['<div class="card {{ variant }}"></div>', [], ['card'], false],
+    ['<div [attr.class]="\'card\'" [class.active]="true"></div>', [], ['card', 'active'], false],
+    ['<div ngNonBindable class="card {{ variant }}"></div>', [], ['card'], false],
+  ] satisfies [string, string[], string[], boolean][])(
+    'preserves membership evidence for %s',
+    (content, established, possible, complete) => {
+      expect(normalize(content).classEvidence).toEqual({
+        established,
+        possible,
+        complete,
+      })
+    },
+  )
+})
+
+describe('Angular non-bindable class evidence', () => {
+  it('preserves literal class membership inside non-bindable descendants', () => {
+    const result = prepare('<div ngNonBindable><span class="card {{ variant }}"></span></div>')
+
+    expect(result.normalize(1).classEvidence).toEqual({
+      established: ['card', '{{', 'variant', '}}'],
+      possible: [],
+      complete: true,
+    })
+  })
+
+  it('does not interpret literal class bindings inside non-bindable descendants', () => {
+    const result = prepare(
+      '<div ngNonBindable><span class="card" [class.card]="false"></span></div>',
+    )
+
+    expect(result.normalize(1).classEvidence).toEqual({
+      established: ['card'],
+      possible: [],
+      complete: true,
+    })
+  })
+})
+
+describe('normalized element identity', () => {
+  it.each([
+    ['<div></div>', 'unknown'],
+    ['<app-card></app-card>', 'unknown'],
+    ['<ng-container></ng-container>', 'special'],
+    ['<ng-content></ng-content>', 'special'],
+    ['<ng-template></ng-template>', 'special'],
+  ] as const)('classifies %s as %s', (markup, identity) => {
+    expect(normalize(markup).identity).toBe(identity)
   })
 })

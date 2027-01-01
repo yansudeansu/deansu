@@ -9,6 +9,7 @@ import type {
   DiagnosticSeverity,
   EmbeddedStyleBlock,
   ExternalStyleReference,
+  ExternalTemplateAnalysisContext,
   ExternalTemplateAnalysisResult,
   ExternalTemplateAnalyzer,
   ExternalTemplateReference,
@@ -142,15 +143,33 @@ expectTypeOf<ExternalTemplateReference['component']>().toEqualTypeOf<SourceLocat
 expectTypeOf<ExternalTemplateReference>().toEqualTypeOf<Readonly<ExternalTemplateReference>>()
 
 // External template analysis
+expectTypeOf<ExternalTemplateAnalysisContext['importer']>().toEqualTypeOf<SourceDocument>()
+expectTypeOf<ExternalTemplateAnalysisContext>().toEqualTypeOf<
+  Readonly<ExternalTemplateAnalysisContext>
+>()
+expectTypeOf<
+  (document: SourceDocument, reference: ExternalTemplateReference) => ExternalTemplateAnalysisResult
+>().toExtend<ExternalTemplateAnalyzer['analyze']>()
 expectTypeOf<FrameworkAdapter['externalTemplates']>().toEqualTypeOf<
   ExternalTemplateAnalyzer | undefined
 >()
 expectTypeOf<ExternalTemplateAnalyzer['supportedLanguageIds']>().toEqualTypeOf<
   readonly LanguageId[]
 >()
-expectTypeOf<Parameters<ExternalTemplateAnalyzer['analyze']>>().toEqualTypeOf<
-  [document: SourceDocument, reference: ExternalTemplateReference]
+type ExternalTemplateAnalysisParameters = Parameters<ExternalTemplateAnalyzer['analyze']>
+
+expectTypeOf<ExternalTemplateAnalysisParameters[0]>().toEqualTypeOf<SourceDocument>()
+expectTypeOf<ExternalTemplateAnalysisParameters[1]>().toEqualTypeOf<ExternalTemplateReference>()
+expectTypeOf<ExternalTemplateAnalysisParameters[2]>().toEqualTypeOf<
+  ExternalTemplateAnalysisContext | undefined
 >()
+expectTypeOf<ExternalTemplateAnalysisParameters['length']>().toEqualTypeOf<2 | 3>()
+expectTypeOf<
+  [SourceDocument, ExternalTemplateReference]
+>().toExtend<ExternalTemplateAnalysisParameters>()
+expectTypeOf<
+  [SourceDocument, ExternalTemplateReference, ExternalTemplateAnalysisContext]
+>().toExtend<ExternalTemplateAnalysisParameters>()
 expectTypeOf<ReturnType<ExternalTemplateAnalyzer['analyze']>>().toEqualTypeOf<
   ExternalTemplateAnalysisResult | Promise<ExternalTemplateAnalysisResult>
 >()

@@ -81,6 +81,17 @@ the same stylesheet.
 | `createAngularAdapter`          | Create an Angular analysis adapter.            |
 | `analyzeAngularStyleBoundaries` | Interpret Angular-specific styling boundaries. |
 
+### Contextual styling evidence
+
+Angular analysis preserves supported class binding evidence,
+inline style content and authored local module imports.
+
+Inline and external templates retain source locations and
+available component ownership information.
+
+The core analysis engine uses this evidence when investigating
+stylesheet applicability and declaration priority.
+
 ## Requirements
 
 - Node.js 24.15.0 or later within the 24.x release line, or Node.js 26 or later.
@@ -137,7 +148,11 @@ Angular built-in template elements, non-HTML elements and descendants
 of elements marked with `ngNonBindable` are excluded from component
 reference discovery.
 
-Inline style attribute findings are not currently extracted.
+Supported inline style attributes preserve their authored content
+and source locations for contextual declaration analysis.
+
+Runtime-dependent bindings and unresolved expressions can limit
+the available declaration evidence.
 
 ## Documentation
 

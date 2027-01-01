@@ -9,12 +9,15 @@ import { snapshotExternalTemplateResult } from './analysis-snapshot.js'
 import type { DocumentAnalysis } from './document-analysis.js'
 import type { ProjectResourceRelationship } from './project-resources.js'
 
+import { analyzeInlineStyles, type InlineStyleAnalysis } from './inline-style-analysis.js'
+
 export interface ExternalTemplateAnalysis {
   readonly importerUri: string
   readonly reference: ExternalTemplateReference
   readonly targetUri: string
   readonly adapterId: string | null
   readonly result: ExternalTemplateAnalysisResult
+  readonly inlineStyles?: readonly InlineStyleAnalysis[]
 }
 
 export interface ExternalTemplateAnalysisOptions {
@@ -55,17 +58,22 @@ export async function analyzeExternalTemplates(
     const frameworkAdapterId = importer.adapterId
     const reference = resource.reference
     const targetUri = target.uri
+    const context = Object.freeze({ importer: importer.document })
 
     async function analyze(): Promise<ExternalTemplateAnalysis> {
       let adapterId: string | null = null
 
-      function createResult(result: ExternalTemplateAnalysisResult): ExternalTemplateAnalysis {
+      function createResult(
+        result: ExternalTemplateAnalysisResult,
+        inlineStyles?: readonly InlineStyleAnalysis[],
+      ): ExternalTemplateAnalysis {
         return Object.freeze({
           importerUri,
           reference,
           targetUri,
           adapterId,
           result,
+          ...(inlineStyles ? { inlineStyles } : {}),
         })
       }
 
@@ -118,7 +126,7 @@ export async function analyzeExternalTemplates(
           )
         }
 
-        const result = await analyzer.analyze(document, reference)
+        const result = await analyzer.analyze(document, reference, context)
 
         if (result.documentUri !== targetUri) {
           throw new Error(
@@ -126,15 +134,20 @@ export async function analyzeExternalTemplates(
           )
         }
 
-        return createResult(
-          snapshotExternalTemplateResult({
-            ...result,
-            diagnostics: result.diagnostics.map((diagnostic) => ({
-              ...diagnostic,
-              location: diagnostic.location ?? reference.location,
-            })),
-          }),
-        )
+        const snapshot = snapshotExternalTemplateResult({
+          ...result,
+          diagnostics: result.diagnostics.map((diagnostic) => ({
+            ...diagnostic,
+            location: diagnostic.location ?? reference.location,
+          })),
+        })
+
+        const inlineStyles =
+          snapshot.status !== 'failed' && snapshot.inlineStyles
+            ? await analyzeInlineStyles(document, snapshot.inlineStyles, registry)
+            : undefined
+
+        return createResult(snapshot, inlineStyles)
       } catch (error) {
         return fail(
           'core-external-template-analysis-failed',

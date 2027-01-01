@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
-import { cascadeReports, cascadeTargets, inspectCascade } from '../src/playground/cascade.js'
+import { presentPlaygroundCascade } from '../src/playground/cascade-presentation.js'
+import {
+  collectPlaygroundContextualTargets,
+  inspectPlaygroundContextualProperty,
+} from '../src/playground/contextual-cascade.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
-async function prepare(css: string) {
+async function inspect(css: string, name = 'color') {
   let workspace = createPlaygroundWorkspace()
 
   workspace = addPlaygroundFile(
@@ -30,22 +34,34 @@ async function prepare(css: string) {
     throw new Error('Expected updated playground analysis')
   }
 
-  const target = cascadeTargets(update.result).find(({ name }) => name === 'p#status.notice')
+  const project = update.result
 
-  if (!target) {
-    throw new Error('Expected authored paragraph target')
+  const entry = collectPlaygroundContextualTargets(project).find(
+    ({ target }) => target.element.tagName === 'p',
+  )
+
+  if (!entry) {
+    throw new Error('Expected contextual paragraph')
   }
+
+  const targets = presentPlaygroundCascade(project)
+  const paragraph = targets.find(({ id }) => id === entry.id)
+
+  if (paragraph?.label !== 'p#status.notice') {
+    throw new Error('Expected authored paragraph')
+  }
+
+  const { ranking, inheritance } = inspectPlaygroundContextualProperty(project, entry, name)
+
+  const property = paragraph.properties.find((item) => item.name === name)
 
   return {
-    target,
-    rules: update.result.contextualFindings.styleRules,
+    targets,
+    properties: paragraph.properties,
+    property,
+    ranking,
+    inheritance,
   }
-}
-
-async function inspect(css: string, property = 'color') {
-  const { rules, target } = await prepare(css)
-
-  return inspectCascade(rules, target, property)
 }
 
 describe('Playground cascade computation', () => {
@@ -56,26 +72,22 @@ describe('Playground cascade computation', () => {
       p { color: blue; }
     `)
 
-    expect(report.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          candidate: expect.objectContaining({
-            declaration: expect.objectContaining({ value: 'blue' }),
-          }),
-          label: 'Highest priority',
-          kind: 'leading',
-        }),
-        expect.objectContaining({
-          candidate: expect.objectContaining({
-            declaration: expect.objectContaining({ value: 'green' }),
-          }),
-          label: 'Ancestor only',
-          kind: 'other',
-        }),
-      ]),
-    )
+    expect(report.property?.declarations).toMatchObject([
+      {
+        selector: 'p',
+        value: 'blue',
+        reason: 'Highest priority',
+        kind: 'leading',
+      },
+    ])
 
-    expect(report.rows.filter(({ kind }) => kind === 'leading')).toHaveLength(1)
+    expect(report.inheritance.map(({ reason }) => reason)).toEqual(['authored-declaration'])
+
+    const article = report.targets.find(({ label }) => label === 'article')
+
+    expect(article?.properties.find(({ name }) => name === 'color')?.declarations).toMatchObject([
+      { selector: 'article', value: 'green', kind: 'leading' },
+    ])
   })
 
   it('identifies inherited color when the element has no direct declaration', async () => {
@@ -83,18 +95,20 @@ describe('Playground cascade computation', () => {
       article { color: green; }
     `)
 
-    expect(report.rows).toEqual([
-      expect.objectContaining({
-        candidate: expect.objectContaining({
-          declaration: expect.objectContaining({ value: 'green' }),
-        }),
-        label: 'Inherited from article',
+    expect(report.property?.declarations).toMatchObject([
+      {
+        value: 'green',
+        reason: 'Inherited from article',
         kind: 'leading',
-      }),
+      },
     ])
 
-    expect(report.trail).toContain('p')
-    expect(report.trail).toContain('article')
+    expect(report.inheritance.map(({ target }) => target.element.tagName)).toEqual(['p', 'article'])
+
+    expect(report.inheritance.map(({ reason }) => reason)).toEqual([
+      'default-inheritance',
+      'authored-declaration',
+    ])
   })
 
   it('preserves explicit inheritance and its ancestor declaration', async () => {
@@ -103,24 +117,23 @@ describe('Playground cascade computation', () => {
       p { color: inherit; }
     `)
 
-    expect(report.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          candidate: expect.objectContaining({
-            declaration: expect.objectContaining({ value: 'inherit' }),
-          }),
-          label: 'Inherits color',
-          kind: 'leading',
-        }),
-        expect.objectContaining({
-          candidate: expect.objectContaining({
-            declaration: expect.objectContaining({ value: 'green' }),
-          }),
-          label: 'Inherited from article',
-          kind: 'leading',
-        }),
-      ]),
-    )
+    expect(report.inheritance.map(({ reason }) => reason)).toEqual([
+      'explicit-inheritance',
+      'authored-declaration',
+    ])
+
+    expect(report.property?.declarations).toMatchObject([
+      {
+        value: 'inherit',
+        reason: 'Inherits color',
+        kind: 'leading',
+      },
+      {
+        value: 'green',
+        reason: 'Inherited from article',
+        kind: 'leading',
+      },
+    ])
   })
 
   it('identifies an explicit initial color without treating the ancestor as its value', async () => {
@@ -129,21 +142,17 @@ describe('Playground cascade computation', () => {
       p { color: initial; }
     `)
 
-    expect(report.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          candidate: expect.objectContaining({
-            declaration: expect.objectContaining({ value: 'initial' }),
-          }),
-          label: 'Initial color',
-          kind: 'leading',
-        }),
-      ]),
-    )
+    expect(report.inheritance.map(({ reason }) => reason)).toEqual(['explicit-initial'])
 
-    expect(report.note).toBe('The author trace ends at the initial color.')
+    expect(report.property?.summary).toBe('This declaration requests the initial color.')
 
-    expect(report.rows.some(({ label }) => label === 'Inherited from article')).toBe(false)
+    expect(report.property?.declarations).toMatchObject([
+      {
+        value: 'initial',
+        reason: 'Initial color',
+        kind: 'leading',
+      },
+    ])
   })
 
   it('preserves uncertainty when conditional color declarations exist', async () => {
@@ -153,26 +162,22 @@ describe('Playground cascade computation', () => {
       p:hover { color: red; }
     `)
 
-    expect(
-      report.rows.map(({ candidate, label, kind }) => ({
-        value: candidate.declaration.value.trim(),
-        label,
-        kind,
-      })),
-    ).toEqual([
+    expect(report.ranking.status).toBe('conditional')
+
+    expect(report.inheritance.map(({ target }) => target.element.tagName)).toEqual(['p'])
+
+    expect(report.property?.declarations).toMatchObject([
       {
         value: 'blue',
-        label: 'Leading supported rule',
-        kind: 'leading',
+        reason: 'Base declaration',
+        kind: 'neutral',
       },
       {
         value: 'red',
-        label: 'Conditional',
-        kind: 'other',
+        reason: 'Conditional',
+        kind: 'neutral',
       },
     ])
-
-    expect(report.trail).toEqual(['p'])
   })
 
   it('keeps conditional width declarations separate from the base rule', async () => {
@@ -184,46 +189,69 @@ describe('Playground cascade computation', () => {
       'width',
     )
 
-    expect(
-      report.rows.map(({ candidate, label, kind }) => ({
-        value: candidate.declaration.value.trim(),
-        label,
-        kind,
-      })),
-    ).toEqual([
+    expect(report.ranking.status).toBe('conditional')
+    expect(report.inheritance).toEqual([])
+
+    expect(report.property?.declarations).toMatchObject([
       {
+        selector: 'p',
         value: '10px',
-        label: 'Base rule',
-        kind: 'leading',
+        reason: 'Base declaration',
+        kind: 'neutral',
       },
       {
+        selector: 'p:hover',
         value: '20px',
-        label: 'Conditional',
-        kind: 'other',
+        reason: 'Conditional',
+        kind: 'neutral',
       },
     ])
-
-    expect(report.trail).toEqual(['p'])
   })
 
-  it('does not present unsupported selector evidence as established priority', async () => {
+  it('ranks supported negation selectors by specificity', async () => {
     const report = await inspect(`
       p { color: blue; }
       p:not(.hidden) { color: red; }
     `)
 
-    expect(report.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          label: 'Leading supported rule',
-          kind: 'leading',
-        }),
-        expect.objectContaining({
-          label: 'Not evaluated',
-          kind: 'other',
-        }),
-      ]),
-    )
+    expect(report.property?.declarations).toMatchObject([
+      {
+        selector: 'p:not(.hidden)',
+        value: 'red',
+        reason: 'Highest priority',
+        kind: 'leading',
+      },
+      {
+        selector: 'p',
+        value: 'blue',
+        reason: 'Lower specificity',
+        kind: 'lower',
+      },
+    ])
+  })
+
+  it('does not present unsupported selector evidence as established priority', async () => {
+    const report = await inspect(`
+      p { color: blue; }
+      p:has(span) { color: red; }
+    `)
+
+    expect(report.ranking.status).toBe('unsupported')
+
+    expect(report.property?.declarations).toMatchObject([
+      {
+        selector: 'p',
+        value: 'blue',
+        reason: 'Provisional leading declaration',
+        kind: 'neutral',
+      },
+      {
+        selector: 'p:has(span)',
+        value: 'red',
+        reason: 'Not evaluated',
+        kind: 'neutral',
+      },
+    ])
   })
 
   it('preserves the reasons for lower-priority declarations', async () => {
@@ -236,26 +264,20 @@ describe('Playground cascade computation', () => {
       'width',
     )
 
-    expect(
-      report.rows.map(({ candidate, label, kind }) => ({
-        value: candidate.declaration.value.trim(),
-        label,
-        kind,
-      })),
-    ).toEqual([
+    expect(report.property?.declarations).toMatchObject([
       {
         value: '30px',
-        label: 'Highest priority',
+        reason: 'Highest priority',
         kind: 'leading',
       },
       {
         value: '20px',
-        label: 'Earlier in source',
+        reason: 'Earlier in source',
         kind: 'lower',
       },
       {
         value: '10px',
-        label: 'Lower specificity',
+        reason: 'Lower specificity',
         kind: 'lower',
       },
     ])
@@ -270,21 +292,17 @@ describe('Playground cascade computation', () => {
       'width',
     )
 
-    expect(
-      report.rows.map(({ candidate, label, kind }) => ({
-        value: candidate.declaration.value.trim(),
-        label,
-        kind,
-      })),
-    ).toEqual([
+    expect(report.property?.declarations).toMatchObject([
       {
         value: '10px',
-        label: 'Highest priority',
+        important: true,
+        reason: 'Highest priority',
         kind: 'leading',
       },
       {
         value: '20px',
-        label: 'Overridden by !important',
+        important: false,
+        reason: 'Overridden by !important',
         kind: 'lower',
       },
     ])
@@ -293,34 +311,40 @@ describe('Playground cascade computation', () => {
   it('does not apply ancestor width declarations to the inspected element', async () => {
     const report = await inspect('article { width: 100px; }', 'width')
 
-    expect(report.rows).toEqual([])
-    expect(report.trail).toEqual(['p'])
+    expect(report.ranking.status).toBe('empty')
+    expect(report.inheritance).toEqual([])
+    expect(report.property).toBeUndefined()
   })
 
   it('does not create property reports without relevant declaration evidence', async () => {
-    const { rules, target } = await prepare(`
+    const report = await inspect(`
       .missing { width: 10px; }
       article { height: 20px; }
     `)
 
-    expect(cascadeReports(rules, target)).toEqual([])
+    expect(report.properties).toEqual([])
   })
 
   it('discovers inherited color alongside directly authored properties', async () => {
-    const { rules, target } = await prepare(`
+    const report = await inspect(`
       article { color: green; }
       p { width: 10px; }
     `)
 
-    const reports = cascadeReports(rules, target)
-
-    expect(reports.map(({ name }) => name)).toEqual(['color', 'width'])
-
-    expect(reports.every(({ competing }) => !competing)).toBe(true)
+    expect(report.properties).toMatchObject([
+      {
+        name: 'color',
+        declarations: [{ value: 'green', reason: 'Inherited from article' }],
+      },
+      {
+        name: 'width',
+        declarations: [{ value: '10px', kind: 'leading' }],
+      },
+    ])
   })
 
   it('prioritizes competing properties while preserving remaining property order', async () => {
-    const { rules, target } = await prepare(`
+    const report = await inspect(`
       p {
         display: block;
         width: 10px;
@@ -330,16 +354,26 @@ describe('Playground cascade computation', () => {
       }
     `)
 
-    expect(
-      cascadeReports(rules, target).map(({ name, competing }) => ({
-        name,
-        competing,
-      })),
-    ).toEqual([
-      { name: 'width', competing: true },
-      { name: 'display', competing: false },
-      { name: 'height', competing: false },
-      { name: 'opacity', competing: false },
+    expect(report.properties).toMatchObject([
+      {
+        name: 'width',
+        declarations: [
+          { value: '30px', kind: 'leading' },
+          { value: '10px', kind: 'lower' },
+        ],
+      },
+      {
+        name: 'display',
+        declarations: [{ value: 'block' }],
+      },
+      {
+        name: 'height',
+        declarations: [{ value: '20px' }],
+      },
+      {
+        name: 'opacity',
+        declarations: [{ value: '1' }],
+      },
     ])
   })
 })

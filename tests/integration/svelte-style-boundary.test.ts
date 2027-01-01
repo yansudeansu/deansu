@@ -4,6 +4,12 @@ import {
   createClassIndex,
   findPotentialBoundaryRelationships,
 } from '../../packages/core/src/index.js'
+import { evaluateContextualRuleApplicability } from '../../packages/core/src/contextual-applicability.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { createFixtureProjectAnalyzer, svelteFixture } from './helpers/fixture-project.js'
 
@@ -178,6 +184,147 @@ describe('Svelte stylesheet analysis boundaries', () => {
 
     return { project, result: update.result }
   }
+
+  it.each([
+    { parent: ':global(.card)', nested: '.label' },
+    { parent: ':global', nested: '.label' },
+    { parent: ':global', nested: '& .label' },
+  ])(
+    'preserves unsupported enclosing boundary applicability for $parent and $nested',
+    async ({ parent, nested }) => {
+      const { project, result } = await analyzeSource(`
+<div class="card"><span class="label">Status</span></div>
+
+<style>
+  ${parent} {
+    ${nested} { color: red; }
+  }
+</style>
+`)
+
+      const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+      const associations = collectContextualStylesheets(result, contexts)
+      const association = associations.find(
+        ({ context }) => context.documentUri === project.documents[0]?.uri,
+      )
+
+      if (!association) {
+        throw new Error('Expected Svelte contextual stylesheet association')
+      }
+
+      const target = collectMarkupTargets(association.context).find(
+        ({ element }) => element.tagName === 'span',
+      )
+
+      if (!target) {
+        throw new Error('Expected nested selector target')
+      }
+
+      const occurrence = association.occurrences[0]
+      const rule = result.embeddedStyles[0]?.result.rules.find(
+        ({ nesting }) => nesting?.length === 1,
+      )
+
+      if (!occurrence || !rule) {
+        throw new Error('Expected nested contextual stylesheet rule')
+      }
+
+      expect(rule.selectors[0]?.text).toBe(nested)
+      expect(rule.selectors[0]?.pattern).toBeUndefined()
+      expect(rule.nesting?.[0]?.selectors[0]?.text).toBe(parent)
+
+      const applicability = evaluateContextualRuleApplicability(
+        target,
+        occurrence,
+        rule,
+        result.componentStyleBoundaries,
+      )
+
+      expect(applicability).toHaveLength(1)
+      expect(['uncertain', 'unsupported']).toContain(applicability[0]?.outcome)
+
+      if (parent === ':global') {
+        expect(applicability[0]?.scope.boundaries).toHaveLength(1)
+        expect(applicability[0]?.scope.boundaries[0]?.kind).toBe('global')
+        expect(applicability[0]?.scope.compatibility).toBe('uncertain')
+      }
+    },
+  )
+
+  it.each([
+    { parent: ':global(.card)', nested: '.label' },
+    { parent: ':global', nested: '.label' },
+    { parent: ':global', nested: '& .label' },
+  ])(
+    'preserves inherited declaration boundary applicability for $parent and $nested',
+    async ({ parent, nested }) => {
+      const { project, result } = await analyzeSource(`
+<div class="card"><span class="label">Status</span></div>
+
+<style>
+  ${parent} {
+    ${nested} { padding: 1rem; }
+    color: red;
+  }
+</style>
+`)
+
+      const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+      const associations = collectContextualStylesheets(result, contexts)
+      const association = associations.find(
+        ({ context }) => context.documentUri === project.documents[0]?.uri,
+      )
+
+      if (!association) {
+        throw new Error('Expected Svelte contextual stylesheet association')
+      }
+
+      const target = collectMarkupTargets(association.context).find(
+        ({ element }) => element.tagName === 'div',
+      )
+
+      if (!target) {
+        throw new Error('Expected inherited selector target')
+      }
+
+      const occurrence = association.occurrences[0]
+      const rule = result.embeddedStyles[0]?.result.rules.find(
+        ({ selectorOrigin }) => selectorOrigin === 'inherited',
+      )
+
+      if (!occurrence || !rule) {
+        throw new Error('Expected inherited contextual stylesheet rule')
+      }
+
+      expect(rule.nesting).toHaveLength(1)
+      expect(rule.selectors).toHaveLength(1)
+      expect(rule.selectors[0]?.text).toBe(parent)
+      expect(rule.selectors).toEqual(rule.nesting?.[0]?.selectors)
+      expect(rule.declarations).toHaveLength(1)
+      expect(rule.declarations[0]?.property).toBe('color')
+      expect(rule.declarations[0]?.value).toBe('red')
+
+      const applicability = evaluateContextualRuleApplicability(
+        target,
+        occurrence,
+        rule,
+        result.componentStyleBoundaries,
+      )
+
+      expect(applicability).toHaveLength(1)
+      expect(['uncertain', 'unsupported']).toContain(applicability[0]?.outcome)
+      expect(applicability[0]?.scope.compatibility).toBe('uncertain')
+      expect(applicability[0]?.scope.boundaries).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            framework: 'svelte',
+            kind: 'global',
+            selectorLocation: rule.selectors[0]?.location,
+          }),
+        ]),
+      )
+    },
+  )
 
   it('reports unsupported embedded stylesheet languages explicitly', async () => {
     const { project, result } = await analyzeSource(`

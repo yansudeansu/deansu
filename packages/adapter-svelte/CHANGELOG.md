@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Extend template attribute, class directive and inline style evidence for contextual analysis.
+- Preserve supported authored local module dependencies.
+
 - Discover static stylesheet module imports in module and instance scripts through shared adapter utilities.
 
 - Register Svelte styling boundary interpretation through the

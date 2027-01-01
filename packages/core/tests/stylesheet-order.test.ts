@@ -1,6 +1,41 @@
-import type { SourceDocument, StylesheetImport } from '@deansu/contracts'
+import { explainContextualApplicability } from '../src/contextual-applicability-explanation.js'
+import type { ContextualStylesheetOccurrence } from '../src/contextual-stylesheets.js'
+import { refineContextualStyleConflict } from '../src/contextual-conflict.js'
+import { explainContextualConflict } from '../src/contextual-conflict-explanation.js'
+import { formatContextualExplanationEnglish } from '../src/contextual-explanation-english.js'
+import { collectContextualConflicts } from '../src/contextual-conflicts.js'
+import { detectPotentialStyleConflicts } from '../src/style-conflict.js'
+import { createDeclaration } from './fixtures/custom-property.js'
+import type {
+  MarkupElement,
+  SelectorBoundary,
+  SourceDocument,
+  SourceLocation,
+  StyleRule,
+  StyleSelector,
+  StylesheetImport,
+} from '@deansu/contracts'
 import { describe, expect, it } from 'vitest'
+import {
+  isContextualExplanationFamily,
+  type ContextualExplanation,
+} from '../src/contextual-explanation.js'
 import type { DocumentAnalysis } from '../src/document-analysis.js'
+import type { ExternalTemplateAnalysis } from '../src/external-template-analysis.js'
+import { collectMarkupContexts, type MarkupTarget } from '../src/markup-context.js'
+import {
+  evaluateContextualRuleApplicability,
+  evaluateContextualSelectorApplicability,
+} from '../src/contextual-applicability.js'
+import {
+  getContextualSelectorBoundaries,
+  getMarkupTargetComponent,
+} from '../src/contextual-style-scope.js'
+import type { ComponentStyleBoundaryAnalysis } from '../src/component-style-boundaries.js'
+import {
+  collectContextualStylesheets,
+  evaluateStylesheetResourceAssociation,
+} from '../src/contextual-stylesheets.js'
 import type { EmbeddedStyleAnalysis } from '../src/embedded-style-analysis.js'
 import type { ExternalStyleAnalysis } from '../src/external-style-analysis.js'
 import type { ImportedStyleAnalysis } from '../src/imported-style-analysis.js'
@@ -96,6 +131,14 @@ function createProject(
   }
 }
 
+function formatApplicability(explanation: ContextualExplanation): string {
+  if (!isContextualExplanationFamily(explanation, 'applicability')) {
+    throw new Error('Expected applicability explanation')
+  }
+
+  return formatContextualExplanationEnglish(explanation)
+}
+
 describe('Authored stylesheet ordering', () => {
   it('returns complete empty ordering for a document without stylesheets', () => {
     const order = getProjectStylesheetOrder(createProject(), document.uri)
@@ -103,6 +146,7 @@ describe('Authored stylesheet ordering', () => {
     expect(order).toEqual({
       documentUri: document.uri,
       status: 'complete',
+      limitations: [],
       roots: [],
       orderedStyles: [],
     })
@@ -472,6 +516,7 @@ describe('Stylesheet ordering completeness', () => {
     expect(getProjectStylesheetOrder(createProject(), uri)).toEqual({
       documentUri: uri,
       status: 'unavailable',
+      limitations: [{ reason: 'framework-unavailable', documentUri: uri }],
       roots: [],
       orderedStyles: [],
     })
@@ -521,6 +566,36 @@ describe('Stylesheet ordering completeness', () => {
     expect(order.orderedStyles).toEqual([])
   })
 
+  it('preserves incomplete framework interpretation evidence', () => {
+    const framework: DocumentAnalysis = {
+      kind: 'framework',
+      document,
+      adapterId: 'test-html',
+      result: {
+        ...createFrameworkResult(document, 'partial'),
+        externalStyleReferences: [],
+      },
+    }
+
+    const order = getProjectStylesheetOrder(
+      {
+        ...createProject(),
+        effectiveDocuments: [framework],
+      },
+      document.uri,
+    )
+
+    expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'framework-incomplete',
+        documentUri: document.uri,
+      },
+    ])
+    expect(order.roots).toEqual([])
+    expect(order.orderedStyles).toEqual([])
+  })
+
   it('distinguishes unavailable external discovery from empty discovery', () => {
     const framework: DocumentAnalysis = {
       kind: 'framework',
@@ -538,6 +613,12 @@ describe('Stylesheet ordering completeness', () => {
     )
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'external-discovery-unavailable',
+        documentUri: document.uri,
+      },
+    ])
     expect(order.roots).toEqual([])
     expect(order.orderedStyles).toEqual([])
   })
@@ -566,6 +647,12 @@ describe('Stylesheet ordering completeness', () => {
       )
 
       expect(order.status).toBe('incomplete')
+      expect(order.limitations).toEqual([
+        {
+          reason: 'root-interpretation-unavailable',
+          root: { kind: 'external', relationship },
+        },
+      ])
       expect(order.roots).toEqual([
         { kind: 'external', relationship },
         { kind: 'embedded', analysis: embedded },
@@ -605,6 +692,12 @@ describe('Stylesheet ordering completeness', () => {
     const order = getProjectStylesheetOrder(createProject([embedded]), document.uri)
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'root-interpretation-failed',
+        root: { kind: 'embedded', analysis: embedded },
+      },
+    ])
     expect(order.roots).toEqual([{ kind: 'embedded', analysis: embedded }])
     expect(order.orderedStyles).toEqual([])
   })
@@ -619,6 +712,13 @@ describe('Stylesheet ordering completeness', () => {
     const order = getProjectStylesheetOrder(createProject([embedded]), document.uri)
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'stylesheet-interpretation-incomplete',
+        root: { kind: 'embedded', analysis: embedded },
+        importChain: [],
+      },
+    ])
     expect(order.orderedStyles).toEqual([{ kind: 'embedded', analysis: embedded }])
   })
 
@@ -634,6 +734,13 @@ describe('Stylesheet ordering completeness', () => {
     const order = getProjectStylesheetOrder(createProject([embedded]), document.uri)
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'import-discovery-unavailable',
+        root: { kind: 'embedded', analysis: embedded },
+        importChain: [],
+      },
+    ])
     expect(order.orderedStyles).toEqual([{ kind: 'embedded', analysis: embedded }])
   })
 
@@ -658,6 +765,39 @@ describe('Stylesheet ordering completeness', () => {
       const order = getProjectStylesheetOrder(createProject([embedded]), document.uri)
 
       expect(order.status).toBe('incomplete')
+      expect(order.limitations).toEqual([
+        {
+          reason: 'import-unsupported',
+          root: { kind: 'embedded', analysis: embedded },
+          importChain: [],
+          reference,
+          diagnostic: {
+            code:
+              reference.placement === 'late'
+                ? 'stylesheet-import-late'
+                : 'stylesheet-import-modifiers-unsupported',
+            message:
+              reference.placement === 'late'
+                ? 'Imports must precede other style rules'
+                : 'Import layers and conditions are not resolved yet',
+            severity: 'warning',
+            source: 'stylesheet-imports',
+            location: reference.location,
+          },
+        },
+      ])
+
+      const limitation = order.limitations[0]
+
+      if (limitation?.reason !== 'import-unsupported') {
+        throw new Error('Expected unsupported import evidence')
+      }
+
+      expect(limitation.reference).toBe(reference)
+      expect(Object.isFrozen(order.limitations)).toBe(true)
+      expect(Object.isFrozen(limitation)).toBe(true)
+      expect(Object.isFrozen(limitation.importChain)).toBe(true)
+      expect(Object.isFrozen(limitation.diagnostic)).toBe(true)
       expect(order.orderedStyles).toEqual([{ kind: 'embedded', analysis: embedded }])
       expect(embedded.result.imports).toEqual([reference])
     },
@@ -674,7 +814,77 @@ describe('Stylesheet ordering completeness', () => {
     const order = getProjectStylesheetOrder(createProject([embedded]), document.uri)
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'imported-interpretation-unavailable',
+        root: { kind: 'embedded', analysis: embedded },
+        importChain: [],
+        reference,
+      },
+    ])
     expect(order.orderedStyles).toEqual([{ kind: 'embedded', analysis: embedded }])
+  })
+
+  it('retains failed imported stylesheet interpretation evidence', () => {
+    const reference = createImport(document, stylesheet, 12)
+    const base = createEmbeddedStyle(10)
+    const embedded: EmbeddedStyleAnalysis = {
+      ...base,
+      result: { ...base.result, imports: [reference] },
+    }
+
+    const imported = createImportedStyle(
+      {
+        kind: 'embedded',
+        importerUri: document.uri,
+        block: embedded.block,
+      },
+      [
+        {
+          importerUri: document.uri,
+          reference,
+          targetUri: stylesheet.uri,
+        },
+      ],
+      stylesheet,
+    )
+
+    const failed: ImportedStyleAnalysis = {
+      ...imported,
+      result: {
+        ...imported.result,
+        status: 'failed',
+        rules: [],
+        classDefinitions: [],
+      },
+    }
+
+    const order = getProjectStylesheetOrder(
+      {
+        ...createProject([embedded]),
+        importedStyles: [failed],
+      },
+      document.uri,
+    )
+
+    expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'imported-interpretation-failed',
+        root: { kind: 'embedded', analysis: embedded },
+        analysis: failed,
+      },
+    ])
+    expect(order.orderedStyles).toEqual([{ kind: 'embedded', analysis: embedded }])
+
+    const limitation = order.limitations[0]
+
+    if (limitation?.reason !== 'imported-interpretation-failed') {
+      throw new Error('Expected failed imported interpretation evidence')
+    }
+
+    expect(limitation.analysis).toBe(failed)
+    expect(Object.isFrozen(limitation)).toBe(true)
   })
 
   it('propagates incomplete nested import expansion to the document', () => {
@@ -712,6 +922,24 @@ describe('Stylesheet ordering completeness', () => {
     )
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'imported-interpretation-unavailable',
+        root: { kind: 'embedded', analysis: embedded },
+        importChain: imported.importChain,
+        reference: nested,
+      },
+    ])
+
+    const limitation = order.limitations[0]
+
+    if (limitation?.reason !== 'imported-interpretation-unavailable') {
+      throw new Error('Expected unavailable nested import evidence')
+    }
+
+    expect(limitation.reference).toBe(nested)
+    expect(limitation.importChain[0]).toBe(imported.importChain[0])
+    expect(Object.isFrozen(limitation.importChain)).toBe(true)
     expect(order.orderedStyles).toEqual([
       { kind: 'imported', analysis: imported },
       { kind: 'embedded', analysis: embedded },
@@ -897,6 +1125,7 @@ describe('Contextual stylesheet ordering isolation', () => {
     expect(getProjectStylesheetOrder(project, document.uri)).toEqual({
       documentUri: document.uri,
       status: 'unavailable',
+      limitations: [{ reason: 'framework-unavailable', documentUri: document.uri }],
       roots: [],
       orderedStyles: [],
     })
@@ -958,6 +1187,14 @@ describe('Contextual stylesheet ordering isolation', () => {
     const order = getProjectStylesheetOrder(createProject([embedded]), document.uri)
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'import-resolution-restricted',
+        root: { kind: 'embedded', analysis: embedded },
+        importChain: [],
+        reference,
+      },
+    ])
     expect(order.roots).toEqual([{ kind: 'embedded', analysis: embedded }])
     expect(order.orderedStyles).toEqual([{ kind: 'embedded', analysis: embedded }])
   })
@@ -1001,6 +1238,14 @@ describe('Authored stylesheet evidence completeness', () => {
     )
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'occurrence-mismatch',
+        resourceKind: 'embedded',
+        authored: [embedded.block],
+        available: [],
+      },
+    ])
     expect(order.orderedStyles).toEqual([])
   })
 
@@ -1018,6 +1263,14 @@ describe('Authored stylesheet evidence completeness', () => {
     )
 
     expect(order.status).toBe('incomplete')
+    expect(order.limitations).toEqual([
+      {
+        reason: 'occurrence-mismatch',
+        resourceKind: 'external',
+        authored: [external.reference],
+        available: [],
+      },
+    ])
     expect(order.orderedStyles).toEqual([])
   })
 
@@ -1661,5 +1914,2009 @@ describe('Stylesheet root occurrence isolation', () => {
     expect(secondOrder.orderedStyles).toHaveLength(2)
     expect(secondOrder.orderedStyles[0]?.analysis).toBe(otherImported)
     expect(secondOrder.orderedStyles[1]?.analysis).toBe(otherEmbedded)
+  })
+})
+
+describe('Contextual stylesheet associations', () => {
+  function createContexts(project: ProjectStylesheetOrderSource) {
+    return collectMarkupContexts(project.effectiveDocuments, [])
+  }
+
+  function createTemplate(offset: number): ExternalTemplateAnalysis {
+    const template: SourceDocument = {
+      uri: 'file:///project/shared.html',
+      languageId: 'html',
+      content: '<div></div>',
+    }
+
+    const component = resolve(offset, offset + 5)
+    const location = resolve(offset + 5, offset + 10)
+
+    return {
+      importerUri: document.uri,
+      targetUri: template.uri,
+      adapterId: 'test-framework',
+      reference: {
+        specifier: './shared.html',
+        location,
+        specifierLocation: location,
+        component,
+      },
+      result: createFrameworkResult(template),
+    }
+  }
+
+  it('associates an empty stylesheet order with its markup context', () => {
+    const project = createProject()
+    const contexts = createContexts(project)
+    const associations = collectContextualStylesheets(project, contexts)
+
+    expect(associations).toHaveLength(1)
+    expect(associations[0]?.context).toBe(contexts[0])
+    expect(associations[0]?.order.status).toBe('complete')
+    expect(associations[0]?.occurrences).toEqual([])
+  })
+
+  it('preserves authored embedded and external occurrences', () => {
+    const external = createExternalStyle(10)
+    const embedded = createEmbeddedStyle(30)
+    const project = createProject([embedded], [external])
+
+    const [association] = collectContextualStylesheets(project, createContexts(project))
+
+    expect(association?.occurrences.map(({ occurrence }) => occurrence.analysis)).toEqual([
+      external,
+      embedded,
+    ])
+
+    expect(association?.occurrences.map(({ resource }) => resource)).toEqual([
+      external.reference,
+      embedded.block,
+    ])
+
+    expect(association?.occurrences.map(({ association }) => association)).toEqual([
+      'established',
+      'established',
+    ])
+  })
+
+  it('distinguishes repeated external stylesheet occurrences', () => {
+    const project = createProject([], [createExternalStyle(10), createExternalStyle(30)])
+
+    const [association] = collectContextualStylesheets(project, createContexts(project))
+
+    const occurrences = association?.occurrences ?? []
+
+    expect(occurrences).toHaveLength(2)
+    expect(new Set(occurrences.map(({ key }) => key)).size).toBe(2)
+    expect(occurrences.map(({ authoredIndex }) => authoredIndex)).toEqual([0, 1])
+  })
+
+  it('preserves separate interpretations of shared external templates', () => {
+    const project = createProject([createEmbeddedStyle(10)])
+    const contexts = collectMarkupContexts([], [createTemplate(100), createTemplate(120)])
+
+    const associations = collectContextualStylesheets(project, contexts)
+
+    expect(associations).toHaveLength(2)
+    expect(new Set(associations.map(({ contextKey }) => contextKey)).size).toBe(2)
+
+    expect(associations[0]?.order).toBe(associations[1]?.order)
+
+    const occurrences = associations.flatMap(({ occurrences }) => occurrences)
+
+    expect(occurrences).toHaveLength(2)
+    expect(new Set(occurrences.map(({ key }) => key)).size).toBe(2)
+  })
+
+  it('distinguishes component ownership within a shared source document', () => {
+    const first = createTemplate(100)
+    const second = createTemplate(120)
+    const base = createEmbeddedStyle(10)
+
+    const embedded: EmbeddedStyleAnalysis = {
+      ...base,
+      block: {
+        ...base.block,
+        component: first.reference.component,
+      },
+    }
+
+    const project = createProject([embedded])
+    const contexts = collectMarkupContexts([], [first, second])
+    const associations = collectContextualStylesheets(project, contexts)
+
+    expect(associations.map(({ occurrences }) => occurrences[0]?.association)).toEqual([
+      'established',
+      'different-component',
+    ])
+  })
+
+  it('preserves uncertainty for component styles in document-wide contexts', () => {
+    const base = createEmbeddedStyle(10)
+
+    const embedded: EmbeddedStyleAnalysis = {
+      ...base,
+      block: {
+        ...base.block,
+        component: resolve(100, 105),
+      },
+    }
+
+    const project = createProject([embedded])
+    const [association] = collectContextualStylesheets(project, createContexts(project))
+
+    expect(association?.occurrences[0]?.association).toBe('uncertain')
+  })
+
+  it('preserves uncertainty for unowned resources in external templates', () => {
+    const project = createProject([createEmbeddedStyle(10)])
+    const contexts = collectMarkupContexts([], [createTemplate(100)])
+    const [association] = collectContextualStylesheets(project, contexts)
+
+    expect(association?.occurrences[0]?.association).toBe('uncertain')
+  })
+
+  it('does not establish association from an unrelated resource URI', () => {
+    const project = createProject()
+    const [context] = createContexts(project)
+
+    if (context === undefined) {
+      throw new Error('Expected markup context')
+    }
+
+    const base = createEmbeddedStyle(10)
+
+    expect(
+      evaluateStylesheetResourceAssociation(context, {
+        ...base.block,
+        location: {
+          ...base.block.location,
+          uri: 'file:///project/unrelated.html',
+        },
+      }),
+    ).toBe('uncertain')
+  })
+
+  it('preserves imported stylesheet ownership and authored applicability', () => {
+    const template = createTemplate(100)
+    const reference = createImport(document, stylesheet, 12)
+    const base = createEmbeddedStyle(10)
+
+    const embedded: EmbeddedStyleAnalysis = {
+      ...base,
+      block: {
+        ...base.block,
+        component: template.reference.component,
+        applicability: {
+          conditions: [],
+          limitations: [],
+        },
+      },
+      result: {
+        ...base.result,
+        imports: [reference],
+      },
+    }
+
+    const imported = createImportedStyle(
+      {
+        kind: 'embedded',
+        importerUri: document.uri,
+        block: embedded.block,
+      },
+      [
+        {
+          importerUri: document.uri,
+          reference,
+          targetUri: stylesheet.uri,
+        },
+      ],
+      stylesheet,
+    )
+
+    const project = {
+      ...createProject([embedded]),
+      importedStyles: [imported],
+    }
+
+    const contexts = collectMarkupContexts([], [template])
+    const [association] = collectContextualStylesheets(project, contexts)
+    const occurrences = association?.occurrences ?? []
+
+    expect(occurrences.map(({ occurrence }) => occurrence.kind)).toEqual(['imported', 'embedded'])
+
+    expect(occurrences.map(({ association }) => association)).toEqual([
+      'established',
+      'established',
+    ])
+
+    for (const occurrence of occurrences) {
+      expect(occurrence.resource).toBe(embedded.block)
+      expect(occurrence.resource.applicability).toBe(embedded.block.applicability)
+    }
+  })
+
+  it('freezes contextual association collections and entries', () => {
+    const project = createProject([createEmbeddedStyle(10)])
+    const associations = collectContextualStylesheets(project, createContexts(project))
+
+    expect(Object.isFrozen(associations)).toBe(true)
+    expect(Object.isFrozen(associations[0])).toBe(true)
+    expect(Object.isFrozen(associations[0]?.occurrences)).toBe(true)
+    expect(Object.isFrozen(associations[0]?.occurrences[0])).toBe(true)
+  })
+})
+
+describe('Contextual style scope', () => {
+  function createTarget(
+    component?: SourceLocation,
+    templateComponent?: SourceLocation,
+  ): MarkupTarget {
+    const element: MarkupElement = {
+      origin: 'implicit',
+      tagName: 'div',
+      attributes: [],
+      children: [],
+      ...(component === undefined ? {} : { component }),
+    }
+
+    const project = createProject()
+    const contexts = collectMarkupContexts(project.effectiveDocuments, [])
+
+    const context = contexts[0]
+
+    if (context === undefined) {
+      throw new Error('Expected markup context')
+    }
+
+    if (templateComponent !== undefined) {
+      const template: SourceDocument = {
+        uri: 'file:///project/template.html',
+        languageId: 'html',
+        content: '<div></div>',
+      }
+
+      const location = resolve(150, 160)
+
+      const analysis: ExternalTemplateAnalysis = {
+        importerUri: document.uri,
+        targetUri: template.uri,
+        adapterId: 'test-framework',
+        reference: {
+          specifier: './template.html',
+          location,
+          specifierLocation: location,
+          component: templateComponent,
+        },
+        result: {
+          ...createFrameworkResult(template),
+          elements: [element],
+        },
+      }
+
+      const [external] = collectMarkupContexts([], [analysis])
+
+      if (external === undefined) {
+        throw new Error('Expected external template context')
+      }
+
+      return {
+        context: external,
+        element,
+        path: [element],
+      }
+    }
+
+    return {
+      context: { ...context, elements: [element] },
+      element,
+      path: [element],
+    }
+  }
+
+  it('resolves explicit element ownership', () => {
+    const owner = resolve(100, 110)
+
+    expect(getMarkupTargetComponent(createTarget(owner))).toBe(owner)
+  })
+
+  it('does not infer ownership from the document URI', () => {
+    expect(getMarkupTargetComponent(createTarget())).toBeUndefined()
+  })
+
+  it('resolves ownership from an external template reference', () => {
+    const owner = resolve(100, 110)
+
+    expect(getMarkupTargetComponent(createTarget(undefined, owner))).toBe(owner)
+  })
+
+  it('preserves consistent external template ownership', () => {
+    const owner = resolve(100, 110)
+
+    expect(getMarkupTargetComponent(createTarget({ ...owner }, owner))).toBe(owner)
+  })
+
+  it('does not establish conflicting external template ownership', () => {
+    expect(
+      getMarkupTargetComponent(createTarget(resolve(100, 110), resolve(120, 130))),
+    ).toBeUndefined()
+  })
+
+  it('distinguishes components declared in the same source document', () => {
+    const first = resolve(100, 110)
+    const second = resolve(120, 130)
+
+    expect(getMarkupTargetComponent(createTarget(first))).toBe(first)
+    expect(getMarkupTargetComponent(createTarget(second))).toBe(second)
+  })
+})
+
+describe('Combined contextual applicability', () => {
+  function createFixture() {
+    const embedded = createEmbeddedStyle(10)
+    const project = createProject([embedded])
+    const framework = project.effectiveDocuments[0]
+
+    if (framework?.kind !== 'framework') {
+      throw new Error('Expected framework analysis')
+    }
+
+    const element: MarkupElement = {
+      origin: 'authored',
+      tagName: 'div',
+      namespace: 'http://www.w3.org/1999/xhtml',
+      structure: 'document',
+      identity: 'native',
+      attributes: [],
+      children: [],
+      location: resolve(100, 120),
+      classEvidence: {
+        established: ['card'],
+        possible: ['active'],
+        complete: true,
+      },
+      structuralEvidence: {
+        presence: 'established',
+        multiplicity: 'single',
+        parent: 'unknown',
+        children: 'established',
+      },
+    }
+
+    const contexts = collectMarkupContexts(
+      [
+        {
+          ...framework,
+          result: {
+            ...framework.result,
+            elements: [element],
+          },
+        },
+      ],
+      [],
+    )
+
+    const context = contexts[0]
+    const occurrence = collectContextualStylesheets(project, contexts)[0]?.occurrences[0]
+
+    if (context === undefined || occurrence === undefined) {
+      throw new Error('Expected contextual stylesheet occurrence')
+    }
+
+    const target: MarkupTarget = {
+      context,
+      element,
+      path: [element],
+    }
+
+    function selector(name: string): StyleSelector {
+      return {
+        text: '.' + name,
+        provenance: { kind: 'authored' },
+        location: resolve(11, 12),
+        specificity: [0, 1, 0],
+        pattern: [
+          {
+            combinator: null,
+            tests: [{ kind: 'class', name }],
+          },
+        ],
+      }
+    }
+
+    const rule: StyleRule = {
+      selectors: [selector('card'), selector('missing'), selector('active')],
+      selectorOrigin: 'authored',
+      declarations: [],
+      conditions: [],
+      scopes: [{ kind: 'global' }],
+      layers: [],
+      nesting: [],
+      provenance: { kind: 'authored' },
+      location: resolve(11, 19),
+    }
+
+    return { target, occurrence, rule, selector }
+  }
+
+  it('preserves established global scope compatibility', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      rule,
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('match')
+  })
+
+  it('preserves uncertainty for a component scope without target ownership', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        scopes: [{ kind: 'component', owner: resolve(150, 160) }],
+      },
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+
+    const explanation = explainContextualApplicability(target, occurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'uncertain',
+    })
+    expect(explanation.parameters).toMatchObject({
+      scopeKinds: ['component'],
+      scopeCompatibility: result.scope.compatibility,
+    })
+
+    expect(formatApplicability(explanation)).toContain('its style scope is uncertain.')
+  })
+
+  it.each(['css-module', 'css-scope', 'shadow-root'] as const)(
+    'does not establish global applicability for an unresolved %s scope',
+    (kind) => {
+      const { target, occurrence, rule, selector } = createFixture()
+
+      const scopes: StyleRule['scopes'] =
+        kind === 'css-module'
+          ? [{ kind, moduleUri: 'file:///project/shared.css' }]
+          : kind === 'css-scope'
+            ? [{ kind, text: '.panel', location: resolve(12, 18) }]
+            : [{ kind }]
+
+      const result = evaluateContextualSelectorApplicability(
+        target,
+        occurrence,
+        { ...rule, scopes },
+        selector('card'),
+        [],
+      )
+
+      expect(result.outcome).toBe('uncertain')
+    },
+  )
+
+  it('preserves uncertainty for an empty scope collection', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      { ...rule, scopes: [] },
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+
+    const explanation = explainContextualApplicability(target, occurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'uncertain',
+    })
+    expect(explanation.parameters).toMatchObject({
+      scopeKinds: [],
+      scopeCompatibility: result.scope.compatibility,
+    })
+  })
+
+  it('does not establish applicability from another component association', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      { ...occurrence, association: 'different-component' },
+      rule,
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+  })
+
+  it('preserves uncertainty for an unresolved resource association', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      { ...occurrence, association: 'uncertain' },
+      rule,
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+  })
+
+  it('establishes component scope for the exact owning component', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const owner = resolve(150, 160)
+    const element = { ...target.element, component: owner }
+
+    const result = evaluateContextualSelectorApplicability(
+      { ...target, element, path: [element] },
+      {
+        ...occurrence,
+        association: 'uncertain',
+        resource: { ...occurrence.resource, component: owner },
+      },
+      {
+        ...rule,
+        scopes: [{ kind: 'component', owner }],
+      },
+      selector('card'),
+      [],
+    )
+
+    expect(result.association).toBe('match')
+    expect(result.scope.compatibility).toBe('potential')
+    expect(result.outcome).toBe('match')
+  })
+
+  it('excludes ordinary scoped selectors from another component', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const owner = resolve(150, 160)
+    const element = {
+      ...target.element,
+      component: resolve(170, 180),
+    }
+
+    const result = evaluateContextualSelectorApplicability(
+      { ...target, element, path: [element] },
+      {
+        ...occurrence,
+        association: 'uncertain',
+        resource: { ...occurrence.resource, component: owner },
+      },
+      {
+        ...rule,
+        scopes: [{ kind: 'component', owner }],
+      },
+      selector('card'),
+      [],
+    )
+
+    expect(result.selectorMatch).toBe('match')
+    expect(result.scope.compatibility).toBe('restricted')
+    expect(result.outcome).toBe('outside-scope')
+  })
+
+  it('does not confuse global reach with component ownership', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const element = {
+      ...target.element,
+      component: resolve(170, 180),
+    }
+
+    const result = evaluateContextualSelectorApplicability(
+      { ...target, element, path: [element] },
+      {
+        ...occurrence,
+        association: 'uncertain',
+        resource: {
+          ...occurrence.resource,
+          component: resolve(150, 160),
+        },
+      },
+      rule,
+      selector('card'),
+      [],
+    )
+
+    expect(result.scope.compatibility).toBe('potential')
+    expect(result.association).toBe('uncertain')
+    expect(result.outcome).toBe('uncertain')
+  })
+
+  it.each([undefined, 'screen', 'layer(theme)', 'supports(display: grid)'])(
+    'preserves imported activation for modifiers %s',
+    (modifiers) => {
+      const { target, occurrence, rule, selector } = createFixture()
+      const embedded = createEmbeddedStyle(10)
+      const reference = {
+        ...createImport(document, stylesheet, 12),
+        ...(modifiers === undefined ? {} : { modifiers }),
+      }
+
+      const imported = createImportedStyle(
+        {
+          kind: 'embedded',
+          importerUri: document.uri,
+          block: embedded.block,
+        },
+        [
+          {
+            importerUri: document.uri,
+            reference,
+            targetUri: stylesheet.uri,
+          },
+        ],
+        stylesheet,
+      )
+
+      const importedOccurrence: ContextualStylesheetOccurrence = {
+        ...occurrence,
+        occurrence: {
+          kind: 'imported',
+          analysis: imported,
+        },
+      }
+
+      const result = evaluateContextualSelectorApplicability(
+        target,
+        importedOccurrence,
+        rule,
+        selector('card'),
+        [],
+      )
+
+      expect(result.activation).toBe(modifiers === undefined ? 'match' : 'unsupported')
+      expect(result.outcome).toBe(modifiers === undefined ? 'match' : 'unsupported')
+
+      const explanation = explainContextualApplicability(target, importedOccurrence, result)
+
+      expect(explanation.reason).toEqual({
+        family: 'applicability',
+        code: modifiers === undefined ? 'match' : 'unsupported',
+      })
+
+      expect(result.importDiagnostics).toHaveLength(modifiers === undefined ? 0 : 1)
+      expect(explanation.parameters).toMatchObject({
+        activation: result.activation,
+        importDiagnosticCodes: result.importDiagnostics.map(({ code }) => code),
+      })
+
+      const evidence = explanation.evidence.find((evidence) => evidence.kind === 'applicability')
+
+      expect(evidence?.occurrence).toBe(importedOccurrence)
+      expect(evidence?.applicability.importDiagnostics).toBe(result.importDiagnostics)
+
+      if (modifiers !== undefined) {
+        expect(formatApplicability(explanation)).toContain(
+          'its stylesheet import could not be fully analyzed.',
+        )
+      }
+    },
+  )
+
+  it('does not allow another component association to establish global reach', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const owner = resolve(150, 160)
+    const element = {
+      ...target.element,
+      component: resolve(170, 180),
+    }
+
+    const results = evaluateContextualRuleApplicability(
+      { ...target, element, path: [element] },
+      {
+        ...occurrence,
+        association: 'different-component',
+        resource: { ...occurrence.resource, component: owner },
+      },
+      {
+        ...rule,
+        selectors: [selector('card'), selector('active')],
+      },
+      [],
+    )
+
+    expect(results.map(({ outcome }) => outcome)).toEqual(['uncertain', 'uncertain'])
+  })
+
+  it('preserves independent scope exclusions across a selector list', () => {
+    const { target, occurrence, rule } = createFixture()
+    const owner = resolve(150, 160)
+    const element = {
+      ...target.element,
+      component: resolve(170, 180),
+    }
+
+    const scopedTarget: MarkupTarget = {
+      ...target,
+      context: { ...target.context, elements: [element] },
+      element,
+      path: [element],
+    }
+
+    const scopedOccurrence: ContextualStylesheetOccurrence = {
+      ...occurrence,
+      association: 'different-component',
+      resource: { ...occurrence.resource, component: owner },
+    }
+
+    const results = evaluateContextualRuleApplicability(
+      scopedTarget,
+      scopedOccurrence,
+      {
+        ...rule,
+        scopes: [{ kind: 'component', owner }],
+      },
+      [],
+    )
+
+    expect(results.map(({ outcome }) => outcome)).toEqual([
+      'outside-scope',
+      'outside-scope',
+      'outside-scope',
+    ])
+
+    expect(results.map(({ selectorMatch }) => selectorMatch)).toEqual([
+      'match',
+      'no-match',
+      'conditional',
+    ])
+
+    const explanations = results.map((result) =>
+      explainContextualApplicability(scopedTarget, scopedOccurrence, result),
+    )
+
+    expect(explanations.map(({ reason }) => reason)).toEqual(
+      results.map(() => ({ family: 'applicability', code: 'outside-scope' })),
+    )
+
+    for (const [index, explanation] of explanations.entries()) {
+      expect(explanation.parameters).toMatchObject({
+        selectorMatch: results[index]?.selectorMatch,
+        scopeCompatibility: 'restricted',
+        scopeKinds: ['component'],
+        boundaryKinds: [],
+      })
+
+      const evidence = explanation.evidence.find((evidence) => evidence.kind === 'applicability')
+
+      expect(evidence?.occurrence).toBe(scopedOccurrence)
+      expect(evidence?.applicability).toBe(results[index])
+    }
+
+    for (const explanation of explanations) {
+      expect(formatApplicability(explanation)).toContain(
+        'the selected element is outside its style scope.',
+      )
+    }
+  })
+
+  describe('Selector-specific boundary evidence', () => {
+    function createBoundaryFixture() {
+      const fixture = createFixture()
+      const owner = resolve(150, 160)
+      const scopes: StyleRule['scopes'] = [{ kind: 'component', owner }]
+
+      const ordinary = fixture.selector('card')
+      const crossing: StyleSelector = {
+        ...ordinary,
+        text: ':deep(.card)',
+        location: resolve(20, 32),
+      }
+
+      const rule: StyleRule = {
+        ...fixture.rule,
+        scopes,
+        selectors: [ordinary, crossing],
+      }
+
+      const occurrence = {
+        ...fixture.occurrence,
+        association: 'different-component' as const,
+        resource: {
+          ...fixture.occurrence.resource,
+          component: owner,
+          scopes,
+        },
+      }
+
+      const boundary: SelectorBoundary = {
+        kind: 'deep',
+        framework: 'vue',
+        owner,
+        selectorLocation: crossing.location,
+        location: crossing.location,
+        argumentLocation: resolve(26, 31),
+        evidence: {
+          kind: 'inferred',
+          reason: 'Potential styling boundary',
+          locations: [owner, crossing.location],
+        },
+      }
+
+      const interpretation: ComponentStyleBoundaryAnalysis = {
+        component: owner,
+        scopes,
+        result: occurrence.occurrence.analysis.result,
+        findings: {
+          boundaries: [boundary],
+          scopeAttributes: [],
+        },
+      }
+
+      const element = {
+        ...fixture.target.element,
+        component: resolve(170, 180),
+      }
+
+      const target: MarkupTarget = {
+        ...fixture.target,
+        context: { ...fixture.target.context, elements: [element] },
+        element,
+        path: [element],
+      }
+
+      return {
+        target,
+        occurrence,
+        rule,
+        ordinary,
+        crossing,
+        boundary,
+        interpretation,
+      }
+    }
+
+    it('retains evidence only for the corresponding selector', () => {
+      const { occurrence, ordinary, crossing, boundary, interpretation } = createBoundaryFixture()
+
+      expect(getContextualSelectorBoundaries(occurrence, ordinary, [interpretation])).toEqual([])
+
+      const boundaries = getContextualSelectorBoundaries(occurrence, crossing, [interpretation])
+
+      expect(boundaries).toEqual([boundary])
+      expect(boundaries[0]).toBe(boundary)
+      expect(Object.isFrozen(boundaries)).toBe(true)
+    })
+
+    it('does not grant boundary reach to neighboring selectors', () => {
+      const { target, occurrence, rule, boundary, interpretation } = createBoundaryFixture()
+
+      const results = evaluateContextualRuleApplicability(target, occurrence, rule, [
+        interpretation,
+      ])
+
+      expect(results.map(({ outcome }) => outcome)).toEqual(['outside-scope', 'uncertain'])
+
+      expect(results.map(({ scope }) => scope.boundaries.length)).toEqual([0, 1])
+
+      const explanations = results.map((result) =>
+        explainContextualApplicability(target, occurrence, result),
+      )
+
+      expect(explanations.map(({ reason }) => reason)).toEqual([
+        { family: 'applicability', code: 'outside-scope' },
+        { family: 'applicability', code: 'uncertain' },
+      ])
+
+      expect(explanations.map(({ parameters }) => parameters)).toMatchObject([
+        { boundaryKinds: [] },
+        { boundaryKinds: ['deep'], selectorMatch: 'uncertain' },
+      ])
+
+      expect(explanations.map(formatApplicability)).toEqual([
+        '".card" does not apply because the selected element is outside its style scope.',
+        'Whether ":deep(.card)" applies cannot be established because its stylesheet association is uncertain and it crosses a style boundary.',
+      ])
+
+      const evidence = explanations[1]?.evidence.find(
+        (evidence) => evidence.kind === 'applicability',
+      )
+
+      expect(evidence?.applicability.scope.boundaries[0]).toBe(boundary)
+    })
+
+    it('deduplicates equivalent boundary evidence', () => {
+      const { occurrence, crossing, boundary, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [interpretation, interpretation]),
+      ).toEqual([boundary])
+    })
+
+    it('rejects interpretations belonging to another component', () => {
+      const { occurrence, crossing, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [
+          {
+            ...interpretation,
+            component: resolve(170, 180),
+          },
+        ]),
+      ).toEqual([])
+    })
+
+    it('rejects boundary evidence belonging to another component', () => {
+      const { occurrence, crossing, boundary, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [
+          {
+            ...interpretation,
+            findings: {
+              ...interpretation.findings,
+              boundaries: [
+                {
+                  ...boundary,
+                  owner: resolve(170, 180),
+                },
+              ],
+            },
+          },
+        ]),
+      ).toEqual([])
+    })
+
+    it('rejects interpretations with different stylesheet scopes', () => {
+      const { occurrence, crossing, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [
+          {
+            ...interpretation,
+            scopes: [{ kind: 'global' }],
+          },
+        ]),
+      ).toEqual([])
+    })
+
+    it('rejects interpretations of another stylesheet', () => {
+      const { occurrence, crossing, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [
+          {
+            ...interpretation,
+            result: createStylingResult(stylesheet),
+          },
+        ]),
+      ).toEqual([])
+    })
+
+    it('accepts structurally equivalent stylesheet interpretations', () => {
+      const { occurrence, crossing, boundary, interpretation } = createBoundaryFixture()
+
+      expect(
+        getContextualSelectorBoundaries(occurrence, crossing, [
+          {
+            ...interpretation,
+            result: { ...interpretation.result },
+          },
+        ]),
+      ).toEqual([boundary])
+    })
+  })
+
+  describe('Contextual conflict refinement', () => {
+    function createConflictFixture(firstName = 'card', secondName = 'card') {
+      const fixture = createFixture()
+
+      const first: StyleRule = {
+        ...fixture.rule,
+        selectors: [
+          {
+            ...fixture.selector(firstName),
+            subject: { pseudoElement: null },
+          },
+        ],
+        declarations: [createDeclaration(document.uri, 'color', 'red', 30)],
+      }
+
+      const second: StyleRule = {
+        ...fixture.rule,
+        selectors: [
+          {
+            ...fixture.selector(secondName),
+            location: resolve(40, 45),
+            subject: { pseudoElement: null },
+          },
+        ],
+        declarations: [createDeclaration(document.uri, 'color', 'blue', 50)],
+        location: resolve(40, 70),
+      }
+
+      const conflicts = detectPotentialStyleConflicts([first, second])
+      const conflict = conflicts[0]
+
+      if (conflict === undefined || conflicts.length !== 1) {
+        throw new Error('Expected one potential conflict')
+      }
+
+      const originalOccurrence = fixture.occurrence.occurrence
+
+      if (originalOccurrence.kind !== 'embedded') {
+        throw new Error('Expected an embedded stylesheet occurrence')
+      }
+
+      const occurrence = {
+        ...fixture.occurrence,
+        occurrence: {
+          ...originalOccurrence,
+          analysis: {
+            ...originalOccurrence.analysis,
+            result: {
+              ...originalOccurrence.analysis.result,
+              rules: [first, second],
+            },
+          },
+        },
+      }
+
+      return {
+        ...fixture,
+        conflict,
+        occurrence,
+      }
+    }
+
+    it.each([
+      [
+        'card',
+        'card',
+        'established',
+        '"color: red" from ".card" and "color: blue" from ".card" both apply to the selected',
+      ],
+      [
+        'card',
+        'missing',
+        'excluded',
+        'because "color: blue" from ".missing" does not match the selected element.',
+      ],
+      [
+        'missing',
+        'missing',
+        'excluded',
+        'because "color: red" from ".missing" does not match the selected element and "color: blue" from ".missing" does not match the selected element.',
+      ],
+      ['card', 'active', 'conditional', 'could compete over "color"'],
+      ['active', 'active', 'conditional', 'when their required conditions are satisfied.'],
+    ] as const)('refines %s and %s as %s', (firstName, secondName, expected, message) => {
+      const { target, conflict, occurrence } = createConflictFixture(firstName, secondName)
+
+      const result = refineContextualStyleConflict(target, conflict, occurrence, occurrence, [])
+
+      expect(result.outcome).toBe(expected)
+      expect(result.reason).toBe('candidate-applicability')
+      expect(result.target).toBe(target)
+      expect(result.conflict).toBe(conflict)
+      expect(result.first.occurrence).toBe(occurrence)
+      expect(result.second.occurrence).toBe(occurrence)
+      expect(result.first.candidate).toBe(conflict.first)
+      expect(result.second.candidate).toBe(conflict.second)
+      expect(Object.isFrozen(result)).toBe(true)
+      expect(Object.isFrozen(result.first)).toBe(true)
+      expect(Object.isFrozen(result.second)).toBe(true)
+
+      const explanation = explainContextualConflict(result)
+
+      if (!isContextualExplanationFamily(explanation, 'conflict')) {
+        throw new Error('Expected conflict explanation')
+      }
+
+      expect(formatContextualExplanationEnglish(explanation)).toContain(message)
+
+      expect(explanation.reason).toEqual({
+        family: 'conflict',
+        code: expected,
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        reason: 'candidate-applicability',
+        first: { applicability: result.first.applicability.outcome },
+        second: { applicability: result.second.applicability.outcome },
+      })
+    })
+
+    function createAggregationFixture(firstName = 'card', secondName = 'card') {
+      const fixture = createConflictFixture(firstName, secondName)
+
+      const project = createProject([fixture.occurrence.occurrence.analysis])
+
+      const associations = collectContextualStylesheets(project, [fixture.target.context])
+
+      const association = associations[0]
+
+      if (association === undefined) {
+        throw new Error('Expected contextual stylesheet association')
+      }
+
+      return { ...fixture, association }
+    }
+
+    it.each([
+      ['card', 'card', 'established'],
+      ['card', 'missing', 'excluded'],
+      ['card', 'active', 'conditional'],
+    ] as const)('aggregates %s and %s as %s', (first, second, expected) => {
+      const { association } = createAggregationFixture(first, second)
+      const results = collectContextualConflicts([association], [])
+
+      expect(results).toHaveLength(1)
+      expect(results[0]?.association).toBe(association)
+      expect(results[0]?.conflicts.map(({ outcome }) => outcome)).toEqual([expected])
+      expect(Object.isFrozen(results)).toBe(true)
+      expect(Object.isFrozen(results[0])).toBe(true)
+      expect(Object.isFrozen(results[0]?.conflicts)).toBe(true)
+    })
+
+    it('preserves repeated stylesheet occurrences independently', () => {
+      const { association } = createAggregationFixture()
+      const original = association.occurrences[0]
+
+      if (original === undefined) {
+        throw new Error('Expected stylesheet occurrence')
+      }
+
+      const repeated = {
+        ...original,
+        key: JSON.stringify([association.contextKey, 1]),
+        authoredIndex: 1,
+      }
+
+      const results = collectContextualConflicts(
+        [
+          {
+            ...association,
+            occurrences: [original, repeated],
+          },
+        ],
+        [],
+      )
+
+      const conflicts = results[0]?.conflicts ?? []
+
+      expect(conflicts).toHaveLength(4)
+      expect(conflicts.every(({ outcome }) => outcome === 'established')).toBe(true)
+
+      expect(
+        new Set(
+          conflicts.map(({ first, second }) =>
+            JSON.stringify([first.occurrence.key, second.occurrence.key]),
+          ),
+        ).size,
+      ).toBe(4)
+    })
+
+    it('does not invent conflicts for a context without stylesheets', () => {
+      const { association } = createAggregationFixture()
+
+      const results = collectContextualConflicts([{ ...association, occurrences: [] }], [])
+
+      expect(results).toHaveLength(1)
+      expect(results[0]?.conflicts).toEqual([])
+    })
+
+    it('does not invent targets for unavailable markup', () => {
+      const { association } = createAggregationFixture()
+
+      const results = collectContextualConflicts(
+        [
+          {
+            ...association,
+            context: {
+              ...association.context,
+              status: 'unavailable',
+              elements: [],
+            },
+          },
+        ],
+        [],
+      )
+
+      expect(results).toHaveLength(1)
+      expect(results[0]?.conflicts).toEqual([])
+    })
+
+    it('returns an immutable empty result without contexts', () => {
+      const results = collectContextualConflicts([], [])
+
+      expect(results).toEqual([])
+      expect(Object.isFrozen(results)).toBe(true)
+    })
+
+    it('explains conflicts excluded by mutually exclusive resource conditions', () => {
+      const { target, conflict, occurrence } = createConflictFixture()
+
+      const screenOccurrence: ContextualStylesheetOccurrence = {
+        ...occurrence,
+        resource: {
+          ...occurrence.resource,
+          applicability: {
+            conditions: [
+              {
+                kind: 'media',
+                text: 'screen',
+                mediaType: 'screen',
+                location: occurrence.resource.location,
+              },
+            ],
+            limitations: [],
+          },
+        },
+      }
+
+      const printOccurrence: ContextualStylesheetOccurrence = {
+        ...occurrence,
+        resource: {
+          ...occurrence.resource,
+          applicability: {
+            conditions: [
+              {
+                kind: 'media',
+                text: 'print',
+                mediaType: 'print',
+                location: occurrence.resource.location,
+              },
+            ],
+            limitations: [],
+          },
+        },
+      }
+
+      const result = refineContextualStyleConflict(
+        target,
+        conflict,
+        screenOccurrence,
+        printOccurrence,
+        [],
+      )
+
+      expect(result.first.applicability.outcome).toBe('conditional')
+      expect(result.second.applicability.outcome).toBe('conditional')
+      expect(result.outcome).toBe('excluded')
+      expect(result.reason).toBe('disjoint-conditions')
+
+      const explanation = explainContextualConflict(result)
+
+      if (!isContextualExplanationFamily(explanation, 'conflict')) {
+        throw new Error('Expected conflict explanation')
+      }
+
+      expect(formatContextualExplanationEnglish(explanation)).toContain(
+        'cannot compete in this context because their conditions are mutually exclusive.',
+      )
+
+      expect(explanation.reason).toEqual({
+        family: 'conflict',
+        code: 'excluded',
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        reason: 'disjoint-conditions',
+        first: { applicability: 'conditional' },
+        second: { applicability: 'conditional' },
+      })
+    })
+
+    it('does not establish overlap across unrelated contexts', () => {
+      const { target, conflict, occurrence } = createConflictFixture()
+
+      const result = refineContextualStyleConflict(
+        target,
+        conflict,
+        occurrence,
+        { ...occurrence, contextKey: 'unrelated-context' },
+        [],
+      )
+
+      expect(result.outcome).toBe('uncertain')
+      expect(result.reason).toBe('unassociated-occurrences')
+
+      const explanation = explainContextualConflict(result)
+
+      if (!isContextualExplanationFamily(explanation, 'conflict')) {
+        throw new Error('Expected conflict explanation')
+      }
+
+      expect(formatContextualExplanationEnglish(explanation)).toContain(
+        'cannot be established because their stylesheet occurrences are not reliably associated with the selected context.',
+      )
+
+      expect(explanation.reason).toEqual({
+        family: 'conflict',
+        code: 'uncertain',
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        reason: 'unassociated-occurrences',
+      })
+    })
+
+    it('does not establish overlap for an unrelated interpretation', () => {
+      const { target, conflict, occurrence } = createConflictFixture()
+      const unrelated = createFixture().occurrence
+
+      const result = refineContextualStyleConflict(target, conflict, occurrence, unrelated, [])
+
+      expect(result.outcome).toBe('uncertain')
+      expect(result.reason).toBe('unassociated-occurrences')
+
+      const explanation = explainContextualConflict(result)
+
+      expect(explanation.reason).toEqual({
+        family: 'conflict',
+        code: 'uncertain',
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        reason: 'unassociated-occurrences',
+      })
+    })
+
+    it('preserves uncertainty for incomplete markup', () => {
+      const { target, conflict, occurrence } = createConflictFixture()
+
+      const result = refineContextualStyleConflict(
+        {
+          ...target,
+          context: { ...target.context, status: 'incomplete' },
+        },
+        conflict,
+        occurrence,
+        occurrence,
+        [],
+      )
+
+      expect(result.outcome).toBe('uncertain')
+      expect(result.reason).toBe('candidate-applicability')
+
+      const explanation = explainContextualConflict(result)
+
+      if (!isContextualExplanationFamily(explanation, 'conflict')) {
+        throw new Error('Expected conflict explanation')
+      }
+
+      expect(formatContextualExplanationEnglish(explanation)).toContain(
+        'cannot be established because their applicability is uncertain.',
+      )
+
+      expect(explanation.reason).toEqual({
+        family: 'conflict',
+        code: 'uncertain',
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        reason: 'candidate-applicability',
+      })
+    })
+  })
+
+  it('evaluates selector-list alternatives independently', () => {
+    const { target, occurrence, rule } = createFixture()
+
+    const results = evaluateContextualRuleApplicability(target, occurrence, rule, [])
+
+    expect(results.map(({ outcome }) => outcome)).toEqual(['match', 'no-match', 'conditional'])
+    expect(results.map(({ selector }) => selector)).toEqual(rule.selectors)
+    expect(results[0]?.selector).toBe(rule.selectors[0])
+    expect(Object.isFrozen(results)).toBe(true)
+    expect(Object.isFrozen(results[0])).toBe(true)
+  })
+
+  it.each([
+    ['disabled', 'no-match', 'inactive', 'the stylesheet is disabled.'],
+    ['inert', 'no-match', 'inactive', 'the stylesheet is in an inert context.'],
+    ['unsupported', 'unsupported', 'unsupported', 'its stylesheet has unsupported behavior.'],
+  ] as const)(
+    'preserves established matching independently of %s stylesheet activation',
+    (kind, activation, outcome, message) => {
+      const { target, occurrence, rule, selector } = createFixture()
+
+      const limitedOccurrence: ContextualStylesheetOccurrence = {
+        ...occurrence,
+        resource: {
+          ...occurrence.resource,
+          applicability: {
+            conditions: [],
+            limitations: [
+              {
+                kind,
+                location: resolve(10, 11),
+                reason: 'Authored stylesheet applicability is limited.',
+              },
+            ],
+          },
+        },
+      }
+
+      const result = evaluateContextualSelectorApplicability(
+        target,
+        limitedOccurrence,
+        rule,
+        selector('card'),
+        [],
+      )
+
+      expect(result.selectorMatch).toBe('match')
+      expect(result.activation).toBe(activation)
+      expect(result.outcome).toBe(outcome)
+
+      const explanation = explainContextualApplicability(target, limitedOccurrence, result)
+
+      expect(explanation.reason).toEqual({
+        family: 'applicability',
+        code: outcome,
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        selectorMatch: 'match',
+        activation,
+        resourceLimitations: [kind],
+      })
+
+      expect(formatApplicability(explanation)).toContain(message)
+    },
+  )
+
+  it('retains authored rule conditions and their source evidence', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const condition = {
+      kind: 'media',
+      text: 'screen',
+      mediaType: 'screen',
+      location: resolve(12, 13),
+    } as const
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      { ...rule, conditions: [condition] },
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('conditional')
+    expect(result.selectorMatch).toBe('match')
+    expect(result.conditions[0]).toBe(condition)
+    expect(Object.isFrozen(result.conditions)).toBe(true)
+  })
+
+  it.each(['component', 'special', 'unknown'] as const)(
+    'does not establish selector applicability for %s targets',
+    (identity) => {
+      const { target, occurrence, rule, selector } = createFixture()
+      const element = { ...target.element, identity }
+
+      for (const name of ['card', 'missing']) {
+        const result = evaluateContextualSelectorApplicability(
+          { ...target, element, path: [element] },
+          occurrence,
+          rule,
+          selector(name),
+          [],
+        )
+
+        expect(result.selectorMatch).toBe('uncertain')
+        expect(result.outcome).toBe('uncertain')
+      }
+    },
+  )
+
+  it('does not establish matching from incomplete markup evidence', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const incompleteTarget: MarkupTarget = {
+      ...target,
+      context: { ...target.context, status: 'incomplete' },
+    }
+
+    const result = evaluateContextualSelectorApplicability(
+      incompleteTarget,
+      occurrence,
+      rule,
+      selector('missing'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+
+    const explanation = explainContextualApplicability(incompleteTarget, occurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'uncertain',
+    })
+
+    expect(explanation.parameters).toMatchObject({
+      selectorMatch: 'uncertain',
+      presence: 'uncertain',
+    })
+
+    expect(formatApplicability(explanation)).toContain("the element's presence is uncertain.")
+  })
+
+  it.each(['conditional', 'inert', 'unknown'] as const)(
+    'preserves %s element presence',
+    (presence) => {
+      const { target, occurrence, rule, selector } = createFixture()
+
+      const element: MarkupElement = {
+        ...target.element,
+        structuralEvidence: {
+          presence,
+          multiplicity: 'single',
+          parent: 'unknown',
+          children: 'established',
+        },
+      }
+
+      const presenceTarget: MarkupTarget = {
+        ...target,
+        context: { ...target.context, elements: [element] },
+        element,
+        path: [element],
+      }
+
+      const result = evaluateContextualSelectorApplicability(
+        presenceTarget,
+        occurrence,
+        rule,
+        selector('card'),
+        [],
+      )
+
+      const expected =
+        presence === 'inert' ? 'inactive' : presence === 'unknown' ? 'uncertain' : 'conditional'
+
+      expect(result.outcome).toBe(expected)
+
+      const explanation = explainContextualApplicability(presenceTarget, occurrence, result)
+
+      expect(explanation.reason).toEqual({
+        family: 'applicability',
+        code: expected,
+      })
+
+      expect(explanation.parameters).toMatchObject({
+        presence:
+          presence === 'inert' ? 'no-match' : presence === 'unknown' ? 'uncertain' : 'conditional',
+        activation: 'match',
+        resourceLimitations: [],
+      })
+
+      const message =
+        presence === 'inert'
+          ? 'the element is not active in this context.'
+          : presence === 'unknown'
+            ? "the element's presence is uncertain."
+            : 'the element is present.'
+
+      expect(formatApplicability(explanation)).toContain(message)
+    },
+  )
+
+  it('preserves unsupported selector interpretation', () => {
+    const { target, occurrence, rule } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      rule,
+      {
+        text: ':has(.card)',
+        provenance: { kind: 'authored' },
+        location: resolve(11, 12),
+        specificity: [0, 1, 0],
+      },
+      [],
+    )
+
+    expect(result.outcome).toBe('unsupported')
+
+    const explanation = explainContextualApplicability(target, occurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'unsupported',
+    })
+
+    expect(explanation.parameters).toMatchObject({
+      selectorMatch: 'unsupported',
+      resourceLimitations: [],
+      importDiagnosticCodes: [],
+    })
+
+    expect(formatApplicability(explanation)).toBe(
+      'Whether ":has(.card)" applies cannot be established with the currently supported analysis.',
+    )
+  })
+
+  it.each([
+    ['card', 'match'],
+    ['missing', 'no-match'],
+    ['active', 'conditional'],
+  ] as const)('evaluates authored nesting with enclosing class %s', (name, expected) => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const parent = selector(name)
+    const nested: StyleSelector = {
+      ...selector('card'),
+      text: '&.card',
+      specificity: [0, 2, 0],
+      pattern: [
+        {
+          combinator: null,
+          tests: [
+            {
+              kind: 'functional',
+              name: 'is',
+              selectors: [
+                [
+                  {
+                    combinator: null,
+                    tests: [{ kind: 'class', name }],
+                  },
+                ],
+              ],
+            },
+            { kind: 'class', name: 'card' },
+          ],
+        },
+      ],
+    }
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        selectors: [nested],
+        nesting: [{ selectors: [parent], location: parent.location }],
+      },
+      nested,
+      [],
+    )
+
+    expect(result.selectorMatch).toBe(expected)
+    expect(result.outcome).toBe(expected)
+  })
+
+  it('preserves unsupported nested selector interpretation', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const parent = selector('card')
+    const { pattern, ...authored } = selector('card')
+
+    expect(pattern).toBeDefined()
+
+    const nested: StyleSelector = {
+      ...authored,
+      text: '&:focus',
+      specificity: [0, 2, 0],
+    }
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        selectors: [nested],
+        nesting: [{ selectors: [parent], location: parent.location }],
+      },
+      nested,
+      [],
+    )
+
+    expect(result.selectorMatch).toBe('unsupported')
+    expect(result.outcome).toBe('unsupported')
+  })
+
+  it.each([
+    { name: 'card', expected: 'match' },
+    { name: 'missing', expected: 'no-match' },
+    { name: 'active', expected: 'conditional' },
+  ])('evaluates supported inherited selector $name', ({ name, expected }) => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const inherited = selector(name)
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        selectors: [inherited],
+        selectorOrigin: 'inherited',
+        nesting: [{ selectors: [inherited], location: inherited.location }],
+      },
+      inherited,
+      [],
+    )
+
+    expect(result.selectorMatch).toBe(expected)
+    expect(result.outcome).toBe(expected)
+  })
+
+  it('does not establish applicability for inconsistent inherited selectors', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const inherited = selector('card')
+    const owner = selector('missing')
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        selectors: [inherited],
+        selectorOrigin: 'inherited',
+        nesting: [{ selectors: [owner], location: owner.location }],
+      },
+      inherited,
+      [],
+    )
+
+    expect(result.selectorMatch).toBe('unsupported')
+    expect(result.outcome).toBe('unsupported')
+  })
+
+  it('evaluates equivalent independent inherited selector evidence', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const inherited = selector('card')
+    const owner = selector('card')
+
+    expect(inherited).not.toBe(owner)
+    expect(inherited).toEqual(owner)
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        selectors: [inherited],
+        selectorOrigin: 'inherited',
+        nesting: [{ selectors: [owner], location: owner.location }],
+      },
+      inherited,
+      [],
+    )
+
+    expect(result.selectorMatch).toBe('match')
+    expect(result.outcome).toBe('match')
+  })
+
+  it.each([
+    'pattern',
+    'missing-pattern',
+    'specificity',
+    'generated-provenance',
+    'unknown-provenance',
+  ] as const)(
+    'does not establish applicability for inconsistent inherited selector %s evidence',
+    (evidence) => {
+      const { target, occurrence, rule, selector } = createFixture()
+      const inherited = selector('card')
+      const { pattern, ...withoutPattern } = inherited
+
+      expect(pattern).toBeDefined()
+
+      const alternativePattern = selector('missing').pattern
+
+      if (alternativePattern === undefined) {
+        throw new Error('Expected alternative selector pattern')
+      }
+
+      const owner: StyleSelector =
+        evidence === 'pattern'
+          ? { ...inherited, pattern: alternativePattern }
+          : evidence === 'missing-pattern'
+            ? withoutPattern
+            : evidence === 'specificity'
+              ? { ...inherited, specificity: [1, 0, 0] }
+              : evidence === 'generated-provenance'
+                ? {
+                    ...inherited,
+                    provenance: {
+                      kind: 'generated',
+                      originalLocations: [inherited.location],
+                    },
+                  }
+                : { ...inherited, provenance: { kind: 'unknown' } }
+
+      expect(owner.text).toBe(inherited.text)
+      expect(owner.location).toEqual(inherited.location)
+
+      const result = evaluateContextualSelectorApplicability(
+        target,
+        occurrence,
+        {
+          ...rule,
+          selectors: [inherited],
+          selectorOrigin: 'inherited',
+          nesting: [{ selectors: [owner], location: owner.location }],
+        },
+        inherited,
+        [],
+      )
+
+      expect(result.selectorMatch).toBe('unsupported')
+      expect(result.outcome).toBe('unsupported')
+    },
+  )
+
+  it('preserves unsupported inherited selector patterns', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const { pattern, ...inherited } = selector('card')
+
+    expect(pattern).toBeDefined()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      {
+        ...rule,
+        selectors: [inherited],
+        selectorOrigin: 'inherited',
+        nesting: [{ selectors: [inherited], location: inherited.location }],
+      },
+      inherited,
+      [],
+    )
+
+    expect(result.selectorMatch).toBe('unsupported')
+    expect(result.outcome).toBe('unsupported')
+  })
+
+  it('does not establish applicability for inherited selectors without enclosing context', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      { ...rule, selectorOrigin: 'inherited' },
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('unsupported')
+
+    const explanation = explainContextualApplicability(target, occurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'unsupported',
+    })
+    expect(explanation.parameters).toMatchObject({
+      selectorOrigin: 'inherited',
+      nestingDepth: 0,
+    })
+
+    expect(formatApplicability(explanation)).toContain('its enclosing selector is unavailable.')
+  })
+
+  it('does not establish applicability with unknown nesting evidence', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+    const { nesting, ...unresolvedRule } = rule
+    expect(nesting).toEqual([])
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      occurrence,
+      unresolvedRule,
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('unsupported')
+
+    const explanation = explainContextualApplicability(target, occurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'unsupported',
+    })
+    expect(explanation.parameters).not.toHaveProperty('nestingDepth')
+
+    expect(formatApplicability(explanation)).toContain('its nesting context is unavailable.')
+  })
+
+  it('does not reuse applicability from another markup context', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const unrelatedOccurrence = { ...occurrence, contextKey: 'unrelated-context' }
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      unrelatedOccurrence,
+      rule,
+      selector('missing'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+
+    const explanation = explainContextualApplicability(target, unrelatedOccurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'uncertain',
+    })
+
+    expect(explanation.parameters).toMatchObject({
+      association: 'uncertain',
+      selectorMatch: 'no-match',
+    })
+  })
+
+  it('does not establish inactivity from an unrelated resource', () => {
+    const { target, occurrence, rule, selector } = createFixture()
+
+    const unrelatedOccurrence: ContextualStylesheetOccurrence = {
+      ...occurrence,
+      resource: {
+        ...occurrence.resource,
+        location: {
+          ...occurrence.resource.location,
+          uri: 'file:///project/unrelated.html',
+        },
+        applicability: {
+          conditions: [],
+          limitations: [
+            {
+              kind: 'disabled',
+              location: resolve(10, 11),
+              reason: 'Unrelated disabled stylesheet',
+            },
+          ],
+        },
+      },
+    }
+
+    const result = evaluateContextualSelectorApplicability(
+      target,
+      unrelatedOccurrence,
+      rule,
+      selector('card'),
+      [],
+    )
+
+    expect(result.outcome).toBe('uncertain')
+
+    const explanation = explainContextualApplicability(target, unrelatedOccurrence, result)
+
+    expect(explanation.reason).toEqual({
+      family: 'applicability',
+      code: 'uncertain',
+    })
+
+    expect(explanation.parameters).toMatchObject({
+      association: 'uncertain',
+      activation: 'no-match',
+      resourceLimitations: ['disabled'],
+    })
+
+    const evidence = explanation.evidence.find((evidence) => evidence.kind === 'applicability')
+
+    expect(evidence?.occurrence).toBe(unrelatedOccurrence)
+
+    expect(formatApplicability(explanation)).toContain('its stylesheet association is uncertain.')
   })
 })

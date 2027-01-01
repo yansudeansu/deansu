@@ -117,6 +117,12 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
   /** Undefined when external stylesheet discovery is unavailable. */
   readonly externalStyleReferences?: readonly ExternalStyleReference[]
 
+  /**
+   * Authored local module imports discovered without execution or resolution.
+   * These references do not establish runtime component relationships.
+   */
+  readonly moduleImports?: readonly ModuleImportReference[]
+
   /** Undefined when external template discovery is unavailable. */
   readonly externalTemplateReferences?: readonly ExternalTemplateReference[]
 
@@ -137,10 +143,21 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
 export interface ExternalTemplateAnalysisResult extends AdapterAnalysisResult {
   readonly classReferences: readonly ClassReference[]
 
+  /** Undefined when inline style discovery is unavailable. */
+  readonly inlineStyles?: readonly InlineStyleFinding[]
+
   /** Undefined when authored component reference discovery is unavailable. */
   readonly componentReferences?: readonly ComponentReference[]
 
   readonly elements?: readonly MarkupElement[]
+}
+
+/**
+ * Authored importer context for framework-specific template interpretation.
+ */
+export interface ExternalTemplateAnalysisContext {
+  /** Source document whose analysis produced the template reference. */
+  readonly importer: SourceDocument
 }
 
 /**
@@ -153,6 +170,7 @@ export interface ExternalTemplateAnalyzer {
   readonly analyze: (
     document: SourceDocument,
     reference: ExternalTemplateReference,
+    context?: ExternalTemplateAnalysisContext,
   ) => ExternalTemplateAnalysisResult | Promise<ExternalTemplateAnalysisResult>
 }
 
@@ -179,4 +197,20 @@ export interface FrameworkAdapter extends AdapterMetadata {
   readonly analyze: (
     document: SourceDocument,
   ) => FrameworkAnalysisResult | Promise<FrameworkAnalysisResult>
+}
+
+/**
+ * A statically recognizable authored module import.
+ * Does not establish that its target is resolved or evaluated.
+ */
+export interface ModuleImportReference {
+  /**
+   * Authored dependency form, not a guarantee of build-time
+   * retention or runtime evaluation.
+   */
+  readonly dependencyKind?: 'side-effect' | 'binding' | 're-export' | 'type-specifier-dependent'
+
+  readonly specifier: string
+  readonly location: SourceLocation
+  readonly specifierLocation: SourceLocation
 }

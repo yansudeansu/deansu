@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Share authored local module import and re-export discovery across framework adapters.
+- Add reusable attribute, class composition and inline style evidence utilities.
+
 - Declare module resolution semantics for discovered stylesheet imports.
 
 - Expose shared static stylesheet import discovery through

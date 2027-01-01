@@ -1,7 +1,8 @@
 import type { AnalysisDiagnostic, ClassReference, SourceLocation } from '@deansu/contracts'
 import type { AngularAttributeResolution } from './attribute-resolution.js'
 import { createAttributeValueSource } from './attribute-value-mapping.js'
-import { extractClassTokens } from './class-token.js'
+import type { ClassBindingScope } from './class-binding-scope.js'
+import { extractClassTokens, type ClassWhitespaceMode } from './class-token.js'
 import type { AngularTemplateSource } from './template-source-mapping.js'
 
 interface StaticClassResult {
@@ -13,14 +14,24 @@ export function extractStaticClasses(
   resolution: AngularAttributeResolution,
   source: AngularTemplateSource,
   component?: SourceLocation,
+  classBindingScope?: ClassBindingScope,
+  staticClassPrefix?: string | null,
 ): StaticClassResult {
   const { attribute } = resolution
+  const isNgClass =
+    attribute.name === 'ngClass' &&
+    classBindingScope !== undefined &&
+    classBindingScope !== 'native'
 
-  if (
-    resolution.status !== 'static' ||
-    attribute.name !== 'class' ||
-    !/[^\t\n\f\r ]/.test(attribute.value)
-  ) {
+  const whitespaceMode: ClassWhitespaceMode =
+    isNgClass || typeof staticClassPrefix === 'string' ? 'angular' : 'css'
+
+  const hasTokens =
+    whitespaceMode === 'angular'
+      ? /\S/u.test(attribute.value)
+      : /[^\t\n\f\r ]/.test(attribute.value)
+
+  if (resolution.status !== 'static' || (attribute.name !== 'class' && !isNgClass) || !hasTokens) {
     return {
       classReferences: [],
       diagnostics: [],
@@ -64,8 +75,10 @@ export function extractStaticClasses(
     }
   }
 
+  const kind = isNgClass && classBindingScope !== 'ng-class' ? 'possible' : 'static'
+
   return {
-    classReferences: extractClassTokens(valueSource, 'static', component),
+    classReferences: extractClassTokens(valueSource, kind, component, whitespaceMode),
     diagnostics: [],
   }
 }

@@ -1,6 +1,9 @@
 import type { Attribute } from '@angular/compiler'
 import type { MarkupAttribute, MarkupDynamicAttribute } from '@deansu/contracts'
 import type { AngularAttributeResolution } from './attribute-resolution.js'
+import { extractClassBindingName } from './class-binding-name.js'
+import { identifyClassBindingTarget } from './class-binding-target.js'
+import { classifyExpressionTruthiness } from './expression-truthiness.js'
 import { normalizeAttributeName } from './name.js'
 import type { AngularTemplateSource } from './template-source-mapping.js'
 
@@ -53,9 +56,10 @@ function normalizeStaticAttribute(
 }
 
 function normalizeDynamicAttribute(
-  attribute: Attribute,
+  resolution: Extract<AngularAttributeResolution, { status: 'dynamic' }>,
   source: AngularTemplateSource,
 ): MarkupDynamicAttribute | undefined {
+  const { attribute, correlation } = resolution
   const { sourceSpan, keySpan, valueSpan } = attribute
 
   if (!keySpan || !valueSpan) {
@@ -63,6 +67,26 @@ function normalizeDynamicAttribute(
   }
 
   const authoredName = source.read(keySpan.start.offset, keySpan.end.offset)
+
+  if (
+    correlation.status === 'resolved' &&
+    identifyClassBindingTarget(correlation.binding) === 'class-toggle' &&
+    attribute.value.trim().length > 0
+  ) {
+    const name = extractClassBindingName(attribute, correlation.binding, source)
+
+    if (name !== undefined) {
+      return {
+        kind: 'class-toggle',
+        name: name.name,
+        truthiness: classifyExpressionTruthiness(correlation.expression.ast),
+        expression: source.read(valueSpan.start.offset, valueSpan.end.offset),
+        location: source.location(sourceSpan.start.offset, sourceSpan.end.offset),
+        nameLocation: name.location,
+        expressionLocation: source.location(valueSpan.start.offset, valueSpan.end.offset),
+      }
+    }
+  }
 
   return {
     kind: 'expression',
@@ -88,7 +112,7 @@ export function normalizeAttributes(
         break
 
       case 'dynamic': {
-        const attribute = normalizeDynamicAttribute(resolution.attribute, source)
+        const attribute = normalizeDynamicAttribute(resolution, source)
 
         if (attribute !== undefined) {
           dynamicAttributes.push(attribute)

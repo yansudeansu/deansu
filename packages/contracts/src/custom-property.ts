@@ -76,3 +76,40 @@ export interface CustomPropertyFindings {
   readonly definitions: readonly CustomPropertyDefinition[]
   readonly references: readonly CustomPropertyReference[]
 }
+
+/**
+ * An authored descriptor inside a custom property registration.
+ * Descriptor validity and registration applicability are not established.
+ */
+export interface CustomPropertyRegistrationDescriptor {
+  readonly name: string
+  readonly value: string
+  readonly location: SourceLocation
+
+  /** Undefined when descriptor importance was not discovered. */
+  readonly important?: boolean
+}
+
+/**
+ * An authored @property registration candidate.
+ * An unavailable name prevents establishing registration absence.
+ */
+export interface CustomPropertyRegistration {
+  readonly name?: string
+  readonly location: SourceLocation
+  readonly descriptors: readonly CustomPropertyRegistrationDescriptor[]
+
+  /** Authored placement, not runtime registration applicability. */
+  readonly placement?: 'stylesheet-root' | 'nested'
+
+  /** Whether the authored block consists entirely of discovered descriptors. */
+  readonly descriptorBlockComplete?: boolean
+}
+
+/**
+ * Registration discovery evidence for one interpreted stylesheet.
+ */
+export interface CustomPropertyRegistrationFindings {
+  readonly complete: boolean
+  readonly registrations: readonly CustomPropertyRegistration[]
+}

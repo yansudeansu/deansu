@@ -13,6 +13,8 @@ import type { SvelteSource } from './source.js'
 type Expression = AST.ExpressionTag['expression']
 
 const maxExpressionDepth = 64
+const maxExpressionVisits = 1024
+const maxStringLength = 65536
 
 export function extractComposedClasses(
   expression: Expression,
@@ -20,6 +22,20 @@ export function extractComposedClasses(
   kind: ClassCertainty,
   initialDepth = 0,
 ): readonly ClassReference[] | undefined {
+  let visits = 0
+  let stringLength = 0
+  let exhausted = false
+
+  function consumeVisit(): boolean {
+    visits += 1
+
+    if (visits > maxExpressionVisits) {
+      exhausted = true
+    }
+
+    return !exhausted
+  }
+
   function unknown(node: unknown): StringCompositionFragment[] | undefined {
     const range = readAstRange(node)
 
@@ -47,6 +63,13 @@ export function extractComposedClasses(
       return undefined
     }
 
+    stringLength += value.length
+
+    if (stringLength > maxStringLength) {
+      exhausted = true
+      return undefined
+    }
+
     const inset = context === 'string' ? 1 : 0
     const start = range.start + inset
     const end = range.end - inset
@@ -61,7 +84,8 @@ export function extractComposedClasses(
   }
 
   function collect(node: Expression, depth: number): StringCompositionFragment[] | undefined {
-    if (depth >= maxExpressionDepth) {
+    if (!consumeVisit() || depth >= maxExpressionDepth) {
+      exhausted = true
       return undefined
     }
 
@@ -83,6 +107,10 @@ export function extractComposedClasses(
         const fragments: StringCompositionFragment[] = []
 
         for (const [index, quasi] of node.quasis.entries()) {
+          if (!consumeVisit()) {
+            return undefined
+          }
+
           if (typeof quasi.value.cooked !== 'string') {
             return undefined
           }
@@ -137,7 +165,7 @@ export function extractComposedClasses(
 
   const fragments = collect(expression, initialDepth)
 
-  if (!fragments) {
+  if (!fragments || exhausted) {
     return undefined
   }
 

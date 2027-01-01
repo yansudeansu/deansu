@@ -66,7 +66,7 @@ function snapshotDynamicAttribute(attribute: MarkupDynamicAttribute): MarkupDyna
     ...attribute,
     location: snapshotLocation(attribute.location),
     expressionLocation: snapshotLocation(attribute.expressionLocation),
-    ...(attribute.kind === 'expression'
+    ...('nameLocation' in attribute
       ? { nameLocation: snapshotLocation(attribute.nameLocation) }
       : {}),
   })
@@ -75,6 +75,37 @@ function snapshotDynamicAttribute(attribute: MarkupDynamicAttribute): MarkupDyna
 function snapshotElement(element: MarkupElement): MarkupElement {
   const structure = {
     attributes: Object.freeze(element.attributes.map(snapshotAttribute)),
+    ...(element.attributeEvidence
+      ? {
+          attributeEvidence: Object.freeze({
+            ...element.attributeEvidence,
+            attributes: Object.freeze(
+              element.attributeEvidence.attributes.map((attribute) =>
+                Object.freeze({
+                  ...attribute,
+                  values: Object.freeze([...attribute.values]),
+                }),
+              ),
+            ),
+          }),
+        }
+      : {}),
+    ...(element.structuralEvidence
+      ? {
+          structuralEvidence: Object.freeze({
+            ...element.structuralEvidence,
+          }),
+        }
+      : {}),
+    ...(element.classEvidence
+      ? {
+          classEvidence: Object.freeze({
+            ...element.classEvidence,
+            established: Object.freeze([...element.classEvidence.established]),
+            possible: Object.freeze([...element.classEvidence.possible]),
+          }),
+        }
+      : {}),
     ...(element.dynamicAttributes
       ? {
           dynamicAttributes: Object.freeze(element.dynamicAttributes.map(snapshotDynamicAttribute)),
@@ -207,6 +238,31 @@ function snapshotStylesheetImport(
   })
 }
 
+function snapshotCustomPropertyRegistrations(
+  findings: NonNullable<StylingAnalysisResult['customPropertyRegistrations']>,
+  mapLocation?: SourceLocationMapper,
+): NonNullable<StylingAnalysisResult['customPropertyRegistrations']> {
+  return Object.freeze({
+    ...findings,
+    registrations: Object.freeze(
+      findings.registrations.map((registration) =>
+        Object.freeze({
+          ...registration,
+          location: mapSnapshotLocation(registration.location, mapLocation),
+          descriptors: Object.freeze(
+            registration.descriptors.map((descriptor) =>
+              Object.freeze({
+                ...descriptor,
+                location: mapSnapshotLocation(descriptor.location, mapLocation),
+              }),
+            ),
+          ),
+        }),
+      ),
+    ),
+  })
+}
+
 export function snapshotStylingResult(
   result: StylingAnalysisResult,
   mapLocation?: SourceLocationMapper,
@@ -229,6 +285,14 @@ export function snapshotStylingResult(
       : {}),
     ...(result.customProperties
       ? { customProperties: snapshotCustomPropertyFindings(result.customProperties, mapLocation) }
+      : {}),
+    ...(result.customPropertyRegistrations
+      ? {
+          customPropertyRegistrations: snapshotCustomPropertyRegistrations(
+            result.customPropertyRegistrations,
+            mapLocation,
+          ),
+        }
       : {}),
   })
 }
@@ -256,6 +320,9 @@ export function snapshotExternalTemplateResult(
   return Object.freeze({
     ...result,
     ...snapshotTemplateFindings(result),
+    ...(result.inlineStyles
+      ? { inlineStyles: Object.freeze(result.inlineStyles.map(snapshotInlineStyle)) }
+      : {}),
   })
 }
 
@@ -316,6 +383,43 @@ function snapshotInlineStyle(finding: InlineStyleFinding): InlineStyleFinding {
     element: snapshotLocation(finding.element),
     ...(finding.component ? { component: snapshotLocation(finding.component) } : {}),
     entries: Object.freeze(finding.entries.map(snapshotInlineStyleEntry)),
+    ...(finding.declarationInputs
+      ? {
+          declarationInputs: Object.freeze({
+            ...finding.declarationInputs,
+            declarations: Object.freeze(
+              finding.declarationInputs.declarations.map((declaration) =>
+                Object.freeze({
+                  ...declaration,
+                  location: snapshotLocation(declaration.location),
+                  propertyLocation: snapshotLocation(declaration.propertyLocation),
+                  valueLocation: snapshotLocation(declaration.valueLocation),
+                }),
+              ),
+            ),
+          }),
+        }
+      : {}),
+    ...(finding.content
+      ? {
+          content: Object.freeze({
+            ...finding.content,
+            location: snapshotLocation(finding.content.location),
+            ...(finding.content.mappedContent
+              ? {
+                  mappedContent: Object.freeze({
+                    ...finding.content.mappedContent,
+                    ranges: Object.freeze(
+                      finding.content.mappedContent.ranges.map((range) =>
+                        Object.freeze({ ...range }),
+                      ),
+                    ),
+                  }),
+                }
+              : {}),
+          }),
+        }
+      : {}),
   })
 }
 
@@ -324,6 +428,19 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
     ...result,
     ...snapshotTemplateFindings(result),
     styleBlocks: Object.freeze(result.styleBlocks.map(snapshotStyleBlock)),
+    ...(result.moduleImports
+      ? {
+          moduleImports: Object.freeze(
+            result.moduleImports.map((reference) =>
+              Object.freeze({
+                ...reference,
+                location: snapshotLocation(reference.location),
+                specifierLocation: snapshotLocation(reference.specifierLocation),
+              }),
+            ),
+          ),
+        }
+      : {}),
     ...(result.componentDeclarations
       ? {
           componentDeclarations: Object.freeze(

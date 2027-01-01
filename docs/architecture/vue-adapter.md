@@ -504,7 +504,8 @@ The current adapter has the following analysis limitations:
   are not normalized.
 - Object-wide class extraction is limited to supported object
   literals rather than arbitrary attribute-producing expressions.
-- Inline style property findings are not supported.
+- Dynamic inline style expressions can limit the declaration
+  evidence available for contextual analysis.
 - Potential component references are not resolved to their
   target declarations.
 - External template analysis does not expose component reference

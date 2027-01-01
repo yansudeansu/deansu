@@ -1,5 +1,5 @@
 import { angularAdapter } from '../../../packages/adapter-angular/src/index.js'
-import { createCssAdapter, cssAdapter } from '../../../packages/adapter-css/src/index.js'
+import { createCssAdapter } from '../../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../../packages/adapter-react/src/index.js'
 import {
@@ -76,7 +76,12 @@ export interface FixtureProject {
   readonly documents: readonly SourceDocument[]
 }
 
+const cssAdapter = createCssAdapter({
+  includeSelectorPatterns: true,
+})
+
 const svelteCssAdapter = createCssAdapter({
+  includeSelectorPatterns: true,
   selectorArgumentPseudos: svelteSelectorArgumentPseudos,
 })
 

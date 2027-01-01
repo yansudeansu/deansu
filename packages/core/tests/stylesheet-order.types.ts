@@ -8,6 +8,7 @@ import {
   type ProjectAnalysisResult,
   type ProjectStylesheetOrder,
   type ProjectStylesheetOrderSource,
+  type StylesheetOrderLimitation,
   type StylesheetOrderStatus,
   type StylesheetRootOccurrence,
 } from '../src/index.js'
@@ -23,6 +24,10 @@ expectTypeOf<ProjectAnalysisResult>().toExtend<ProjectStylesheetOrderSource>()
 expectTypeOf<StylesheetOrderStatus>().toEqualTypeOf<'complete' | 'incomplete' | 'unavailable'>()
 expectTypeOf<ProjectStylesheetOrder['documentUri']>().toEqualTypeOf<string>()
 expectTypeOf<ProjectStylesheetOrder['status']>().toEqualTypeOf<StylesheetOrderStatus>()
+expectTypeOf<ProjectStylesheetOrder['limitations']>().toEqualTypeOf<
+  readonly StylesheetOrderLimitation[]
+>()
+expectTypeOf<StylesheetOrderLimitation>().toEqualTypeOf<Readonly<StylesheetOrderLimitation>>()
 expectTypeOf<ProjectStylesheetOrder['roots']>().toEqualTypeOf<readonly StylesheetRootOccurrence[]>()
 expectTypeOf<ProjectStylesheetOrder['orderedStyles']>().toEqualTypeOf<
   readonly OrderedStylesheetOccurrence[]

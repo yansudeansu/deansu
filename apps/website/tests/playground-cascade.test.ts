@@ -1,8 +1,7 @@
 import { rankPropertyDeclarations } from '@deansu/core'
 import { describe, expect, it } from 'vitest'
 import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
-import { cascadeTargets } from '../src/playground/cascade.js'
-import { targetPath } from '../src/playground/targets.js'
+import { collectPlaygroundContextualTargets } from '../src/playground/contextual-cascade.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
 async function inspect(css: string, property = 'color') {
@@ -23,18 +22,21 @@ async function inspect(css: string, property = 'color') {
     throw new Error('Expected updated analysis')
   }
 
-  const target = cascadeTargets(update.result).find(
-    (item) => item.name === 'p#status.status-message',
+  const entry = collectPlaygroundContextualTargets(update.result).find(
+    ({ target: { element } }) =>
+      element.tagName === 'p' &&
+      element.attributes.some(({ name, value }) => name === 'id' && value === 'status') &&
+      element.attributes.some(({ name, value }) => name === 'class' && value === 'status-message'),
   )
 
-  if (!target) {
+  if (!entry) {
     throw new Error('Expected a paragraph target')
   }
 
-  return rankPropertyDeclarations(update.result.findings.styleRules, targetPath(target), property)
+  return rankPropertyDeclarations(update.result.findings.styleRules, entry.target.path, property)
 }
 
-describe('Playground declaration priority', () => {
+describe('Core direct declaration ranking on playground targets', () => {
   it('ranks direct declarations separately from ancestor colors', async () => {
     const result = await inspect(`
       body {
@@ -135,17 +137,22 @@ describe('Playground declaration priority', () => {
         color: green;
       }
 
+      p:has(span) {
+        color: orange;
+      }
+
       p {
         margin: 0;
       }
     `)
 
-    expect(result.leading).toBeUndefined()
+    expect(result.leading?.selector.text).toBe('p:not(.hidden)')
+    expect(result.leading?.declaration.value.trim()).toBe('green')
     expect(result.lowerPriority).toEqual([])
 
     expect(result.conditional.map(({ selector }) => selector.text)).toEqual(['p:hover', 'p'])
 
-    expect(result.unsupported.map(({ selector }) => selector.text)).toEqual(['p:not(.hidden)'])
+    expect(result.unsupported.map(({ selector }) => selector.text)).toEqual(['p:has(span)'])
   })
 
   it('keeps layers, resets and shorthand values out of direct ranking', async () => {

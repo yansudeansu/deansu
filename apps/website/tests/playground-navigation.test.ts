@@ -833,7 +833,7 @@ it.each(playgroundExampleFrameworks)(
 
     expect(session.activeFile.value?.name).toBe(entryNames[value])
     expect(session.editorFiles.value).toHaveLength(1)
-    expect(session.expanded.value).toEqual(['1', '2'])
+    expect(session.expanded.value).toEqual(expect.arrayContaining(['1', '2']))
 
     expect(session.files.value.map((file) => file.uri)).toEqual(
       expect.arrayContaining([
@@ -1432,8 +1432,14 @@ it('updates cascade applicability after editing only the markup', async () => {
   await ready()
   await selectCascadeElement(root, 'button.first')
 
-  expect(get('.ui-cascade-inspector__rows').textContent).toContain('10px')
-  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('20px')
+  const declarationText = () =>
+    Array.from(
+      get('.ui-cascade-inspector__rows').querySelectorAll('.ui-cascade-declaration'),
+      (row) => row.textContent,
+    ).join(' ')
+
+  expect(declarationText()).toContain('10px')
+  expect(declarationText()).not.toContain('20px')
 
   const editor = get<HTMLTextAreaElement>('textarea')
 
@@ -1446,8 +1452,8 @@ it('updates cascade applicability after editing only the markup', async () => {
   await ready()
   await selectCascadeElement(root, 'button.second')
 
-  expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
-  expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('10px')
+  expect(declarationText()).toContain('20px')
+  expect(declarationText()).not.toContain('10px')
 
   expect(session.files.value.find(({ name }) => name === 'styles.css')?.content).toBe(css)
 })

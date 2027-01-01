@@ -7,11 +7,100 @@ import type { StyleProvenance } from './provenance.js'
 export type SelectorSpecificity = readonly [id: number, classLike: number, typeLike: number]
 
 /**
+ * Supported attribute value comparison operators.
+ */
+export type SelectorAttributeOperator = '=' | '~=' | '|=' | '^=' | '$=' | '*='
+
+/**
+ * Attribute value comparison semantics.
+ *
+ * Default comparison depends on the document language and attribute.
+ */
+export type SelectorAttributeCaseSensitivity = 'default' | 'sensitive' | 'ascii-insensitive'
+
+/**
+ * A normalized constraint on an attribute without a namespace.
+ *
+ * Names and comparison values contain decoded CSS identifiers or strings.
+ */
+export type SelectorAttributeTest =
+  | {
+      readonly kind: 'attribute'
+      readonly name: string
+      readonly operator: null
+      /** Original authored location of this constraint, when available. */
+      readonly location?: SourceLocation
+    }
+  | {
+      readonly kind: 'attribute'
+      readonly name: string
+      readonly operator: SelectorAttributeOperator
+      readonly value: string
+      readonly caseSensitivity: SelectorAttributeCaseSensitivity
+      /** Original authored location of this constraint, when available. */
+      readonly location?: SourceLocation
+    }
+
+/**
+ * A functional selector constraint evaluated against the same subject.
+ *
+ * Each argument contains a complete normalized selector pattern.
+ * Arguments retain their authored order.
+ */
+export interface SelectorFunctionalTest {
+  /** Original authored location of this constraint, when available. */
+  readonly location?: SourceLocation
+  readonly kind: 'functional'
+  readonly name: 'is' | 'where' | 'not'
+  readonly selectors: readonly (readonly SelectorCompound[])[]
+}
+
+/**
+ * Selects the element siblings participating in positional matching.
+ */
+export type SelectorSiblingSelection =
+  | { readonly kind: 'all' }
+  | { readonly kind: 'same-type' }
+  | {
+      readonly kind: 'filtered'
+      readonly selectors: readonly (readonly SelectorCompound[])[]
+    }
+
+export type SelectorStructuralConstraint =
+  | {
+      readonly kind: 'position'
+      readonly direction: 'forward' | 'reverse'
+      readonly a: number
+      readonly b: number
+    }
+  | { readonly kind: 'only' }
+
+export interface SelectorStructuralTest {
+  /** Original authored location of this constraint, when available. */
+  readonly location?: SourceLocation
+  readonly kind: 'structural'
+  readonly selection: SelectorSiblingSelection
+  readonly constraint: SelectorStructuralConstraint
+}
+
+/**
  * A single constraint within a supported selector compound.
  */
 export type SelectorTest =
-  | { readonly kind: 'type' | 'class' | 'id'; readonly name: string }
-  | { readonly kind: 'universal' | 'root' | 'hover' }
+  | {
+      readonly kind: 'type' | 'class' | 'id'
+      readonly name: string
+      /** Original authored location of this constraint, when available. */
+      readonly location?: SourceLocation
+    }
+  | {
+      readonly kind: 'universal' | 'root' | 'hover'
+      /** Original authored location of this constraint, when available. */
+      readonly location?: SourceLocation
+    }
+  | SelectorAttributeTest
+  | SelectorFunctionalTest
+  | SelectorStructuralTest
 
 /**
  * A compound selector and its relationship to the preceding compound.
@@ -20,8 +109,14 @@ export type SelectorTest =
  * The first compound has no preceding combinator.
  */
 export interface SelectorCompound {
-  readonly combinator: 'child' | 'descendant' | null
+  readonly combinator: 'child' | 'descendant' | 'adjacent-sibling' | 'subsequent-sibling' | null
   readonly tests: readonly SelectorTest[]
+
+  /** Original authored range of this compound, excluding its combinator. */
+  readonly location?: SourceLocation
+
+  /** Original authored location of the preceding combinator, when available. */
+  readonly combinatorLocation?: SourceLocation
 }
 
 /**

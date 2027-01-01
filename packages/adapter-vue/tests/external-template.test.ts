@@ -133,6 +133,58 @@ describe('Vue external template analysis', () => {
     expect(document.content.slice(range?.start.offset, range?.end.offset)).toBe('card&#45;active')
   })
 
+  it('preserves equivalent inline and external class membership evidence', async () => {
+    const markup =
+      '<div class="card&#45;base" :class="{ active: visible }">' +
+      '<MyCard class="wrapper" />' +
+      '<span class="label" v-bind="attributes" />' +
+      '</div>'
+
+    const document = createDocument(markup)
+    const external = await getAnalyzer().analyze(document, reference)
+    const inline = await vueAdapter.analyze({
+      uri: component.uri,
+      languageId: 'vue',
+      content: `<template>${markup}</template>`,
+    })
+
+    expect(external.status).toBe('complete')
+    expect(inline.status).toBe('complete')
+
+    const externalElement = external.elements?.[0]
+    const inlineElement = inline.elements?.[0]
+
+    expect(externalElement?.classEvidence).toEqual({
+      established: ['card-base'],
+      possible: ['active'],
+      complete: true,
+    })
+    expect(externalElement?.classEvidence).toEqual(inlineElement?.classEvidence)
+    expect(externalElement?.structure).toBe('template')
+    expect(inlineElement?.structure).toBe('template')
+
+    expect(externalElement?.children).toHaveLength(2)
+    expect(inlineElement?.children).toHaveLength(2)
+
+    expect(externalElement?.children.map((element) => element.classEvidence)).toEqual(
+      inlineElement?.children.map((element) => element.classEvidence),
+    )
+
+    expect(externalElement?.component).toEqual(reference.component)
+    expect(externalElement?.location?.uri).toBe(document.uri)
+    expect(inlineElement?.location?.uri).toBe(component.uri)
+
+    const externalReference = external.classReferences.find(
+      (candidate) => candidate.kind === 'static' && candidate.name === 'card-base',
+    )
+
+    expect(externalReference).toBeDefined()
+
+    const range = externalReference?.location.range
+
+    expect(markup.slice(range?.start.offset, range?.end.offset)).toBe('card&#45;base')
+  })
+
   it('supports empty external templates', async () => {
     const document = createDocument('')
 
@@ -143,6 +195,7 @@ describe('Vue external template analysis', () => {
       status: 'complete',
       diagnostics: [],
       elements: [],
+      inlineStyles: [],
       classReferences: [],
     })
   })

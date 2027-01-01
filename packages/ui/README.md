@@ -32,6 +32,20 @@ import '@deansu/ui/styles.css'
 | `@deansu/ui/styles.css` | Shared component styles.               |
 | `@deansu/ui/tokens.css` | Shared design tokens.                  |
 
+### Cascade inspection and source navigation
+
+The cascade inspector presents declaration priority, conditional
+findings, analysis limitations and supported substituted values.
+
+Source navigation can connect declarations and custom property
+definitions to their original locations.
+
+The source editor exposes selection information for consumers
+that coordinate editor positions with contextual findings.
+
+Analysis and declaration ranking remain responsibilities of the
+consuming application and its analysis engine.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

@@ -27,44 +27,62 @@ export function isTemplateElement(node: AST.SvelteNode): node is SvelteTemplateE
 }
 
 export function collectTemplateElements(fragment: AST.Fragment): readonly SvelteTemplateElement[] {
-  const elements: SvelteTemplateElement[] = []
+  return collectTemplateElementEvidence(fragment).map(({ element }) => element)
+}
 
-  function visitFragment(fragment: AST.Fragment | null | undefined): void {
+export interface SvelteTemplateElementEvidence {
+  readonly element: SvelteTemplateElement
+  readonly conditional: boolean
+  readonly repeated: boolean
+  readonly unknown: boolean
+}
+
+export function collectTemplateElementEvidence(
+  fragment: AST.Fragment,
+): readonly SvelteTemplateElementEvidence[] {
+  const elements: SvelteTemplateElementEvidence[] = []
+
+  function visit(
+    fragment: AST.Fragment | null | undefined,
+    conditional: boolean,
+    repeated: boolean,
+    unknown: boolean,
+  ): void {
     if (!fragment) {
       return
     }
 
     for (const node of fragment.nodes) {
       if (isTemplateElement(node)) {
-        elements.push(node)
+        elements.push({ element: node, conditional, repeated, unknown })
         continue
       }
 
       switch (node.type) {
         case 'IfBlock':
-          visitFragment(node.consequent)
-          visitFragment(node.alternate)
+          visit(node.consequent, true, repeated, unknown)
+          visit(node.alternate, true, repeated, unknown)
           break
         case 'EachBlock':
-          visitFragment(node.body)
-          visitFragment(node.fallback)
+          visit(node.body, true, true, unknown)
+          visit(node.fallback, true, repeated, unknown)
           break
         case 'AwaitBlock':
-          visitFragment(node.pending)
-          visitFragment(node.then)
-          visitFragment(node.catch)
+          visit(node.pending, true, repeated, unknown)
+          visit(node.then, true, repeated, unknown)
+          visit(node.catch, true, repeated, unknown)
           break
         case 'KeyBlock':
-          visitFragment(node.fragment)
+          visit(node.fragment, conditional, repeated, unknown)
           break
         case 'SnippetBlock':
-          visitFragment(node.body)
+          visit(node.body, conditional, repeated, true)
           break
       }
     }
   }
 
-  visitFragment(fragment)
+  visit(fragment, false, false, false)
 
   return elements
 }

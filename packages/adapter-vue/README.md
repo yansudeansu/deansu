@@ -60,6 +60,18 @@ relationships across component styling scopes.
 | `analyzeVueStyleBoundaries`  | Interpret Vue-specific styling boundaries.     |
 | `vueSelectorArgumentPseudos` | Supported Vue selector argument configuration. |
 
+### Contextual styling evidence
+
+Vue analysis discovers supported local module and stylesheet
+imports from component scripts.
+
+Template analysis preserves supported class bindings, attribute
+evidence and inline style inputs with their original source
+locations.
+
+Styling boundaries remain available for contextual analysis
+without requiring component execution.
+
 ## Requirements
 
 - Node.js 24.11.0 or later.
@@ -73,9 +85,12 @@ Styling analysis requires appropriate styling language adapters.
 ## Current limitations
 
 Indeterminate expression fragments and class composition helper
-calls remain unresolved. Dynamically named attributes,
-inline style property findings and component target resolution
-are not currently supported.
+calls can remain unresolved.
+
+Supported inline style expressions and attributes preserve
+available declaration evidence and source locations. Dynamic
+attribute names and component target resolution can limit
+analysis.
 
 External template analysis does not expose component reference
 findings. CSS Modules mappings and preprocessor semantics are

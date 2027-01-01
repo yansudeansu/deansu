@@ -2,6 +2,7 @@ import type {
   AnalysisDiagnostic,
   FrameworkAdapter,
   FrameworkAnalysisResult,
+  InlineStyleFinding,
   SourceDocument,
 } from '@deansu/contracts'
 import { discoverComponentReferences } from './component-reference.js'
@@ -9,6 +10,8 @@ import { normalizeElements } from './element.js'
 import { createVueExternalTemplateAnalyzer } from './external-template.js'
 import { parseVueDocument } from './parser.js'
 import { extractClassReferences } from './reference.js'
+import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
+import { parseVueScripts } from './script.js'
 import { createVueSource } from './source.js'
 import { discoverStyles } from './style-block.js'
 import { discoverTemplates } from './template.js'
@@ -73,6 +76,13 @@ export function createVueAdapter(): FrameworkAdapter {
         const diagnostics = [...parsed.diagnostics]
         const template = descriptor.template
         const styles = discoverStyles(descriptor, root, source)
+        const scripts = parseVueScripts(descriptor, source)
+        const externalStyleReferences = [
+          ...styles.externalStyleReferences,
+          ...scripts.scripts.flatMap(({ ast, source }) => discoverStyleImports(ast, source)),
+        ].sort(
+          (left, right) => left.location.range.start.offset - right.location.range.start.offset,
+        )
         const templates = discoverTemplates(descriptor, root, source, component)
 
         const hasExternalTemplate = template !== null && Object.hasOwn(template.attrs, 'src')
@@ -97,21 +107,37 @@ export function createVueAdapter(): FrameworkAdapter {
           }
         }
 
+        const inlineStyles: InlineStyleFinding[] = []
+
         const elements = !template
           ? []
           : hasExternalTemplate || (template.lang && template.lang !== 'html') || !template.ast
             ? undefined
-            : normalizeElements(template.ast.children, source, component)
+            : normalizeElements(
+                template.ast.children,
+                source,
+                component,
+                false,
+                false,
+                false,
+                false,
+                inlineStyles,
+              )
 
         const references = extractClassReferences(elements ?? [], source)
 
-        diagnostics.push(...templates.diagnostics, ...references.diagnostics, ...styles.diagnostics)
+        diagnostics.push(
+          ...templates.diagnostics,
+          ...references.diagnostics,
+          ...styles.diagnostics,
+          ...scripts.diagnostics,
+        )
 
         return {
           documentUri: document.uri,
           status: diagnostics.length === 0 ? 'complete' : 'partial',
           diagnostics,
-          ...(elements !== undefined ? { elements } : {}),
+          ...(elements !== undefined ? { elements, inlineStyles } : {}),
           classReferences: references.classReferences.map((reference) => ({
             ...reference,
             component,
@@ -131,7 +157,12 @@ export function createVueAdapter(): FrameworkAdapter {
               ? discoverComponentReferences(template.ast.children, source, component)
               : [],
           styleBlocks: styles.styleBlocks,
-          externalStyleReferences: styles.externalStyleReferences,
+          externalStyleReferences,
+          moduleImports: scripts.scripts
+            .flatMap(({ ast, source }) => discoverLocalModuleImports(ast, source))
+            .sort(
+              (left, right) => left.location.range.start.offset - right.location.range.start.offset,
+            ),
           externalTemplateReferences: templates.externalTemplateReferences,
         }
       } catch (error) {

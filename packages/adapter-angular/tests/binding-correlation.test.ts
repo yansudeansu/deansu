@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { collectAuthoredElements } from '../src/authored-traversal.js'
 import { correlateBinding } from '../src/binding-correlation.js'
 import { createBindingIndex } from '../src/binding-index.js'
-import type { AngularBindingIndex } from '../src/binding-index.js'
+import type { AngularAttributeBindingIndex } from '../src/binding-index.js'
 
 function requireValue<T>(value: T | null | undefined): T {
   if (value == null) {
@@ -49,7 +49,9 @@ function fixture(content: string, name: string) {
   }
 }
 
-function candidateIndex(candidates: readonly TmplAstBoundAttribute[]): AngularBindingIndex {
+function candidateIndex(
+  candidates: readonly TmplAstBoundAttribute[],
+): AngularAttributeBindingIndex {
   return {
     get() {
       return candidates

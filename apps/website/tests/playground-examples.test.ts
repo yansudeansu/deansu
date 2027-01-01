@@ -31,6 +31,21 @@ describe('Playground Card examples', () => {
       expect(new Set(files.map(({ uri }) => uri)).size).toBe(files.length)
       expect(files.every(({ parentId }) => parentId !== null)).toBe(true)
 
+      const componentFiles = {
+        html: ['card.css'],
+        vue: ['Card.vue'],
+        react: ['Card.tsx', 'card.css'],
+        angular: ['card.component.ts', 'card.component.html', 'card.css'],
+        svelte: ['Card.svelte'],
+      }
+
+      expect(
+        files
+          .filter(({ uri }) => uri.startsWith('playground:///src/components/'))
+          .map(({ name }) => name)
+          .sort(),
+      ).toEqual([...componentFiles[value]].sort())
+
       expect(files.map(({ uri }) => uri)).toEqual(
         expect.arrayContaining([
           'playground:///styles/tokens.css',
@@ -56,13 +71,13 @@ describe('Playground Card examples', () => {
       expect(result.status).toBe('complete')
 
       expect(result.findings.classes.definitions.map(({ name }) => name)).toEqual(
-        expect.arrayContaining(['card', 'card-title']),
+        expect.arrayContaining(['card', 'card-title', 'card-status']),
       )
       expect(
         result.findings.classes.references
           .filter((reference) => 'name' in reference)
           .map(({ name }) => name),
-      ).toEqual(expect.arrayContaining(['card', 'card-title']))
+      ).toEqual(expect.arrayContaining(['card', 'card-title', 'card-status']))
       expect(result.findings.customProperties.definitions.map(({ name }) => name)).toEqual(
         expect.arrayContaining(['--card-spacing', '--card-color']),
       )
@@ -121,13 +136,25 @@ describe('Playground Card examples', () => {
       expect(color?.declarations).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            value: 'var(--card-color)',
-            kind: 'neutral',
+            value: '#2457a6',
+            kind: value === 'html' || value === 'react' ? 'leading' : 'neutral',
           }),
         ]),
       )
 
-      expect(color?.declarations.every(({ kind }) => kind === 'neutral')).toBe(true)
+      if (value === 'html' || value === 'react') {
+        expect(color?.declarations).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              value: '#222',
+              kind: 'lower',
+              reason: 'Lower specificity',
+            }),
+          ]),
+        )
+      } else {
+        expect(color?.declarations.every(({ kind }) => kind === 'neutral')).toBe(true)
+      }
 
       expect(graph.nodes.filter(({ kind }) => kind === 'document')).toHaveLength(files.length)
 
@@ -152,7 +179,9 @@ describe('Playground Card examples', () => {
       }
 
       if (value === 'angular') {
-        expect(cardTarget?.source?.documentUri).toBe('playground:///src/card.component.html')
+        expect(cardTarget?.source?.documentUri).toBe(
+          'playground:///src/components/card.component.html',
+        )
 
         expect(graph.edges.some(({ kind }) => kind === 'external-template')).toBe(true)
         expect(graph.edges.some(({ kind }) => kind === 'external-style')).toBe(true)

@@ -124,7 +124,18 @@ pnpm --filter @deansu/storybook test
 
 ## Project status
 
-Deansu is currently in early development. The foundational tooling is established, and the analysis engine is under development.
+Deansu is in active development.
+
+The analysis engine supports authored HTML, CSS, React, Vue,
+Angular and Svelte source analysis through framework and styling
+adapters.
+
+The interactive playground provides source editing, contextual
+cascade inspection, diagnostics and relationship exploration.
+
+Supported analysis is static. Runtime component hierarchy,
+stylesheet participation and computed styles may require
+additional evidence.
 
 ## License
 

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { angularAdapter } from '../../packages/adapter-angular/src/index.js'
-import { createCssAdapter, cssAdapter } from '../../packages/adapter-css/src/index.js'
+import { createCssAdapter } from '../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../packages/adapter-html/src/index.js'
 import { reactAdapter } from '../../packages/adapter-react/src/index.js'
 import {
@@ -55,12 +55,13 @@ async function analyzeProject(
   })
 
   const svelteCssAdapter = createCssAdapter({
+    includeSelectorPatterns: true,
     selectorArgumentPseudos: svelteSelectorArgumentPseudos,
   })
 
   const analyzer = createProjectAnalyzer({
     registry: createAdapterRegistry([
-      cssAdapter,
+      createCssAdapter({ includeSelectorPatterns: true }),
       htmlAdapter,
       reactAdapter,
       vueAdapter,

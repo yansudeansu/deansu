@@ -4,6 +4,7 @@ import type { Atrule, Rule, StyleSheet } from 'css-tree'
 import { collectBlockItems, type CssBlockItem } from './block.js'
 import { extractClassDefinitions } from './class-definition.js'
 import { extendRuleContext } from './context.js'
+import { isStructurallyDiscoveredCustomPropertyRegistration } from './custom-property-registration.js'
 import {
   createRootRuleContext,
   isDirectlyScoped,
@@ -81,6 +82,13 @@ export function normalizeStylesheet(
   }
 
   function visitAtRule(node: Atrule, context: CssRuleContext): void {
+    // Registration descriptors have their own normalized findings.
+    // They must not become ordinary cascade declarations or invalidate
+    // unrelated declarations merely because their semantics are separate.
+    if (isStructurallyDiscoveredCustomPropertyRegistration(node)) {
+      return
+    }
+
     if (!node.block) {
       return
     }

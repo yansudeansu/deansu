@@ -177,3 +177,141 @@ describe('normalizeElements', () => {
     expect(normalized).not.toHaveProperty('startTagLocation')
   })
 })
+
+describe('HTML class membership evidence', () => {
+  it.each([
+    ['<div></div>', []],
+    ['<div class></div>', []],
+    ['<div class=""></div>', []],
+    ['<div class="card"></div>', ['card']],
+    ['<div class="card active card"></div>', ['card', 'active']],
+    ['<div CLASS="Card card"></div>', ['Card', 'card']],
+    ['<div class="card&#32;active"></div>', ['card', 'active']],
+    ['<div class="card\tactive\nlarge"></div>', ['card', 'active', 'large']],
+    ['<div class="card&nbsp;active"></div>', ['card\u00a0active']],
+    ['<div class="first" class="second"></div>', ['first']],
+  ])('establishes complete class evidence for %s', (content, established) => {
+    const [element] = analyzeElements(content)
+
+    expect(element?.classEvidence).toEqual({
+      established,
+      possible: [],
+      complete: true,
+    })
+  })
+
+  it('keeps class membership independent between elements', () => {
+    const [parent] = analyzeElements('<div class="parent"><span class="child"></span></div>')
+
+    expect(parent?.classEvidence).toEqual({
+      established: ['parent'],
+      possible: [],
+      complete: true,
+    })
+
+    expect(parent?.children[0]?.classEvidence).toEqual({
+      established: ['child'],
+      possible: [],
+      complete: true,
+    })
+  })
+
+  it('establishes empty class evidence for implicit elements', () => {
+    const [html] = analyzeElements('<div class="card"></div>', 'document')
+
+    expect(html?.origin).toBe('implicit')
+    expect(html?.classEvidence).toEqual({
+      established: [],
+      possible: [],
+      complete: true,
+    })
+  })
+
+  it('preserves class evidence inside separate template content', () => {
+    const [template] = analyzeElements('<template><div class="card"></div></template>')
+
+    expect(template?.children).toEqual([])
+    expect(template?.templateContent?.[0]?.classEvidence).toEqual({
+      established: ['card'],
+      possible: [],
+      complete: true,
+    })
+  })
+
+  it('preserves static class membership on foreign elements', () => {
+    const [svg] = analyzeElements('<svg><circle class="marker" /></svg>')
+
+    expect(svg?.children[0]?.classEvidence).toEqual({
+      established: ['marker'],
+      possible: [],
+      complete: true,
+    })
+  })
+})
+
+describe('normalized element identity', () => {
+  it('identifies authored HTML and SVG elements as native', () => {
+    const elements = analyzeElements('<div></div><svg><circle></circle></svg>')
+
+    expect(elements).toMatchObject([
+      { tagName: 'div', identity: 'native' },
+      {
+        tagName: 'svg',
+        identity: 'native',
+        children: [{ tagName: 'circle', identity: 'native' }],
+      },
+    ])
+  })
+})
+
+describe('normalized structural evidence', () => {
+  it('establishes parsed element presence and child sequence', () => {
+    const [target] = analyzeElements('<section><div></div><span></span></section>')
+
+    expect(target?.structuralEvidence).toEqual({
+      presence: 'established',
+      multiplicity: 'single',
+      parent: 'unknown',
+      children: 'established',
+    })
+
+    expect(target?.children).toHaveLength(2)
+
+    for (const child of target?.children ?? []) {
+      expect(child.structuralEvidence).toEqual({
+        presence: 'established',
+        multiplicity: 'single',
+        parent: 'established',
+        children: 'established',
+      })
+    }
+  })
+
+  it('distinguishes template content from ordinary document children', () => {
+    const [target] = analyzeElements('<template><section><div></div></section></template>')
+
+    expect(target?.structuralEvidence?.presence).toBe('established')
+    expect(target?.children).toEqual([])
+
+    const fragment = target?.templateContent?.[0]
+
+    expect(fragment?.structuralEvidence).toEqual({
+      presence: 'inert',
+      multiplicity: 'single',
+      parent: 'unknown',
+      children: 'unknown',
+    })
+
+    expect(fragment?.children[0]?.structuralEvidence?.presence).toBe('inert')
+    expect(fragment?.children[0]?.structuralEvidence?.parent).toBe('unknown')
+  })
+
+  it('propagates inert presence through nested template fragments', () => {
+    const [target] = analyzeElements('<template><template><div></div></template></template>')
+
+    const nested = target?.templateContent?.[0]
+
+    expect(nested?.structuralEvidence?.presence).toBe('inert')
+    expect(nested?.templateContent?.[0]?.structuralEvidence?.presence).toBe('inert')
+  })
+})

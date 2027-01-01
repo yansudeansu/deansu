@@ -114,7 +114,10 @@ describe('External template analysis', () => {
     )
 
     expect(fixture.registry.select('html')).toBeUndefined()
-    expect(fixture.analyze).toHaveBeenCalledExactlyOnceWith(template, reference)
+    expect(fixture.analyze).toHaveBeenCalledExactlyOnceWith(template, reference, {
+      importer: component,
+    })
+    expect(Object.isFrozen(fixture.analyze.mock.calls[0]?.[2])).toBe(true)
 
     expect(results).toEqual([
       {
@@ -138,6 +141,25 @@ describe('External template analysis', () => {
         },
       },
     ])
+  })
+
+  it('uses the analyzed importer rather than a replacement provider document', async () => {
+    const fixture = createFixture()
+
+    fixture.provider.register({
+      ...component,
+      content: 'replacement component content',
+    })
+
+    const results = await analyzeExternalTemplates(
+      [componentAnalysis],
+      [relationship],
+      fixture.options,
+    )
+
+    expect(results[0]?.result.status).toBe('complete')
+    expect(fixture.analyze.mock.calls[0]?.[2]?.importer).toBe(componentAnalysis.document)
+    expect(fixture.analyze.mock.calls[0]?.[2]?.importer.content).toBe(component.content)
   })
 
   it('ignores unresolved template relationships', async () => {
@@ -476,6 +498,8 @@ describe('External template analysis', () => {
     expect(results[0]?.result.classReferences[0]?.component).toEqual(componentLocation)
     expect(results[1]?.result.classReferences[0]?.component).toEqual(badgeLocation)
     expect(fixture.analyze).toHaveBeenCalledTimes(2)
+    expect(fixture.analyze.mock.calls[0]?.[2]?.importer).toBe(componentAnalysis.document)
+    expect(fixture.analyze.mock.calls[1]?.[2]?.importer).toBe(badgeAnalysis.document)
   })
 
   it('preserves successful siblings when contextual analysis fails', async () => {

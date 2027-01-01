@@ -1,23 +1,37 @@
+import { createTemplateAttributeEvidence } from '@deansu/adapter-utils'
 import type { Element, Node } from '@angular/compiler'
-import type { ComponentReference, MarkupElement, SourceLocation } from '@deansu/contracts'
+import type {
+  ComponentReference,
+  InlineStyleFinding,
+  MarkupElement,
+  SourceLocation,
+} from '@deansu/contracts'
 import { resolveAttribute, type AngularAttributeResolution } from './attribute-resolution.js'
 import { collectAuthoredElements } from './authored-traversal.js'
 import type { AngularBindingIndex } from './binding-index.js'
+import type { ClassBindingScope } from './class-binding-scope.js'
 import { discoverComponentReference } from './component-reference.js'
 import { normalizeElement } from './element.js'
+import { extractElementInlineStyles } from './element-inline-style.js'
+import { resolveElementClassBindingScope } from './element-class-binding-scope.js'
 import { createElementLocationResolver } from './element-location.js'
 import { collectNonBindableElements } from './non-bindable.js'
+import { resolveStaticClassPrefix } from './static-class-prefix.js'
+import { resolveStructuralEvidence, resolveStructuralIdentity } from './structural-evidence.js'
 import type { AngularTemplateSource } from './template-source-mapping.js'
 
 export interface AngularElementEvidence {
   readonly element: Element
   readonly resolutions: readonly AngularAttributeResolution[]
+  readonly classBindingScope: ClassBindingScope
+  readonly staticClassPrefix: string | null | undefined
 }
 
 interface AngularMarkupResult {
   readonly elements: readonly MarkupElement[]
   readonly evidence: readonly AngularElementEvidence[]
   readonly componentReferences: readonly ComponentReference[]
+  readonly inlineStyles: readonly InlineStyleFinding[]
 }
 
 export function discoverMarkup(
@@ -25,6 +39,7 @@ export function discoverMarkup(
   source: AngularTemplateSource,
   bindingIndex: AngularBindingIndex,
   component?: SourceLocation,
+  classBindingScope: ClassBindingScope = 'unknown',
 ): AngularMarkupResult {
   const authored = collectAuthoredElements(nodes)
   const nonBindable = collectNonBindableElements(authored)
@@ -35,19 +50,39 @@ export function discoverMarkup(
     resolutions: element.attrs.map((attribute) =>
       resolveAttribute(attribute, bindingIndex, nonBindable.has(element)),
     ),
+    classBindingScope: resolveElementClassBindingScope(
+      element,
+      bindingIndex,
+      classBindingScope,
+      nonBindable.has(element),
+    ),
+    staticClassPrefix: nonBindable.has(element)
+      ? undefined
+      : resolveStaticClassPrefix(element, bindingIndex),
   }))
 
-  const resolutionsByElement = new Map(
-    evidence.map(({ element, resolutions }) => [element, resolutions]),
+  const inlineStyles = evidence.flatMap(({ element, resolutions }) =>
+    extractElementInlineStyles(
+      resolutions,
+      source,
+      resolveLocations(element).location,
+      resolveStructuralIdentity(element, classBindingScope),
+      component,
+    ),
   )
+
+  const evidenceByElement = new Map(evidence.map((entry) => [entry.element, entry]))
 
   const elements: MarkupElement[] = []
   const componentReferences: ComponentReference[] = []
   const childrenByParent = new Map<Element, MarkupElement[]>()
 
-  for (const { element, parent } of [...authored].reverse()) {
+  for (const entry of [...authored].reverse()) {
+    const { element, parent } = entry
     const children = childrenByParent.get(element) ?? []
-    const resolutions = resolutionsByElement.get(element) ?? []
+    const elementEvidence = evidenceByElement.get(element)
+    const resolutions = elementEvidence?.resolutions ?? []
+    const elementClassBindingScope = elementEvidence?.classBindingScope ?? 'unknown'
 
     const locations = resolveLocations(element)
 
@@ -59,14 +94,38 @@ export function discoverMarkup(
       }
     }
 
-    const normalized = normalizeElement(
+    const staticClassPrefix = elementEvidence?.staticClassPrefix
+
+    const normalizedElement = normalizeElement(
       element,
       source,
       locations,
       resolutions,
       children.reverse(),
       component,
+      elementClassBindingScope,
+      staticClassPrefix,
     )
+
+    const identifiedElement: MarkupElement = {
+      ...normalizedElement,
+      identity: resolveStructuralIdentity(element, classBindingScope),
+    }
+
+    const normalized: MarkupElement = {
+      ...identifiedElement,
+      attributeEvidence: createTemplateAttributeEvidence(
+        identifiedElement.attributes,
+        identifiedElement.dynamicAttributes ?? [],
+        identifiedElement.identity === 'native' &&
+          identifiedElement.namespace === 'http://www.w3.org/1999/xhtml' &&
+          resolutions.every(
+            (resolution) =>
+              resolution.status !== 'excluded' || resolution.reason !== 'internationalization',
+          ),
+      ),
+      structuralEvidence: resolveStructuralEvidence(entry, identifiedElement, classBindingScope),
+    }
 
     childrenByParent.delete(element)
 
@@ -88,5 +147,6 @@ export function discoverMarkup(
     elements: elements.reverse(),
     evidence,
     componentReferences: componentReferences.reverse(),
+    inlineStyles,
   }
 }

@@ -8,7 +8,7 @@ import { discoverComponents } from './component.js'
 import { discoverMarkup } from './markup.js'
 import { parseReactDocument } from './parser.js'
 import { createReactSource } from './source.js'
-import { discoverStyleImports } from '@deansu/adapter-utils'
+import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
 
 function failedResult(
   document: SourceDocument,
@@ -55,6 +55,7 @@ export function createReactAdapter(): FrameworkAdapter {
           inlineStyles: markup.inlineStyles,
           styleBlocks: [],
           externalStyleReferences,
+          moduleImports: discoverLocalModuleImports(parsed.ast, source),
         }
       } catch (error) {
         return failedResult(document, [

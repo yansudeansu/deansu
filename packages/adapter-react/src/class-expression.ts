@@ -1,5 +1,10 @@
 import type { Expression } from '@babel/types'
-import type { ClassReference, SourceLocation } from '@deansu/contracts'
+import {
+  classifyPrimitiveTruthiness,
+  createClassEvidence,
+  mergeAlternativeClassEvidence,
+} from '@deansu/adapter-utils'
+import type { ClassReference, MarkupClassEvidence, SourceLocation } from '@deansu/contracts'
 import { extractComposedClasses } from './class-composition.js'
 import { extractStringLiteralClasses, extractTemplateLiteralClasses } from './class-literal.js'
 import type { createJSXStringMapper } from './jsx-string.js'
@@ -8,82 +13,188 @@ import type { ReactSource } from './source.js'
 
 const maxExpressionDepth = 64
 
-export function extractClassExpression(
+type PrimitiveValue = string | number | boolean | null
+
+function readPrimitiveValue(node: Expression, depth: number): PrimitiveValue | undefined {
+  if (depth >= maxExpressionDepth) {
+    return undefined
+  }
+
+  switch (node.type) {
+    case 'StringLiteral':
+    case 'NumericLiteral':
+    case 'BooleanLiteral':
+      return node.value
+
+    case 'NullLiteral':
+      return null
+
+    case 'ParenthesizedExpression':
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSNonNullExpression':
+      return readPrimitiveValue(node.expression, depth + 1)
+
+    default:
+      return undefined
+  }
+}
+
+interface ClassExpressionAnalysis {
+  readonly references: readonly ClassReference[]
+  readonly evidence: MarkupClassEvidence
+}
+
+export function analyzeClassExpression(
   expression: Expression,
   source: ReactSource,
   mapString: ReturnType<typeof createJSXStringMapper>,
   component?: SourceLocation,
-): readonly ClassReference[] {
-  function unresolved(node: Expression): readonly ClassReference[] {
+): ClassExpressionAnalysis {
+  function unresolved(node: Expression, complete = false): ClassExpressionAnalysis {
     const location = getNodeLocation(node, source)
     const text = getNodeText(node, source)
 
-    if (!location || text === undefined) {
-      return []
+    return {
+      references:
+        location && text !== undefined
+          ? [
+              {
+                kind: 'unresolved',
+                expression: text,
+                location,
+                ...(component ? { component } : {}),
+              },
+            ]
+          : [],
+      evidence: createClassEvidence([], [], complete),
     }
-
-    return [
-      {
-        kind: 'unresolved',
-        expression: text,
-        location,
-        ...(component ? { component } : {}),
-      },
-    ]
   }
 
-  function visit(
+  function fromReferences(
     node: Expression,
-    kind: 'static' | 'possible',
-    depth: number,
-  ): readonly ClassReference[] {
+    references: readonly ClassReference[] | undefined,
+  ): ClassExpressionAnalysis {
+    if (!references) {
+      return unresolved(node)
+    }
+
+    return {
+      references,
+      evidence: createClassEvidence(
+        references.flatMap((reference) => (reference.kind === 'static' ? [reference.name] : [])),
+        references.flatMap((reference) => (reference.kind === 'possible' ? [reference.name] : [])),
+        references.every((reference) => reference.kind !== 'unresolved'),
+      ),
+    }
+  }
+
+  function alternatives(outcomes: readonly ClassExpressionAnalysis[]): ClassExpressionAnalysis {
+    return {
+      references: outcomes.flatMap((outcome) =>
+        outcome.references.map((reference): ClassReference =>
+          reference.kind === 'static' ? { ...reference, kind: 'possible' } : reference,
+        ),
+      ),
+      evidence: mergeAlternativeClassEvidence(outcomes.map((outcome) => outcome.evidence)),
+    }
+  }
+
+  function visit(node: Expression, depth: number): ClassExpressionAnalysis {
     if (depth >= maxExpressionDepth) {
       return unresolved(node)
     }
 
     switch (node.type) {
       case 'StringLiteral':
-        return (
-          extractStringLiteralClasses(node, source, mapString, 'javascript', kind, component) ??
-          unresolved(node)
+        return fromReferences(
+          node,
+          extractStringLiteralClasses(node, source, mapString, 'javascript', 'static', component),
         )
 
       case 'TemplateLiteral':
-        return (
-          extractTemplateLiteralClasses(node, source, kind, component) ??
-          extractComposedClasses(node, source, kind, component, depth) ??
-          unresolved(node)
+        return fromReferences(
+          node,
+          extractTemplateLiteralClasses(node, source, 'static', component) ??
+            extractComposedClasses(node, source, 'static', component, depth),
         )
 
       case 'BinaryExpression':
-        return extractComposedClasses(node, source, kind, component, depth) ?? unresolved(node)
+        return fromReferences(
+          node,
+          extractComposedClasses(node, source, 'static', component, depth),
+        )
 
-      case 'ConditionalExpression':
-        return [
-          ...visit(node.consequent, 'possible', depth + 1),
-          ...visit(node.alternate, 'possible', depth + 1),
-        ]
+      case 'ConditionalExpression': {
+        const consequent = visit(node.consequent, depth + 1)
+        const alternate = visit(node.alternate, depth + 1)
+        const combined = alternatives([consequent, alternate])
+        const test = readPrimitiveValue(node.test, depth + 1)
 
-      case 'LogicalExpression':
-        if (node.operator === '&&') {
-          return [...unresolved(node.left), ...visit(node.right, 'possible', depth + 1)]
+        if (test === undefined) {
+          return combined
         }
 
-        return [
-          ...visit(node.left, 'possible', depth + 1),
-          ...visit(node.right, 'possible', depth + 1),
-        ]
+        return {
+          references: combined.references,
+          evidence:
+            classifyPrimitiveTruthiness(test) === 'truthy'
+              ? consequent.evidence
+              : alternate.evidence,
+        }
+      }
+
+      case 'LogicalExpression': {
+        const left = node.operator === '&&' ? unresolved(node.left) : visit(node.left, depth + 1)
+        const right = visit(node.right, depth + 1)
+        const combined = alternatives([left, right])
+        const value = readPrimitiveValue(node.left, depth + 1)
+
+        if (value === undefined) {
+          return combined
+        }
+
+        const truthiness = classifyPrimitiveTruthiness(value)
+        const selectsRight =
+          node.operator === '&&'
+            ? truthiness === 'truthy'
+            : node.operator === '||'
+              ? truthiness === 'falsy'
+              : value === null
+
+        return {
+          references: combined.references,
+          evidence: selectsRight
+            ? right.evidence
+            : node.operator === '&&'
+              ? visit(node.left, depth + 1).evidence
+              : left.evidence,
+        }
+      }
+
+      case 'NullLiteral':
+      case 'BooleanLiteral':
+        return unresolved(node, true)
 
       case 'ParenthesizedExpression':
       case 'TSAsExpression':
       case 'TSSatisfiesExpression':
       case 'TSNonNullExpression':
-        return visit(node.expression, kind, depth + 1)
+        return visit(node.expression, depth + 1)
 
       default:
         return unresolved(node)
     }
   }
 
-  return visit(expression, 'static', 0)
+  return visit(expression, 0)
+}
+
+export function extractClassExpression(
+  expression: Expression,
+  source: ReactSource,
+  mapString: ReturnType<typeof createJSXStringMapper>,
+  component?: SourceLocation,
+): readonly ClassReference[] {
+  return analyzeClassExpression(expression, source, mapString, component).references
 }

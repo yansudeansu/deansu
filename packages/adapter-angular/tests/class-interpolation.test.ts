@@ -6,6 +6,7 @@ import { collectAuthoredElements } from '../src/authored-traversal.js'
 import { correlateBinding } from '../src/binding-correlation.js'
 import { createBindingIndex } from '../src/binding-index.js'
 import { extractClassInterpolation } from '../src/class-interpolation.js'
+import type { ClassWhitespaceMode } from '../src/class-token.js'
 import { parseAngularTemplate } from '../src/template-parser.js'
 import { createExternalTemplateSource } from '../src/template-source-mapping.js'
 
@@ -54,6 +55,7 @@ function expectReferences(
   value: string,
   expected: readonly ExpectedReference[],
   withComponent = false,
+  whitespaceMode: ClassWhitespaceMode = 'css',
 ): void {
   const context = setup(value)
   const component: SourceLocation | undefined = withComponent
@@ -61,7 +63,13 @@ function expectReferences(
     : undefined
 
   const references = requireValue(
-    extractClassInterpolation(context.interpolation, context.source, context.span, component),
+    extractClassInterpolation(
+      context.interpolation,
+      context.source,
+      context.span,
+      component,
+      whitespaceMode,
+    ),
   )
 
   expect(references).toHaveLength(expected.length)
@@ -354,6 +362,123 @@ describe('extractClassInterpolation', () => {
         ['static', 'card', 'card'],
         ['unresolved', 'variant', 'variant'],
         ['static', 'surface', 'surface'],
+      ])
+    })
+  })
+
+  describe('Angular whitespace mode', () => {
+    it.each(['\u00a0', '\u1680', '\u2003', '\u202f', '\u3000', '\ufeff'])(
+      'recognizes directive whitespace %j',
+      (separator) => {
+        expectReferences(
+          `card${separator}{{ variant }}${separator}surface`,
+          [
+            ['static', 'card', 'card'],
+            ['unresolved', 'variant', 'variant'],
+            ['static', 'surface', 'surface'],
+          ],
+          false,
+          'angular',
+        )
+      },
+    )
+
+    it('maps entity-encoded directive whitespace', () => {
+      expectReferences(
+        'card&#160;{{ variant }}&#8195;surface',
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+          ['static', 'surface', 'surface'],
+        ],
+        false,
+        'angular',
+      )
+    })
+
+    it.each([
+      "{{ 'card\\u00a0active' }}",
+      "{{ 'card&#160;active' }}",
+      "{{ 'card' + '\\u00a0active' }}",
+      "{{ `card\\u00a0${'active'}` }}",
+    ])('propagates whitespace semantics into %j', (value) => {
+      expectReferences(
+        value,
+        [
+          ['static', 'card', 'card'],
+          ['static', 'active', 'active'],
+        ],
+        false,
+        'angular',
+      )
+    })
+
+    it('preserves possible references and component ownership', () => {
+      expectReferences(
+        "card\u00a0{{ enabled ? 'active\\u00a0selected' : 'hidden' }}",
+        [
+          ['static', 'card', 'card'],
+          ['possible', 'active', 'active'],
+          ['possible', 'selected', 'selected'],
+          ['possible', 'hidden', 'hidden'],
+        ],
+        true,
+        'angular',
+      )
+    })
+
+    it('preserves unresolved combined tokens', () => {
+      expectReferences(
+        'card-{{ variant }}\u00a0surface',
+        [
+          ['unresolved', 'card-{{ variant }}', 'card-{{ variant }}'],
+          ['static', 'surface', 'surface'],
+        ],
+        false,
+        'angular',
+      )
+    })
+
+    it('preserves independent composed expression boundaries', () => {
+      expectReferences(
+        "{{ 'card\\u00a0' + variant }}",
+        [
+          ['static', 'card', 'card'],
+          ['unresolved', 'variant', 'variant'],
+        ],
+        false,
+        'angular',
+      )
+    })
+
+    it('preserves repeated occurrences and UTF-16 offsets', () => {
+      expectReferences(
+        '🎨card\u00a0{{ variant }}\u2003🎨card',
+        [
+          ['static', '🎨card', '🎨card'],
+          ['unresolved', 'variant', 'variant'],
+          ['static', '🎨card', '🎨card'],
+        ],
+        true,
+        'angular',
+      )
+    })
+
+    it('preserves non-whitespace characters', () => {
+      expectReferences(
+        'card\u200bactive\u00a0{{ variant }}',
+        [
+          ['static', 'card\u200bactive', 'card\u200bactive'],
+          ['unresolved', 'variant', 'variant'],
+        ],
+        false,
+        'angular',
+      )
+    })
+
+    it('preserves default CSS expression tokenization', () => {
+      expectReferences("{{ 'card\\u00a0active' }}", [
+        ['static', 'card\u00a0active', 'card\\u00a0active'],
       ])
     })
   })

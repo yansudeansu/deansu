@@ -35,6 +35,10 @@ import {
 } from './imported-style-analysis.js'
 import { collectProjectFindings } from './project-findings.js'
 import {
+  collectProjectModuleRelationships,
+  type ProjectModuleRelationship,
+} from './project-module-relationships.js'
+import {
   selectProjectInterpretation,
   selectProjectResourceRelationships,
 } from './project-interpretation.js'
@@ -76,6 +80,9 @@ export interface ProjectAnalysisResult {
   readonly effectiveDocuments: readonly DocumentAnalysis[]
   readonly embeddedStyles: readonly EmbeddedStyleAnalysis[]
 
+  /** Interpreted inline styles from effective standalone documents. */
+  readonly inlineStyles?: readonly import('./inline-style-analysis.js').InlineStyleAnalysis[]
+
   /** Embedded styles participating in effective project interpretations. */
   readonly effectiveEmbeddedStyles: readonly EmbeddedStyleAnalysis[]
   readonly externalStyles: readonly ExternalStyleAnalysis[]
@@ -98,6 +105,9 @@ export interface ProjectAnalysisResult {
   /** Framework boundary evidence associated with contextual stylesheets. */
   readonly componentStyleBoundaries: readonly ComponentStyleBoundaryAnalysis[]
   readonly resourceRelationships: readonly ProjectResourceRelationship[]
+
+  /** Potential authored module relationships within the project snapshot. */
+  readonly moduleRelationships?: readonly ProjectModuleRelationship[]
 }
 
 export type ProjectAnalysisUpdate =
@@ -374,6 +384,29 @@ export function createProjectAnalyzer({
           discoveredRelationships,
         )
 
+        const moduleRelationships = await collectProjectModuleRelationships(
+          interpretation.documents.flatMap((analysis) =>
+            analysis.kind === 'framework' &&
+            analysis.result.status !== 'failed' &&
+            analysis.document.languageId !== 'html'
+              ? [
+                  {
+                    uri: analysis.document.uri,
+                    imports: analysis.result.moduleImports ?? [],
+                  },
+                ]
+              : [],
+          ),
+          (specifier, importerUri) => {
+            const resolution = resolveSpecifier(specifier, importerUri, 'module')
+            return resolution.kind === 'resolved' ? resolution.uri : undefined
+          },
+        )
+
+        if (currentRevision !== revision) {
+          return { kind: 'superseded' }
+        }
+
         const resourceDiagnostics = collectProjectResourceDiagnostics(resourceRelationships)
 
         const externalStyles = await analyzeExternalStyles(
@@ -460,6 +493,11 @@ export function createProjectAnalyzer({
           documents: analyses,
           effectiveDocuments: interpretation.documents,
           embeddedStyles,
+          inlineStyles: Object.freeze(
+            interpretation.documents.flatMap(({ document }) =>
+              index.listInlineStyles(document.uri),
+            ),
+          ),
           effectiveEmbeddedStyles: Object.freeze(effectiveEmbeddedStyles),
           externalStyles,
           externalTemplates,
@@ -507,6 +545,7 @@ export function createProjectAnalyzer({
             ),
           ),
           resourceRelationships,
+          moduleRelationships,
         })
 
         return {

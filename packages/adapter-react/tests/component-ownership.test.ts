@@ -217,6 +217,89 @@ const Card = ({ active }) =>
   })
 })
 
+describe('React component return structural evidence', () => {
+  it.each([
+    'function Card() { return <section><span /></section> }',
+    'const Card = () => <section><span /></section>',
+    'const Card = () => { return <section><span /></section> }',
+    'export default () => <section><span /></section>',
+    'const Card = () => <section><><span /></></section>',
+  ])('establishes straightforward component structure for %s', async (content) => {
+    const result = await analyze(content)
+    const element = result.elements?.[0]
+
+    expect(element?.structuralEvidence).toEqual({
+      presence: 'established',
+      multiplicity: 'single',
+      parent: 'unknown',
+      children: 'established',
+    })
+
+    expect(element?.children[0]?.structuralEvidence).toEqual({
+      presence: 'established',
+      multiplicity: 'single',
+      parent: 'established',
+      children: 'established',
+    })
+  })
+
+  it('preserves conditional component return alternatives', async () => {
+    const result = await analyze('const Card = ({ active }) => active ? <section /> : <aside />')
+
+    expect(result.elements).toHaveLength(2)
+
+    for (const element of result.elements ?? []) {
+      expect(element.structuralEvidence).toMatchObject({
+        presence: 'conditional',
+        multiplicity: 'single',
+      })
+    }
+  })
+
+  it('preserves conditional logical return expressions', async () => {
+    const result = await analyze('const Card = ({ active }) => active && <section />')
+
+    expect(result.elements?.[0]?.structuralEvidence).toMatchObject({
+      presence: 'conditional',
+      multiplicity: 'single',
+    })
+  })
+
+  it('does not establish presence through an unrecognized callback', async () => {
+    const result = await analyze(
+      'const Card = () => <section>{items.map(() => <span />)}</section>',
+    )
+
+    const element = result.elements?.find(({ tagName }) => tagName === 'span')
+
+    expect(element?.structuralEvidence).toMatchObject({
+      presence: 'unknown',
+      multiplicity: 'unknown',
+    })
+  })
+
+  it('does not assume the outcome of preceding statements', async () => {
+    const result = await analyze('function Card() { if (hidden) return null; return <section /> }')
+
+    expect(result.elements?.[0]?.structuralEvidence?.presence).toBe('unknown')
+  })
+
+  it('preserves uncertainty for constructed JSX', async () => {
+    const result = await analyze('const content = <section />')
+
+    expect(result.elements?.[0]?.structuralEvidence?.presence).toBe('unknown')
+  })
+
+  it('preserves uncertainty across component children', async () => {
+    const result = await analyze('const Card = () => <Wrapper><span /></Wrapper>')
+
+    expect(result.elements?.[0]?.children[0]?.structuralEvidence).toMatchObject({
+      presence: 'unknown',
+      parent: 'unknown',
+    })
+  })
+})
+
 describe('React component ownership boundaries', () => {
   it('preserves unowned findings outside recognized components', async () => {
     const result = await analyze('const view = <Card className="card" style={{ color: "red" }} />')

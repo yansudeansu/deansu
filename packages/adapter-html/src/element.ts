@@ -1,3 +1,5 @@
+import { createStaticAttributeEvidence } from '@deansu/adapter-utils'
+import { createClassEvidence } from '@deansu/adapter-utils'
 import type { MarkupElement } from '@deansu/contracts'
 import { defaultTreeAdapter, type DefaultTreeAdapterTypes } from 'parse5'
 
@@ -13,13 +15,39 @@ function isTemplate(
 function normalizeElement(
   element: DefaultTreeAdapterTypes.Element,
   source: HtmlSourceReader,
+  inert: boolean,
+  hasElementParent: boolean,
 ): MarkupElement {
+  const attributes = normalizeAttributes(element, source)
+  const classValues = attributes
+    .filter(
+      (attribute) =>
+        attribute.name === 'class' &&
+        attribute.namespace === undefined &&
+        attribute.prefix === undefined,
+    )
+    .map((attribute) => attribute.value)
+
   const base = {
+    identity: 'native' as const,
+    structure: 'document' as const,
+    structuralEvidence: {
+      presence: inert ? ('inert' as const) : ('established' as const),
+      multiplicity: 'single' as const,
+      parent: !inert && hasElementParent ? ('established' as const) : ('unknown' as const),
+      children: inert ? ('unknown' as const) : ('established' as const),
+    },
     tagName: element.tagName,
     namespace: element.namespaceURI,
-    attributes: normalizeAttributes(element, source),
-    children: normalizeElements(element, source),
-    ...(isTemplate(element) ? { templateContent: normalizeElements(element.content, source) } : {}),
+    attributes,
+    attributeEvidence: createStaticAttributeEvidence(attributes, true),
+    classEvidence: createClassEvidence(classValues, [], true),
+    children: normalizeElements(element, source, inert, true),
+    ...(isTemplate(element)
+      ? {
+          templateContent: normalizeElements(element.content, source, true, false),
+        }
+      : {}),
   }
 
   const location = element.sourceCodeLocation
@@ -57,10 +85,12 @@ function normalizeElement(
 export function normalizeElements(
   parent: DefaultTreeAdapterTypes.ParentNode,
   source: HtmlSourceReader,
+  inert = false,
+  hasElementParent = false,
 ): readonly MarkupElement[] {
   return parent.childNodes
     .filter(defaultTreeAdapter.isElementNode)
-    .map((element) => normalizeElement(element, source))
+    .map((element) => normalizeElement(element, source, inert, hasElementParent))
 }
 
 export function visitElements(

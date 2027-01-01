@@ -6,6 +6,7 @@ import type {
 } from '@deansu/contracts'
 
 import { normalizeElements } from './element.js'
+import { extractInlineStyles } from './inline-style.js'
 import { extractExternalStyleReferences } from './external-style.js'
 import { parseHtmlDocument, type HtmlParseMode } from './parser.js'
 import { extractClassReferences } from './reference.js'
@@ -62,6 +63,7 @@ export function createHtmlAdapter({
         const source = createHtmlSourceReader(document)
         const elements = normalizeElements(parsed.root, source)
         const references = extractClassReferences(elements, source)
+        const inline = extractInlineStyles(elements, source)
         const documentResolutionLimitation = extractDocumentBaseResolutionLimitation(elements)
 
         const styleBlocks = extractStyleBlocks(elements, source, documentResolutionLimitation)
@@ -73,6 +75,7 @@ export function createHtmlAdapter({
         const diagnostics = [
           ...parsed.diagnostics,
           ...references.diagnostics,
+          ...inline.diagnostics,
           ...externalStyles.diagnostics,
         ]
 
@@ -82,6 +85,7 @@ export function createHtmlAdapter({
           diagnostics,
           elements,
           classReferences: references.classReferences,
+          inlineStyles: inline.inlineStyles,
           styleBlocks,
           externalStyleReferences: externalStyles.externalStyleReferences,
         }

@@ -4,6 +4,10 @@
 
 ### Minor Changes
 
+- Extract structured attribute, functional and structural selector evidence.
+- Support declaration list analysis and preserve available CSS value evidence.
+- Discover authored custom property registrations and descriptor source locations.
+
 - Support implicit CSS nesting, including relative selectors and
   nested rules within supported styling contexts.
 - Preserve authored selector locations, specificity, declaration

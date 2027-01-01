@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { traceContextualColorInheritance } from '../../packages/core/src/contextual-color-inheritance.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
+import { evaluateMarkupParent } from '../../packages/core/src/markup-relationships.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { createFixtureProjectAnalyzer, vueProjectFixture } from './helpers/fixture-project.js'
 
@@ -282,5 +289,106 @@ describe('Vue project contextual findings', () => {
     expect(result.contextualFindings.customProperties.dependencies.length).toBeGreaterThan(
       result.findings.customProperties.dependencies.length,
     )
+  })
+})
+
+describe('Vue contextual inheritance relationships', () => {
+  it('distinguishes native ancestry from component slot content', async () => {
+    const name = 'vue-contextual-inheritance'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.vue`
+
+    const { analyzer } = createFixtureProjectAnalyzer({
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'vue',
+          content: `
+            <script setup>
+              import Wrapper from './Wrapper.vue'
+            </script>
+
+            <template>
+              <article class="card">
+                <p>Native child</p>
+                <Wrapper>
+                  <span>Slot child</span>
+                </Wrapper>
+              </article>
+            </template>
+
+            <style scoped>
+              .card { color: navy; }
+            </style>
+          `,
+        },
+        {
+          uri: `${rootUri}Wrapper.vue`,
+          languageId: 'vue',
+          content: `
+            <template>
+              <section><slot /></section>
+            </template>
+          `,
+        },
+      ],
+    })
+
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    const project = update.result
+    const contexts = collectMarkupContexts(project.effectiveDocuments, project.externalTemplates)
+    const associations = collectContextualStylesheets(project, contexts)
+    const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+    if (!association) {
+      throw new Error('Expected Vue markup context')
+    }
+
+    const targets = collectMarkupTargets(association.context)
+    const native = targets.find(({ element }) => element.tagName === 'p')
+    const slotted = targets.find(({ element }) => element.tagName === 'span')
+
+    if (!native || !slotted) {
+      throw new Error('Expected Vue markup targets')
+    }
+
+    const nativeParent = native.path.at(-2)
+    const componentParent = slotted.path.at(-2)
+
+    if (!nativeParent || !componentParent) {
+      throw new Error('Expected authored parent elements')
+    }
+
+    expect(nativeParent.tagName).toBe('article')
+    expect(nativeParent.identity).toBe('native')
+    expect(native.element.identity).toBe('native')
+    expect(native.element.structuralEvidence?.parent).toBe('established')
+    expect(evaluateMarkupParent(nativeParent, native.element)).toBe('established')
+
+    expect(componentParent.tagName).toBe('Wrapper')
+    expect(slotted.element.structuralEvidence?.presence).toBe('unknown')
+    expect(evaluateMarkupParent(componentParent, slotted.element)).toBe('uncertain')
+
+    for (const target of [native, slotted]) {
+      const steps = traceContextualColorInheritance(
+        target,
+        association,
+        project.componentStyleBoundaries,
+        project,
+      )
+
+      expect(steps).toHaveLength(1)
+      expect(steps[0]?.target).toBe(target)
+      expect(steps[0]?.kind).toBe('unresolved')
+      expect(steps[0]?.ranking.orderEstablished).toBe(false)
+      expect(steps[0]?.ranking.status).toBe('uncertain')
+      expect(steps[0]?.ranking.leading).toBeUndefined()
+    }
   })
 })

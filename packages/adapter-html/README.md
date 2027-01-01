@@ -30,6 +30,15 @@ console.log(result.elements)
 | `createHtmlAdapter`  | Create a configured HTML adapter. |
 | `HtmlAdapterOptions` | HTML adapter configuration.       |
 
+### Contextual markup analysis
+
+HTML analysis provides authored element relationships and
+inline style content for contextual declaration analysis.
+
+Source locations distinguish authored elements from implicit
+document structure. Stylesheet references retain their original
+locations and applicability evidence.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

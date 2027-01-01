@@ -2,7 +2,12 @@ import type { SourceDocument, SourceLocation } from '@deansu/contracts'
 import { createSourceLocationResolver } from '@deansu/core'
 import { describe, expect, it } from 'vitest'
 import { createBindingIndex } from '../src/binding-index.js'
-import { extractClassBinding } from '../src/class-binding.js'
+import {
+  analyzeClassAttributeReplacement,
+  analyzeClassBindingContribution,
+  extractClassBinding,
+} from '../src/class-binding.js'
+import { analyzeClassToggleContribution } from '../src/class-toggle.js'
 import { analyzeComponent } from '../src/component-analysis.js'
 import { discoverComponents } from '../src/component.js'
 import { discoverMarkup } from '../src/markup.js'
@@ -767,6 +772,421 @@ describe('class interpolation integration', () => {
           location: result.source.location(12, 12 + value.length),
         },
       ])
+    })
+  })
+})
+
+describe('Angular class-toggle contributions', () => {
+  it.each([
+    ['true', ['enable']],
+    ['false', ['disable']],
+    ['null', ['disable']],
+    ['undefined', ['defer']],
+    ['0', ['disable']],
+    ['1', ['enable']],
+    ["''", ['disable']],
+    ["'active'", ['enable']],
+    ['((undefined))', ['defer']],
+    ['enabled', ['enable', 'disable', 'defer']],
+    ['state.enabled', ['enable', 'disable', 'defer']],
+  ] satisfies [string, string[]][])('preserves operations for %j', (expression, operations) => {
+    for (const target of ['[class.card]', 'bind-class.card']) {
+      const result = external(`<div ${target}="${expression}"></div>`)
+
+      expect(result.diagnostics).toEqual([])
+      expect(result.resolutions).toHaveLength(1)
+
+      expect(
+        analyzeClassToggleContribution(requireValue(result.resolutions[0]), result.source),
+      ).toEqual({
+        operations: new Map([['card', operations]]),
+        complete: true,
+      })
+    }
+  })
+
+  it.each([
+    'class="card"',
+    '[class]="classes"',
+    '[ngClass]="classes"',
+    '[attr.class]="classes"',
+    '[title]="title"',
+  ])('does not interpret %s as a class toggle', (attribute) => {
+    const result = external(`<div ${attribute}></div>`)
+
+    expect(
+      analyzeClassToggleContribution(requireValue(result.resolutions[0]), result.source),
+    ).toBeUndefined()
+  })
+})
+
+describe('Angular class-map binding contributions', () => {
+  it.each([
+    [
+      '[class]',
+      "'card active'",
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+    [
+      '[ngClass]',
+      "'card active'",
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+    ['[class]', '{ card: false }', [['card', ['disable']]], true],
+    ['[ngClass]', '{ card: false }', [['card', ['disable']]], true],
+    ['[class]', '{ card: undefined }', [['card', ['defer']]], true],
+    ['[ngClass]', '{ card: undefined }', [['card', ['disable']]], true],
+    ['[class]', "['card active']", [], true],
+    [
+      '[ngClass]',
+      "['card active']",
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+    ['bind-class', "'card'", [['card', ['enable']]], true],
+    ['bind-ngClass', "'card'", [['card', ['enable']]], true],
+    ['[class]', 'classes', [], false],
+    ['[ngClass]', 'classes', [], false],
+    ['[class]', '[]', [], true],
+    ['[ngClass]', '{}', [], true],
+  ] satisfies [string, string, [string, string[]][], boolean][])(
+    'preserves %s contribution for %j',
+    (target, expression, operations, complete) => {
+      const result = external(`<div ${target}="${expression}"></div>`)
+
+      expect(result.diagnostics).toEqual([])
+      expect(result.resolutions).toHaveLength(1)
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source),
+      ).toEqual({
+        operations: new Map(operations),
+        complete,
+        ...((target === '[ngClass]' &&
+          ['{ card: false }', '{ card: undefined }', '{}', "'card active'"].includes(expression)) ||
+        (target === 'bind-ngClass' && expression === "'card'")
+          ? {
+              rawKeys: {
+                operations: new Map(operations),
+                complete: true,
+              },
+            }
+          : target === '[ngClass]' && expression === "['card active']"
+            ? {
+                rawKeys: {
+                  operations: new Map([['card active', ['enable']]]),
+                  complete: true,
+                },
+              }
+            : {}),
+      })
+    },
+  )
+
+  it.each(['class="card"', '[class.card]="enabled"', '[attr.class]="classes"', '[title]="title"'])(
+    'does not interpret %s as a class-map binding',
+    (attribute) => {
+      const result = external(`<div ${attribute}></div>`)
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source),
+      ).toBeUndefined()
+    },
+  )
+
+  it.each([
+    ['card {{ false }}', ['card', 'false'], true],
+    ['card {{ true }}', ['card', 'true'], true],
+    ['card {{ 42 }}', ['card', '42'], true],
+    ['card {{ null }}', ['card'], true],
+    ['card {{ undefined }}', ['card'], true],
+    ["card-{{ 'active' }}", ['card-active'], true],
+    ["card-{{ 'active' }}-large", ['card-active-large'], true],
+    ["{{ 'card' }}{{ '-active' }}", ['card-active'], true],
+    ["card {{ 'active hidden' }}", ['card', 'active', 'hidden'], true],
+    ['card {{ variant }}', ['card'], false],
+    ['card-{{ variant }}', [], false],
+    ['card {{ variant }} active', ['card', 'active'], false],
+    ['card-{{ variant }}-active', [], false],
+    ['{{ variant }}', [], false],
+    ["{{ '' }}", [], true],
+    ["card {{ 'card' }}", ['card'], true],
+    ['card {{ first }}{{ second }} active', ['card', 'active'], false],
+  ] satisfies [string, string[], boolean][])(
+    'preserves interpolation contributions for %j',
+    (value, names, complete) => {
+      for (const target of ['class', 'ngClass']) {
+        const result = external(`<div ${target}="${value}"></div>`)
+
+        expect(result.diagnostics).toEqual([])
+        expect(result.resolutions).toHaveLength(1)
+
+        expect(
+          analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source),
+        ).toEqual({
+          operations: new Map(names.map((name) => [name, ['enable']])),
+          complete,
+          ...(target === 'ngClass'
+            ? {
+                rawKeys: {
+                  operations: new Map(names.map((name) => [name, ['enable']])),
+                  complete,
+                },
+              }
+            : {}),
+        })
+      }
+    },
+  )
+})
+
+describe('Angular class attribute replacement', () => {
+  it.each([
+    ["'card active'", ['card', 'active'], true],
+    ["'card card'", ['card'], true],
+    ["''", [], true],
+    ['true', ['true'], true],
+    ['false', ['false'], true],
+    ['0', ['0'], true],
+    ['42', ['42'], true],
+    ['null', [], true],
+    ['undefined', [], true],
+    ['((false))', ['false'], true],
+    ['((null))', [], true],
+    ["'card-' + 'active'", ['card-active'], true],
+    ["'card' + ' active'", ['card', 'active'], true],
+    ["`card-${'active'}`", ['card-active'], true],
+    ['classes', [], false],
+    ['state.classes', [], false],
+    ["'card-' + variant", [], false],
+    ["['card']", [], false],
+    ['{ card: true }', [], false],
+  ] satisfies [string, string[], boolean][])(
+    'preserves replacement evidence for %j',
+    (expression, established, complete) => {
+      for (const target of ['[attr.class]', 'bind-attr.class']) {
+        const result = external(`<div ${target}="${expression}"></div>`)
+
+        expect(result.diagnostics).toEqual([])
+        expect(result.resolutions).toHaveLength(1)
+
+        expect(
+          analyzeClassAttributeReplacement(requireValue(result.resolutions[0]), result.source),
+        ).toEqual({
+          established,
+          possible: [],
+          complete,
+        })
+      }
+    },
+  )
+
+  it.each([
+    'class="card"',
+    '[class]="classes"',
+    '[ngClass]="classes"',
+    '[class.card]="enabled"',
+    '[attr.title]="title"',
+    'class="card {{ variant }}"',
+  ])('does not interpret %s as attribute replacement', (attribute) => {
+    const result = external(`<div ${attribute}></div>`)
+
+    expect(
+      analyzeClassAttributeReplacement(requireValue(result.resolutions[0]), result.source),
+    ).toBeUndefined()
+  })
+})
+
+describe('NgClass interpolation whitespace', () => {
+  it.each([
+    ["card\u00a0{{ 'active' }}", ['card', 'active'], true],
+    ["card\u2003{{ 'active' }}", ['card', 'active'], true],
+    ["{{ 'card\\u00a0active' }}", ['card', 'active'], true],
+    ["{{ 'card\\u000bactive' }}", ['card', 'active'], true],
+    ["{{ 'card\\tactive' }}", ['card', 'active'], true],
+    ['card&#160;{{ variant }}', ['card'], false],
+    ['{{ variant }}&#160;active', ['active'], false],
+    ['card\u2003{{ variant }}\u2003active', ['card', 'active'], false],
+    ['card{{ variant }}\u00a0active', ['active'], false],
+    ['card\u00a0{{ variant }}-active', ['card'], false],
+    ["card\u00a0{{ '' }}", ['card'], true],
+    ["{{ 'card' }}\u00a0{{ 'active' }}", ['card', 'active'], true],
+  ] satisfies [string, string[], boolean][])(
+    'preserves directive whitespace semantics for %j',
+    (value, names, complete) => {
+      const result = external(`<div ngClass="${value}"></div>`)
+      const operations = new Map(names.map((name) => [name, ['enable']]))
+
+      expect(result.diagnostics).toEqual([])
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source),
+      ).toEqual({
+        operations,
+        complete,
+        rawKeys: {
+          operations,
+          complete,
+        },
+      })
+    },
+  )
+
+  it.each([
+    ["card\u00a0{{ 'active' }}", ['card\u00a0active'], true],
+    ['card\u00a0{{ variant }}', [], false],
+    ["{{ 'card\\u00a0active' }}", ['card\u00a0active'], true],
+  ] satisfies [string, string[], boolean][])(
+    'preserves native whitespace semantics for %j',
+    (value, names, complete) => {
+      const result = external(`<div class="${value}"></div>`)
+
+      expect(result.diagnostics).toEqual([])
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source),
+      ).toEqual({
+        operations: new Map(names.map((name) => [name, ['enable']])),
+        complete,
+      })
+    },
+  )
+})
+
+describe('intercepted class binding contributions', () => {
+  it.each([
+    ["'active'", null, ['active']],
+    ["'active'", '', ['active']],
+    ["'active'", 'card', ['card', 'active']],
+    ['false', 'card', ['card']],
+    ['false', '', []],
+    ['null', null, []],
+    ['42', 'card', ['card', '42']],
+    ["['active', 'selected']", 'card', ['card', 'active,selected']],
+    ['{ active: true }', 'card', ['card', '[object', 'Object]']],
+    ["true ? 'active' : 'selected'", 'card', ['card', 'active']],
+  ] satisfies [string, string | null, string[]][])(
+    'preserves intercepted contribution for %s with prefix %s',
+    (expression, staticPrefix, names) => {
+      const result = external(`<div [class]="${expression}"></div>`)
+      const operations = new Map(names.map((name) => [name, ['enable']]))
+
+      expect(result.diagnostics).toEqual([])
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source, {
+          staticPrefix,
+        }),
+      ).toEqual({
+        operations,
+        complete: true,
+        rawKeys: {
+          operations,
+          complete: true,
+        },
+      })
+    },
+  )
+
+  it.each([
+    ['42', null],
+    ['42', ''],
+    ['false', null],
+    ['{}', null],
+    ['[]', ''],
+    ['unknown', 'card'],
+    ["'active'", undefined],
+  ] satisfies [string, string | null | undefined][])(
+    'preserves uncertainty for %s with prefix %s',
+    (expression, staticPrefix) => {
+      const result = external(`<div [class]="${expression}"></div>`)
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source, {
+          staticPrefix,
+        }),
+      ).toMatchObject({
+        operations: new Map(),
+        complete: false,
+      })
+    },
+  )
+
+  it('does not apply interception to the ngClass input itself', () => {
+    const result = external('<div [ngClass]="{ active: true }"></div>')
+    const resolution = requireValue(result.resolutions[0])
+
+    expect(
+      analyzeClassBindingContribution(resolution, result.source, {
+        staticPrefix: 'card',
+      }),
+    ).toEqual(analyzeClassBindingContribution(resolution, result.source))
+  })
+
+  it.each([
+    ["card {{ 'active' }}", null, ['card', 'active'], true],
+    ["{{ 'active' }}", '', ['active'], true],
+    ["{{ 'active' }}", 'card', ['card', 'active'], true],
+    ['{{ false }}', null, ['false'], true],
+    ['{{ false }}', '', ['false'], true],
+    ['{{ false }}', 'card', ['card', 'false'], true],
+    ['{{ 42 }}', 'card', ['card', '42'], true],
+    ['{{ null }}', 'card', ['card'], true],
+    ['{{ undefined }}', null, [], true],
+    ["{{ '' }}", '', [], true],
+    ["{{ 'card' }}", 'card', ['card'], true],
+    ["{{ 'active' }}", 'card card', ['card', 'active'], true],
+    ["{{ 'card\u00a0active' }}", null, ['card', 'active'], true],
+    ['{{ variant }}', 'card', ['card'], false],
+    ['active {{ variant }}', 'card', ['card', 'active'], false],
+    ['{{ variant }} active', 'card', ['card', 'active'], false],
+    ['{{ variant }}-active', 'card', ['card'], false],
+    ['active-{{ variant }}', 'card', ['card'], false],
+    ['{{ variant }}', null, [], false],
+  ] satisfies [string, string | null, string[], boolean][])(
+    'preserves intercepted interpolation for %j with prefix %s',
+    (value, staticPrefix, names, complete) => {
+      const result = external(`<div class="${value}"></div>`)
+      const operations = new Map(names.map((name) => [name, ['enable']]))
+
+      expect(result.diagnostics).toEqual([])
+
+      expect(
+        analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source, {
+          staticPrefix,
+        }),
+      ).toEqual({
+        operations,
+        complete,
+        rawKeys: {
+          operations,
+          complete,
+        },
+      })
+    },
+  )
+
+  it('preserves uncertainty for an unknown intercepted interpolation prefix', () => {
+    const result = external('<div class="card {{ \'active\' }}"></div>')
+
+    expect(
+      analyzeClassBindingContribution(requireValue(result.resolutions[0]), result.source, {
+        staticPrefix: undefined,
+      }),
+    ).toEqual({
+      operations: new Map(),
+      complete: false,
     })
   })
 })

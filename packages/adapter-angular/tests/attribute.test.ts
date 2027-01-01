@@ -256,7 +256,6 @@ describe('normalizeAttributes', () => {
       ['[title]="label"', 'title', 'label'],
       ['[Title]="label"', 'Title', 'label'],
       ['[class]="classes"', 'class', 'classes'],
-      ['[class.active]="enabled"', 'class.active', 'enabled'],
       ['[attr.class]="classes"', 'attr.class', 'classes'],
       ['[attr.title]="label"', 'attr.title', 'label'],
       ['[attr.xlink:href]="url"', 'attr.xlink:href', 'url'],
@@ -265,7 +264,6 @@ describe('normalizeAttributes', () => {
       ['[style.width.px]="width"', 'style.width.px', 'width'],
       ['[ngClass]="classes"', 'ngClass', 'classes'],
       ['bind-title="label"', 'title', 'label'],
-      ['bind-class.active="enabled"', 'class.active', 'enabled'],
       ['bind-attr.title="label"', 'attr.title', 'label'],
       ['[(value)]="value"', 'value', 'value'],
       ['bindon-value="value"', 'value', 'value'],
@@ -287,7 +285,6 @@ describe('normalizeAttributes', () => {
     })
 
     it.each([
-      ['[class.active]="enabled"', '[class.active]', 'enabled'],
       ['bind-title="label"', 'bind-title', 'label'],
       ['[(value)]="value"', '[(value)]', 'value'],
       ['bindon-value="value"', 'bindon-value', 'value'],
@@ -304,6 +301,59 @@ describe('normalizeAttributes', () => {
       expect(readLocation(result.document, attribute.location)).toBe(markup)
       expect(readLocation(result.document, attribute.nameLocation)).toBe(name)
       expect(readLocation(result.document, attribute.expressionLocation)).toBe(expression)
+    })
+
+    it.each([
+      ['[class.active]="enabled"', 'active', 'enabled'],
+      ['bind-class.active="enabled"', 'active', 'enabled'],
+      ['[class.is-active]="enabled"', 'is-active', 'enabled'],
+      ['[class.active]="true"', 'active', 'true'],
+      ['[class.active]="false"', 'active', 'false'],
+      ['[class.active]="  enabled  "', 'active', '  enabled  '],
+    ])('normalizes individual class bindings for %s', (markup, name, expression) => {
+      const result = normalize(`<div ${markup}></div>`)
+      const attribute = requireValue(result.dynamicAttributes[0])
+
+      expect(result.attributes).toEqual([])
+      expect(result.dynamicAttributes).toHaveLength(1)
+      expect(attribute).toMatchObject({
+        kind: 'class-toggle',
+        name,
+        expression,
+      })
+
+      if (attribute.kind !== 'class-toggle') {
+        throw new Error('Expected a class toggle')
+      }
+
+      expect(readLocation(result.document, attribute.location)).toBe(markup)
+      expect(readLocation(result.document, attribute.nameLocation)).toBe(name)
+      expect(readLocation(result.document, attribute.expressionLocation)).toBe(expression)
+    })
+
+    it('retains unresolved individual class bindings as expressions', () => {
+      const result = normalize('<div [class.active]="enabled"></div>')
+      const resolution = requireValue(result.resolutions[0])
+
+      const normalized = normalizeAttributes(
+        [
+          {
+            status: 'dynamic',
+            attribute: resolution.attribute,
+            kind: 'binding',
+            correlation: { status: 'missing' },
+          },
+        ],
+        result.source,
+      )
+
+      expect(normalized.dynamicAttributes).toMatchObject([
+        {
+          kind: 'expression',
+          name: 'class.active',
+          expression: 'enabled',
+        },
+      ])
     })
 
     it('preserves entity escapes in authored expression text', () => {
@@ -425,7 +475,7 @@ describe('normalizeAttributes', () => {
 
       expect(result.dynamicAttributes).toMatchObject([
         { name: 'title', expression: 'label' },
-        { name: 'class.active', expression: 'enabled' },
+        { kind: 'class-toggle', name: 'active', expression: 'enabled' },
       ])
     })
 
@@ -548,6 +598,23 @@ describe('normalizeAttributes', () => {
       expect(readLocation(result.document, attribute.location)).toBe(String.raw`[class]="\'card\'"`)
     })
 
+    it('maps escaped class toggle names into the original TypeScript document', () => {
+      const result = normalizeInline(
+        String.raw`<div [class.\u0061ctive]="enabled"></div>`,
+        '<div [class.active]="enabled"></div>',
+      )
+
+      const attribute = requireValue(result.dynamicAttributes[0])
+
+      if (attribute.kind !== 'class-toggle') {
+        throw new Error('Expected a class toggle')
+      }
+
+      expect(attribute.name).toBe('active')
+      expect(attribute.expression).toBe('enabled')
+      expect(readLocation(result.document, attribute.nameLocation)).toBe(String.raw`\u0061ctive`)
+    })
+
     it('maps escaped attribute names into the original TypeScript document', () => {
       const result = normalizeInline(
         String.raw`<div [cl\u0061ss]="classes"></div>`,
@@ -564,5 +631,28 @@ describe('normalizeAttributes', () => {
 
       expect(readLocation(result.document, attribute.nameLocation)).toBe(String.raw`[cl\u0061ss]`)
     })
+  })
+})
+
+describe('Class toggle truthiness evidence', () => {
+  it.each([
+    ['true', 'truthy'],
+    ['false', 'falsy'],
+    ['null', 'falsy'],
+    ['0', 'falsy'],
+    ['1', 'truthy'],
+    ['(true)', 'truthy'],
+    ['enabled', 'unknown'],
+  ])('preserves truthiness for %s', (expression, truthiness) => {
+    const result = normalize(`<div [class.active]="${expression}"></div>`)
+
+    expect(result.dynamicAttributes).toMatchObject([
+      {
+        kind: 'class-toggle',
+        name: 'active',
+        expression,
+        truthiness,
+      },
+    ])
   })
 })

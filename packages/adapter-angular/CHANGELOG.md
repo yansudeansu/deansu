@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Preserve contextual class binding, structural and inline style evidence across supported templates.
+- Discover authored local module dependencies for shared project analysis.
+
 - Discover potential component references from authored hyphenated
   HTML element names in inline and external Angular templates.
 - Preserve original element and name locations, source evidence

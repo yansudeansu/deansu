@@ -1,6 +1,7 @@
 import type { ClassReference } from '@deansu/contracts'
 import type { AST } from 'svelte/compiler'
 import { extractClassExpression } from './class-expression.js'
+import { collectObjectProperties, resolveObjectLiteral } from './object-properties.js'
 import type { SvelteSource } from './source.js'
 
 type Expression = AST.ExpressionTag['expression']
@@ -15,7 +16,9 @@ export function extractAttributeObjectClasses(
   expression: Expression,
   source: SvelteSource,
 ): AttributeObjectResult {
-  if (expression.type !== 'ObjectExpression') {
+  const object = resolveObjectLiteral(expression)
+
+  if (!object) {
     return {
       classReferences: [],
       replacesClass: false,
@@ -23,57 +26,38 @@ export function extractAttributeObjectClasses(
     }
   }
 
-  let classValue: Expression | undefined
-  let replacesClass = false
-  let uncertain = false
+  const result = collectObjectProperties(object)
+  const entry = result.properties.find((property) => property.name === 'class')
 
-  for (const property of expression.properties) {
-    if (property.type === 'SpreadElement') {
-      uncertain = true
-      continue
+  if (!entry) {
+    return {
+      classReferences: [],
+      replacesClass: false,
+      uncertain: !result.complete,
     }
+  }
 
-    const { key } = property
-    const name =
-      key.type === 'Identifier' && !property.computed
-        ? key.name
-        : key.type === 'Literal' && typeof key.value === 'string'
-          ? key.value
-          : undefined
+  const { property } = entry
+  const { value } = property
 
-    if (name === undefined) {
-      uncertain = true
-      continue
+  if (
+    property.kind !== 'init' ||
+    property.method ||
+    value.type === 'AssignmentPattern' ||
+    value.type === 'ArrayPattern' ||
+    value.type === 'ObjectPattern' ||
+    value.type === 'RestElement'
+  ) {
+    return {
+      classReferences: [],
+      replacesClass: true,
+      uncertain: true,
     }
-
-    if (name !== 'class') {
-      continue
-    }
-
-    replacesClass = true
-
-    if (
-      property.kind !== 'init' ||
-      property.method ||
-      property.value.type === 'AssignmentPattern' ||
-      property.value.type === 'ArrayPattern' ||
-      property.value.type === 'ObjectPattern' ||
-      property.value.type === 'RestElement'
-    ) {
-      classValue = undefined
-      uncertain = true
-      continue
-    }
-
-    classValue = property.value
-    uncertain = false
   }
 
   return {
-    classReferences: classValue
-      ? extractClassExpression(classValue, source, uncertain ? 'possible' : 'static')
-      : [],
-    replacesClass,
-    uncertain,
+    classReferences: extractClassExpression(value, source, entry.uncertain ? 'possible' : 'static'),
+    replacesClass: true,
+    uncertain: entry.uncertain,
   }
 }

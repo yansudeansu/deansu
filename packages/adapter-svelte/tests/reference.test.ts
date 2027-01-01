@@ -657,6 +657,84 @@ describe('Svelte attribute spread classes', () => {
   })
 })
 
+describe('Svelte resolved attribute spread classes', () => {
+  it.each([
+    `<div {...{ ...{ class: 'card' } }} />`,
+    `<div {...{ ...{ ...{ class: 'card' } } }} />`,
+    `<div {...{ ['cl' + 'ass']: 'card' }} />`,
+    '<div {...{ [`class`]: "card" }} />',
+    '<div {...{ [`cl${"ass"}`]: "card" }} />',
+    `<div {...{ class: 'old', ...{ class: 'card' } }} />`,
+    `<div {...{ ...{ class: 'old' }, class: 'card' }} />`,
+    `<div {...{ ...props, ...{ class: 'card' } }} />`,
+    `<div {...{ class: 'card', ...{ id: 'example' } }} />`,
+    `<div class="old" {...{ ...{ class: 'card' } }} />`,
+    `<div class="card" {...{ ...{ id: 'example' } }} />`,
+    `<div class="card" {...{ [42]: 'unrelated' }} />`,
+    `<div class="card" {...{ [true]: 'unrelated' }} />`,
+    `<div class="card" {...{ [null]: 'unrelated' }} />`,
+  ])('resolves effective authored classes in %s', (content) => {
+    expect(analyzeClasses(content)).toMatchObject([
+      { kind: 'static', name: 'card', authored: 'card' },
+    ])
+  })
+
+  it.each([
+    `<div {...{ ...{ class: 'card' }, ...props }} />`,
+    `<div {...{ ...{ class: 'card', ...props } }} />`,
+    `<div {...{ ['cl' + 'ass']: 'card', ...props }} />`,
+    `<div {...{ ...{ class: 'card' }, [name]: value }} />`,
+    `<div class="card" {...{ ...{ ...props } }} />`,
+  ])('preserves unresolved override uncertainty in %s', (content) => {
+    expect(analyzeClasses(content)).toMatchObject([
+      { kind: 'possible', name: 'card', authored: 'card' },
+    ])
+  })
+
+  it.each([
+    `<div class="card" {...{ ...{ class: null } }} />`,
+    `<div class="card" {...{ ['cl' + 'ass']: null }} />`,
+    `<div {...{ ...{ class: 'card' }, class: null }} />`,
+    `<div {...{ class: 'card', ...{ class: null } }} />`,
+    `<div {...{ ...{ id: 'card', title: 'active' } }} />`,
+  ])('does not retain replaced or unrelated classes in %s', (content) => {
+    expect(analyzeClasses(content)).toEqual([])
+  })
+
+  it.each([
+    "({ class: 'card' } as const)",
+    "({ class: 'card' } as Record<string, string>)",
+    "({ class: 'card' } satisfies Record<string, string>)",
+    "({ class: 'card' })!",
+    "{ ...({ class: 'card' } as const) }",
+  ])('resolves object expressions through %s', (expression) => {
+    expect(analyzeClasses(`<script lang="ts"></script><div {...${expression}} />`)).toMatchObject([
+      { kind: 'static', name: 'card', authored: 'card' },
+    ])
+  })
+
+  it('preserves unresolved nested class expressions', () => {
+    expect(analyzeClasses(`<div {...{ ...{ class: classes } }} />`)).toMatchObject([
+      { kind: 'unresolved', expression: 'classes', authored: 'classes' },
+    ])
+  })
+
+  it('preserves independent directives and source ordering', () => {
+    expect(
+      analyzeClasses(`<div class="old" class:active {...{ ...{ class: 'card' } }} />`),
+    ).toMatchObject([
+      { kind: 'possible', name: 'active', authored: 'active' },
+      { kind: 'static', name: 'card', authored: 'card' },
+    ])
+  })
+
+  it('preserves authored ranges for escaped nested class values', () => {
+    expect(analyzeClasses(String.raw`<div {...{ ...{ class: 'c\u0061rd' } }} />`)).toMatchObject([
+      { kind: 'static', name: 'card', authored: String.raw`c\u0061rd` },
+    ])
+  })
+})
+
 describe('Svelte TypeScript class expressions', () => {
   it.each([
     "'card' as string",

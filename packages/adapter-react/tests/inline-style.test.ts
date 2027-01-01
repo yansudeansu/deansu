@@ -472,7 +472,7 @@ const view = (
     expect(findings[0]?.location).not.toEqual(findings[1]?.location)
   })
 
-  it('ignores unrelated attributes and spread attributes', async () => {
+  it('preserves potential inline styling from spread-only attributes', async () => {
     const result = await analyze(`
 const view = (
   <div
@@ -484,7 +484,17 @@ const view = (
 )
 `)
 
-    expect(result.inlineStyles).toEqual([])
+    expect(result.inlineStyles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          entries: [
+            expect.objectContaining({
+              kind: 'unresolved',
+            }),
+          ],
+        }),
+      ]),
+    )
   })
 
   it('does not interpret ordinary JavaScript objects as inline styles', async () => {

@@ -56,6 +56,9 @@ export function normalizeStyleRule(
     source,
     getParentSpecificities(context),
     includeSelectorPatterns,
+    isDirectlyScoped(context)
+      ? undefined
+      : context.nesting.at(-1)?.selectors.map((selector) => selector.pattern),
   )
 
   if (selectors.length === 0) {

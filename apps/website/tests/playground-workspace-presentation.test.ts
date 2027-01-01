@@ -259,7 +259,7 @@ describe('Playground analysis-aware language presentation', () => {
     }
 
     const analysis = update.result.documents.find(
-      ({ document }) => document.uri === 'playground:///src/card.component.ts',
+      ({ document }) => document.uri === 'playground:///src/components/card.component.ts',
     )
 
     if (!analysis || analysis.kind !== 'framework') {
@@ -308,7 +308,7 @@ describe('Playground analysis-aware language presentation', () => {
       throw new Error('Expected Angular component file')
     }
 
-    const uri = 'playground:///src/card.component.ts'
+    const uri = 'playground:///src/components/card.component.ts'
 
     const previous = initial.result.documents.find(({ document }) => document.uri === uri)
 

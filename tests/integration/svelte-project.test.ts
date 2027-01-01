@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { traceContextualColorInheritance } from '../../packages/core/src/contextual-color-inheritance.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
+import { evaluateMarkupParent } from '../../packages/core/src/markup-relationships.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { createFixtureProjectAnalyzer, svelteFixture } from './helpers/fixture-project.js'
 
@@ -243,6 +250,109 @@ describe('Svelte project contextual findings', () => {
           owner: { uri: expect.stringMatching(/\/App\.svelte$/) },
         },
       ])
+    }
+  })
+})
+
+describe('Svelte contextual inheritance relationships', () => {
+  it('distinguishes native ancestry from component children', async () => {
+    const name = 'svelte-contextual-inheritance'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.svelte`
+
+    const { analyzer } = createFixtureProjectAnalyzer({
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'svelte',
+          content: `
+            <script>
+              import Wrapper from './Wrapper.svelte'
+            </script>
+
+            <article class="card">
+              <p>Native child</p>
+              <Wrapper>
+                <span>Component child</span>
+              </Wrapper>
+            </article>
+
+            <style>
+              .card { color: navy; }
+            </style>
+          `,
+        },
+        {
+          uri: `${rootUri}Wrapper.svelte`,
+          languageId: 'svelte',
+          content: `
+            <script>
+              let { children } = $props()
+            </script>
+
+            <section>
+              {@render children()}
+            </section>
+          `,
+        },
+      ],
+    })
+
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    const project = update.result
+    const contexts = collectMarkupContexts(project.effectiveDocuments, project.externalTemplates)
+    const associations = collectContextualStylesheets(project, contexts)
+    const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+    if (!association) {
+      throw new Error('Expected Svelte markup context')
+    }
+
+    const targets = collectMarkupTargets(association.context)
+    const native = targets.find(({ element }) => element.tagName === 'p')
+    const nested = targets.find(({ element }) => element.tagName === 'span')
+
+    if (!native || !nested) {
+      throw new Error('Expected Svelte markup targets')
+    }
+
+    const nativeParent = native.path.at(-2)
+    const componentParent = nested.path.at(-2)
+
+    if (!nativeParent || !componentParent) {
+      throw new Error('Expected authored parent elements')
+    }
+
+    expect(nativeParent.tagName).toBe('article')
+    expect(nativeParent.identity).toBe('native')
+    expect(native.element.identity).toBe('native')
+    expect(native.element.structuralEvidence?.parent).toBe('established')
+    expect(evaluateMarkupParent(nativeParent, native.element)).toBe('established')
+
+    expect(componentParent.tagName).toBe('Wrapper')
+    expect(nested.element.structuralEvidence?.presence).toBe('unknown')
+    expect(evaluateMarkupParent(componentParent, nested.element)).toBe('uncertain')
+
+    for (const target of [native, nested]) {
+      const steps = traceContextualColorInheritance(
+        target,
+        association,
+        project.componentStyleBoundaries,
+        project,
+      )
+
+      expect(steps).toHaveLength(1)
+      expect(steps[0]?.target).toBe(target)
+      expect(steps[0]?.kind).toBe('unresolved')
+      expect(steps[0]?.ranking.orderEstablished).toBe(false)
+      expect(steps[0]?.ranking.status).toBe('uncertain')
+      expect(steps[0]?.ranking.leading).toBeUndefined()
     }
   })
 })

@@ -13,9 +13,41 @@ export interface UiCascadeInspectorDeclaration extends UiCascadeDeclarationProps
   readonly context?: string
 }
 
+export interface UiCascadeEducationalReference {
+  readonly id: string
+  readonly label: string
+  readonly url: string
+  readonly topic?: string
+  readonly providerLabel?: string
+}
+
+export interface UiCascadeInspectorNotice {
+  readonly id: string
+  readonly title: string
+  readonly description: string
+}
+
+export interface UiCascadeValueOrigin {
+  readonly id: string
+  readonly name: string
+  readonly label: string
+  readonly value: string
+  readonly source?: UiCascadeSource
+}
+
+export interface UiCascadeValueResolution {
+  readonly value: string
+  readonly origins: readonly UiCascadeValueOrigin[]
+}
+
 export interface UiCascadeInspectorProperty {
+  readonly valueResolution?: UiCascadeValueResolution
   readonly name: string
   readonly explanation?: string
+  readonly status?: string
+  readonly summary?: string
+  readonly details?: readonly string[]
+  readonly references?: readonly UiCascadeEducationalReference[]
   readonly declarations: readonly UiCascadeInspectorDeclaration[]
 }
 
@@ -25,6 +57,7 @@ export interface UiCascadeInspectorTarget {
   readonly parentId?: string
   readonly source?: UiCascadeSource
   readonly properties: readonly UiCascadeInspectorProperty[]
+  readonly notices?: readonly UiCascadeInspectorNotice[]
 }
 
 export interface UiCascadeInspectorProps {

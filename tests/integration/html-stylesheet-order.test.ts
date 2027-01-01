@@ -740,6 +740,7 @@ describe('Incremental HTML stylesheet ordering', () => {
     expect(order).toEqual({
       documentUri: html.uri,
       status: 'unavailable',
+      limitations: [{ reason: 'framework-unavailable', documentUri: html.uri }],
       roots: [],
       orderedStyles: [],
     })

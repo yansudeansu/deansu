@@ -13,27 +13,44 @@ export type {
   CustomPropertyFallback,
   CustomPropertyFindings,
   CustomPropertyReference,
+  CustomPropertyRegistration,
+  CustomPropertyRegistrationDescriptor,
+  CustomPropertyRegistrationFindings,
 } from './custom-property.js'
-export type { StyleDeclaration } from './declaration.js'
+export type { CssWideKeyword, DeclarationValueEvidence, StyleDeclaration } from './declaration.js'
 export type { AnalysisDiagnostic, DiagnosticSeverity } from './diagnostic.js'
 export type { DocumentProvider } from './document-provider.js'
 export type { AnalysisEvidence } from './evidence.js'
 export type {
   EmbeddedStyleBlock,
   ExternalStyleReference,
+  ExternalTemplateAnalysisContext,
   ExternalTemplateAnalysisResult,
   ExternalTemplateAnalyzer,
   ExternalTemplateReference,
   FrameworkAdapter,
   FrameworkAnalysisResult,
+  ModuleImportReference,
 } from './framework-adapter.js'
 export type {
+  InlineStyleContent,
+  InlineStyleDeclarationInput,
+  InlineStyleDeclarationInputs,
   InlineStyleFinding,
   InlineStyleProperty,
   UnresolvedInlineStyle,
 } from './inline-style.js'
 export type { LanguageId } from './language.js'
-export type { MarkupAttribute, MarkupDynamicAttribute, MarkupElement } from './markup.js'
+export type {
+  MarkupAttribute,
+  MarkupAttributeEvidence,
+  MarkupAttributesEvidence,
+  MarkupClassEvidence,
+  MarkupElementIdentity,
+  MarkupStructuralEvidence,
+  MarkupDynamicAttribute,
+  MarkupElement,
+} from './markup.js'
 export type { StyleProvenance } from './provenance.js'
 export type { ClassDefinition, ClassReference, ClassReferenceRelationship } from './reference.js'
 export type { ResourceResolutionLimitation, ResourceResolutionMode } from './resource.js'
@@ -41,8 +58,15 @@ export type { StyleLayer, StyleNestingContext, StyleRule } from './rule.js'
 export type {
   SelectorArgument,
   SelectorAttribute,
+  SelectorAttributeCaseSensitivity,
+  SelectorAttributeOperator,
+  SelectorAttributeTest,
   SelectorCombinator,
   SelectorCompound,
+  SelectorFunctionalTest,
+  SelectorSiblingSelection,
+  SelectorStructuralConstraint,
+  SelectorStructuralTest,
   SelectorPseudo,
   SelectorSpecificity,
   SelectorSubject,
@@ -69,5 +93,9 @@ export type {
   StyleConflictComparison,
   StyleConflictConditionOverlap,
 } from './style-conflict.js'
-export type { StylingAdapter, StylingAnalysisResult } from './styling-adapter.js'
+export type {
+  DeclarationListAnalysisResult,
+  StylingAdapter,
+  StylingAnalysisResult,
+} from './styling-adapter.js'
 export type { StylesheetImport } from './stylesheet-import.js'

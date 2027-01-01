@@ -6,6 +6,24 @@ export { classifyPrimitiveTruthiness } from './primitive-truthiness.js'
 export type { ExpressionTruthiness } from './primitive-truthiness.js'
 export { extractClassTokens, extractMappedClassTokens } from './class-token.js'
 export type { ClassToken } from './class-token.js'
+export { analyzeStringCompositionEvidence } from './string-composition-evidence.js'
+export type { StringValueFragment } from './string-composition-evidence.js'
 export { analyzeStringComposition } from './string-composition.js'
 export type { StringCompositionFinding, StringCompositionFragment } from './string-composition.js'
 export { discoverStyleImports } from './style-import.js'
+export { createClassEvidence, mergeAlternativeClassEvidence } from './class-evidence.js'
+export { orderObjectProperties } from './object-property-order.js'
+export { createStaticAttributeEvidence } from './attribute-evidence.js'
+export { createTemplateAttributeEvidence } from './template-attribute-evidence.js'
+export {
+  interpretInlineObject,
+  normalizeDomStyleProperty,
+  type InlineObjectInterpretation,
+  type InlineObjectValue,
+} from './inline-style-object.js'
+export {
+  createAttributeInlineStyleContent,
+  createJavaScriptInlineStyleContent,
+} from './inline-style-content.js'
+
+export { discoverLocalModuleImports } from './module-import.js'

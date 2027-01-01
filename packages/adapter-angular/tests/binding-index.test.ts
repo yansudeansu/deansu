@@ -1,6 +1,9 @@
 import {
   ASTWithSource,
   BindingType,
+  createCssSelectorFromNode,
+  CssSelector,
+  SelectorMatcher,
   HtmlParser,
   parseTemplate,
   TmplAstRecursiveVisitor,
@@ -40,6 +43,7 @@ function parse(content: string) {
   return {
     authored,
     transformed,
+    elements,
     attributes,
     index,
   }
@@ -333,5 +337,95 @@ describe('binding index template traversal', () => {
 
     expect(transformed.errors ?? []).toEqual([])
     expect(candidates(content, '[class.active]')).toEqual([])
+  })
+})
+
+describe('transformed element index', () => {
+  it.each([
+    ['<div ngClass="active"></div>', true],
+    ['<div ngclass="active"></div>', false],
+    ['<div NGCLASS="active"></div>', false],
+    ['<div data-ngClass="active"></div>', false],
+    ['<div [ngClass]="classes"></div>', true],
+    ['<div bind-ngClass="classes"></div>', true],
+    ['<div (ngClass)="handle()"></div>', true],
+    ['<div [(ngClass)]="classes"></div>', true],
+    ['<div bindon-ngClass="classes"></div>', true],
+    ['<div [attr.ngClass]="classes"></div>', false],
+    ['<div bind-attr.ngClass="classes"></div>', false],
+    ['<div *ngClass="classes"></div>', false],
+    ['<div *ngIf="enabled" ngClass="active"></div>', true],
+    ['<ng-template ngClass="active"></ng-template>', true],
+    ['<div ngClass="active">', true],
+    ['<input ngClass="active">', true],
+    ['@if (enabled) { <div ngClass="active"></div> }', true],
+    ['@for (item of items; track item) { <div ngClass="active"></div> }', true],
+  ] as const)('correlates compiler selector evidence for %s', (content, expected) => {
+    const { elements, index } = parse(content)
+    const authored = requireValue(elements[0]).element
+    const candidates = index.getElements(authored)
+
+    expect(candidates).toHaveLength(1)
+
+    const matcher = new SelectorMatcher<boolean>()
+    matcher.addSelectables(CssSelector.parse('[ngClass]'), true)
+
+    const selector = createCssSelectorFromNode(requireValue(candidates[0]))
+
+    const matches: boolean[] = []
+
+    expect(
+      matcher.match(selector, (_, matched) => {
+        matches.push(matched)
+      }),
+    ).toBe(expected)
+
+    expect(matches).toEqual(expected ? [true] : [])
+  })
+
+  it('distinguishes elements with identical authored attributes', () => {
+    const { elements, index } = parse('<div ngClass="active"></div><div ngClass="active"></div>')
+
+    const first = index.getElements(requireValue(elements[0]).element)
+    const second = index.getElements(requireValue(elements[1]).element)
+
+    expect(first).toHaveLength(1)
+    expect(second).toHaveLength(1)
+    expect(first[0]).not.toBe(second[0])
+  })
+
+  it('distinguishes explicit templates from their children', () => {
+    const { elements, index } = parse('<ng-template ngClass="active"><div></div></ng-template>')
+
+    const template = index.getElements(requireValue(elements[0]).element)
+    const child = index.getElements(requireValue(elements[1]).element)
+
+    expect(template).toHaveLength(1)
+    expect(child).toHaveLength(1)
+
+    expect(createCssSelectorFromNode(requireValue(template[0])).toString()).toBe(
+      'ng-template[ngClass=active]',
+    )
+
+    expect(createCssSelectorFromNode(requireValue(child[0])).toString()).toBe('div')
+  })
+
+  it('preserves original transformed element identity', () => {
+    const { elements, index, transformed } = parse('<div></div>')
+
+    expect(index.getElements(requireValue(elements[0]).element)[0]).toBe(transformed.nodes[0])
+  })
+
+  it('returns no candidates when transformed evidence is unavailable', () => {
+    const { elements } = parse('<div ngClass="active"></div>')
+
+    expect(createBindingIndex([]).getElements(requireValue(elements[0]).element)).toEqual([])
+  })
+
+  it('preserves ambiguous transformed candidates', () => {
+    const { elements, transformed } = parse('<div></div>')
+    const index = createBindingIndex([...transformed.nodes, ...transformed.nodes])
+
+    expect(index.getElements(requireValue(elements[0]).element)).toHaveLength(2)
   })
 })

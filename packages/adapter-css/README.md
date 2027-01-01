@@ -36,6 +36,18 @@ console.log(result.customProperties)
 | `extractCssImports`         | Discover authored stylesheet imports. |
 | `CssImportExtractionResult` | Stylesheet import extraction result.  |
 
+### Contextual styling evidence
+
+CSS analysis provides structured evidence for supported selector
+patterns, declaration values and custom property registrations.
+
+Declaration list analysis supports CSS content supplied by
+framework adapters for inline style inspection.
+
+Registration findings preserve authored descriptors and their
+source locations. Registration interpretation and contextual
+value resolution belong to the core analysis engine.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

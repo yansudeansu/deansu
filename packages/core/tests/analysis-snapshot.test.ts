@@ -255,6 +255,207 @@ function createFrameworkResult() {
   } satisfies FrameworkAnalysisResult
 }
 
+describe('Recursive selector snapshots', () => {
+  function createFunctionalResult() {
+    const result = createStylingResult()
+    const selector = result.rules[0]?.selectors[0]
+    const compound = selector?.pattern[0]
+
+    if (!compound) {
+      throw new Error('Expected selector pattern')
+    }
+
+    const leaf = { kind: 'class' as const, name: 'disabled' }
+    const leafTests: SelectorTest[] = [leaf]
+    const leafCompound = {
+      combinator: null,
+      tests: leafTests,
+    }
+    const leafPattern = [leafCompound]
+    const alternatives = [
+      leafPattern,
+      [
+        {
+          combinator: null,
+          tests: [{ kind: 'class', name: 'hidden' }] as SelectorTest[],
+        },
+      ],
+    ]
+    const inner = {
+      kind: 'functional' as const,
+      name: 'is' as const,
+      selectors: alternatives,
+    }
+    const outerTests: SelectorTest[] = [inner]
+    const outerPattern = [
+      {
+        combinator: null,
+        tests: outerTests,
+      },
+    ]
+    const outer = {
+      kind: 'functional' as const,
+      name: 'not' as const,
+      selectors: [outerPattern],
+    }
+
+    compound.tests.push(outer)
+
+    return {
+      result,
+      leaf,
+      leafTests,
+      leafPattern,
+      alternatives,
+      outerTests,
+      outerPattern,
+      outer,
+    }
+  }
+
+  it('preserves and deeply freezes nested functional selectors', () => {
+    const { result, outer } = createFunctionalResult()
+    const snapshot = snapshotStylingResult(result)
+    const pattern = snapshot.rules[0]?.selectors[0]?.pattern
+    const functional = pattern?.[0]?.tests[1]
+
+    expect(snapshot).toEqual(result)
+    expect(functional).toEqual(outer)
+    expect(functional).not.toBe(outer)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates nested selector evidence from adapter mutations', () => {
+    const fixture = createFunctionalResult()
+    const snapshot = snapshotStylingResult(fixture.result)
+    const expected = createFunctionalResult().result
+
+    fixture.leaf.name = 'changed'
+    fixture.leafTests.push({ kind: 'hover' })
+    fixture.leafPattern.length = 0
+    fixture.alternatives.length = 0
+    fixture.outerTests.length = 0
+    fixture.outerPattern.length = 0
+    fixture.outer.selectors.length = 0
+
+    expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+})
+
+describe('Structural selector snapshots', () => {
+  function createStructuralResult() {
+    const result = createStylingResult()
+    const compound = result.rules[0]?.selectors[0]?.pattern[0]
+
+    if (!compound) {
+      throw new Error('Expected selector pattern')
+    }
+
+    const leaf = { kind: 'class' as const, name: 'disabled' }
+    const leafTests: SelectorTest[] = [leaf]
+    const leafPattern = [{ combinator: null, tests: leafTests }]
+    const functional = {
+      kind: 'functional' as const,
+      name: 'not' as const,
+      selectors: [leafPattern],
+    }
+    const filteredTests: SelectorTest[] = [functional]
+    const filteredPattern = [{ combinator: null, tests: filteredTests }]
+    const selection = {
+      kind: 'filtered' as const,
+      selectors: [filteredPattern],
+    }
+    const constraint = {
+      kind: 'position' as const,
+      direction: 'forward' as const,
+      a: 2,
+      b: 1,
+    }
+    const structural = {
+      kind: 'structural' as const,
+      selection,
+      constraint,
+    }
+
+    compound.tests.push(structural)
+
+    return {
+      result,
+      leaf,
+      leafTests,
+      leafPattern,
+      functional,
+      filteredTests,
+      filteredPattern,
+      selection,
+      constraint,
+      structural,
+    }
+  }
+
+  it.each(['all', 'same-type'] as const)('preserves and freezes %s sibling selection', (kind) => {
+    const result = createStylingResult()
+    const compound = result.rules[0]?.selectors[0]?.pattern[0]
+
+    if (!compound) {
+      throw new Error('Expected selector pattern')
+    }
+
+    const structural = {
+      kind: 'structural' as const,
+      selection: { kind },
+      constraint: { kind: 'only' as const },
+    }
+
+    compound.tests.push(structural)
+
+    const snapshot = snapshotStylingResult(result)
+    const cached = snapshot.rules[0]?.selectors[0]?.pattern?.[0]?.tests[1]
+
+    expect(snapshot).toEqual(result)
+    expect(cached).toEqual(structural)
+    expect(cached).not.toBe(structural)
+    expectDeepFrozen(snapshot)
+    expect(Object.isFrozen(structural.selection)).toBe(false)
+    expect(Object.isFrozen(structural.constraint)).toBe(false)
+  })
+
+  it('preserves and deeply freezes filtered structural selectors', () => {
+    const fixture = createStructuralResult()
+    const snapshot = snapshotStylingResult(fixture.result)
+    const cached = snapshot.rules[0]?.selectors[0]?.pattern?.[0]?.tests[1]
+
+    expect(snapshot).toEqual(fixture.result)
+    expect(cached).toEqual(fixture.structural)
+    expect(cached).not.toBe(fixture.structural)
+    expectDeepFrozen(snapshot)
+  })
+
+  it('isolates structural selector evidence from adapter mutations', () => {
+    const fixture = createStructuralResult()
+    const snapshot = snapshotStylingResult(fixture.result)
+    const expected = createStructuralResult().result
+
+    expect(Object.isFrozen(fixture.selection)).toBe(false)
+    expect(Object.isFrozen(fixture.constraint)).toBe(false)
+    expect(Object.isFrozen(fixture.leaf)).toBe(false)
+
+    fixture.constraint.a = 3
+    fixture.constraint.b = 5
+    fixture.leaf.name = 'changed'
+    fixture.leafTests.push({ kind: 'hover' })
+    fixture.leafPattern.length = 0
+    fixture.functional.selectors.length = 0
+    fixture.filteredTests.length = 0
+    fixture.filteredPattern.length = 0
+    fixture.selection.selectors.length = 0
+
+    expect(snapshot).toEqual(expected)
+    expectDeepFrozen(snapshot)
+  })
+})
+
 describe('snapshotStylingResult', () => {
   it('preserves complete normalized styling information', () => {
     const result = createStylingResult()
@@ -1232,6 +1433,17 @@ describe('Framework discovery snapshots', () => {
           location: element,
           component,
           attributes: [],
+          structuralEvidence: {
+            presence: 'unknown' as 'unknown' | 'established',
+            multiplicity: 'unknown' as 'unknown' | 'single',
+            parent: 'unknown' as 'unknown' | 'established',
+            children: 'unknown' as 'unknown' | 'established',
+          },
+          classEvidence: {
+            established: ['card'],
+            possible: ['active'],
+            complete: false as boolean,
+          },
           dynamicAttributes: [
             {
               kind: 'expression',
@@ -1246,6 +1458,23 @@ describe('Framework discovery snapshots', () => {
               expression: 'props',
               location: location(59, 69),
               expressionLocation: location(63, 68),
+            },
+            {
+              kind: 'dynamic-name',
+              nameExpression: 'attributeName',
+              expression: 'value',
+              location: location(42, 69),
+              nameLocation: location(42, 55),
+              expressionLocation: location(56, 61),
+            },
+            {
+              kind: 'class-toggle',
+              name: 'active',
+              expression: 'enabled',
+              truthiness: 'unknown' as 'truthy' | 'falsy' | 'unknown',
+              location: location(42, 69),
+              nameLocation: location(42, 48),
+              expressionLocation: location(50, 57),
             },
           ],
           children: [],
@@ -1366,12 +1595,29 @@ describe('Framework discovery snapshots', () => {
     }
 
     expect(Object.isFrozen(element)).toBe(false)
+    expect(Object.isFrozen(element.structuralEvidence)).toBe(false)
+    expect(Object.isFrozen(element.classEvidence)).toBe(false)
+    expect(Object.isFrozen(element.classEvidence.established)).toBe(false)
+    expect(Object.isFrozen(element.classEvidence.possible)).toBe(false)
     expect(Object.isFrozen(declaration.evidence)).toBe(false)
     expect(Object.isFrozen(finding.entries)).toBe(false)
 
     for (const attribute of element.dynamicAttributes) {
       attribute.expression = 'changed'
       attribute.expressionLocation = createLocation(result.documentUri, 0, 1)
+
+      if ('nameLocation' in attribute) {
+        attribute.nameLocation = createLocation(result.documentUri, 0, 1)
+      }
+
+      if (attribute.kind === 'dynamic-name') {
+        attribute.nameExpression = 'changedName'
+      }
+
+      if (attribute.kind === 'class-toggle') {
+        attribute.name = 'changedClass'
+        attribute.truthiness = 'falsy'
+      }
     }
 
     for (const entry of finding.entries) {
@@ -1391,6 +1637,13 @@ describe('Framework discovery snapshots', () => {
     reference.evidence.locations.length = 0
 
     element.dynamicAttributes.length = 0
+    element.structuralEvidence.presence = 'established'
+    element.structuralEvidence.multiplicity = 'single'
+    element.structuralEvidence.parent = 'established'
+    element.structuralEvidence.children = 'established'
+    element.classEvidence.established.length = 0
+    element.classEvidence.possible.push('changed')
+    element.classEvidence.complete = true
     finding.entries.length = 0
 
     result.elements.length = 0
@@ -1519,6 +1772,126 @@ describe('Framework discovery snapshots', () => {
     expect(snapshot.componentDeclarations).not.toBe(result.componentDeclarations)
     expect(snapshot.componentReferences).not.toBe(result.componentReferences)
     expect(snapshot.inlineStyles).not.toBe(result.inlineStyles)
+    expectDeepFrozen(snapshot)
+  })
+})
+
+describe('External template dynamic attribute snapshots', () => {
+  it('preserves and isolates dynamic attribute names and class toggles', () => {
+    const location = createLocation(htmlUri, 0, 10)
+    const dynamicName = {
+      kind: 'dynamic-name' as const,
+      nameExpression: 'attributeName',
+      expression: 'value',
+      location,
+      nameLocation: location,
+      expressionLocation: location,
+    }
+    const classToggle = {
+      kind: 'class-toggle' as const,
+      name: 'active',
+      expression: 'enabled',
+      truthiness: 'unknown' as 'truthy' | 'falsy' | 'unknown',
+      location,
+      nameLocation: location,
+      expressionLocation: location,
+    }
+
+    const result = {
+      documentUri: htmlUri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      elements: [
+        {
+          origin: 'authored',
+          structure: 'template',
+          tagName: 'div',
+          location,
+          attributes: [],
+          dynamicAttributes: [dynamicName, classToggle],
+          classEvidence: {
+            established: ['card'],
+            possible: ['active'],
+            complete: true as boolean,
+          },
+          children: [],
+        },
+      ],
+    } satisfies ExternalTemplateAnalysisResult
+
+    const snapshot = snapshotExternalTemplateResult(result)
+
+    expect(snapshot).toEqual(result)
+    expectDeepFrozen(snapshot)
+
+    dynamicName.nameExpression = 'changedName'
+    classToggle.name = 'changedClass'
+    classToggle.truthiness = 'falsy'
+
+    const element = result.elements[0]
+
+    if (!element) {
+      throw new Error('Expected external template element')
+    }
+
+    element.classEvidence.established.push('changed')
+    element.classEvidence.possible.length = 0
+    element.classEvidence.complete = false
+
+    expect(snapshot.elements?.[0]?.classEvidence).toEqual({
+      established: ['card'],
+      possible: ['active'],
+      complete: true,
+    })
+
+    expect(snapshot.elements?.[0]?.dynamicAttributes).toEqual([
+      { ...dynamicName, nameExpression: 'attributeName' },
+      { ...classToggle, name: 'active', truthiness: 'unknown' },
+    ])
+  })
+})
+
+describe('Markup class evidence snapshots', () => {
+  it.each([true, false])('preserves empty class evidence with completeness %s', (complete) => {
+    const result = {
+      documentUri: htmlUri,
+      status: 'complete',
+      diagnostics: [],
+      classReferences: [],
+      styleBlocks: [],
+      elements: [
+        {
+          origin: 'authored',
+          tagName: 'div',
+          location: createLocation(htmlUri, 0, 10),
+          attributes: [],
+          classEvidence: {
+            established: [],
+            possible: [],
+            complete,
+          },
+          children: [],
+        },
+        {
+          origin: 'authored',
+          tagName: 'span',
+          location: createLocation(htmlUri, 11, 20),
+          attributes: [],
+          children: [],
+        },
+      ],
+    } satisfies FrameworkAnalysisResult
+
+    const snapshot = snapshotFrameworkResult(result)
+
+    expect(snapshot).toEqual(result)
+    expect(snapshot.elements?.[0]?.classEvidence).toEqual({
+      established: [],
+      possible: [],
+      complete,
+    })
+    expect(snapshot.elements?.[1]).not.toHaveProperty('classEvidence')
     expectDeepFrozen(snapshot)
   })
 })

@@ -12,7 +12,7 @@ import { EditorView, highlightActiveLineGutter, keymap, lineNumbers } from '@cod
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { loadEditorLanguage } from './languages.js'
 import { editorHighlighting, editorTheme } from './theme.js'
-import type { UiCodeEditorLanguage, UiCodeEditorProps } from './types.js'
+import type { UiCodeEditorLanguage, UiCodeEditorProps, UiCodeEditorSelection } from './types.js'
 
 const props = withDefaults(defineProps<UiCodeEditorProps>(), {
   language: 'text',
@@ -23,6 +23,7 @@ const props = withDefaults(defineProps<UiCodeEditorProps>(), {
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  'selection-change': [selection: UiCodeEditorSelection]
 }>()
 
 const host = useTemplateRef<HTMLDivElement>('host')
@@ -103,11 +104,27 @@ onMounted(() => {
         languageCompartment.of([]),
         settingsCompartment.of(settingsExtension()),
         EditorView.updateListener.of((update) => {
+          if (update.transactions.some((transaction) => transaction.annotation(externalUpdate))) {
+            return
+          }
+
+          const content = update.docChanged ? update.state.doc.toString() : props.modelValue
+
+          if (update.docChanged) {
+            emit('update:modelValue', content)
+          }
+
           if (
-            update.docChanged &&
-            !update.transactions.some((transaction) => transaction.annotation(externalUpdate))
+            (update.selectionSet || update.docChanged) &&
+            update.state.doc.eq(update.state.toText(content))
           ) {
-            emit('update:modelValue', update.state.doc.toString())
+            const { anchor, head } = update.state.selection.main
+
+            emit('selection-change', {
+              anchor: sourceOffset(content, anchor),
+              head: sourceOffset(content, head),
+              content,
+            })
           }
         }),
       ],
@@ -179,6 +196,21 @@ function editorOffset(source: string, offset: number): number | undefined {
 
   // CodeMirror counts each CRLF pair as a single line break.
   return offset - (source.slice(0, offset).match(/\r\n/g)?.length ?? 0)
+}
+
+/** Convert a CodeMirror offset to the original source offset. */
+function sourceOffset(source: string, offset: number): number {
+  let result = offset
+
+  for (
+    let lineBreak = source.indexOf('\r\n');
+    lineBreak !== -1 && lineBreak < result;
+    lineBreak = source.indexOf('\r\n', lineBreak + 2)
+  ) {
+    result += 1
+  }
+
+  return result
 }
 
 /** Select a UTF-16 range in modelValue with an exclusive end. */

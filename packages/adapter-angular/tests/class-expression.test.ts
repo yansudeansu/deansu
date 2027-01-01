@@ -1,3 +1,6 @@
+import { analyzeClassInterpolationEvidence } from '../src/class-interpolation.js'
+import type { AngularInterpolationFragment } from '../src/interpolation-fragments.js'
+import { readInterpolationString } from '../src/class-string-value.js'
 import { Binary, Conditional, LiteralArray, LiteralMap } from '@angular/compiler'
 import type { SourceDocument, SourceLocation } from '@deansu/contracts'
 import { describe, expect, it } from 'vitest'
@@ -5,7 +8,8 @@ import { createAttributeValueSource } from '../src/attribute-value-mapping.js'
 import { collectAuthoredElements } from '../src/authored-traversal.js'
 import { correlateBinding } from '../src/binding-correlation.js'
 import { createBindingIndex } from '../src/binding-index.js'
-import { extractClassExpression } from '../src/class-expression.js'
+import { analyzeClassExpression, extractClassExpression } from '../src/class-expression.js'
+import type { ClassWhitespaceMode } from '../src/class-token.js'
 import { analyzeComponent } from '../src/component-analysis.js'
 import { discoverComponents } from '../src/component.js'
 import { parseAngularDocument } from '../src/parser.js'
@@ -114,9 +118,16 @@ function expectReferences(
   expected: readonly ExpectedReference[],
   component?: SourceLocation,
   allowCollections = false,
+  whitespaceMode: ClassWhitespaceMode = 'css',
 ): void {
   const references = requireValue(
-    extractClassExpression(result.expression, result.valueSource, component, allowCollections),
+    extractClassExpression(
+      result.expression,
+      result.valueSource,
+      component,
+      allowCollections,
+      whitespaceMode,
+    ),
   )
 
   expect(references).toHaveLength(expected.length)
@@ -1181,5 +1192,1083 @@ describe('extractClassExpression with collections', () => {
         expectCollection(expression, [['unresolved', collection, collection]])
       },
     )
+  })
+})
+
+describe('Angular expression membership', () => {
+  it.each([
+    ["'card active card'", ['card', 'active'], [], true],
+    ["''", [], [], true],
+    ['classes', [], [], false],
+    ['`card ${variant}`', ['card'], [], false],
+    ['`card-${variant}`', [], [], false],
+    ["'card ' + variant", ['card'], [], false],
+    ["enabled ? 'card active' : 'card hidden'", ['card'], ['active', 'hidden'], true],
+    ["enabled ? 'card' : 'card'", ['card'], [], true],
+    ["enabled ? 'card' : variant", [], ['card'], false],
+    ["enabled ? 'card' : ''", [], ['card'], true],
+    ["enabled && 'card'", [], ['card'], false],
+    ["classes || 'card'", [], ['card'], false],
+    ["classes ?? 'card'", [], ['card'], false],
+    ["['card', 'active']", ['card', 'active'], [], true],
+    ["['card', variant]", ['card'], [], false],
+    ["['card', 'card']", ['card'], [], true],
+    ["['card', ...classes]", ['card'], [], false],
+    ["['card', enabled ? 'active' : 'hidden']", ['card'], ['active', 'hidden'], true],
+    ["['card', enabled ? 'active' : 'active']", ['card', 'active'], [], true],
+    ['[]', [], [], true],
+    ['{}', [], [], true],
+    ['{ card: true, active: enabled }', ['card'], ['active'], true],
+    ['{ card: false }', [], [], true],
+    ['{ card: true, hidden: false }', ['card'], [], true],
+    ['{ card: true, ...classes }', [], [], false],
+    ['{ card: true, card: false }', [], [], false],
+    ["enabled ? { card: true } : ['card']", ['card'], [], true],
+  ] satisfies [string, string[], string[], boolean][])(
+    'establishes membership for %j',
+    (expression, established, possible, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+      )
+
+      expect(analysis.evidence).toEqual({ established, possible, complete })
+      expect(analysis.references).toEqual(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      )
+    },
+  )
+
+  it('preserves reference certainty independently of shared branch membership', () => {
+    const result = external("enabled ? 'card' : 'card'")
+    const analysis = analyzeClassExpression(result.expression, result.valueSource)
+
+    expect(analysis.evidence).toEqual({
+      established: ['card'],
+      possible: [],
+      complete: true,
+    })
+    expect(analysis.references?.map((reference) => reference.kind)).toEqual([
+      'possible',
+      'possible',
+    ])
+  })
+
+  it('preserves mapping failures as incomplete evidence', () => {
+    const result = external("'card'")
+
+    Object.assign(result.expression.span, { end: 100 })
+
+    expect(analyzeClassExpression(result.expression, result.valueSource)).toEqual({
+      references: undefined,
+      evidence: { established: [], possible: [], complete: false },
+      contribution: { operations: new Map(), complete: false },
+    })
+  })
+
+  it('does not establish collection membership without collection support', () => {
+    const result = external("['card']")
+
+    expect(analyzeClassExpression(result.expression, result.valueSource).evidence).toEqual({
+      established: [],
+      possible: [],
+      complete: false,
+    })
+  })
+})
+
+describe('Angular primitive branch membership', () => {
+  it.each([
+    ["true && 'card'", ['card'], [], true],
+    ["false && 'card'", [], [], false],
+    ["null && 'card'", [], [], false],
+    ["'' && 'card'", [], [], true],
+    ["'enabled' && 'card'", ['card'], [], true],
+    ["1 && 'card'", ['card'], [], true],
+    ["0 && 'card'", [], [], false],
+    ["'' || 'card'", ['card'], [], true],
+    ["'card' || 'other'", ['card'], [], true],
+    ["false || 'card'", ['card'], [], true],
+    ["null || 'card'", ['card'], [], true],
+    ["null ?? 'card'", ['card'], [], true],
+    ["false ?? 'card'", [], [], false],
+    ["'' ?? 'card'", [], [], true],
+    ["'card' ?? 'other'", ['card'], [], true],
+    ["true ? 'card' : 'other'", ['card'], [], true],
+    ["false ? 'card' : 'other'", ['other'], [], true],
+    ["null ? 'card' : 'other'", ['other'], [], true],
+    ["true ? 'card' : classes", ['card'], [], true],
+    ['false && classes', [], [], false],
+    ["'card' || classes", ['card'], [], true],
+    ["((true)) && 'card'", ['card'], [], true],
+    ["((null)) ?? 'card'", ['card'], [], true],
+    ["enabled && 'card'", [], ['card'], false],
+    ["enabled ? 'card' : 'other'", [], ['card', 'other'], true],
+    ["true ? ['card'] : classes", ['card'], [], true],
+    ['false ? classes : { card: true }', ['card'], [], true],
+  ] satisfies [string, string[], string[], boolean][])(
+    'resolves primitive branch membership for %j',
+    (expression, established, possible, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+      )
+
+      expect(analysis.evidence).toEqual({ established, possible, complete })
+    },
+  )
+
+  it('preserves authored references from unselected conditional branches', () => {
+    const result = external("true ? 'card' : 'other'")
+    const analysis = analyzeClassExpression(result.expression, result.valueSource)
+
+    expect(analysis.references).toMatchObject([
+      { kind: 'possible', name: 'card' },
+      { kind: 'possible', name: 'other' },
+    ])
+  })
+
+  it('preserves authored logical AND reference discovery', () => {
+    const result = external("true && 'card'")
+    const analysis = analyzeClassExpression(result.expression, result.valueSource)
+
+    expect(analysis.references).toMatchObject([
+      { kind: 'unresolved', expression: 'true' },
+      { kind: 'possible', name: 'card' },
+    ])
+  })
+})
+
+describe('Angular expression contributions', () => {
+  it.each([
+    [
+      "'card active'",
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+    ["''", [], true],
+    ['classes', [], false],
+    ["enabled ? 'card' : ''", [['card', ['enable', 'defer']]], true],
+    ["enabled ? 'card' : 'card'", [['card', ['enable']]], true],
+    ["enabled ? 'card' : classes", [['card', ['enable', 'disable', 'defer']]], false],
+    ["true ? 'card' : 'hidden'", [['card', ['enable']]], true],
+    ["false ? 'card' : 'hidden'", [['hidden', ['enable']]], true],
+    ["true && 'card'", [['card', ['enable']]], true],
+    ["'card' || classes", [['card', ['enable']]], true],
+    ["null ?? 'card'", [['card', ['enable']]], true],
+    [
+      "['card', 'active']",
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+  ] satisfies [string, [string, string[]][], boolean][])(
+    'preserves contributions for %j',
+    (expression, operations, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+      )
+
+      expect(analysis.contribution).toEqual({
+        operations: new Map(operations),
+        complete,
+      })
+    },
+  )
+})
+
+describe('Angular binding-specific map contributions', () => {
+  it.each([
+    ['{ card: true }', 'native', [['card', ['enable']]], true],
+    ['{ card: false }', 'native', [['card', ['disable']]], true],
+    ['{ card: null }', 'native', [['card', ['disable']]], true],
+    ['{ card: undefined }', 'native', [['card', ['defer']]], true],
+    ['{ card: undefined }', 'ng-class', [['card', ['disable']]], true],
+    ['{ card: enabled }', 'native', [['card', ['enable', 'disable', 'defer']]], true],
+    ['{ card: enabled }', 'ng-class', [['card', ['enable', 'disable']]], true],
+    ["{ 'card active': true }", 'native', [], true],
+    [
+      "{ 'card active': true }",
+      'ng-class',
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+    ["{ 'card active': true, active: false }", 'native', [['active', ['disable']]], true],
+    [
+      "{ 'card active': true, active: false }",
+      'ng-class',
+      [
+        ['card', ['enable']],
+        ['active', ['enable', 'disable']],
+      ],
+      true,
+    ],
+    [
+      "{ active: false, 'card active': true }",
+      'ng-class',
+      [
+        ['active', ['disable', 'enable']],
+        ['card', ['enable']],
+      ],
+      true,
+    ],
+    ['enabled ? { card: false } : {}', 'native', [['card', ['disable', 'defer']]], true],
+    ['true ? { card: false } : { card: true }', 'native', [['card', ['disable']]], true],
+    ['{ card: true, card: false }', 'native', [], false],
+    ['{ card: true, ...classes }', 'ng-class', [], false],
+    ['{}', 'native', [], true],
+  ] satisfies [string, 'native' | 'ng-class', [string, string[]][], boolean][])(
+    'preserves operations for %j in %s mode',
+    (expression, mode, operations, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        mode,
+      )
+
+      expect(analysis.contribution).toMatchObject({
+        operations: new Map(operations),
+        complete,
+      })
+
+      if (mode === 'native') {
+        expect(analysis.contribution.rawKeys).toBeUndefined()
+      }
+
+      expect(analysis.references).toEqual(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      )
+    },
+  )
+})
+
+describe('Angular binding-specific array contributions', () => {
+  it.each([
+    ["['card', 'active']", 'native', ['card', 'active'], true],
+    ["['card', 'active']", 'ng-class', ['card', 'active'], true],
+    ["['card active']", 'native', [], true],
+    ["['card active']", 'ng-class', ['card', 'active'], true],
+    ["['card', 42]", 'native', ['card', '42'], true],
+    ["['card', 42]", 'ng-class', ['card'], false],
+    ["['card', variant]", 'native', ['card'], false],
+    ["['card', variant]", 'ng-class', ['card'], false],
+    ["['card', 'card']", 'native', ['card'], true],
+    ["['card', 'card']", 'ng-class', ['card'], true],
+    ["[('card')]", 'native', ['card'], true],
+    ["[('card')]", 'ng-class', ['card'], true],
+    ["['']", 'native', [], true],
+    ["['']", 'ng-class', [], true],
+    ["['card', null]", 'native', ['card'], false],
+    ["['card', false]", 'ng-class', ['card'], false],
+    ['[]', 'native', [], true],
+    ['[]', 'ng-class', [], true],
+  ] satisfies [string, 'native' | 'ng-class', string[], boolean][])(
+    'normalizes %j in %s mode',
+    (expression, mode, names, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        mode,
+      )
+
+      expect(analysis.contribution).toMatchObject({
+        operations: new Map(names.map((name) => [name, ['enable']])),
+        complete,
+      })
+
+      if (mode === 'native') {
+        expect(analysis.contribution.rawKeys).toBeUndefined()
+      }
+
+      expect(analysis.references).toEqual(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      )
+    },
+  )
+})
+
+describe('Angular alternative array contributions', () => {
+  it.each([
+    [
+      "['card', enabled ? 'active' : 'hidden']",
+      'native',
+      [
+        ['card', ['enable']],
+        ['active', ['enable', 'defer']],
+        ['hidden', ['defer', 'enable']],
+      ],
+      true,
+    ],
+    ["[enabled ? 'card' : 'card']", 'native', [['card', ['enable']]], true],
+    ["[enabled ? 'card active' : 'hidden']", 'native', [['hidden', ['defer', 'enable']]], true],
+    [
+      "[enabled ? 'card active' : 'card hidden']",
+      'ng-class',
+      [
+        ['card', ['enable']],
+        ['active', ['enable', 'defer']],
+        ['hidden', ['defer', 'enable']],
+      ],
+      true,
+    ],
+    ["[true ? 'card' : variant]", 'native', [['card', ['enable']]], true],
+    ["[false ? 'card' : 'hidden']", 'ng-class', [['hidden', ['enable']]], true],
+    ["[true && 'card']", 'native', [['card', ['enable']]], true],
+    ["['card' || variant]", 'native', [['card', ['enable']]], true],
+    ["[null ?? 'card']", 'ng-class', [['card', ['enable']]], true],
+    ["['' || 'card']", 'native', [['card', ['enable']]], true],
+    ["[enabled ? 'card' : variant]", 'native', [['card', ['enable', 'defer']]], false],
+    ["[variant ?? 'card']", 'native', [['card', ['enable', 'defer']]], false],
+  ] satisfies [string, 'native' | 'ng-class', [string, string[]][], boolean][])(
+    'preserves alternative entries for %j in %s mode',
+    (expression, mode, operations, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        mode,
+      )
+
+      expect(analysis.contribution).toMatchObject({
+        operations: new Map(operations),
+        complete,
+      })
+
+      if (mode === 'native') {
+        expect(analysis.contribution.rawKeys).toBeUndefined()
+      }
+
+      expect(analysis.references).toEqual(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      )
+    },
+  )
+})
+
+describe('Angular additive array contributions', () => {
+  it.each([
+    ["['card', enabled ? 'card' : '']", ['card'], [], true],
+    ["[enabled ? 'card' : '', 'card']", ['card'], [], true],
+    ["['card', enabled ? 'card' : 'active']", ['card'], ['active'], true],
+    ["[enabled ? 'card' : 'active', 'card']", ['card'], ['active'], true],
+    ["['card', enabled ? 'card' : variant]", ['card'], [], false],
+    ["[enabled ? 'card' : variant, 'card']", ['card'], [], false],
+    ["['card', variant]", ['card'], [], false],
+    ["[variant, 'card']", ['card'], [], false],
+  ] satisfies [string, string[], string[], boolean][])(
+    'combines additive entries for %j',
+    (expression, established, possible, complete) => {
+      const result = external(expression)
+
+      for (const mode of ['native', 'ng-class'] as const) {
+        const analysis = analyzeClassExpression(
+          result.expression,
+          result.valueSource,
+          undefined,
+          true,
+          mode,
+        )
+
+        const operations = analysis.contribution.operations
+
+        expect(analysis.contribution.complete).toBe(complete)
+
+        for (const name of established) {
+          expect(operations.get(name)).toEqual(['enable'])
+        }
+
+        for (const name of possible) {
+          expect(new Set(operations.get(name))).toEqual(new Set(['enable', 'defer']))
+        }
+
+        expect([...operations.keys()].sort()).toEqual([...established, ...possible].sort())
+
+        for (const values of operations.values()) {
+          expect(values).not.toContain('disable')
+        }
+      }
+    },
+  )
+})
+
+describe('Angular composed array contributions', () => {
+  it.each([
+    ["['card-' + 'active']", 'native', ['card-active'], true],
+    ["['card-' + 'active']", 'ng-class', ['card-active'], true],
+    ["['card' + ' active']", 'native', [], true],
+    ["['card' + ' active']", 'ng-class', ['card', 'active'], true],
+    ['[`card`]', 'native', ['card'], true],
+    ['[`card active`]', 'native', [], true],
+    ['[`card active`]', 'ng-class', ['card', 'active'], true],
+    ["[`card-${'active'}`]", 'native', ['card-active'], true],
+    ["[`card ${'active'}`]", 'ng-class', ['card', 'active'], true],
+    ["[('card-' + 'active')]", 'native', ['card-active'], true],
+    ["['' + '']", 'native', [], true],
+    ["['' + '']", 'ng-class', [], true],
+    ["['card-' + variant]", 'native', [], false],
+    ["['card-' + variant]", 'ng-class', [], false],
+    ['[`card-${variant}`]', 'native', [], false],
+    ["['card', `active-${variant}`]", 'native', ['card'], false],
+    ["['card', 'card-' + 'active']", 'native', ['card', 'card-active'], true],
+    ["['card' + ('-' + 'active')]", 'native', ['card-active'], true],
+  ] satisfies [string, 'native' | 'ng-class', string[], boolean][])(
+    'normalizes composed entries for %j in %s mode',
+    (expression, mode, names, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        mode,
+      )
+
+      expect(analysis.contribution).toMatchObject({
+        operations: new Map(names.map((name) => [name, ['enable']])),
+        complete,
+      })
+
+      if (mode === 'native') {
+        expect(analysis.contribution.rawKeys).toBeUndefined()
+      }
+
+      expect(analysis.references).toEqual(
+        extractClassExpression(result.expression, result.valueSource, undefined, true),
+      )
+    },
+  )
+})
+
+describe('Angular interpolation string conversion', () => {
+  it.each([
+    ["'card'", 'card'],
+    ["''", ''],
+    ['true', 'true'],
+    ['false', 'false'],
+    ['0', '0'],
+    ['42', '42'],
+    ['null', ''],
+    ['undefined', ''],
+    ['((false))', 'false'],
+    ['((null))', ''],
+    ["'card-' + 'active'", 'card-active'],
+    ["'card' + ' active'", 'card active'],
+    ['`card`', 'card'],
+    ["`card-${'active'}`", 'card-active'],
+    ['variant', undefined],
+    ['state.active', undefined],
+    ["'card-' + variant", undefined],
+    ['`card-${variant}`', undefined],
+    ["['card']", undefined],
+    ['{ card: true }', undefined],
+  ] satisfies [string, string | undefined][])(
+    'converts %j conservatively',
+    (expression, expected) => {
+      const result = external(expression)
+
+      expect(readInterpolationString(result.expression, result.valueSource)).toBe(expected)
+    },
+  )
+
+  it('respects the expression depth limit', () => {
+    const result = external("'card'")
+
+    expect(readInterpolationString(result.expression, result.valueSource, 64)).toBeUndefined()
+  })
+})
+
+describe('Angular interpolation membership', () => {
+  function staticFragment(value: string): AngularInterpolationFragment {
+    const result = external("''")
+
+    return {
+      kind: 'static',
+      start: 0,
+      end: value.length,
+      source: { ...result.valueSource, value },
+    }
+  }
+
+  function expressionFragment(value: string): AngularInterpolationFragment {
+    const result = external(value)
+
+    return {
+      kind: 'expression',
+      start: 0,
+      end: value.length,
+      source: result.valueSource,
+      expression: result.expression,
+    }
+  }
+
+  it.each([
+    ['card ', 'false', '', ['card', 'false'], true],
+    ['card ', 'true', '', ['card', 'true'], true],
+    ['card ', '42', '', ['card', '42'], true],
+    ['card ', 'null', '', ['card'], true],
+    ['card ', 'undefined', '', ['card'], true],
+    ['card-', "'active'", '', ['card-active'], true],
+    ['card-', "'active'", '-large', ['card-active-large'], true],
+    ['card ', "'active hidden'", '', ['card', 'active', 'hidden'], true],
+    ['card ', 'variant', '', ['card'], false],
+    ['card-', 'variant', '', [], false],
+    ['card ', 'variant', ' active', ['card', 'active'], false],
+    ['card-', 'variant', '-active', [], false],
+    ['', 'variant', '', [], false],
+    ['', "''", '', [], true],
+    ['card', 'null', '-active', ['card-active'], true],
+    ['card ', "'card'", '', ['card'], true],
+    ['', "'card-' + 'active'", '', ['card-active'], true],
+  ] satisfies [string, string, string, string[], boolean][])(
+    'establishes membership for %j + %j + %j',
+    (prefix, expression, suffix, established, complete) => {
+      expect(
+        analyzeClassInterpolationEvidence([
+          staticFragment(prefix),
+          expressionFragment(expression),
+          staticFragment(suffix),
+        ]),
+      ).toEqual({
+        established,
+        possible: [],
+        complete,
+      })
+    },
+  )
+
+  it('combines consecutive known expressions', () => {
+    expect(
+      analyzeClassInterpolationEvidence([
+        expressionFragment("'card-'"),
+        expressionFragment("'active'"),
+      ]),
+    ).toEqual({
+      established: ['card-active'],
+      possible: [],
+      complete: true,
+    })
+  })
+
+  it('preserves uncertainty across consecutive unknown expressions', () => {
+    expect(
+      analyzeClassInterpolationEvidence([
+        staticFragment('card '),
+        expressionFragment('first'),
+        expressionFragment('second'),
+        staticFragment(' active'),
+      ]),
+    ).toEqual({
+      established: ['card', 'active'],
+      possible: [],
+      complete: false,
+    })
+  })
+})
+
+describe('NgClass raw map keys', () => {
+  it.each([
+    ['{ card: true }', [['card', ['enable']]]],
+    ['{ card: false }', [['card', ['disable']]]],
+    ['{ card: undefined }', [['card', ['disable']]]],
+    ['{ card: enabled }', [['card', ['enable', 'disable']]]],
+    ["{ 'card active': true }", [['card active', ['enable']]]],
+    [
+      "{ 'card active': true, active: false }",
+      [
+        ['card active', ['enable']],
+        ['active', ['disable']],
+      ],
+    ],
+    [
+      "{ active: false, 'card active': true }",
+      [
+        ['active', ['disable']],
+        ['card active', ['enable']],
+      ],
+    ],
+    ["{ ' card ': true }", [[' card ', ['enable']]]],
+    ["{ '': false }", [['', ['disable']]]],
+    ['{}', []],
+  ] satisfies [string, [string, string[]][]][])(
+    'preserves authored directive keys for %j',
+    (expression, operations) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        'ng-class',
+      )
+
+      expect(analysis.contribution.rawKeys).toEqual({
+        operations: new Map(operations),
+        complete: true,
+      })
+    },
+  )
+
+  it.each(['{ card: true, card: false }', '{ card: true, ...classes }'])(
+    'does not establish raw keys for unsupported maps: %j',
+    (expression) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        'ng-class',
+      )
+
+      expect(analysis.contribution.rawKeys).toBeUndefined()
+      expect(analysis.contribution.complete).toBe(false)
+    },
+  )
+})
+
+describe('NgClass raw array keys', () => {
+  it.each([
+    ['[]', [], true],
+    ["['']", [['', ['enable']]], true],
+    ["['card']", [['card', ['enable']]], true],
+    ["['card active']", [['card active', ['enable']]], true],
+    [
+      "['card', 'active']",
+      [
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ],
+      true,
+    ],
+    ["['card', 'card']", [['card', ['enable']]], true],
+    ["[' card ']", [[' card ', ['enable']]], true],
+    ["['card-' + 'active']", [['card-active', ['enable']]], true],
+    ["[`card ${'active'}`]", [['card active', ['enable']]], true],
+    ["['card', variant]", [['card', ['enable']]], false],
+    ["['card', 42]", [['card', ['enable']]], false],
+    ['[variant]', [], false],
+    ["[enabled ? 'card' : 'card']", [['card', ['enable']]], true],
+    [
+      "[enabled ? 'card active' : 'card hidden']",
+      [
+        ['card active', ['enable', 'defer']],
+        ['card hidden', ['defer', 'enable']],
+      ],
+      true,
+    ],
+    [
+      "['card', enabled ? 'card' : 'active']",
+      [
+        ['card', ['enable']],
+        ['active', ['defer', 'enable']],
+      ],
+      true,
+    ],
+    ["[true ? 'card' : variant]", [['card', ['enable']]], true],
+    ["[null ?? 'card']", [['card', ['enable']]], true],
+    ["['card\u00a0active']", [['card\u00a0active', ['enable']]], true],
+  ] satisfies [string, [string, string[]][], boolean][])(
+    'preserves raw array keys for %j',
+    (expression, operations, complete) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        'ng-class',
+      )
+
+      expect(analysis.contribution.rawKeys).toEqual({
+        operations: new Map(operations),
+        complete,
+      })
+    },
+  )
+})
+
+describe('NgClass alternative raw map keys', () => {
+  it.each([
+    ['enabled ? { card: true } : { card: false }', [['card', ['enable', 'disable']]]],
+    ['enabled ? { card: true } : {}', [['card', ['enable', 'defer']]]],
+    [
+      "enabled ? { 'card active': true } : { active: false }",
+      [
+        ['card active', ['enable', 'defer']],
+        ['active', ['defer', 'disable']],
+      ],
+    ],
+    ['true ? { card: true } : { card: false }', [['card', ['enable']]]],
+  ] satisfies [string, [string, string[]][]][])(
+    'preserves alternative raw map keys for %j',
+    (expression, operations) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        'ng-class',
+      )
+
+      expect(analysis.contribution.rawKeys).toEqual({
+        operations: new Map(operations),
+        complete: true,
+      })
+    },
+  )
+})
+
+describe('Angular expression whitespace modes', () => {
+  it.each([
+    "'card\\u00a0active'",
+    "'card&#160;active'",
+    "'card\u2003active'",
+    '`card\u00a0active`',
+    "['card\\u00a0active']",
+    "{ 'card\\u00a0active': true }",
+  ])('extracts directive tokens from %j', (expression) => {
+    expectReferences(
+      external(expression),
+      [
+        ['static', 'card', 'card'],
+        ['static', 'active', 'active'],
+      ],
+      undefined,
+      true,
+      'angular',
+    )
+  })
+
+  it('preserves possible certainty for directive map keys', () => {
+    expectReferences(
+      external("{ 'card\\u00a0active': enabled }"),
+      [
+        ['possible', 'card', 'card'],
+        ['possible', 'active', 'active'],
+      ],
+      undefined,
+      true,
+      'angular',
+    )
+  })
+
+  it('propagates whitespace mode through conditional branches', () => {
+    expectReferences(
+      external("enabled ? 'card\\u00a0active' : 'hidden'"),
+      [
+        ['possible', 'card', 'card'],
+        ['possible', 'active', 'active'],
+        ['possible', 'hidden', 'hidden'],
+      ],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('preserves repeated directive token occurrences', () => {
+    expectReferences(
+      external("'card\\u00a0card'"),
+      [
+        ['static', 'card', 'card'],
+        ['static', 'card', 'card'],
+      ],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('preserves default CSS whitespace semantics', () => {
+    expectReferences(external("'card\\u00a0active'"), [
+      ['static', 'card\u00a0active', 'card\\u00a0active'],
+    ])
+  })
+
+  it('selects directive whitespace for NgClass analysis', () => {
+    const result = external("'card\\u00a0active'")
+    const analysis = analyzeClassExpression(
+      result.expression,
+      result.valueSource,
+      undefined,
+      true,
+      'ng-class',
+    )
+
+    expect(analysis.evidence).toEqual({
+      established: ['card', 'active'],
+      possible: [],
+      complete: true,
+    })
+
+    expect(analysis.references).toMatchObject([
+      { kind: 'static', name: 'card' },
+      { kind: 'static', name: 'active' },
+    ])
+  })
+})
+
+describe('Angular composed expression whitespace modes', () => {
+  it.each([
+    "'card' + '\\u00a0active'",
+    "'card\\u00a0' + 'active'",
+    "'card' + '&#160;active'",
+    "'card' + '\\u2003active'",
+    "`card\\u00a0${'active'}`",
+    "`${'card'}\\u00a0active`",
+    "('card' + '\\u00a0') + 'active'",
+    "['card' + '\\u00a0active']",
+  ])('extracts composed directive tokens from %j', (expression) => {
+    expectReferences(
+      external(expression),
+      [
+        ['static', 'card', 'card'],
+        ['static', 'active', 'active'],
+      ],
+      undefined,
+      true,
+      'angular',
+    )
+  })
+
+  it('establishes a boundary before an unknown operand', () => {
+    expectReferences(
+      external("'card\\u00a0' + variant"),
+      [
+        ['static', 'card', 'card'],
+        ['unresolved', 'variant', 'variant'],
+      ],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('establishes a boundary after an unknown operand', () => {
+    expectReferences(
+      external("variant + '\\u00a0active'"),
+      [
+        ['unresolved', 'variant', 'variant'],
+        ['static', 'active', 'active'],
+      ],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('establishes template boundaries around unknown substitutions', () => {
+    expectReferences(
+      external('`card\\u00a0${variant}\\u2003active`'),
+      [
+        ['static', 'card', 'card'],
+        ['unresolved', 'variant', 'variant'],
+        ['static', 'active', 'active'],
+      ],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('preserves uncertainty without a token boundary', () => {
+    expectReferences(
+      external("'card-' + variant"),
+      [['unresolved', 'variant', 'variant']],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('preserves default CSS composition boundaries', () => {
+    expectReferences(external("'card\\u00a0' + variant"), [['unresolved', 'variant', 'variant']])
+  })
+
+  it('preserves repeated composed token occurrences', () => {
+    expectReferences(
+      external("'card' + '\\u00a0card'"),
+      [
+        ['static', 'card', 'card'],
+        ['static', 'card', 'card'],
+      ],
+      undefined,
+      false,
+      'angular',
+    )
+  })
+
+  it('establishes composed directive membership', () => {
+    const result = external("'card' + '\\u00a0active'")
+    const analysis = analyzeClassExpression(
+      result.expression,
+      result.valueSource,
+      undefined,
+      true,
+      'ng-class',
+    )
+
+    expect(analysis.evidence).toEqual({
+      established: ['card', 'active'],
+      possible: [],
+      complete: true,
+    })
+
+    expect(analysis.contribution.rawKeys).toEqual({
+      operations: new Map([
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ]),
+      complete: true,
+    })
+  })
+
+  it('preserves composed raw array keys independently of references', () => {
+    const result = external("['card' + '\\u00a0active']")
+    const analysis = analyzeClassExpression(
+      result.expression,
+      result.valueSource,
+      undefined,
+      true,
+      'ng-class',
+    )
+
+    expect(analysis.references).toMatchObject([
+      { kind: 'static', name: 'card' },
+      { kind: 'static', name: 'active' },
+    ])
+
+    expect(analysis.contribution.rawKeys).toEqual({
+      operations: new Map([['card\u00a0active', ['enable']]]),
+      complete: true,
+    })
+  })
+})
+
+describe('NgClass raw string keys', () => {
+  it.each([
+    ["''", []],
+    ["'card'", ['card']],
+    ["'card active'", ['card', 'active']],
+    ["' card  active '", ['card', 'active']],
+    ["'card card'", ['card']],
+    ["'card\u00a0active'", ['card', 'active']],
+    ["'card-' + 'active'", ['card-active']],
+    ["'card' + ' active'", ['card', 'active']],
+    ['`card active`', ['card', 'active']],
+    ["`card ${'active'}`", ['card', 'active']],
+    ["('card active')", ['card', 'active']],
+    ['null', []],
+    ['undefined', []],
+    ["null ?? 'card'", ['card']],
+    ["true ? 'card' : variant", ['card']],
+  ] satisfies [string, string[]][])(
+    'preserves directive string keys for %j',
+    (expression, names) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        'ng-class',
+      )
+      const operations = new Map(names.map((name) => [name, ['enable']]))
+
+      expect(analysis.contribution).toEqual({
+        operations,
+        complete: true,
+        rawKeys: {
+          operations,
+          complete: true,
+        },
+      })
+
+      expect(analysis.references).toEqual(
+        extractClassExpression(result.expression, result.valueSource, undefined, true, 'angular'),
+      )
+    },
+  )
+
+  it.each(['variant', "'card-' + variant", '`card-${variant}`', '42', 'true'])(
+    'does not establish raw string keys for %j',
+    (expression) => {
+      const result = external(expression)
+      const analysis = analyzeClassExpression(
+        result.expression,
+        result.valueSource,
+        undefined,
+        true,
+        'ng-class',
+      )
+
+      expect(analysis.contribution.rawKeys).toBeUndefined()
+      expect(analysis.contribution.complete).toBe(false)
+    },
+  )
+
+  it('preserves alternative string and map keys', () => {
+    const result = external("enabled ? 'card active' : { card: false }")
+    const analysis = analyzeClassExpression(
+      result.expression,
+      result.valueSource,
+      undefined,
+      true,
+      'ng-class',
+    )
+
+    expect(analysis.contribution.rawKeys).toEqual({
+      operations: new Map([
+        ['card', ['enable', 'disable']],
+        ['active', ['enable', 'defer']],
+      ]),
+      complete: true,
+    })
+  })
+
+  it('preserves native string contribution representation', () => {
+    const result = external("'card active'")
+    const analysis = analyzeClassExpression(
+      result.expression,
+      result.valueSource,
+      undefined,
+      true,
+      'native',
+    )
+
+    expect(analysis.contribution).toEqual({
+      operations: new Map([
+        ['card', ['enable']],
+        ['active', ['enable']],
+      ]),
+      complete: true,
+    })
   })
 })

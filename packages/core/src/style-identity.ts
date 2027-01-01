@@ -5,6 +5,7 @@ import type {
   SourceLocation,
   StyleDeclaration,
   StyleScope,
+  StyleSelector,
   StylingAnalysisResult,
 } from '@deansu/contracts'
 
@@ -13,6 +14,13 @@ import type {
  */
 export function getSourceLocationKey(location: SourceLocation): string {
   return JSON.stringify([location.uri, location.range.start.offset, location.range.end.offset])
+}
+
+/**
+ * Identifies normalized selector evidence independently of object identity.
+ */
+export function getStyleSelectorKey(selector: StyleSelector): string {
+  return JSON.stringify(selector)
 }
 
 function getScopeIdentity(scope: StyleScope): readonly unknown[] {
@@ -62,6 +70,22 @@ export function getContextualDeclarationKey(
 }
 
 /**
+ * Identifies a declaration within one contextual stylesheet occurrence.
+ *
+ * Repeated imports and inclusions retain distinct identities while
+ * preserving their original authored source location.
+ *
+ * Occurrence keys identify an analysis snapshot, not persistent edit history.
+ */
+export function getDeclarationOccurrenceKey(
+  declaration: StyleDeclaration,
+  scopes: readonly StyleScope[],
+  occurrenceKey: string,
+): string {
+  return JSON.stringify([occurrenceKey, getContextualDeclarationKey(declaration, scopes)])
+}
+
+/**
  * Identifies equivalent normalized styling interpretations independently
  * of diagnostics and resource discovery metadata.
  */
@@ -71,6 +95,7 @@ export function getStylingFindingsKey(result: StylingAnalysisResult): string {
     result.rules,
     result.classDefinitions,
     result.customProperties,
+    result.customPropertyRegistrations,
   ])
 }
 
