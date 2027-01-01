@@ -23,6 +23,8 @@ export interface PlaygroundWorkspace {
   readonly items: readonly PlaygroundItem[]
   readonly nextId: number
   readonly applicationEntryId?: number
+  /** Discovered selections require current authored entry evidence. */
+  readonly applicationEntryOrigin?: 'discovered'
   readonly moduleStylesheetProfile?: NonNullable<
     ContextualStylesheetOptions['moduleStylesheetProfile']
   >
@@ -50,7 +52,8 @@ function requireItem(workspace: PlaygroundWorkspace, id: number): PlaygroundItem
 }
 
 /**
- * Selects an authored application entry independently of editor selection.
+ * Selects an application entry independently of editor selection.
+ * Discovered selections are subject to entry evidence revalidation.
  * Pass null to explicitly clear the stylesheet profile.
  */
 export function setPlaygroundApplicationEntry(
@@ -60,12 +63,24 @@ export function setPlaygroundApplicationEntry(
   workspace.applicationEntryId
     ? workspace.moduleStylesheetProfile
     : undefined,
+  origin: PlaygroundWorkspace['applicationEntryOrigin'] = id === workspace.applicationEntryId
+    ? workspace.applicationEntryOrigin
+    : undefined,
 ): PlaygroundWorkspace {
-  const { applicationEntryId, moduleStylesheetProfile: previousProfile, ...rest } = workspace
+  const {
+    applicationEntryId,
+    applicationEntryOrigin,
+    moduleStylesheetProfile: previousProfile,
+    ...rest
+  } = workspace
 
   const profile = moduleStylesheetProfile ?? undefined
 
-  if (applicationEntryId === id && previousProfile === profile) {
+  if (
+    applicationEntryId === id &&
+    previousProfile === profile &&
+    applicationEntryOrigin === origin
+  ) {
     return workspace
   }
 
@@ -80,6 +95,7 @@ export function setPlaygroundApplicationEntry(
   return {
     ...rest,
     applicationEntryId: id,
+    ...(origin === undefined ? {} : { applicationEntryOrigin: origin }),
     ...(profile === undefined ? {} : { moduleStylesheetProfile: profile }),
   }
 }

@@ -1293,6 +1293,368 @@ it('establishes application context through source inspection rather than editor
   expectColor('red', 'blue')
 })
 
+function prepareApplicationEntryLifecycleWorkspace(): void {
+  let workspace = createPlaygroundWorkspace()
+
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'Storefront.html',
+    '<html><body><main class="storefront">Storefront</main></body></html>',
+  )
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'Backoffice.html',
+    '<html><body><main class="backoffice">Backoffice</main></body></html>',
+  )
+
+  session.replaceWorkspace(workspace)
+}
+
+function deliberatelyInspectApplicationSource(editor: HTMLTextAreaElement): void {
+  const offset = editor.value.indexOf('<main')
+
+  expect(offset).toBeGreaterThanOrEqual(0)
+
+  editor.setSelectionRange(offset, offset)
+  editor.dispatchEvent(
+    new CustomEvent('select', {
+      bubbles: true,
+      detail: { userInitiated: true },
+    }),
+  )
+}
+
+async function settleApplicationEntryAnalysis(
+  get: ReturnType<typeof mountWorkspacePage>['get'],
+): Promise<void> {
+  await nextTick()
+  await vi.advanceTimersByTimeAsync(200)
+
+  await vi.waitFor(() => {
+    expect(['Analysis complete', 'Analysis limited']).toContain(
+      get('.ui-inspector-panel__status').textContent?.trim(),
+    )
+  })
+}
+
+describe('Application entry lifecycle', () => {
+  it('does not let superseded analysis consume a newer source selection', async () => {
+    prepareApplicationEntryLifecycleWorkspace()
+
+    const actual = createPlaygroundAnalyzer()
+    const original = session.workspace.value
+    const previous = await actual.analyze(original)
+
+    expect(previous.kind).toBe('updated')
+
+    const first = Promise.withResolvers<Awaited<ReturnType<typeof actual.analyze>>>()
+    const second = Promise.withResolvers<Awaited<ReturnType<typeof actual.analyze>>>()
+
+    const analyze = vi
+      .fn(actual.analyze)
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+
+    vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+    const { get } = mountWorkspacePage()
+
+    await vi.advanceTimersByTimeAsync(200)
+    expect(analyze).toHaveBeenCalledTimes(1)
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    session.updateContent(1, '<html><body><main>Updated Storefront</main></body></html>')
+
+    await vi.advanceTimersByTimeAsync(200)
+    expect(analyze).toHaveBeenCalledTimes(2)
+
+    session.selectTab(2)
+    await nextTick()
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    const current = session.workspace.value
+
+    first.resolve(previous)
+    await first.promise
+    await nextTick()
+
+    expect(session.workspace.value).toBe(current)
+    expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analyzing')
+
+    second.resolve(await actual.analyze(current))
+    await second.promise
+    await nextTick()
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBe(2)
+    expect(session.workspace.value.applicationEntryOrigin).toBe('discovered')
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+    expect(original.applicationEntryId).toBeUndefined()
+    expect(analyze).toHaveBeenCalledTimes(3)
+  })
+
+  it('rejects obsolete discovered entries independently of page reconciliation', async () => {
+    prepareApplicationEntryLifecycleWorkspace()
+
+    session.setApplicationEntry(1, undefined, 'discovered')
+
+    const analyzer = createPlaygroundAnalyzer()
+    const established = session.workspace.value
+    const previous = await analyzer.analyze(established)
+
+    expect(previous.kind).toBe('updated')
+
+    if (previous.kind !== 'updated') {
+      throw new Error('Expected established analysis')
+    }
+
+    expect(previous.result.applicationEntryUri).toBe('playground:///Storefront.html')
+
+    session.renameItem('1', 'storefront.css')
+    session.updateContent(1, '.storefront { color: red; }')
+
+    const current = session.workspace.value
+    const update = await analyzer.analyze(current)
+
+    expect(update.kind).toBe('updated')
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected current analysis')
+    }
+
+    expect(update.result.applicationEntryUri).toBe('playground:///Backoffice.html')
+    expect(update.result.applicationEntryUris).toEqual(['playground:///Backoffice.html'])
+    expect(update.result.moduleStylesheetProfile).toBeUndefined()
+
+    expect(session.workspace.value).toBe(current)
+    expect(current.applicationEntryId).toBe(1)
+
+    expect(previous.result.applicationEntryUri).toBe('playground:///Storefront.html')
+    expect(established.items[0]?.name).toBe('Storefront.html')
+    expect(Object.isFrozen(previous.result)).toBe(true)
+    expect(Object.isFrozen(update.result)).toBe(true)
+  })
+
+  it('preserves a configured framework entry without discovery evidence', async () => {
+    session.replaceWorkspace(
+      addPlaygroundFile(
+        createPlaygroundWorkspace(),
+        null,
+        'Storefront.vue',
+        '<template><main class="card">Storefront</main></template>',
+      ),
+    )
+
+    session.setApplicationEntry(1, 'retained-static-imports')
+
+    const configured = session.workspace.value
+    const actual = createPlaygroundAnalyzer()
+    const { get } = mountWorkspacePage()
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value).toBe(configured)
+
+    session.updateContent(1, '<template><main class="card">Updated</main></template>')
+    session.renameItem('1', 'Main.vue')
+
+    await settleApplicationEntryAnalysis(get)
+
+    const current = session.workspace.value
+    const update = await actual.analyze(current)
+
+    expect(current.applicationEntryId).toBe(1)
+    expect(current.moduleStylesheetProfile).toBe('retained-static-imports')
+    expect(current.applicationEntryOrigin).toBeUndefined()
+
+    expect(update.kind).toBe('updated')
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected current analysis')
+    }
+
+    expect(update.result.applicationEntryUri).toBe('playground:///Main.vue')
+    expect(update.result.moduleStylesheetProfile).toBe('retained-static-imports')
+    expect(update.result.applicationEntryUris).not.toContain('playground:///Main.vue')
+    expect(Object.isFrozen(update.result)).toBe(true)
+  })
+
+  it('preserves a discovered entry through an eligible rename', async () => {
+    prepareApplicationEntryLifecycleWorkspace()
+
+    const { get } = mountWorkspacePage()
+
+    await settleApplicationEntryAnalysis(get)
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    await settleApplicationEntryAnalysis(get)
+
+    const established = session.workspace.value
+
+    expect(established.applicationEntryId).toBe(1)
+    expect(established.applicationEntryOrigin).toBe('discovered')
+
+    session.renameItem('1', 'Main.html')
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBe(1)
+    expect(session.workspace.value.applicationEntryOrigin).toBe('discovered')
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+    expect(established.items[0]?.name).toBe('Storefront.html')
+    expect(session.activeFile.value?.name).toBe('Main.html')
+  })
+
+  it('does not replay a pending selection after its source changes', async () => {
+    prepareApplicationEntryLifecycleWorkspace()
+
+    const { get } = mountWorkspacePage()
+
+    session.selectTab(2)
+    await nextTick()
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    session.updateContent(2, '<html><body><main>Updated Backoffice</main></body></html>')
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  })
+
+  it('does not replay a pending selection into a replacement workspace', async () => {
+    prepareApplicationEntryLifecycleWorkspace()
+
+    const original = session.workspace.value
+    const { get } = mountWorkspacePage()
+
+    session.selectTab(2)
+    await nextTick()
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    prepareApplicationEntryLifecycleWorkspace()
+
+    expect(session.workspace.value).not.toBe(original)
+    expect(session.workspace.value).toEqual(original)
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+    expect(session.activeFile.value?.id).toBe(1)
+  })
+
+  it('does not establish an entry from pending programmatic selection', async () => {
+    prepareApplicationEntryLifecycleWorkspace()
+
+    const { get } = mountWorkspacePage()
+
+    session.selectTab(2)
+    await nextTick()
+
+    const editor = get<HTMLTextAreaElement>('textarea')
+
+    editor.setSelectionRange(5, 10)
+    editor.dispatchEvent(new Event('select', { bubbles: true }))
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it.each(['debounce', 'outstanding analysis'] as const)(
+    'honors deliberate source selection during %s',
+    async (phase) => {
+      prepareApplicationEntryLifecycleWorkspace()
+
+      const actual = createPlaygroundAnalyzer()
+      const pending = Promise.withResolvers<Awaited<ReturnType<typeof actual.analyze>>>()
+      const analyze = vi.fn(actual.analyze)
+
+      if (phase === 'outstanding analysis') {
+        analyze.mockReturnValueOnce(pending.promise)
+      }
+
+      vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+      const { get, view } = mountWorkspacePage()
+      const original = session.workspace.value
+
+      await view('cascade')
+
+      if (phase === 'outstanding analysis') {
+        await vi.advanceTimersByTimeAsync(200)
+        expect(analyze).toHaveBeenCalledTimes(1)
+      } else {
+        expect(analyze).not.toHaveBeenCalled()
+      }
+
+      expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analyzing')
+
+      session.selectTab(2)
+      await nextTick()
+
+      deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+      await nextTick()
+
+      if (phase === 'outstanding analysis') {
+        pending.resolve(await actual.analyze(original))
+        await pending.promise
+        await nextTick()
+      }
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationEntryId).toBe(2)
+      expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+      expect(original.applicationEntryId).toBeUndefined()
+      expect(session.activeFile.value?.id).toBe(2)
+    },
+  )
+
+  it.each(['entry evidence removed', 'renamed to stylesheet'] as const)(
+    'releases a discovered application entry when %s',
+    async (change) => {
+      prepareApplicationEntryLifecycleWorkspace()
+
+      const { get, view } = mountWorkspacePage()
+
+      await view('cascade')
+      await settleApplicationEntryAnalysis(get)
+
+      deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationEntryId).toBe(1)
+
+      const established = session.workspace.value
+
+      if (change === 'entry evidence removed') {
+        session.updateContent(1, '<main class="storefront">Fragment</main>')
+      } else {
+        session.renameItem('1', 'storefront.css')
+        session.updateContent(1, '.storefront { color: red; }')
+      }
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationEntryId).toBeUndefined()
+      expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+      expect(established.applicationEntryId).toBe(1)
+      expect(session.activeFile.value?.id).toBe(1)
+    },
+  )
+})
+
 it('preserves a manually selected cascade target across inspector views', async () => {
   prepareInspectorWorkspace()
 

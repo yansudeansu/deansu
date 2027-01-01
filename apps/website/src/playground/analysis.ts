@@ -92,8 +92,13 @@ export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
         return { kind: 'superseded' }
       }
 
-      const explicitEntryUri = getPlaygroundApplicationEntryUri(workspace)
+      const selectedEntryUri = getPlaygroundApplicationEntryUri(workspace)
       const candidates = update.result.applicationEntryUris ?? []
+      const explicitEntryUri =
+        workspace.applicationEntryOrigin === 'discovered' &&
+        !candidates.includes(selectedEntryUri ?? '')
+          ? undefined
+          : selectedEntryUri
       const applicationEntryUri =
         explicitEntryUri ?? (candidates.length === 1 ? candidates[0] : undefined)
 

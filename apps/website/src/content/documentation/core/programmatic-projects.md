@@ -605,6 +605,16 @@ entry document can establish its context. Opening editor tabs, following
 source links and inspecting associated stylesheets preserve the
 established context.
 
+Deliberate source inspection during pending analysis is reconciled
+when current analysis results become available. Subsequent workspace
+changes invalidate pending selection intentions.
+
+A selected discovered entry remains established while its authored
+entry evidence remains valid. Renaming an eligible entry preserves
+its context, but removing its entry evidence or converting it into
+a stylesheet releases that selection. Explicitly configured framework
+entries do not require automatic discovery evidence.
+
 The Cascade inspector's Active file and All elements scopes filter
 inspection within the available application context independently
 of entry selection.

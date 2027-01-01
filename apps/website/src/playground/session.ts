@@ -81,8 +81,9 @@ function closeFile(id: number): void {
 function setApplicationEntry(
   id: Parameters<typeof setPlaygroundApplicationEntry>[1],
   profile?: Parameters<typeof setPlaygroundApplicationEntry>[2],
+  origin?: Parameters<typeof setPlaygroundApplicationEntry>[3],
 ): void {
-  workspace.value = setPlaygroundApplicationEntry(workspace.value, id, profile)
+  workspace.value = setPlaygroundApplicationEntry(workspace.value, id, profile, origin)
 }
 
 function updateContent(id: number, content: string): void {
