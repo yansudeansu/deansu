@@ -173,10 +173,11 @@ export function getModuleBindingUsage(ast: File): ModuleBindingUsage {
         return
       }
 
-      // An exported runtime declaration exposes its binding outside
-      // the analyzed module, just like a separate local value export.
+      // A program-level exported runtime declaration exposes its binding
+      // outside the analyzed module, unlike a namespace-local declaration.
       if (
         node.type === 'ExportNamedDeclaration' &&
+        ancestors.at(-1)?.node === ast.program &&
         node.exportKind !== 'type' &&
         node.declaration?.type === 'VariableDeclaration' &&
         !node.declaration.declare
