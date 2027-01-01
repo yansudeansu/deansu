@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Provide a composed script interpreter for authored mounting and hydration operations with static mounting-target validation.
+
 ### Minor Changes
 
 - Extend template attribute, class directive and inline style evidence for contextual analysis.

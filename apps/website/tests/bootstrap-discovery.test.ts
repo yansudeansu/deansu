@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { createAngularScriptInterpreter } from '@deansu/adapter-angular'
+import { createSvelteScriptInterpreter } from '@deansu/adapter-svelte'
 import { createReactScriptInterpreter } from '@deansu/adapter-react'
 import { createVueScriptInterpreter } from '@deansu/adapter-vue'
 import { createScriptAdapter } from '@deansu/script-analysis'
@@ -320,5 +322,160 @@ describe('Authored React and Vue bootstrap discovery', () => {
 
     expect(result.status).not.toBe('complete')
     expect(result.applicationEntries ?? []).toEqual([])
+  })
+})
+
+describe('Authored Angular and Svelte bootstrap discovery', () => {
+  const composed = createScriptAdapter([
+    createAngularScriptInterpreter(),
+    createSvelteScriptInterpreter(),
+  ])
+
+  async function analyzeBootstrap(
+    content: string,
+    languageId: SourceDocument['languageId'] = 'typescript',
+  ) {
+    return composed.analyze({
+      uri: 'file:///arbitrary-bootstrap-source',
+      languageId,
+      content,
+    })
+  }
+
+  it.each([
+    [
+      'angular',
+      "import { bootstrapApplication } from '@angular/platform-browser'; bootstrapApplication(App)",
+    ],
+    [
+      'angular',
+      "import { bootstrapApplication as start } from '@angular/platform-browser'; start(App, config)",
+    ],
+    [
+      'angular',
+      "import * as Browser from '@angular/platform-browser'; Browser.bootstrapApplication(App)",
+    ],
+    [
+      'angular',
+      "import { platformBrowserDynamic } from '@angular/platform-browser-dynamic'; platformBrowserDynamic().bootstrapModule(AppModule)",
+    ],
+    [
+      'angular',
+      "import { platformBrowser } from '@angular/platform-browser'; platformBrowser().bootstrapModule(AppModule)",
+    ],
+    [
+      'angular',
+      "import { platformBrowserDynamic as platform } from '@angular/platform-browser-dynamic'; const p = platform(); p.bootstrapModule(AppModule)",
+    ],
+    ['svelte', "import { mount } from 'svelte'; mount(App, { target })"],
+    ['svelte', "import { hydrate as start } from 'svelte'; start(App, { target })"],
+    ['svelte', "import * as Svelte from 'svelte'; Svelte.mount(App, { target })"],
+    ['svelte', "import { mount } from 'svelte'; const app = mount(App, { target })"],
+  ])('recognizes authored %s bootstrap: %s', async (frameworkId, content) => {
+    const result = await analyzeBootstrap(content)
+
+    expect(result.status).toBe('complete')
+    expect(result.applicationEntries).toHaveLength(1)
+    expect(result.applicationEntries?.[0]).toMatchObject({
+      kind: 'bootstrap',
+      frameworkId,
+      evidence: { kind: 'source' },
+    })
+  })
+
+  it.each([
+    'bootstrapApplication(App)',
+    "import { bootstrapApplication } from './other'; bootstrapApplication(App)",
+    "import type { bootstrapApplication } from '@angular/platform-browser'; bootstrapApplication(App)",
+    "import { bootstrapApplication } from '@angular/platform-browser'; bootstrapApplication()",
+    "import { platformBrowserDynamic } from '@angular/platform-browser-dynamic'; platformBrowserDynamic()",
+    "import { platformBrowserDynamic } from '@angular/platform-browser-dynamic'; platformBrowserDynamic().bootstrapModule()",
+    "import { platformBrowser } from '@angular/platform-browser'; let p = platformBrowser(); p.bootstrapModule(AppModule)",
+    "import { platformBrowser } from '@angular/platform-browser'; const p = platformBrowser(); configure(p); p.bootstrapModule(AppModule)",
+    "import { bootstrapApplication } from '@angular/platform-browser'; function f(bootstrapApplication: any) { bootstrapApplication(App) }",
+    'mount(App, { target })',
+    "import { mount } from './other'; mount(App, { target })",
+    "import type { mount } from 'svelte'; mount(App, { target })",
+    "import { mount } from 'svelte'; mount(App)",
+    "import { hydrate } from 'svelte'; hydrate()",
+    "import * as Svelte from 'svelte'; Svelte.mount = other; Svelte.mount(App, { target })",
+    "import { mount } from 'svelte'; function f(mount: any) { mount(App, { target }) }",
+    "import App from './App.svelte'; new App({ target })",
+  ])('does not confirm unsupported bootstrap: %s', async (content) => {
+    const result = await analyzeBootstrap(content)
+
+    expect(result.applicationEntries ?? []).toEqual([])
+  })
+
+  it.each(['javascript', 'typescript', 'javascriptreact', 'typescriptreact'] as const)(
+    'discovers Angular and Svelte bootstrap in %s',
+    async (languageId) => {
+      const result = await analyzeBootstrap(
+        "import { bootstrapApplication } from '@angular/platform-browser'; import { mount } from 'svelte'; bootstrapApplication(App); mount(Other, { target })",
+        languageId,
+      )
+
+      expect(result.status).toBe('complete')
+      expect(result.applicationEntries?.map(({ frameworkId }) => frameworkId)).toEqual([
+        'angular',
+        'svelte',
+      ])
+    },
+  )
+
+  it.each([
+    [
+      'angular',
+      "import { bootstrapApplication } from '@angular/platform-browser'; bootstrapApplication()",
+    ],
+    ['angular', "import { platformBrowser } from '@angular/platform-browser'; platformBrowser()"],
+    ['svelte', "import { mount } from 'svelte'; mount(App)"],
+    ['svelte', "import { hydrate } from 'svelte'; hydrate(App)"],
+  ])('reports unresolved %s bootstrap evidence', async (frameworkId, content) => {
+    const result = await analyzeBootstrap(content)
+
+    expect(result.status).toBe('partial')
+    expect(result.applicationEntries).toEqual([])
+
+    const diagnostics = result.diagnostics.filter(({ code }) => code === 'bootstrap-unresolved')
+
+    expect(diagnostics).toHaveLength(1)
+    expect(diagnostics[0]).toMatchObject({
+      source: frameworkId,
+      severity: 'info',
+    })
+    expect(diagnostics[0]?.location).toBeDefined()
+    expect(diagnostics[0]?.relatedLocations).toHaveLength(1)
+  })
+
+  it('retains independent operations and their original locations', async () => {
+    const content = [
+      "import { bootstrapApplication } from '@angular/platform-browser'",
+      "import { mount } from 'svelte'",
+      'bootstrapApplication(First)',
+      'bootstrapApplication(Second)',
+      'mount(Third, { target: first })',
+      'mount(Fourth, { target: second })',
+    ].join('\n')
+
+    const result = await analyzeBootstrap(content)
+
+    expect(result.applicationEntries?.map(({ frameworkId }) => frameworkId)).toEqual([
+      'angular',
+      'angular',
+      'svelte',
+      'svelte',
+    ])
+
+    expect(
+      result.applicationEntries?.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual([
+      'bootstrapApplication(First)',
+      'bootstrapApplication(Second)',
+      'mount(Third, { target: first })',
+      'mount(Fourth, { target: second })',
+    ])
   })
 })

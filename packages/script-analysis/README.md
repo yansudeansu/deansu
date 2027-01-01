@@ -90,3 +90,27 @@ ownership, or establish application bootstrap behavior from imports alone.
 Framework provenance identifies the interpretation that produced a finding.
 It does not establish runtime component relationships, stylesheet inclusion,
 or cascade priority.
+
+### Angular and Svelte bootstrap operations
+
+Angular discovery recognizes imported `bootstrapApplication` calls and
+`bootstrapModule` completions on handles created by `platformBrowser` or
+`platformBrowserDynamic`. Independent module bootstrap operations retain
+distinct application entry evidence even when they share a platform handle.
+
+Module-level Angular bootstrap operations may use top-level `await` or
+non-computed `then`, `catch`, and `finally` promise chains. Evidence locations
+identify the original bootstrap operation rather than its promise wrappers.
+Nested control flow and arbitrary call chains are not inferred.
+
+Svelte discovery recognizes imported `mount` and `hydrate` calls.
+Statically missing or invalid mounting targets prevent confirmed discovery.
+Opaque options, spreads, and dynamic property expressions may supply a target
+at runtime and are not assumed to be invalid. Explicit properties retain their
+authored ordering when determining whether a target is missing.
+
+Legacy Svelte constructor-based mounting is not inferred.
+
+These operations establish authored application entry evidence, not proof of
+successful runtime execution, valid DOM targets, stylesheet inclusion, or
+stylesheet ordering. React and Vue retain factory-based application identity.

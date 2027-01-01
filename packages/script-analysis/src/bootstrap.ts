@@ -12,6 +12,9 @@ interface BootstrapApi {
   readonly module: string
   readonly name: string
   readonly minimumArguments: number
+  readonly validateArguments?: (call: CallExpression) => boolean
+  readonly identityOperation?: 'factory' | 'completion'
+  readonly promiseResult?: boolean
   readonly completionMethod?: string
   readonly completionArguments?: number
   readonly configurationMethods?: Readonly<Record<string, number>>
@@ -64,6 +67,7 @@ export function discoverBootstrapEntries(
   const usage = getModuleBindingUsage(ast)
   const unsafe = new Set(usage.unsafe)
   const recordedFactories = new Set<CallExpression>()
+  const recordedOperations = new Set<CallExpression>()
   const memberUses = usage.memberUses
   const directCalls = usage.directCalls
 
@@ -139,7 +143,8 @@ export function discoverBootstrapEntries(
       (candidate) =>
         candidate.module === binding.module &&
         candidate.name === name &&
-        hasArguments(call, candidate.minimumArguments),
+        hasArguments(call, candidate.minimumArguments) &&
+        (candidate.validateArguments?.(call) ?? true),
     )
 
     return api ? { call, api, binding } : undefined
@@ -189,7 +194,9 @@ export function discoverBootstrapEntries(
   }
 
   function record(handle: BootstrapHandle, completion: CallExpression): void {
-    if (recordedFactories.has(handle.call)) return
+    const identity = handle.api.identityOperation === 'completion' ? completion : handle.call
+
+    if (recordedOperations.has(identity)) return
 
     const nodes = [
       handle.binding.node,
@@ -208,6 +215,7 @@ export function discoverBootstrapEntries(
     if (completion.start == null || completion.end == null) return
 
     recordedFactories.add(handle.call)
+    recordedOperations.add(identity)
 
     entries.push({
       kind: 'bootstrap',
@@ -220,12 +228,11 @@ export function discoverBootstrapEntries(
     })
   }
 
-  function inspectCall(call: CallExpression): void {
+  function resolveOperation(call: CallExpression): BootstrapHandle | undefined {
     const direct = resolveFactory(call)
 
     if (direct && direct.api.completionMethod === undefined) {
-      record(direct, call)
-      return
+      return direct
     }
 
     const { callee } = call
@@ -235,7 +242,7 @@ export function discoverBootstrapEntries(
       callee.computed ||
       callee.property.type !== 'Identifier'
     ) {
-      return
+      return undefined
     }
 
     const handle =
@@ -250,7 +257,46 @@ export function discoverBootstrapEntries(
       handle.api.completionMethod === callee.property.name &&
       hasArguments(call, handle.api.completionArguments ?? 0)
     ) {
-      record(handle, call)
+      return handle
+    }
+
+    return undefined
+  }
+
+  function inspectOperation(expression: Node): void {
+    let candidate = expression
+    let requiresPromise = false
+
+    if (candidate.type === 'AwaitExpression') {
+      candidate = candidate.argument
+      requiresPromise = true
+    }
+
+    while (candidate.type === 'CallExpression') {
+      const handle = resolveOperation(candidate)
+
+      if (handle) {
+        if (!requiresPromise || handle.api.promiseResult) {
+          record(handle, candidate)
+        }
+        return
+      }
+
+      const { callee } = candidate
+
+      if (
+        callee.type !== 'MemberExpression' ||
+        callee.computed ||
+        callee.property.type !== 'Identifier' ||
+        !['then', 'catch', 'finally'].includes(callee.property.name) ||
+        callee.object.type !== 'CallExpression' ||
+        candidate.arguments.some((argument) => argument.type === 'SpreadElement')
+      ) {
+        return
+      }
+
+      requiresPromise = true
+      candidate = callee.object
     }
   }
 
@@ -261,9 +307,11 @@ export function discoverBootstrapEntries(
 
     if (node.type === 'VariableDeclaration') {
       for (const declaration of node.declarations) {
-        if (declaration.init?.type !== 'CallExpression') continue
+        if (!declaration.init) continue
 
-        inspectCall(declaration.init)
+        inspectOperation(declaration.init)
+
+        if (declaration.init.type !== 'CallExpression') continue
 
         if (
           node.kind !== 'const' ||
@@ -286,8 +334,8 @@ export function discoverBootstrapEntries(
           handles.set(declaration.id.name, handle)
         }
       }
-    } else if (node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression') {
-      inspectCall(node.expression)
+    } else if (node.type === 'ExpressionStatement') {
+      inspectOperation(node.expression)
     }
   }
 
@@ -305,6 +353,7 @@ export function discoverBootstrapEntries(
           'VariableDeclaration',
           'VariableDeclarator',
           'ExpressionStatement',
+          'AwaitExpression',
           'CallExpression',
           'MemberExpression',
         ].includes(ancestor.type),

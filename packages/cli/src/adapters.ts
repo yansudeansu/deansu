@@ -2,7 +2,11 @@ import { createAngularScriptInterpreter } from '@deansu/adapter-angular'
 import { createCssAdapter, cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
 import { createReactScriptInterpreter } from '@deansu/adapter-react'
-import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
+import {
+  createSvelteScriptInterpreter,
+  svelteAdapter,
+  svelteSelectorArgumentPseudos,
+} from '@deansu/adapter-svelte'
 import {
   createVueScriptInterpreter,
   vueAdapter,
@@ -16,6 +20,7 @@ const scriptAdapter = createScriptAdapter([
   createReactScriptInterpreter(),
   createAngularScriptInterpreter(),
   createVueScriptInterpreter(),
+  createSvelteScriptInterpreter(),
 ])
 
 const adapters: readonly DocumentAnalysisAdapter[] = [

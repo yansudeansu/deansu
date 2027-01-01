@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Discover authored standalone and module bootstrap operations, including independent platform completions and supported promise chains.
+
 ### Minor Changes
 
 - Reuse shared script-analysis module-binding validation while preserving existing Angular binding behavior.

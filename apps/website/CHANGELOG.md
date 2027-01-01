@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Discover authored Angular and Svelte application entries in ordinary script documents without relying on filenames.
+
 ### Minor Changes
 
 - Discover authored React and Vue application entries in ordinary Playground workspaces independently of example metadata and stylesheet ordering profiles.

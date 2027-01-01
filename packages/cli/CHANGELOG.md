@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Include Angular and Svelte bootstrap discovery in composed script analysis.
+
 ### Minor Changes
 
 - Register Vue script interpretation alongside React and Angular in composed script analysis.

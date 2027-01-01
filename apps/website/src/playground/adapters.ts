@@ -70,11 +70,13 @@ export async function createPlaygroundAdapters(key: string) {
       { createReactScriptInterpreter },
       { createAngularScriptInterpreter },
       { createVueScriptInterpreter },
+      { createSvelteScriptInterpreter },
     ] = await Promise.all([
       import('@deansu/script-analysis'),
       import('@deansu/adapter-react'),
       import('@deansu/adapter-angular'),
       import('@deansu/adapter-vue/script'),
+      import('@deansu/adapter-svelte/script'),
     ])
 
     adapters.push(
@@ -82,6 +84,7 @@ export async function createPlaygroundAdapters(key: string) {
         createReactScriptInterpreter(),
         createAngularScriptInterpreter(),
         createVueScriptInterpreter(),
+        createSvelteScriptInterpreter(),
       ]),
     )
   }

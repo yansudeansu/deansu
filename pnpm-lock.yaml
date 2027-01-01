@@ -452,6 +452,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
+      '@deansu/script-analysis':
+        specifier: workspace:^
+        version: link:../script-analysis
       svelte:
         specifier: 5.63.0
         version: 5.63.0(@typescript-eslint/types@8.76.0)

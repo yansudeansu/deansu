@@ -8,6 +8,7 @@
 
 ### Added
 
+- Support completion-based bootstrap identities, API-specific argument validation, and opt-in promise operation discovery.
 - Share lexical module-binding usage evidence across bootstrap interpreters, distinguishing unrelated names and shadowed bindings from runtime mutations and potential escapes.
 
 - Add shared module-level bootstrap discovery with import-binding validation, independent factory occurrence tracking, and source-located unresolved bootstrap diagnostics.
