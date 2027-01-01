@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Introduce optional authored application entry evidence with original source locations.
+
 - Extend markup contracts with attribute, class, structural and element identity evidence.
 - Expose authored module imports and contextual external template analysis inputs.
 - Add inline declaration inputs, selector tests, declaration value evidence and custom property registration contracts.

@@ -62,9 +62,43 @@ Module relationships can provide additional stylesheet associations
 when analysis spans multiple source documents.
 
 An application entry point limits analysis to the relevant application
-context. The `retained-static-imports` profile permits supported
-static imports to participate according to the supplied project
-assumptions.
+context. Framework adapters can expose authored application entry
+evidence with original source locations. Shared project analysis
+collects source-backed entry candidates from effective standalone
+document analyses and preserves their evidence in immutable snapshots.
+
+Standalone HTML entry discovery requires an authored document element.
+Contextually interpreted component templates do not independently
+establish application entries. Module graph roots alone do not
+establish authored application entry evidence.
+
+The playground establishes an unambiguous discovered entry
+automatically when no explicit entry is selected. Deliberate source
+selection within a discovered entry can establish an application
+context independently of editor tab navigation.
+Programmatic source selection and document updates do not explicitly
+select a different application entry.
+
+Pending deliberate selections are associated with the current
+workspace snapshot and editor revision. Only current analysis
+results can reconcile these intentions against authored entry
+evidence. Superseded analysis cannot consume a newer selection.
+
+The playground distinguishes discovered selections from explicitly
+configured entries. Discovered selections are revalidated against
+current entry candidates. An obsolete discovered selection is
+excluded from the effective analysis context and cleared through
+the immutable workspace update lifecycle. Explicitly configured
+entries are not invalidated solely by missing discovery evidence.
+
+When an obsolete selection is released, normal entry discovery
+rules apply. Any associated stylesheet profile is cleared rather
+than transferred to another application entry.
+
+The `retained-static-imports` profile permits supported static imports
+to participate according to the supplied project assumptions.
+Entry discovery does not imply this profile or establish runtime
+stylesheet insertion order.
 
 Stylesheet inclusion and insertion order are separate conclusions.
 A stylesheet may participate even when its position relative to

@@ -51,10 +51,42 @@ describe('Source editor selection evidence', () => {
       anchor: 3,
       head: 3,
       content: '.card {}',
+      userInitiated: false,
     })
 
     expect(content).not.toHaveBeenCalled()
   })
+
+  it.each(['select.pointer', 'select.keyboard'])(
+    'reports user-initiated selection for %s',
+    (userEvent) => {
+      const selection = vi.fn()
+      const content = vi.fn()
+
+      const editor = mount(() =>
+        h(UiCodeEditor, {
+          modelValue: '.card {}',
+          label: 'card.css',
+          onSelectionChange: selection,
+          'onUpdate:modelValue': content,
+        }),
+      )
+
+      editor.dispatch({
+        selection: { anchor: 2, head: 5 },
+        userEvent,
+      })
+
+      expect(selection).toHaveBeenLastCalledWith({
+        anchor: 2,
+        head: 5,
+        content: '.card {}',
+        userInitiated: true,
+      })
+
+      expect(content).not.toHaveBeenCalled()
+    },
+  )
 
   it('preserves original offsets for CRLF documents', () => {
     const selection = vi.fn()
@@ -76,6 +108,7 @@ describe('Source editor selection evidence', () => {
       anchor: 5,
       head: 10,
       content,
+      userInitiated: false,
     })
   })
 
@@ -105,6 +138,7 @@ describe('Source editor selection evidence', () => {
       anchor: 1,
       head: 1,
       content: 'xabc',
+      userInitiated: false,
     })
   })
 
@@ -154,6 +188,19 @@ describe('Source editor selection evidence', () => {
       anchor: 2,
       head: 2,
       content: '.card {}',
+      userInitiated: false,
+    })
+
+    editor.dispatch({
+      selection: { anchor: 4 },
+      userEvent: 'select.pointer',
+    })
+
+    expect(selection).toHaveBeenLastCalledWith(7, {
+      anchor: 4,
+      head: 4,
+      content: '.card {}',
+      userInitiated: true,
     })
   })
 })

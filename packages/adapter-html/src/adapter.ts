@@ -1,5 +1,6 @@
 import type {
   AnalysisDiagnostic,
+  ApplicationEntryEvidence,
   FrameworkAdapter,
   FrameworkAnalysisResult,
   SourceDocument,
@@ -62,6 +63,31 @@ export function createHtmlAdapter({
       try {
         const source = createHtmlSourceReader(document)
         const elements = normalizeElements(parsed.root, source)
+        const applicationEntries: ApplicationEntryEvidence[] = []
+
+        if (mode === 'document') {
+          for (const element of elements) {
+            if (
+              element.tagName !== 'html' ||
+              element.origin !== 'authored' ||
+              element.startTagLocation === undefined
+            ) {
+              continue
+            }
+
+            const location = element.startTagLocation
+
+            applicationEntries.push({
+              kind: 'document',
+              location,
+              evidence: {
+                kind: 'source',
+                reason: 'Authored standalone HTML document element',
+                locations: [location],
+              },
+            })
+          }
+        }
         const references = extractClassReferences(elements, source)
         const inline = extractInlineStyles(elements, source)
         const documentResolutionLimitation = extractDocumentBaseResolutionLimitation(elements)
@@ -84,6 +110,7 @@ export function createHtmlAdapter({
           status: diagnostics.length === 0 ? 'complete' : 'partial',
           diagnostics,
           elements,
+          applicationEntries,
           classReferences: references.classReferences,
           inlineStyles: inline.inlineStyles,
           styleBlocks,

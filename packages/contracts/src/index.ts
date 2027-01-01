@@ -29,6 +29,7 @@ export type {
   ExternalTemplateAnalyzer,
   ExternalTemplateReference,
   FrameworkAdapter,
+  ApplicationEntryEvidence,
   FrameworkAnalysisResult,
   ModuleImportReference,
 } from './framework-adapter.js'

@@ -41,7 +41,11 @@ import {
 import PlaygroundDependencyGraph from '../components/PlaygroundDependencyGraph.vue'
 import { usePlaygroundSession } from '../playground/session.js'
 import { presentPlaygroundLanguage } from '../playground/workspace-presentation.js'
-import { createPlaygroundWorkspace } from '../playground/workspace.js'
+import {
+  createPlaygroundWorkspace,
+  getPlaygroundApplicationEntryUri,
+  type PlaygroundWorkspace,
+} from '../playground/workspace.js'
 
 type View = 'preview' | 'explorer' | 'cascade' | 'diagnostics' | 'graph'
 type CascadeScope = 'file' | 'application'
@@ -64,6 +68,7 @@ const {
   selectItem,
   selectTab,
   closeFile,
+  setApplicationEntry,
   updateContent,
   createItem,
   renameItem,
@@ -103,6 +108,38 @@ const cascadeTarget = ref<string | null>(null)
 
 const sourceSelections = shallowRef<ReadonlyMap<number, UiCodeEditorSelection>>(new Map())
 
+let pendingApplicationSelection:
+  | {
+      readonly id: number
+      readonly workspace: PlaygroundWorkspace
+      readonly editorRevision: number
+      readonly selection: UiCodeEditorSelection
+    }
+  | undefined
+
+function establishApplicationFromSource(
+  id: number,
+  selection: UiCodeEditorSelection,
+  analysis: PlaygroundAnalysisResult,
+): boolean {
+  const file = files.value.find((candidate) => candidate.id === id)
+
+  if (
+    !file ||
+    file.content !== selection.content ||
+    analysis.applicationEntryUri === file.uri ||
+    !analysis.applicationEntryUris?.includes(file.uri) ||
+    !analysis.sourceDocuments.some(
+      (document) => document.uri === file.uri && document.content === selection.content,
+    )
+  ) {
+    return false
+  }
+
+  setApplicationEntry(id, undefined, 'discovered')
+  return true
+}
+
 function updateSourceSelection(id: number, selection: UiCodeEditorSelection): void {
   const file = activeFile.value
 
@@ -110,7 +147,31 @@ function updateSourceSelection(id: number, selection: UiCodeEditorSelection): vo
     return
   }
 
+  const previous = sourceSelections.value.get(id)
+
   sourceSelections.value = new Map(sourceSelections.value).set(id, selection)
+
+  if (
+    selection.userInitiated !== true ||
+    (previous?.anchor === selection.anchor && previous?.head === selection.head)
+  ) {
+    return
+  }
+
+  const analysis = result.value
+
+  if (!analysis || status.value !== 'ready') {
+    pendingApplicationSelection = {
+      id,
+      workspace: workspace.value,
+      editorRevision: editorRevision.value,
+      selection,
+    }
+    return
+  }
+
+  pendingApplicationSelection = undefined
+  establishApplicationFromSource(id, selection, analysis)
 }
 
 const applicationCascadeTargets = computed(() =>
@@ -224,6 +285,10 @@ const statusLabel = computed(() => {
 watch(
   workspace,
   (current, _previous, onCleanup) => {
+    if (pendingApplicationSelection?.workspace !== current) {
+      pendingApplicationSelection = undefined
+    }
+
     status.value = 'pending'
     result.value = null
     inspectorExpanded.value = false
@@ -235,6 +300,27 @@ watch(
         .analyze(current)
         .then((update) => {
           if (activeRun && update.kind === 'updated') {
+            const pending = pendingApplicationSelection
+            pendingApplicationSelection = undefined
+
+            if (
+              pending?.workspace === current &&
+              pending.editorRevision === editorRevision.value &&
+              establishApplicationFromSource(pending.id, pending.selection, update.result)
+            ) {
+              return
+            }
+
+            const selectedEntryUri = getPlaygroundApplicationEntryUri(current)
+
+            if (
+              current.applicationEntryOrigin === 'discovered' &&
+              !update.result.applicationEntryUris?.includes(selectedEntryUri ?? '')
+            ) {
+              setApplicationEntry(undefined)
+              return
+            }
+
             result.value = update.result
             status.value = 'ready'
           }
@@ -302,6 +388,7 @@ function cancel(): void {
 }
 
 function resetInspector(): void {
+  pendingApplicationSelection = undefined
   sourceSelections.value = new Map()
   cascadeScope.value = 'file'
   cascadeTarget.value = null

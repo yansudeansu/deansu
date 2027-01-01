@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Preserve authored application entry evidence in immutable analysis snapshots.
+- Expose source-backed application entry candidates from effective standalone document analyses.
+
 - Introduce contextual markup targets and stylesheet associations
   across authored documents, components and external templates.
 - Preserve authored module dependencies, stylesheet occurrences

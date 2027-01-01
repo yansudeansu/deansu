@@ -106,6 +106,12 @@ export interface ProjectAnalysisResult {
   readonly componentStyleBoundaries: readonly ComponentStyleBoundaryAnalysis[]
   readonly resourceRelationships: readonly ProjectResourceRelationship[]
 
+  /**
+   * Effective standalone documents with authored application entry evidence.
+   * Does not establish runtime execution or stylesheet insertion order.
+   */
+  readonly applicationEntryUris?: readonly string[]
+
   /** Potential authored module relationships within the project snapshot. */
   readonly moduleRelationships?: readonly ProjectModuleRelationship[]
 }
@@ -384,6 +390,20 @@ export function createProjectAnalyzer({
           discoveredRelationships,
         )
 
+        const applicationEntryUris = Object.freeze(
+          interpretation.documents
+            .filter(
+              (analysis) =>
+                analysis.kind === 'framework' &&
+                analysis.result.status !== 'failed' &&
+                analysis.result.applicationEntries?.some(
+                  (entry) => entry.evidence.kind === 'source',
+                ),
+            )
+            .map(({ document }) => document.uri)
+            .sort(),
+        )
+
         const moduleRelationships = await collectProjectModuleRelationships(
           interpretation.documents.flatMap((analysis) =>
             analysis.kind === 'framework' &&
@@ -546,6 +566,7 @@ export function createProjectAnalyzer({
           ),
           resourceRelationships,
           moduleRelationships,
+          applicationEntryUris,
         })
 
         return {

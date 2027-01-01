@@ -54,6 +54,13 @@ with those contexts. Consumers can supply an application entry
 point and a supported module stylesheet profile when the relevant
 project assumptions are known.
 
+Project analysis exposes authored entry candidates through
+`applicationEntryUris`, based on source evidence from effective
+standalone document analyses. Consumers remain responsible for
+establishing the application context and supplying any applicable
+stylesheet profile. Entry candidates do not establish runtime
+execution or stylesheet insertion order.
+
 | Operation                                  | Purpose                                                                   |
 | ------------------------------------------ | ------------------------------------------------------------------------- |
 | `getProjectModuleStylesheetOrder`          | Inspect authored module stylesheet ordering.                              |

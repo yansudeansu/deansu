@@ -61,6 +61,50 @@ describe('htmlAdapter', () => {
     ).toBe('.card { color: red; }')
   })
 
+  it('preserves authored application entry evidence and its source range', async () => {
+    const content =
+      '<!doctype html><!-- document --><html lang="en"><head></head><body></body></html>'
+
+    const result = await htmlAdapter.analyze(createDocument(content))
+    const entry = result.applicationEntries?.[0]
+
+    expect(result.applicationEntries).toHaveLength(1)
+
+    expect(entry).toMatchObject({
+      kind: 'document',
+      location: { uri: 'file:///index.html' },
+      evidence: { kind: 'source' },
+    })
+
+    expect(entry?.location).toEqual(result.elements?.[0]?.startTagLocation)
+
+    expect(
+      content.slice(entry?.location.range.start.offset, entry?.location.range.end.offset),
+    ).toBe('<html lang="en">')
+
+    expect(entry?.evidence.locations).toEqual([entry?.location])
+  })
+
+  it.each([
+    '',
+    '<main>Product</main>',
+    '<!doctype html><main>Product</main>',
+    '<!-- <html> --> <main>Product</main>',
+  ])('does not establish entry evidence from implicit document elements: %s', async (content) => {
+    const result = await htmlAdapter.analyze(createDocument(content))
+
+    expect(result.applicationEntries).toEqual([])
+  })
+
+  it('does not establish standalone entry evidence in fragment mode', async () => {
+    const adapter = createHtmlAdapter({ mode: 'fragment' })
+    const result = await adapter.analyze(
+      createDocument('<html><body><main>Product</main></body></html>'),
+    )
+
+    expect(result.applicationEntries).toEqual([])
+  })
+
   it('supports explicit fragment analysis', async () => {
     const adapter = createHtmlAdapter({ mode: 'fragment' })
     const result = await adapter.analyze(createDocument('<div class="card"></div>'))

@@ -387,3 +387,131 @@ describe('Playground session analysis invalidation boundaries', () => {
     expect(session.editorRevision.value).toBe(revision)
   })
 })
+
+describe('Playground session application context', () => {
+  const session = usePlaygroundSession()
+
+  beforeEach(() => {
+    session.replaceWorkspace(createPlaygroundWorkspace())
+  })
+
+  it('preserves the selected application context during editor navigation', () => {
+    session.createItem('file', null, 'Storefront.tsx')
+    session.createItem('file', null, 'Backoffice.tsx')
+
+    session.setApplicationEntry(1, 'retained-static-imports')
+
+    const workspace = session.workspace.value
+    const revision = session.editorRevision.value
+
+    session.selectTab(1)
+    session.selectTab(2)
+    session.closeFile(1)
+
+    expect(session.active.value).toBe(2)
+    expect(session.workspace.value).toBe(workspace)
+    expect(session.workspace.value.applicationEntryId).toBe(1)
+    expect(session.workspace.value.moduleStylesheetProfile).toBe('retained-static-imports')
+
+    session.closeFile(2)
+
+    expect(session.active.value).toBeNull()
+    expect(session.workspace.value).toBe(workspace)
+    expect(session.editorRevision.value).toBe(revision)
+  })
+
+  it('keeps explicit entry selection independent of stylesheet profile assumptions', () => {
+    session.createItem('file', null, 'Storefront.tsx')
+    session.createItem('file', null, 'Backoffice.tsx')
+
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+
+    session.setApplicationEntry(1)
+
+    expect(session.workspace.value.applicationEntryId).toBe(1)
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+
+    session.setApplicationEntry(1, 'retained-static-imports')
+
+    expect(session.workspace.value.moduleStylesheetProfile).toBe('retained-static-imports')
+
+    session.setApplicationEntry(2)
+
+    expect(session.workspace.value.applicationEntryId).toBe(2)
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+
+    session.setApplicationEntry(2, 'retained-static-imports')
+    session.setApplicationEntry(undefined)
+
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it('clears the stylesheet profile without changing the application entry', () => {
+    session.createItem('file', null, 'Storefront.tsx')
+    session.createItem('file', null, 'Backoffice.tsx')
+    session.setApplicationEntry(1, 'retained-static-imports')
+
+    const profiled = session.workspace.value
+    const revision = session.editorRevision.value
+
+    session.setApplicationEntry(1, null)
+
+    const unprofiled = session.workspace.value
+
+    expect(unprofiled).not.toBe(profiled)
+    expect(unprofiled.applicationEntryId).toBe(1)
+    expect(unprofiled.moduleStylesheetProfile).toBeUndefined()
+    expect(profiled.moduleStylesheetProfile).toBe('retained-static-imports')
+    expect(session.active.value).toBe(2)
+    expect(session.editorRevision.value).toBe(revision)
+
+    session.setApplicationEntry(1, null)
+
+    expect(session.workspace.value).toBe(unprofiled)
+  })
+
+  it('invalidates analysis only when the application context changes', () => {
+    session.createItem('file', null, 'Storefront.tsx')
+
+    const original = session.workspace.value
+    const revision = session.editorRevision.value
+
+    session.setApplicationEntry(1)
+
+    const rooted = session.workspace.value
+
+    expect(rooted).not.toBe(original)
+
+    session.setApplicationEntry(1)
+
+    expect(session.workspace.value).toBe(rooted)
+
+    session.setApplicationEntry(1, 'retained-static-imports')
+
+    const profiled = session.workspace.value
+
+    expect(profiled).not.toBe(rooted)
+
+    session.setApplicationEntry(1, 'retained-static-imports')
+    session.setApplicationEntry(1)
+
+    expect(session.workspace.value).toBe(profiled)
+    expect(session.editorRevision.value).toBe(revision)
+  })
+
+  it('does not inherit application context when replacing the workspace', () => {
+    session.createItem('file', null, 'Storefront.tsx')
+    session.setApplicationEntry(1, 'retained-static-imports')
+
+    const next = addPlaygroundFile(createPlaygroundWorkspace(), null, 'Backoffice.tsx')
+
+    session.replaceWorkspace(next)
+
+    expect(session.workspace.value).toBe(next)
+    expect(session.active.value).toBe(1)
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  })
+})

@@ -428,6 +428,19 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
     ...result,
     ...snapshotTemplateFindings(result),
     styleBlocks: Object.freeze(result.styleBlocks.map(snapshotStyleBlock)),
+    ...(result.applicationEntries
+      ? {
+          applicationEntries: Object.freeze(
+            result.applicationEntries.map((entry) =>
+              Object.freeze({
+                ...entry,
+                location: snapshotLocation(entry.location),
+                evidence: snapshotEvidence(entry.evidence),
+              }),
+            ),
+          ),
+        }
+      : {}),
     ...(result.moduleImports
       ? {
           moduleImports: Object.freeze(
