@@ -42,7 +42,7 @@ a script parser dependency through this architecture.
 
 ## Authored bootstrap discovery
 
-Bootstrap interpreters share conservative module-binding usage evidence for each parsed syntax tree. Unrelated property names, type syntax, labels and independently shadowed bindings do not invalidate application handles. Runtime writes, potential escapes and conflicting module declarations remain grounds for unresolved discovery.
+Bootstrap interpreters share conservative module-binding usage evidence for each parsed syntax tree. Unrelated property names, type syntax, labels and independently shadowed bindings do not invalidate application handles. Runtime writes, potential escapes and conflicting module declarations remain grounds for unresolved discovery. Local runtime exports expose their bindings outside the analyzed module and are treated as potential escapes. External re-exports, unrelated exported names and type-only exports do not invalidate local runtime bindings.
 
 Binding usage evidence is cached by syntax-tree identity. Script interpreters treat the shared tree as read-only; reparsed documents receive independent evidence. This analysis does not provide general symbol resolution, type checking or runtime execution guarantees.
 

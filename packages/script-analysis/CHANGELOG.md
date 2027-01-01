@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Correct bootstrap binding classification for exported runtime declarations, local value exports, external re-exports and type-only exports.
+
 ### Added
 
 - Share lexical module-binding usage evidence across bootstrap interpreters, distinguishing unrelated names and shadowed bindings from runtime mutations and potential escapes.

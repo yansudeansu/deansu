@@ -173,6 +173,21 @@ export function getModuleBindingUsage(ast: File): ModuleBindingUsage {
         return
       }
 
+      // An exported runtime declaration exposes its binding outside
+      // the analyzed module, just like a separate local value export.
+      if (
+        node.type === 'ExportNamedDeclaration' &&
+        node.exportKind !== 'type' &&
+        node.declaration?.type === 'VariableDeclaration' &&
+        !node.declaration.declare
+      ) {
+        for (const declarator of node.declaration.declarations) {
+          for (const name of Object.keys(getBindingIdentifiers(declarator.id))) {
+            unsafe.add(name)
+          }
+        }
+      }
+
       if (node.type !== 'Identifier') return
       if (declarations.has(node)) return
 
@@ -180,6 +195,24 @@ export function getModuleBindingUsage(ast: File): ModuleBindingUsage {
       const grandparent = ancestors.at(-2)?.node
 
       if (!parent) return
+
+      // Only the local side of a local runtime export refers to a
+      // binding in this module. Exported names and re-exports do not.
+      if (parent.type === 'ExportSpecifier') {
+        if (
+          grandparent?.type === 'ExportNamedDeclaration' &&
+          !grandparent.source &&
+          grandparent.exportKind !== 'type' &&
+          parent.exportKind !== 'type' &&
+          parent.local === node
+        ) {
+          unsafe.add(node.name)
+        }
+
+        return
+      }
+
+      if (parent.type === 'ExportNamespaceSpecifier') return
 
       if (
         (parent.type === 'LabeledStatement' ||
