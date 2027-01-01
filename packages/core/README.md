@@ -54,12 +54,53 @@ with those contexts. Consumers can supply an application entry
 point and a supported module stylesheet profile when the relevant
 project assumptions are known.
 
-Project analysis exposes authored entry candidates through
-`applicationEntryUris`, based on source evidence from effective
-standalone document analyses. Consumers remain responsible for
-establishing the application context and supplying any applicable
-stylesheet profile. Entry candidates do not establish runtime
-execution or stylesheet insertion order.
+### Authored application discovery
+
+Project analysis exposes distinct authored application identities
+through `applications` and preserves resolved and unresolved HTML
+script references through `htmlScriptRelationships`.
+
+Application identities distinguish standalone document entries,
+authored bootstrap operations, and bootstrap operations associated
+with individual HTML hosts. Multiple operations in one script and
+multiple hosts referencing the same script remain distinct.
+
+HTML script relationships are resolved against supported script
+documents available in the project snapshot. Module script
+relationships can contribute potential transitive module
+reachability. Classic script relationships do not establish
+transitive module reachability.
+
+Discovery does not acquire remote scripts, execute applications,
+or infer application entries from module graph roots.
+
+The `applicationEntryUris` collection remains available as a
+compatibility projection of authored entry document URIs. It does
+not distinguish individual application identities.
+
+Consumers can select a discovered application through
+`ContextualStylesheetOptions.applicationContextId`. Contextual
+stylesheet collection restricts markup contexts to the selected
+application's potentially reachable documents. Unknown identities
+do not establish a contextual association.
+
+The existing `applicationEntryUri` option remains available for
+explicit document-root selection.
+
+Application identities describe authored evidence within a project
+snapshot. Consumers with established document rename mappings can
+use `remapApplicationEntryId` to preserve selection continuity.
+Remapped identities must still be validated against current
+discovery results.
+
+Application discovery and potential reachability do not establish
+runtime rendering, stylesheet inclusion, or stylesheet insertion
+order. Styles associated with an HTML host can remain uncertain
+for framework markup.
+
+A supported module stylesheet profile requires independent
+evidence or explicit consumer configuration. Hosted application
+discovery does not establish a module stylesheet ordering profile.
 
 | Operation                                  | Purpose                                                                   |
 | ------------------------------------------ | ------------------------------------------------------------------------- |

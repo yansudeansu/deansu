@@ -32,6 +32,7 @@ export type {
   ApplicationEntryEvidence,
   FrameworkAnalysisResult,
   ModuleImportReference,
+  HtmlScriptReference,
 } from './framework-adapter.js'
 export type {
   InlineStyleContent,

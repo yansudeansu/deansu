@@ -8,6 +8,7 @@
 - Expose shared source position and location resolvers independently of the project analysis engine.
 
 - Introduce optional authored application entry evidence with original source locations.
+- Expose optional authored HTML script references with classic or module classification, original source locations, and resource resolution limitations.
 
 - Extend markup contracts with attribute, class, structural and element identity evidence.
 - Expose authored module imports and contextual external template analysis inputs.

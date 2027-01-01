@@ -9,6 +9,10 @@
 
 - Preserve authored application entry evidence in immutable analysis snapshots.
 - Expose source-backed application entry candidates from effective standalone document analyses.
+- Preserve authored HTML script references in immutable analysis snapshots and resolve supported relationships against available project documents.
+- Expose distinct application identities for standalone entries, individual bootstrap operations, and HTML-hosted applications.
+- Support application identity selection in contextual stylesheet analysis while preserving uncertain host associations and independent stylesheet ordering assumptions.
+- Support application identity URI remapping for consumer-managed document renames without establishing continued application validity.
 
 - Introduce contextual markup targets and stylesheet associations
   across authored documents, components and external templates.

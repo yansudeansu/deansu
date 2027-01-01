@@ -194,6 +194,15 @@ export {
   type SourceLanguageId,
 } from './source-language.js'
 
+export {
+  discoverProjectApplications,
+  remapApplicationEntryId,
+  type ApplicationEntryId,
+  type ProjectApplication,
+  type ProjectApplicationDiscovery,
+  type ProjectHtmlScriptRelationship,
+} from './project-applications.js'
+
 export type { ProjectModuleRelationship } from './project-module-relationships.js'
 export {
   getProjectModuleStylesheetOrder,

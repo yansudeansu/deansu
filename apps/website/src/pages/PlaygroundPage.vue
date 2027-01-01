@@ -127,8 +127,6 @@ function establishApplicationFromSource(
   if (
     !file ||
     file.content !== selection.content ||
-    analysis.applicationEntryUri === file.uri ||
-    !analysis.applicationEntryUris?.includes(file.uri) ||
     !analysis.sourceDocuments.some(
       (document) => document.uri === file.uri && document.content === selection.content,
     )
@@ -136,7 +134,38 @@ function establishApplicationFromSource(
     return false
   }
 
-  setApplicationEntry(id, undefined, 'discovered')
+  const candidates = (analysis.applications ?? []).filter(
+    ({ entry, host }) => entry.location.uri === file.uri || host?.location.uri === file.uri,
+  )
+
+  const start = Math.min(selection.anchor, selection.head)
+  const end = Math.max(selection.anchor, selection.head)
+
+  const matchingApplications =
+    candidates.length === 1
+      ? candidates
+      : candidates.filter(({ entry, host }) =>
+          [entry, host].some(
+            (evidence) =>
+              evidence !== undefined &&
+              evidence.location.uri === file.uri &&
+              start >= evidence.location.range.start.offset &&
+              start < evidence.location.range.end.offset &&
+              end <= evidence.location.range.end.offset,
+          ),
+        )
+
+  if (matchingApplications.length !== 1) {
+    return false
+  }
+
+  const application = matchingApplications[0]
+
+  if (!application || analysis.applicationContextId === application.id) {
+    return false
+  }
+
+  setApplicationEntry(id, null, 'discovered', application.id)
   return true
 }
 
@@ -315,7 +344,18 @@ watch(
 
             if (
               current.applicationEntryOrigin === 'discovered' &&
-              !update.result.applicationEntryUris?.includes(selectedEntryUri ?? '')
+              (current.applicationContextId !== undefined
+                ? !update.result.applications?.some(
+                    ({ id, entry, host }) =>
+                      id === current.applicationContextId &&
+                      (entry.location.uri === selectedEntryUri ||
+                        host?.location.uri === selectedEntryUri),
+                  )
+                : update.result.applications?.filter(
+                    ({ entry, host }) =>
+                      entry.location.uri === selectedEntryUri ||
+                      host?.location.uri === selectedEntryUri,
+                  ).length !== 1)
             ) {
               setApplicationEntry(undefined)
               return

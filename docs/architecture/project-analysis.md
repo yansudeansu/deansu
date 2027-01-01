@@ -235,6 +235,64 @@ Resolved relationships are inspected for dependency cycles.
 Resource resolution does not fetch remote resources, load missing
 files, execute application code, or evaluate project configuration.
 
+## Authored application discovery
+
+Project analysis collects authored application entry evidence
+from effective document analyses. Contextually interpreted
+component templates do not independently establish standalone
+HTML application entries.
+
+The shared contracts expose authored application entries and
+HTML script references independently of concrete parsers.
+Analysis snapshots preserve this evidence and its original
+source locations.
+
+Core resolves supported HTML script references using relative
+URL semantics against available script documents in the
+captured project snapshot. Unresolved references retain their
+authored evidence and resolution limitations.
+
+HTML script relationships remain separate from static module
+import relationships. Module script references can contribute
+potential transitive module reachability through the existing
+module graph. Classic script references establish only a
+potential relationship to their direct target.
+
+The project result exposes these relationships through
+`htmlScriptRelationships` and distinct application identities
+through `applications`.
+
+Application identities distinguish:
+
+- Standalone authored HTML document entries.
+- Individual authored bootstrap operations.
+- Bootstrap operations associated with individual HTML hosts.
+
+Multiple operations within one script remain distinct.
+Multiple HTML hosts referencing the same bootstrap also remain
+distinct. Module graph roots alone do not establish applications.
+
+Each application retains its authored entry evidence, optional
+host evidence, relevant script relationships, and potentially
+reachable document URIs.
+
+The existing `applicationEntryUris` collection remains a
+compatibility projection of authored entry document URIs rather
+than a complete representation of application identity.
+
+Application discovery is recomputed against the current project
+snapshot. Changing the selected application does not invalidate
+unchanged document analysis results.
+
+Consumers can use `remapApplicationEntryId` with established
+document URI rename mappings. Remapping preserves authored
+identity boundaries but does not establish that the application
+still exists in the updated snapshot.
+
+Discovery does not acquire remote scripts, execute applications,
+evaluate bundler configuration, establish runtime rendering,
+or prove stylesheet inclusion or insertion order.
+
 ## Contextual resource analysis
 
 A source document can participate in multiple analysis contexts.

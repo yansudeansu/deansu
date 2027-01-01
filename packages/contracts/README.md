@@ -62,6 +62,15 @@ structured selector tests and custom property registrations.
 Optional discovery collections distinguish unavailable analysis
 from completed discovery with an empty result.
 
+`HtmlScriptReference` describes authored external classic and module
+script references, including their specifiers, original source
+locations, and optional resource resolution limitations.
+
+Framework analysis results can expose these references through
+`htmlScriptReferences`. Script references and application entry
+evidence remain independent of runtime execution, stylesheet
+inclusion, and stylesheet ordering.
+
 Consumers using exhaustive switches should review the additional
 markup and selector variants.
 

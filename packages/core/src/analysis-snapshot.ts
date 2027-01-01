@@ -469,6 +469,27 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
           ),
         }
       : {}),
+    ...(result.htmlScriptReferences
+      ? {
+          htmlScriptReferences: Object.freeze(
+            result.htmlScriptReferences.map((reference) =>
+              Object.freeze({
+                ...reference,
+                location: snapshotLocation(reference.location),
+                specifierLocation: snapshotLocation(reference.specifierLocation),
+                ...(reference.resolutionLimitation
+                  ? {
+                      resolutionLimitation: Object.freeze({
+                        ...reference.resolutionLimitation,
+                        location: snapshotLocation(reference.resolutionLimitation.location),
+                      }),
+                    }
+                  : {}),
+              }),
+            ),
+          ),
+        }
+      : {}),
     ...(result.moduleImports
       ? {
           moduleImports: Object.freeze(

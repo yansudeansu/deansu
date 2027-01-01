@@ -3,6 +3,7 @@ import type { MarkupContext } from './markup-context.js'
 import { getSourceLocationKey } from './style-identity.js'
 import { getMarkupContextKey } from './markup-context-identity.js'
 import type { ProjectAnalysisResult } from './project-analysis.js'
+import type { ApplicationEntryId } from './project-applications.js'
 import {
   getProjectModuleStylesheetOrder,
   type ProjectModuleStylesheetOrder,
@@ -48,6 +49,10 @@ export interface ContextualStylesheetOccurrence {
  * stylesheet insertion order.
  */
 export interface ContextualStylesheetOptions {
+  /** Selects one discovered application in the current project snapshot. */
+  readonly applicationContextId?: ApplicationEntryId
+
+  /** Compatibility selection for an explicitly supplied document root. */
   readonly applicationEntryUri?: string
 
   /**
@@ -59,6 +64,7 @@ export interface ContextualStylesheetOptions {
 }
 
 export interface ContextualStylesheetAssociation {
+  readonly applicationContextId?: ApplicationEntryId
   readonly applicationEntryUri?: string
   readonly moduleStylesheetOrder?: ProjectModuleStylesheetOrder
   readonly moduleStylesheetProfile?: ContextualStylesheetOptions['moduleStylesheetProfile']
@@ -117,10 +123,27 @@ export function evaluateStylesheetResourceAssociation(
 }
 
 export function collectContextualStylesheets(
-  project: ProjectStylesheetOrderSource & Pick<ProjectAnalysisResult, 'moduleRelationships'>,
+  project: ProjectStylesheetOrderSource &
+    Pick<ProjectAnalysisResult, 'moduleRelationships' | 'applications'>,
   contexts: readonly MarkupContext[],
-  { applicationEntryUri, moduleStylesheetProfile }: ContextualStylesheetOptions = {},
+  {
+    applicationContextId,
+    applicationEntryUri: requestedEntryUri,
+    moduleStylesheetProfile,
+  }: ContextualStylesheetOptions = {},
 ): readonly ContextualStylesheetAssociation[] {
+  const application =
+    applicationContextId === undefined
+      ? undefined
+      : project.applications?.find(({ id }) => id === applicationContextId)
+
+  // A stale or unknown identity must not silently broaden the analysis.
+  if (applicationContextId !== undefined && application === undefined) {
+    return Object.freeze([])
+  }
+
+  const applicationEntryUri = application?.entry.location.uri ?? requestedEntryUri
+
   const orders = new Map<string, ProjectStylesheetOrder>()
   const associations: ContextualStylesheetAssociation[] = []
   const moduleGraph = createProjectModuleGraph(project.moduleRelationships ?? [])
@@ -137,6 +160,7 @@ export function collectContextualStylesheets(
   }
 
   const moduleStylesheetOrder =
+    application?.host !== undefined ||
     applicationEntryUri === undefined ||
     project.effectiveDocuments.some(
       ({ document }) => document.uri === applicationEntryUri && document.languageId === 'html',
@@ -187,9 +211,11 @@ export function collectContextualStylesheets(
       : undefined
 
   const applicationUris =
-    applicationEntryUri === undefined
-      ? undefined
-      : new Set(moduleGraph.getReachableModuleUris(applicationEntryUri))
+    application !== undefined
+      ? new Set(application.reachableDocumentUris)
+      : applicationEntryUri === undefined
+        ? undefined
+        : new Set(moduleGraph.getReachableModuleUris(applicationEntryUri))
 
   for (const context of contexts) {
     if (applicationUris !== undefined && !applicationUris.has(context.ownerUri)) {
@@ -214,7 +240,11 @@ export function collectContextualStylesheets(
         }),
     )
 
-    if (context.kind !== 'document' || context.analysis.document.languageId !== 'html') {
+    if (
+      application?.host !== undefined ||
+      context.kind !== 'document' ||
+      context.analysis.document.languageId !== 'html'
+    ) {
       const relatedUris =
         applicationUris ?? moduleGraph.getPotentiallyRelatedModuleUris(context.ownerUri)
 
@@ -226,11 +256,18 @@ export function collectContextualStylesheets(
         for (const [authoredIndex, occurrence] of getOrder(uri).orderedStyles.entries()) {
           const resource = getAuthoredStylesheetResource(occurrence)
 
-          if (
-            resource.location.uri !== uri ||
-            resource.scopes.length === 0 ||
-            resource.scopes.some(({ kind }) => kind !== 'global')
-          ) {
+          // Native HTML styles have no explicit framework scope. A selected
+          // host supplies potential document association, not proof that
+          // framework markup is rendered into that document.
+          const isSelectedHostResource =
+            application?.host?.location.uri === uri &&
+            resource.scopes.length === 0 &&
+            resource.component === undefined
+
+          const isGlobalResource =
+            resource.scopes.length > 0 && resource.scopes.every(({ kind }) => kind === 'global')
+
+          if (resource.location.uri !== uri || (!isSelectedHostResource && !isGlobalResource)) {
             continue
           }
 
@@ -292,6 +329,7 @@ export function collectContextualStylesheets(
 
     associations.push(
       Object.freeze({
+        ...(applicationContextId === undefined ? {} : { applicationContextId }),
         ...(applicationEntryUri === undefined ? {} : { applicationEntryUri }),
         ...(moduleStylesheetOrder === undefined ? {} : { moduleStylesheetOrder }),
         ...(appliedProfile === undefined ? {} : { moduleStylesheetProfile: appliedProfile }),

@@ -16,6 +16,10 @@
 - Establish application context through deliberate source inspection while preserving it during editor navigation.
 - Reconcile deliberate application entry selection during pending analysis and release discovered selections that lose authored entry evidence.
 - Keep application context, inspector scope and explicit stylesheet profiles independent.
+- Discover distinct HTML-hosted applications and multiple authored bootstrap operations within the same script.
+- Disambiguate application identities through deliberate source inspection without selecting ambiguous applications automatically.
+- Preserve application identity selection across valid document and folder renames, and release selections that lose current authored evidence.
+- Reuse unchanged document analyses when switching application identities while updating contextual stylesheet associations independently.
 
 - Use shared contextual cascade analysis for supported playground workspaces.
 - Support active-file inspection and source-position-aware element selection.

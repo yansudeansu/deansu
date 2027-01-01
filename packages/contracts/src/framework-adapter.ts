@@ -112,6 +112,20 @@ export interface ApplicationEntryEvidence extends FrameworkProvenance {
 }
 
 /**
+ * An authored external script reference in an HTML document.
+ *
+ * Does not establish script evaluation, application bootstrap,
+ * stylesheet inclusion or stylesheet insertion order.
+ */
+export interface HtmlScriptReference {
+  readonly kind: 'classic' | 'module'
+  readonly specifier: string
+  readonly location: SourceLocation
+  readonly specifierLocation: SourceLocation
+  readonly resolutionLimitation?: ResourceResolutionLimitation
+}
+
+/**
  * Represents normalized findings produced by a framework adapter.
  */
 export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
@@ -138,6 +152,9 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
    * These references do not establish runtime component relationships.
    */
   readonly moduleImports?: readonly ModuleImportReference[]
+
+  /** Authored HTML script references, independent of module imports. */
+  readonly htmlScriptReferences?: readonly HtmlScriptReference[]
 
   /** Undefined when external template discovery is unavailable. */
   readonly externalTemplateReferences?: readonly ExternalTemplateReference[]
