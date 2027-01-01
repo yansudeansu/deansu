@@ -29,6 +29,16 @@
           "id": "organisms-cascade-inspector--read-only",
           "name": "Read Only",
           "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-cascade-inspector--educational-references": {
+          "id": "organisms-cascade-inspector--educational-references",
+          "name": "Educational References",
+          "warning": "No static snippet: the story template could not be resolved statically."
+        },
+        "organisms-cascade-inspector--substituted-value": {
+          "id": "organisms-cascade-inspector--substituted-value",
+          "name": "Substituted Value",
+          "warning": "No static snippet: the story template could not be resolved statically."
         }
       }
     }
