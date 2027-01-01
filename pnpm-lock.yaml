@@ -482,6 +482,9 @@ importers:
       '@deansu/core':
         specifier: workspace:^
         version: link:../core
+      '@deansu/script-analysis':
+        specifier: workspace:^
+        version: link:../script-analysis
       '@vue/compiler-dom':
         specifier: 3.5.48
         version: 3.5.48
@@ -558,6 +561,9 @@ importers:
       '@babel/parser':
         specifier: 8.1.9
         version: 8.1.9
+      '@babel/types':
+        specifier: 8.1.8
+        version: 8.1.8
       '@deansu/adapter-utils':
         specifier: workspace:^
         version: link:../adapter-utils

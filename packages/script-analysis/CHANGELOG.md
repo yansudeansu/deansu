@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add shared module-level bootstrap discovery with import-binding validation, independent factory occurrence tracking, and source-located unresolved bootstrap diagnostics.
 - Shared script parsing with language-specific syntax support and authored
   source diagnostics.
 - Shared discovery of authored module and stylesheet imports.

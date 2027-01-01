@@ -5,6 +5,7 @@ import type {
   SourceDocument,
 } from '@deansu/contracts'
 import { discoverComponents } from './component.js'
+import { discoverReactBootstrap } from './bootstrap.js'
 import { discoverMarkup } from './markup.js'
 import type { ScriptImportEvidence, ScriptParseResult } from '@deansu/script-analysis'
 import { parseReactDocument } from './parser.js'
@@ -36,6 +37,8 @@ export function interpretReactDocument(
 
   try {
     const source = createReactSource(document)
+    const diagnostics = [...parsed.diagnostics]
+    const applicationEntries = discoverReactBootstrap(parsed, source, diagnostics)
     const components = discoverComponents(parsed.ast, source)
     const markup = discoverMarkup(parsed.ast, source, components.implementations)
     const imports = includeSharedImports
@@ -44,8 +47,12 @@ export function interpretReactDocument(
 
     return {
       documentUri: document.uri,
-      status: parsed.diagnostics.length === 0 ? 'complete' : 'partial',
-      diagnostics: parsed.diagnostics,
+      status: diagnostics.length === 0 ? 'complete' : 'partial',
+      diagnostics,
+      ...(applicationEntries !== undefined &&
+      (!includeSharedImports || applicationEntries.length > 0)
+        ? { applicationEntries }
+        : {}),
       elements: markup.elements,
       classReferences: markup.classReferences,
       componentDeclarations: components.declarations,

@@ -4,6 +4,7 @@
 
 ### Minor Changes
 
+- Discover authored React and Vue application entries in ordinary Playground workspaces independently of example metadata and stylesheet ordering profiles.
 - Use shared script analysis for JavaScript, TypeScript, JSX, and TSX playground documents.
 - Preserve framework-specific contextual findings and analysis-aware Angular language presentation.
 

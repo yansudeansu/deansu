@@ -4,6 +4,7 @@
 
 ### Minor Changes
 
+- Discover authored Vue application mounting in JavaScript and TypeScript, including supported application configuration chains, and expose a dedicated script interpreter entry point.
 - Discover supported local module and stylesheet imports from component scripts.
 - Extend template attribute, class binding and inline style evidence while preserving original source locations.
 

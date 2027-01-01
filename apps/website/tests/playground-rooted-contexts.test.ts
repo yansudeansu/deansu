@@ -475,3 +475,137 @@ export class ProductComponent {}`,
     expect(recovered.result.moduleStylesheetProfile).toBeUndefined()
   })
 })
+
+describe('Authored script application entry discovery', () => {
+  const reactBootstrap = `
+import { createRoot } from 'react-dom/client'
+import App from './Product'
+import './palette.css'
+
+createRoot(container).render(App)
+`
+
+  const vueBootstrap = `
+import { createApp } from 'vue'
+import App from './Product.vue'
+import './palette.css'
+
+createApp(App).use(router).mount('#app')
+`
+
+  it.each([
+    ['Launch.js', reactBootstrap],
+    ['Launch.ts', reactBootstrap],
+    ['Launch.jsx', reactBootstrap],
+    ['Launch.tsx', reactBootstrap],
+    ['Launch.js', vueBootstrap],
+    ['Launch.ts', vueBootstrap],
+    ['Launch.jsx', vueBootstrap],
+    ['Launch.tsx', vueBootstrap],
+  ])('discovers an authored bootstrap in %s without example metadata', async (name, content) => {
+    const workspace = addPlaygroundFile(createPlaygroundWorkspace(), null, name, content)
+
+    const result = await analyze(workspace)
+    const uri = `playground:///${name}`
+
+    expect(result.applicationEntryUris).toEqual([uri])
+    expect(result.applicationEntryUri).toBe(uri)
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+    expect(Object.isFrozen(result.applicationEntryUris)).toBe(true)
+  })
+
+  it('distinguishes authored bootstrap from unrelated graph roots', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    const files = [
+      ['Launch.ts', reactBootstrap],
+      ['Product.tsx', 'export default function Product() { return <article>Product</article> }'],
+      ['palette.css', 'article { color: red; }'],
+      ['Unrelated.ts', 'export const unrelated = true'],
+      ['main.ts', "import { createApp } from 'vue'; export const app = createApp(Product)"],
+      ['index.ts', "import { createRoot } from './Unrelated'; createRoot(container).render(App)"],
+    ] as const
+
+    for (const [name, content] of files) {
+      workspace = addPlaygroundFile(workspace, null, name, content)
+    }
+
+    const result = await analyze(workspace)
+
+    expect(result.applicationEntryUris).toEqual(['playground:///Launch.ts'])
+    expect(result.applicationEntryUri).toBe('playground:///Launch.ts')
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it('does not arbitrarily select between React and Vue applications', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(workspace, null, 'Storefront.ts', reactBootstrap)
+    workspace = addPlaygroundFile(workspace, null, 'Backoffice.ts', vueBootstrap)
+
+    const result = await analyze(workspace)
+
+    expect(result.applicationEntryUris).toEqual([
+      'playground:///Backoffice.ts',
+      'playground:///Storefront.ts',
+    ])
+    expect(result.applicationEntryUri).toBeUndefined()
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+
+    const selected = await analyze(setPlaygroundApplicationEntry(workspace, 2))
+
+    expect(selected.applicationEntryUri).toBe('playground:///Backoffice.ts')
+    expect(selected.applicationEntryUris).toEqual(result.applicationEntryUris)
+    expect(selected.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it.each([
+    "import { createRoot } from 'react-dom/client'; createRoot(container)",
+    "import { createApp } from 'vue'; createApp(App)",
+    "import { createApp } from 'vue'; const createApp = other; createApp(App).mount('#app')",
+    "import { createApp } from './other'; createApp(App).mount('#app')",
+    "import type { createApp } from 'vue'; createApp(App).mount('#app')",
+  ])('does not establish an application from unsupported evidence: %s', async (content) => {
+    const workspace = addPlaygroundFile(createPlaygroundWorkspace(), null, 'main.ts', content)
+
+    const result = await analyze(workspace)
+
+    expect(result.applicationEntryUris).toEqual([])
+    expect(result.applicationEntryUri).toBeUndefined()
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it('recovers bootstrap discovery without mutating earlier snapshots', async () => {
+    const analyzer = createPlaygroundAnalyzer()
+
+    const incomplete = addPlaygroundFile(
+      createPlaygroundWorkspace(),
+      null,
+      'Launch.ts',
+      "import { createApp } from 'vue'; createApp(App)",
+    )
+
+    const complete = addPlaygroundFile(createPlaygroundWorkspace(), null, 'Launch.ts', vueBootstrap)
+
+    const initial = await analyzer.analyze(incomplete)
+    const discovered = await analyzer.analyze(complete)
+    const removed = await analyzer.analyze(incomplete)
+    const recovered = await analyzer.analyze(complete)
+
+    if (
+      initial.kind !== 'updated' ||
+      discovered.kind !== 'updated' ||
+      removed.kind !== 'updated' ||
+      recovered.kind !== 'updated'
+    ) {
+      throw new Error('Expected completed project analyses')
+    }
+
+    expect(initial.result.applicationEntryUris).toEqual([])
+    expect(discovered.result.applicationEntryUris).toEqual(['playground:///Launch.ts'])
+    expect(removed.result.applicationEntryUris).toEqual([])
+    expect(recovered.result.applicationEntryUris).toEqual(['playground:///Launch.ts'])
+    expect(recovered.result.applicationEntryUri).toBe('playground:///Launch.ts')
+    expect(recovered.result.moduleStylesheetProfile).toBeUndefined()
+  })
+})

@@ -9,3 +9,5 @@ export type {
   ScriptInterpreter,
 } from './composition.js'
 export { createScriptAdapter } from './adapter.js'
+export { discoverBootstrapEntries } from './bootstrap.js'
+export { findConflictingModuleBindings } from './module-bindings.js'

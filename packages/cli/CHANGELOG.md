@@ -4,6 +4,7 @@
 
 ### Minor Changes
 
+- Register Vue script interpretation alongside React and Angular in composed script analysis.
 - Use composed script analysis for JavaScript, TypeScript, JSX, and TSX while retaining framework-specific interpretation capabilities.
 
 - Reuse shared source language detection from `@deansu/core`

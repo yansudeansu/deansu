@@ -3,7 +3,11 @@ import { createCssAdapter, cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
 import { createReactScriptInterpreter } from '@deansu/adapter-react'
 import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
-import { vueAdapter, vueSelectorArgumentPseudos } from '@deansu/adapter-vue'
+import {
+  createVueScriptInterpreter,
+  vueAdapter,
+  vueSelectorArgumentPseudos,
+} from '@deansu/adapter-vue'
 import type { LanguageId } from '@deansu/contracts'
 import { createAdapterRegistry, type DocumentAnalysisAdapter } from '@deansu/core'
 import { createScriptAdapter } from '@deansu/script-analysis'
@@ -11,6 +15,7 @@ import { createScriptAdapter } from '@deansu/script-analysis'
 const scriptAdapter = createScriptAdapter([
   createReactScriptInterpreter(),
   createAngularScriptInterpreter(),
+  createVueScriptInterpreter(),
 ])
 
 const adapters: readonly DocumentAnalysisAdapter[] = [

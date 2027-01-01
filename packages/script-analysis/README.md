@@ -40,6 +40,44 @@ Consumers configure the required framework interpreters explicitly.
 Non-script adapters and the shared project analysis engine do not acquire
 a script parser dependency through this architecture.
 
+## Authored bootstrap discovery
+
+Framework interpreters supply supported bootstrap APIs to shared
+script analysis. Discovery relies on authored import bindings and
+recognized module-level operations rather than filenames or module
+graph roots.
+
+Supported React operations include `createRoot` followed by `render`
+and direct `hydrateRoot` calls from `react-dom/client`.
+
+Supported Vue operations include `createApp` and `createSSRApp`
+followed by `mount`, including recognized configuration chains.
+
+Named, aliased, and namespace imports are supported. Independent
+factory occurrences remain distinct, while repeated rendering of
+the same recognized React root does not create additional entries.
+
+Recognizable module-level factory calls that cannot establish an
+application entry produce source-located informational diagnostics.
+Unresolved operations do not become confirmed application entries.
+
+Discovery is conservative. Binding screening is not a complete
+lexical scope analysis. Arbitrary aliases, escaped or mutable
+handles, nested control flow, dynamic imports, and unsupported
+configuration patterns are not resolved.
+
+Authored bootstrap evidence does not establish runtime execution,
+stylesheet inclusion, or stylesheet ordering. Application identity
+resolution and contextual selection remain separate project-analysis
+responsibilities.
+
+The current project-level URI compatibility projection cannot distinguish
+multiple application entries in the same source document. Distinct authored
+operations remain available in document-level evidence, but independent
+contextual selection of those operations requires richer application
+identity resolution. A single projected URI does not establish that only
+one application exists.
+
 ## Analysis limitations
 
 Composition does not execute application code, infer runtime framework
