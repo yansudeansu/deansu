@@ -4,6 +4,10 @@
 
 ### Minor Changes
 
+- Discover authored standalone HTML application entries in user-created workspaces.
+- Establish application context through deliberate source inspection while preserving it during editor navigation.
+- Keep application context, inspector scope and explicit stylesheet profiles independent.
+
 - Use shared contextual cascade analysis for supported playground workspaces.
 - Support active-file inspection and source-position-aware element selection.
 - Present declaration priority, supported value substitutions and original definition navigation.

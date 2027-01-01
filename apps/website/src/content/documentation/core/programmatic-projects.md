@@ -593,9 +593,31 @@ relevant declarations. When available, source links connect
 findings to the original markup, stylesheets and custom property
 definitions.
 
-Application entry points and supported stylesheet profiles can
-provide additional ordering evidence. Missing project relationships,
-dynamic imports and runtime-dependent styling can limit the result.
+Project analysis exposes authored application entry candidates through
+`applicationEntryUris`. Standalone HTML documents with an explicitly
+authored document element provide entry evidence. Component-owned
+external templates are not independent application entries.
+
+The playground automatically establishes an application context when
+exactly one entry candidate is available and no explicit entry is selected.
+When multiple candidates exist, deliberate source inspection within an
+entry document can establish its context. Opening editor tabs, following
+source links and inspecting associated stylesheets preserve the
+established context.
+
+The Cascade inspector's Active file and All elements scopes filter
+inspection within the available application context independently
+of entry selection.
+
+Application entry points limit the relevant application context.
+Supported stylesheet profiles can provide additional ordering
+evidence when their assumptions are explicitly supplied. Discovering
+an entry does not establish a stylesheet profile or runtime insertion
+order.
+
+Automatic framework bootstrap discovery is not yet available.
+Missing project relationships, dynamic imports and runtime-dependent
+styling can limit the result.
 
 See [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),

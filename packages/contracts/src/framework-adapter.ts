@@ -1,5 +1,6 @@
 import type { AdapterAnalysisResult, AdapterMetadata } from './adapter.js'
 import type { ComponentDeclaration, ComponentReference } from './component.js'
+import type { AnalysisEvidence } from './evidence.js'
 import type { StyleScope, StylesheetApplicability } from './context.js'
 import type { InlineStyleFinding } from './inline-style.js'
 import type { LanguageId } from './language.js'
@@ -99,11 +100,25 @@ export interface ExternalTemplateReference {
 }
 
 /**
+ * Authored evidence that a document establishes an application context.
+ *
+ * Does not establish runtime execution or stylesheet insertion order.
+ */
+export interface ApplicationEntryEvidence {
+  readonly kind: 'document' | 'bootstrap'
+  readonly location: SourceLocation
+  readonly evidence: AnalysisEvidence
+}
+
+/**
  * Represents normalized findings produced by a framework adapter.
  */
 export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
   readonly classReferences: readonly ClassReference[]
   readonly styleBlocks: readonly EmbeddedStyleBlock[]
+
+  /** Undefined when application entry discovery is unavailable. */
+  readonly applicationEntries?: readonly ApplicationEntryEvidence[]
 
   /** Undefined when component declaration discovery is unavailable. */
   readonly componentDeclarations?: readonly ComponentDeclaration[]

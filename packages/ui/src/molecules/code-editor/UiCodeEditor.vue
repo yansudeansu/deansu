@@ -124,6 +124,9 @@ onMounted(() => {
               anchor: sourceOffset(content, anchor),
               head: sourceOffset(content, head),
               content,
+              userInitiated:
+                !update.docChanged &&
+                update.transactions.some((transaction) => transaction.isUserEvent('select')),
             })
           }
         }),

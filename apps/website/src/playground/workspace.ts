@@ -51,18 +51,21 @@ function requireItem(workspace: PlaygroundWorkspace, id: number): PlaygroundItem
 
 /**
  * Selects an authored application entry independently of editor selection.
+ * Pass null to explicitly clear the stylesheet profile.
  */
 export function setPlaygroundApplicationEntry(
   workspace: PlaygroundWorkspace,
   id: number | undefined,
-  moduleStylesheetProfile: ContextualStylesheetOptions['moduleStylesheetProfile'] = id ===
+  moduleStylesheetProfile: ContextualStylesheetOptions['moduleStylesheetProfile'] | null = id ===
   workspace.applicationEntryId
     ? workspace.moduleStylesheetProfile
     : undefined,
 ): PlaygroundWorkspace {
   const { applicationEntryId, moduleStylesheetProfile: previousProfile, ...rest } = workspace
 
-  if (applicationEntryId === id && previousProfile === moduleStylesheetProfile) {
+  const profile = moduleStylesheetProfile ?? undefined
+
+  if (applicationEntryId === id && previousProfile === profile) {
     return workspace
   }
 
@@ -77,7 +80,7 @@ export function setPlaygroundApplicationEntry(
   return {
     ...rest,
     applicationEntryId: id,
-    ...(moduleStylesheetProfile === undefined ? {} : { moduleStylesheetProfile }),
+    ...(profile === undefined ? {} : { moduleStylesheetProfile: profile }),
   }
 }
 

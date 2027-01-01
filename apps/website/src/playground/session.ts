@@ -6,6 +6,7 @@ import {
   getPlaygroundFiles,
   removePlaygroundItem,
   renamePlaygroundItem,
+  setPlaygroundApplicationEntry,
   updatePlaygroundFile,
   type PlaygroundWorkspace,
 } from './workspace.js'
@@ -75,6 +76,13 @@ function closeFile(id: number): void {
       selectTab(active.value)
     }
   }
+}
+
+function setApplicationEntry(
+  id: Parameters<typeof setPlaygroundApplicationEntry>[1],
+  profile?: Parameters<typeof setPlaygroundApplicationEntry>[2],
+): void {
+  workspace.value = setPlaygroundApplicationEntry(workspace.value, id, profile)
 }
 
 function updateContent(id: number, content: string): void {
@@ -154,6 +162,7 @@ export function usePlaygroundSession() {
     selectItem,
     selectTab,
     closeFile,
+    setApplicationEntry,
     updateContent,
     createItem,
     renameItem,

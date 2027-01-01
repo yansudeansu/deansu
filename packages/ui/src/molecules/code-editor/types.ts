@@ -17,4 +17,7 @@ export interface UiCodeEditorSelection {
   readonly anchor: number
   readonly head: number
   readonly content: string
+
+  /** Whether the selection originates from a user selection interaction. */
+  readonly userInitiated?: boolean
 }

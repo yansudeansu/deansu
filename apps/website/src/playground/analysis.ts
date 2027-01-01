@@ -92,7 +92,10 @@ export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
         return { kind: 'superseded' }
       }
 
-      const applicationEntryUri = getPlaygroundApplicationEntryUri(workspace)
+      const explicitEntryUri = getPlaygroundApplicationEntryUri(workspace)
+      const candidates = update.result.applicationEntryUris ?? []
+      const applicationEntryUri =
+        explicitEntryUri ?? (candidates.length === 1 ? candidates[0] : undefined)
 
       if (applicationEntryUri === undefined) {
         return update
@@ -103,7 +106,7 @@ export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
         result: Object.freeze({
           ...update.result,
           applicationEntryUri,
-          ...(workspace.moduleStylesheetProfile === undefined
+          ...(explicitEntryUri === undefined || workspace.moduleStylesheetProfile === undefined
             ? {}
             : { moduleStylesheetProfile: workspace.moduleStylesheetProfile }),
         }),

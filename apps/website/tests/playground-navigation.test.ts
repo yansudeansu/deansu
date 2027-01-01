@@ -1,6 +1,6 @@
 import type { ProjectAnalysisUpdate } from '@deansu/core'
 import type { UiSourceEditorFile } from '@deansu/ui/editor'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import PlaygroundPage from '../src/pages/PlaygroundPage.vue'
 import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
@@ -38,7 +38,7 @@ vi.mock('@deansu/ui/editor', async () => {
         },
         modelValue: Number,
       },
-      emits: ['update:modelValue', 'update:content', 'close'],
+      emits: ['update:modelValue', 'update:content', 'close', 'selection-change'],
       setup(props, { expose, emit, slots }) {
         const input = shallowRef<HTMLTextAreaElement>()
 
@@ -72,6 +72,19 @@ vi.mock('@deansu/ui/editor', async () => {
                     'aria-label': file.label,
                     value: file.content,
                     onInput: () => emit('update:content', file.id, input.value?.value),
+                    onSelect: (event: Event) => {
+                      const editor = input.value
+
+                      if (editor) {
+                        emit('selection-change', file.id, {
+                          anchor: editor.selectionStart,
+                          head: editor.selectionEnd,
+                          content: editor.value,
+                          userInitiated:
+                            event instanceof CustomEvent && event.detail?.userInitiated === true,
+                        })
+                      }
+                    },
                   }),
                 ]
               : slots['empty-actions']?.(),
@@ -85,8 +98,13 @@ vi.mock('@deansu/ui/editor', async () => {
 const session = usePlaygroundSession()
 
 beforeEach(() => {
+  vi.useFakeTimers()
   vi.clearAllMocks()
   session.replaceWorkspace(createPlaygroundWorkspace())
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 function mountWorkspacePage() {
@@ -120,6 +138,9 @@ function mountWorkspacePage() {
   }
 
   async function ready() {
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(200)
+
     await vi.waitFor(() => {
       expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analysis complete')
     })
@@ -347,6 +368,8 @@ it('navigates to original source ranges from all four analysis views', async () 
 
   expect(session.editorFiles.value).toHaveLength(1)
 
+  const originalWorkspace = session.workspace.value
+
   await view('explorer')
 
   expect(await jump('styles.css', '.ui-findings-explorer')).toContain('card')
@@ -376,6 +399,9 @@ it('navigates to original source ranges from all four analysis views', async () 
   expect(await jump('styles.css', '[aria-label="Graph relationships"]')).toContain('card')
 
   expect(session.editorFiles.value).toHaveLength(2)
+  expect(session.workspace.value).toBe(originalWorkspace)
+  expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
 })
 
 it.each(['explorer', 'graph'] as const)(
@@ -1128,6 +1154,143 @@ it('updates cascade declaration evidence when selecting another target', async (
   expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
   expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('10px')
   expect(session.workspace.value).toBe(original)
+})
+
+it('establishes application context through source inspection rather than editor navigation', async () => {
+  let workspace = createPlaygroundWorkspace()
+
+  function document(name: string, stylesheet: string): string {
+    return [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<head>',
+      '<title>' + name + '</title>',
+      '<link rel="stylesheet" href="./' + stylesheet + '">',
+      '</head>',
+      '<body>',
+      '<main class="card">' + name + '</main>',
+      '</body>',
+      '</html>',
+    ].join('\n')
+  }
+
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'Storefront.html',
+    document('Storefront', 'storefront.css'),
+  )
+  workspace = addPlaygroundFile(workspace, null, 'storefront.css', '.card { color: red; }')
+  workspace = addPlaygroundFile(
+    workspace,
+    null,
+    'Backoffice.html',
+    document('Backoffice', 'backoffice.css'),
+  )
+  workspace = addPlaygroundFile(workspace, null, 'backoffice.css', '.card { color: blue; }')
+
+  session.replaceWorkspace(workspace)
+
+  const { get, view, ready } = mountWorkspacePage()
+
+  async function inspectSource(text: string) {
+    const editor = get<HTMLTextAreaElement>('textarea')
+    const offset = editor.value.indexOf(text)
+
+    expect(offset).toBeGreaterThanOrEqual(0)
+
+    editor.setSelectionRange(offset, offset)
+    editor.dispatchEvent(
+      new CustomEvent('select', {
+        bubbles: true,
+        detail: { userInitiated: true },
+      }),
+    )
+
+    await nextTick()
+    await ready()
+  }
+
+  function expectColor(expected: string, excluded: string) {
+    const rows = get('.ui-cascade-inspector__rows')
+
+    expect(rows.textContent).toContain('color: ' + expected + ';')
+    expect(rows.textContent).not.toContain('color: ' + excluded + ';')
+  }
+
+  await view('cascade')
+  await ready()
+
+  expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+
+  await inspectSource('class="card"')
+
+  expect(session.workspace.value.applicationEntryId).toBe(1)
+  expectColor('red', 'blue')
+
+  const storefront = session.workspace.value
+
+  session.selectTab(2)
+  await nextTick()
+
+  await inspectSource('color')
+
+  expect(session.workspace.value).toBe(storefront)
+  expectColor('red', 'blue')
+
+  get<HTMLInputElement>('input[value="application"]').click()
+  await nextTick()
+
+  expectColor('red', 'blue')
+
+  session.selectTab(3)
+  await nextTick()
+
+  expect(session.workspace.value).toBe(storefront)
+  expectColor('red', 'blue')
+
+  const backofficeEditor = get<HTMLTextAreaElement>('textarea')
+  const programmaticOffset = backofficeEditor.value.indexOf('<main')
+
+  expect(programmaticOffset).toBeGreaterThanOrEqual(0)
+
+  backofficeEditor.setSelectionRange(programmaticOffset, programmaticOffset + '<main'.length)
+  backofficeEditor.dispatchEvent(new Event('select', { bubbles: true }))
+
+  await nextTick()
+
+  expect(session.workspace.value).toBe(storefront)
+  expect(session.workspace.value.applicationEntryId).toBe(1)
+  expectColor('red', 'blue')
+
+  await inspectSource('class="card"')
+
+  expect(session.workspace.value.applicationEntryId).toBe(3)
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  expectColor('blue', 'red')
+
+  const backoffice = session.workspace.value
+
+  session.selectTab(4)
+  await nextTick()
+
+  await inspectSource('color')
+
+  expect(session.workspace.value).toBe(backoffice)
+  expectColor('blue', 'red')
+
+  session.selectTab(1)
+  await nextTick()
+
+  expect(session.workspace.value).toBe(backoffice)
+  expectColor('blue', 'red')
+
+  await inspectSource('<main')
+
+  expect(session.workspace.value.applicationEntryId).toBe(1)
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  expectColor('red', 'blue')
 })
 
 it('preserves a manually selected cascade target across inspector views', async () => {

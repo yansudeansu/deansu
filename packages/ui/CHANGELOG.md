@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Distinguish user-initiated source selection from programmatic navigation and document updates.
+
 - Extend cascade inspection with shared notices, declaration states, substituted values and educational references.
 - Expose source selection changes for position-aware editor integrations.
 

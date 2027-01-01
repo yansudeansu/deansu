@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Discover standalone HTML application entry evidence from authored document elements without treating fragments as application entries.
+
 - Provide authored inline style content and element evidence for contextual cascade analysis.
 
 - Discover authored HTML stylesheet links, preserving reference order, source locations, applicability evidence and resolution limitations.

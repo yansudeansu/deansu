@@ -64,6 +64,7 @@ const {
   selectItem,
   selectTab,
   closeFile,
+  setApplicationEntry,
   updateContent,
   createItem,
   renameItem,
@@ -110,7 +111,27 @@ function updateSourceSelection(id: number, selection: UiCodeEditorSelection): vo
     return
   }
 
+  const previous = sourceSelections.value.get(id)
+
   sourceSelections.value = new Map(sourceSelections.value).set(id, selection)
+
+  const analysis = result.value
+
+  if (
+    !analysis ||
+    status.value !== 'ready' ||
+    selection.userInitiated !== true ||
+    analysis.applicationEntryUri === file.uri ||
+    !analysis.applicationEntryUris?.includes(file.uri) ||
+    !analysis.sourceDocuments.some(
+      (document) => document.uri === file.uri && document.content === selection.content,
+    ) ||
+    (previous?.anchor === selection.anchor && previous?.head === selection.head)
+  ) {
+    return
+  }
+
+  setApplicationEntry(id)
 }
 
 const applicationCascadeTargets = computed(() =>

@@ -62,9 +62,27 @@ Module relationships can provide additional stylesheet associations
 when analysis spans multiple source documents.
 
 An application entry point limits analysis to the relevant application
-context. The `retained-static-imports` profile permits supported
-static imports to participate according to the supplied project
-assumptions.
+context. Framework adapters can expose authored application entry
+evidence with original source locations. Shared project analysis
+collects source-backed entry candidates from effective standalone
+document analyses and preserves their evidence in immutable snapshots.
+
+Standalone HTML entry discovery requires an authored document element.
+Contextually interpreted component templates do not independently
+establish application entries. Module graph roots alone do not
+establish authored application entry evidence.
+
+The playground establishes an unambiguous discovered entry
+automatically when no explicit entry is selected. Deliberate source
+selection within a discovered entry can establish an explicit
+application context independently of editor tab navigation.
+Programmatic source selection and document updates do not explicitly
+select a different application entry.
+
+The `retained-static-imports` profile permits supported static imports
+to participate according to the supplied project assumptions.
+Entry discovery does not imply this profile or establish runtime
+stylesheet insertion order.
 
 Stylesheet inclusion and insertion order are separate conclusions.
 A stylesheet may participate even when its position relative to
