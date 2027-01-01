@@ -1,6 +1,7 @@
 import type { MarkupElement, StyleRule } from '@deansu/contracts'
 import { rankPropertyDeclarations, type PropertyRanking } from './declaration-priority.js'
 import { isSupportedDocumentPath } from './selector-match.js'
+import { classifyColorInheritanceValue } from './color-inheritance-value.js'
 
 export interface ColorTraceStep {
   readonly element: MarkupElement
@@ -13,30 +14,7 @@ function classify(ranking: PropertyRanking, root: boolean): ColorTraceStep['kind
     return 'unresolved'
   }
 
-  const value = ranking.leading?.declaration.value.trim().toLowerCase()
-
-  switch (value) {
-    case undefined:
-    case 'inherit':
-    case 'unset':
-    case 'currentcolor':
-      return root ? 'initial' : 'inherit'
-
-    case 'initial':
-      return 'initial'
-
-    case '':
-    case 'revert':
-    case 'revert-layer':
-      return 'unresolved'
-
-    default:
-      if (value.includes('\\') || value.includes('/*') || /(?:var|env|attr)\(/.test(value)) {
-        return 'unresolved'
-      }
-
-      return 'declaration'
-  }
+  return classifyColorInheritanceValue(ranking.leading?.declaration.value, root)
 }
 
 /**

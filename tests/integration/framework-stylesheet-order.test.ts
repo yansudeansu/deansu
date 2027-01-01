@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { getProjectStylesheetOrder } from '../../packages/core/src/index.js'
+import { rankContextualPropertyDeclarations } from '../../packages/core/src/contextual-declaration-priority.js'
+import { explainContextualPriority } from '../../packages/core/src/contextual-priority-explanation.js'
+import { formatContextualExplanationEnglish } from '../../packages/core/src/contextual-explanation-english.js'
+import { isContextualExplanationFamily } from '../../packages/core/src/contextual-explanation.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
 import {
   angularFixture,
   createFixtureProjectAnalyzer,
@@ -221,4 +230,541 @@ describe('Cross-framework stylesheet ordering evidence', () => {
       }
     },
   )
+})
+
+describe('React authored stylesheet ordering safeguards', () => {
+  it('does not establish runtime priority from complete authored CSS imports', async () => {
+    const name = 'react-authored-stylesheet-order'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.tsx`
+
+    const project: FixtureProject = {
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'typescriptreact',
+          content: `
+            import './first.css'
+            import './second.css'
+
+            export function App() {
+              return <div className="card">Card</div>
+            }
+          `,
+        },
+        {
+          uri: `${rootUri}first.css`,
+          languageId: 'css',
+          content: '.card { color: red; }',
+        },
+        {
+          uri: `${rootUri}second.css`,
+          languageId: 'css',
+          content: '.card { color: blue; }',
+        },
+      ],
+    }
+
+    async function contextual(fixture: FixtureProject) {
+      const result = await analyzeProject(fixture)
+      const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+      const associations = collectContextualStylesheets(result, contexts)
+      const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+      if (!association) {
+        throw new Error('Expected React markup context')
+      }
+
+      const target = collectMarkupTargets(association.context).find(
+        ({ element }) => element.tagName === 'div',
+      )
+
+      if (!target) {
+        throw new Error('Expected React markup target')
+      }
+
+      const ranking = rankContextualPropertyDeclarations(
+        target,
+        association,
+        'color',
+        result.componentStyleBoundaries,
+        result,
+      )
+
+      return { association, ranking }
+    }
+
+    const { association, ranking } = await contextual(project)
+    const reversed = await contextual({
+      ...project,
+      documents: [...project.documents].reverse(),
+    })
+
+    expect(association.order.status).toBe('complete')
+    expect(association.occurrences).toHaveLength(2)
+    expect(association.occurrences.map(({ authoredIndex }) => authoredIndex)).toEqual([0, 1])
+
+    expect(ranking.orderEstablished).toBe(false)
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.stylesheetOrder).toBe(association.order)
+    expect(ranking.stylesheetOrder.limitations).toEqual([])
+    expect(ranking.orderLimitations).toEqual([
+      {
+        reason: 'runtime-order-unavailable',
+        context: association.context,
+      },
+    ])
+
+    const limitation = ranking.orderLimitations[0]
+
+    if (limitation?.reason !== 'runtime-order-unavailable') {
+      throw new Error('Expected runtime ordering limitation')
+    }
+
+    expect(limitation.context).toBe(association.context)
+    expect(Object.isFrozen(ranking.orderLimitations)).toBe(true)
+    expect(Object.isFrozen(limitation)).toBe(true)
+
+    const candidates = [
+      ...(ranking.leading ? [ranking.leading] : []),
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.conditional,
+      ...ranking.uncertain,
+      ...ranking.unsupported,
+    ]
+
+    expect(candidates).toHaveLength(2)
+    expect(new Set(candidates.map(({ key }) => key)).size).toBe(2)
+
+    expect(candidates.map(({ declaration }) => declaration.location.uri).sort()).toEqual([
+      `${rootUri}first.css`,
+      `${rootUri}second.css`,
+    ])
+
+    expect(candidates.map(({ declaration }) => declaration.value.trim()).sort()).toEqual([
+      'blue',
+      'red',
+    ])
+
+    for (const candidate of candidates) {
+      if (candidate.kind !== 'stylesheet') {
+        throw new Error('Expected stylesheet declaration candidate')
+      }
+
+      expect(candidate.selector.text).toBe('.card')
+      expect(candidate.selector.specificity).toEqual([0, 1, 0])
+      expect(candidate.selector.provenance.kind).toBe('authored')
+    }
+
+    expect(reversed.association.order).toEqual(association.order)
+    expect(reversed.ranking).toEqual(ranking)
+  })
+})
+
+describe('Angular authored stylesheet ordering safeguards', () => {
+  it('does not establish runtime priority from complete component stylesheet ordering', async () => {
+    const name = 'angular-authored-stylesheet-order'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.ts`
+
+    const project: FixtureProject = {
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'typescript',
+          content: `
+            import { Component } from '@angular/core'
+
+            @Component({
+              selector: 'app-root',
+              template: '<div class="card">Card</div>',
+              styleUrls: ['./first.css', './second.css'],
+            })
+            export class App {}
+          `,
+        },
+        {
+          uri: `${rootUri}first.css`,
+          languageId: 'css',
+          content: '.card { color: red; }',
+        },
+        {
+          uri: `${rootUri}second.css`,
+          languageId: 'css',
+          content: '.card { color: blue; }',
+        },
+      ],
+    }
+
+    const result = await analyzeProject(project)
+    const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+    const associations = collectContextualStylesheets(result, contexts)
+    const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+    if (!association) {
+      throw new Error('Expected Angular markup context')
+    }
+
+    const target = collectMarkupTargets(association.context).find(
+      ({ element }) => element.tagName === 'div',
+    )
+
+    if (!target) {
+      throw new Error('Expected Angular markup target')
+    }
+
+    const ranking = rankContextualPropertyDeclarations(
+      target,
+      association,
+      'color',
+      result.componentStyleBoundaries,
+      result,
+    )
+
+    expect(association.order.status).toBe('complete')
+    expect(association.occurrences).toHaveLength(2)
+    expect(association.occurrences.map(({ authoredIndex }) => authoredIndex)).toEqual([0, 1])
+
+    expect(ranking.orderEstablished).toBe(false)
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.stylesheetOrder).toBe(association.order)
+    expect(ranking.stylesheetOrder.limitations).toEqual([])
+    expect(ranking.orderLimitations).toEqual([
+      {
+        reason: 'runtime-order-unavailable',
+        context: association.context,
+      },
+    ])
+
+    const limitation = ranking.orderLimitations[0]
+
+    if (limitation?.reason !== 'runtime-order-unavailable') {
+      throw new Error('Expected runtime ordering limitation')
+    }
+
+    expect(limitation.context).toBe(association.context)
+    expect(Object.isFrozen(ranking.orderLimitations)).toBe(true)
+    expect(Object.isFrozen(limitation)).toBe(true)
+
+    const explanations = explainContextualPriority(target, ranking)
+    const orderingExplanations = explanations.filter(
+      ({ reason }) => reason.family === 'ordering-limitation',
+    )
+
+    expect(orderingExplanations).toHaveLength(1)
+
+    const explanation = orderingExplanations[0]
+
+    if (!explanation || !isContextualExplanationFamily(explanation, 'ordering-limitation')) {
+      throw new Error('Expected ordering limitation explanation')
+    }
+
+    expect(formatContextualExplanationEnglish(explanation)).toBe(
+      'Cascade ordering for "color" cannot be fully established because runtime stylesheet order is unavailable from the authored information.',
+    )
+
+    expect(orderingExplanations[0]).toMatchObject({
+      reason: {
+        family: 'ordering-limitation',
+        code: 'runtime-order-unavailable',
+      },
+      parameters: {
+        property: 'color',
+        status: 'uncertain',
+        orderEstablished: false,
+        stylesheetOrderStatus: 'complete',
+      },
+    })
+
+    const evidence = orderingExplanations[0]?.evidence.find(
+      (item) => item.kind === 'contextual-order',
+    )
+
+    expect(evidence).toBeDefined()
+    expect(evidence?.limitation).toBe(limitation)
+    expect(explanations[0]?.evidence.find((item) => item.kind === 'contextual-order')).toBe(
+      evidence,
+    )
+    expect(Object.isFrozen(evidence)).toBe(true)
+
+    const candidates = [
+      ...(ranking.leading ? [ranking.leading] : []),
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.conditional,
+      ...ranking.uncertain,
+      ...ranking.unsupported,
+    ]
+
+    expect(candidates).toHaveLength(2)
+    expect(new Set(candidates.map(({ key }) => key)).size).toBe(2)
+
+    expect(candidates.map(({ declaration }) => declaration.location.uri).sort()).toEqual([
+      `${rootUri}first.css`,
+      `${rootUri}second.css`,
+    ])
+
+    expect(candidates.map(({ declaration }) => declaration.value.trim()).sort()).toEqual([
+      'blue',
+      'red',
+    ])
+
+    for (const candidate of candidates) {
+      if (candidate.kind !== 'stylesheet') {
+        throw new Error('Expected Angular stylesheet declaration candidate')
+      }
+
+      expect(candidate.selector.text).toBe('.card')
+      expect(candidate.selector.specificity).toEqual([0, 1, 0])
+      expect(candidate.selector.provenance.kind).toBe('authored')
+      expect(candidate.rule.scopes).toEqual(
+        expect.arrayContaining([expect.objectContaining({ kind: 'component' })]),
+      )
+    }
+  })
+})
+
+describe('Vue authored stylesheet ordering safeguards', () => {
+  it('does not establish runtime priority from complete scoped stylesheet ordering', async () => {
+    const name = 'vue-authored-stylesheet-order'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.vue`
+
+    const project: FixtureProject = {
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'vue',
+          content: `
+            <template>
+              <div class="card">Card</div>
+            </template>
+
+            <style scoped src="./first.css"></style>
+            <style scoped src="./second.css"></style>
+          `,
+        },
+        {
+          uri: `${rootUri}first.css`,
+          languageId: 'css',
+          content: '.card { color: red; }',
+        },
+        {
+          uri: `${rootUri}second.css`,
+          languageId: 'css',
+          content: '.card { color: blue; }',
+        },
+      ],
+    }
+
+    const result = await analyzeProject(project)
+    const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+    const associations = collectContextualStylesheets(result, contexts)
+    const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+    if (!association) {
+      throw new Error('Expected Vue markup context')
+    }
+
+    const target = collectMarkupTargets(association.context).find(
+      ({ element }) => element.tagName === 'div',
+    )
+
+    if (!target) {
+      throw new Error('Expected Vue markup target')
+    }
+
+    const ranking = rankContextualPropertyDeclarations(
+      target,
+      association,
+      'color',
+      result.componentStyleBoundaries,
+      result,
+    )
+
+    expect(association.order.status).toBe('complete')
+    expect(association.occurrences).toHaveLength(2)
+    expect(association.occurrences.map(({ authoredIndex }) => authoredIndex)).toEqual([0, 1])
+
+    expect(ranking.orderEstablished).toBe(false)
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.stylesheetOrder).toBe(association.order)
+    expect(ranking.stylesheetOrder.limitations).toEqual([])
+    expect(ranking.orderLimitations).toEqual([
+      {
+        reason: 'runtime-order-unavailable',
+        context: association.context,
+      },
+    ])
+
+    const limitation = ranking.orderLimitations[0]
+
+    if (limitation?.reason !== 'runtime-order-unavailable') {
+      throw new Error('Expected runtime ordering limitation')
+    }
+
+    expect(limitation.context).toBe(association.context)
+    expect(Object.isFrozen(ranking.orderLimitations)).toBe(true)
+    expect(Object.isFrozen(limitation)).toBe(true)
+
+    const candidates = [
+      ...(ranking.leading ? [ranking.leading] : []),
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.conditional,
+      ...ranking.uncertain,
+      ...ranking.unsupported,
+    ]
+
+    expect(candidates).toHaveLength(2)
+    expect(new Set(candidates.map(({ key }) => key)).size).toBe(2)
+
+    expect(candidates.map(({ declaration }) => declaration.location.uri).sort()).toEqual([
+      `${rootUri}first.css`,
+      `${rootUri}second.css`,
+    ])
+
+    expect(candidates.map(({ declaration }) => declaration.value.trim()).sort()).toEqual([
+      'blue',
+      'red',
+    ])
+
+    for (const candidate of candidates) {
+      if (candidate.kind !== 'stylesheet') {
+        throw new Error('Expected Vue stylesheet declaration candidate')
+      }
+
+      expect(candidate.selector.text).toBe('.card')
+      expect(candidate.selector.specificity).toEqual([0, 1, 0])
+      expect(candidate.selector.provenance.kind).toBe('authored')
+      expect(candidate.rule.scopes).toEqual(
+        expect.arrayContaining([expect.objectContaining({ kind: 'component' })]),
+      )
+    }
+  })
+})
+
+describe('Svelte authored stylesheet ordering safeguards', () => {
+  it('does not establish runtime priority from imported and embedded stylesheets', async () => {
+    const name = 'svelte-authored-stylesheet-order'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.svelte`
+
+    const project: FixtureProject = {
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'svelte',
+          content: `
+            <script>
+              import './shared.css'
+            </script>
+
+            <div class="card">Card</div>
+
+            <style>
+              .card { color: blue; }
+            </style>
+          `,
+        },
+        {
+          uri: `${rootUri}shared.css`,
+          languageId: 'css',
+          content: '.card { color: red; }',
+        },
+      ],
+    }
+
+    const result = await analyzeProject(project)
+    const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+    const associations = collectContextualStylesheets(result, contexts)
+    const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+    if (!association) {
+      throw new Error('Expected Svelte markup context')
+    }
+
+    const target = collectMarkupTargets(association.context).find(
+      ({ element }) => element.tagName === 'div',
+    )
+
+    if (!target) {
+      throw new Error('Expected Svelte markup target')
+    }
+
+    const ranking = rankContextualPropertyDeclarations(
+      target,
+      association,
+      'color',
+      result.componentStyleBoundaries,
+      result,
+    )
+
+    expect(association.order.status).toBe('complete')
+    expect(association.occurrences).toHaveLength(2)
+    expect(association.occurrences.map(({ authoredIndex }) => authoredIndex)).toEqual([0, 1])
+
+    expect(ranking.orderEstablished).toBe(false)
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.stylesheetOrder).toBe(association.order)
+    expect(ranking.stylesheetOrder.limitations).toEqual([])
+    expect(ranking.orderLimitations).toEqual([
+      {
+        reason: 'runtime-order-unavailable',
+        context: association.context,
+      },
+    ])
+
+    const limitation = ranking.orderLimitations[0]
+
+    if (limitation?.reason !== 'runtime-order-unavailable') {
+      throw new Error('Expected runtime ordering limitation')
+    }
+
+    expect(limitation.context).toBe(association.context)
+    expect(Object.isFrozen(ranking.orderLimitations)).toBe(true)
+    expect(Object.isFrozen(limitation)).toBe(true)
+
+    const candidates = [
+      ...(ranking.leading ? [ranking.leading] : []),
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.conditional,
+      ...ranking.uncertain,
+      ...ranking.unsupported,
+    ]
+
+    expect(candidates).toHaveLength(2)
+    expect(new Set(candidates.map(({ key }) => key)).size).toBe(2)
+
+    expect(candidates.map(({ declaration }) => declaration.location.uri).sort()).toEqual([
+      documentUri,
+      `${rootUri}shared.css`,
+    ])
+
+    expect(candidates.map(({ declaration }) => declaration.value.trim()).sort()).toEqual([
+      'blue',
+      'red',
+    ])
+
+    for (const candidate of candidates) {
+      if (candidate.kind !== 'stylesheet') {
+        throw new Error('Expected Svelte stylesheet declaration candidate')
+      }
+
+      expect(candidate.selector.text).toBe('.card')
+      expect(candidate.selector.specificity).toEqual([0, 1, 0])
+      expect(candidate.selector.provenance.kind).toBe('authored')
+
+      const embedded = candidate.declaration.location.uri === documentUri
+
+      expect(candidate.declaration.value.trim()).toBe(embedded ? 'blue' : 'red')
+      expect(candidate.rule.scopes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: embedded ? 'component' : 'global' }),
+        ]),
+      )
+    }
+  })
 })

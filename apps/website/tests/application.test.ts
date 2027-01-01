@@ -103,31 +103,45 @@ describe('website application', () => {
 
     await vi.waitFor(
       () => {
-        const preview = container.querySelector('.analysis-preview')
-        const rows = preview?.querySelectorAll('.ui-cascade-declaration')
-
-        expect(preview?.textContent).toContain('Cascade example')
-        expect(preview?.textContent).toContain('Card - Static analysis')
-        expect(preview?.textContent).toContain('article.card')
-        expect(preview?.textContent).toContain('src/index.html:10:1')
-        expect(preview?.textContent).toContain(
-          'Declaration applicability, cascade priority or inheritance could not be established.',
-        )
-        expect(rows).toHaveLength(6)
-        expect(rows?.[0]?.textContent).toContain('src/card.css:2:3')
-        expect(rows?.[0]?.textContent).toContain('var(--card-color)')
-        expect(rows?.[1]?.textContent).toContain('styles/global.css:10:3')
-        expect(rows?.[1]?.textContent).toContain('#222')
-        expect(preview?.querySelectorAll('.ui-cascade-declaration--neutral')).toHaveLength(6)
-        expect(preview?.querySelectorAll('.ui-source-location--read-only')).toHaveLength(7)
-        expect(preview?.querySelector('button.ui-source-location')).toBeNull()
-        expect(preview?.querySelector('iframe, .cm-editor')).toBeNull()
-        expect(preview?.textContent).not.toContain('Browse elements')
-        expect(preview?.textContent).not.toContain('Highest priority')
-        expect(preview?.textContent).not.toContain('article.card (')
+        expect(container.querySelector('.analysis-preview .ui-cascade-inspector')).not.toBeNull()
       },
       { timeout: 5000 },
     )
+
+    const preview = container.querySelector('.analysis-preview')
+    const rows = preview?.querySelectorAll('.ui-cascade-declaration')
+
+    expect(preview?.textContent).toContain('Cascade example')
+    expect(preview?.textContent).toContain('Card - Static analysis')
+    expect(preview?.textContent).toContain('article.card')
+    expect(preview?.textContent).toContain('src/index.html:10:1')
+    expect(preview?.textContent).toContain('Established priority')
+    expect(rows).toHaveLength(6)
+    expect(rows?.[0]?.textContent).toContain('src/components/card.css:2:3')
+    expect(rows?.[0]?.textContent).toContain('#2457a6')
+    expect(rows?.[1]?.textContent).toContain('styles/global.css:10:3')
+    expect(rows?.[1]?.textContent).toContain('#222')
+    expect(preview?.querySelectorAll('.ui-cascade-declaration--leading')).toHaveLength(2)
+    expect(preview?.querySelectorAll('.ui-cascade-declaration--lower')).toHaveLength(2)
+    expect(preview?.querySelectorAll('.ui-cascade-declaration--neutral')).toHaveLength(2)
+
+    const locations = Array.from(
+      preview?.querySelectorAll('.ui-source-location--read-only') ?? [],
+      (node) => node.textContent?.trim(),
+    )
+
+    expect(locations).toHaveLength(8)
+    expect(locations).toContain('styles/tokens.css:2:3')
+
+    expect(preview?.textContent).toContain('padding: var(--card-spacing)')
+    expect(preview?.textContent).toContain('Substituted value')
+    expect(preview?.textContent).toContain('1rem')
+
+    expect(preview?.querySelector('button.ui-source-location')).toBeNull()
+    expect(preview?.querySelector('iframe, .cm-editor')).toBeNull()
+    expect(preview?.textContent).not.toContain('Browse elements')
+    expect(preview?.textContent).toContain('Highest priority')
+    expect(preview?.textContent).not.toContain('article.card (')
 
     expect(container.querySelector('main a[href="/playground"]')?.textContent?.trim()).toBe(
       'Open playground',

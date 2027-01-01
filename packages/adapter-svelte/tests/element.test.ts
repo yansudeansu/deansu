@@ -128,8 +128,49 @@ describe('normalizeElements', () => {
     expect(readLocation(content, attribute?.expressionLocation)).toBe('props')
   })
 
-  it('does not represent class directives or bindings as ordinary attributes', () => {
-    const element = analyzeElements('<input class:active={enabled} bind:value={value} />')[0]
+  it.each([
+    ['class:active={enabled}', 'active', 'enabled'],
+    ['class:active', 'active', 'active'],
+    ['class:is-active={enabled}', 'is-active', 'enabled'],
+    ['class:active={true}', 'active', 'true'],
+    ['class:hidden={false}', 'hidden', 'false'],
+  ])('preserves conditional class evidence for %s', (directive, name, expression) => {
+    const content = `<div ${directive} />`
+    const element = analyzeElements(content)[0]
+    const attribute = element?.dynamicAttributes?.[0]
+
+    expect(element?.attributes).toEqual([])
+    expect(element?.dynamicAttributes).toHaveLength(1)
+    expect(attribute).toMatchObject({
+      kind: 'class-toggle',
+      name,
+      expression,
+    })
+
+    if (attribute?.kind !== 'class-toggle') {
+      throw new Error('Expected a class toggle')
+    }
+
+    expect(readLocation(content, attribute.location)).toBe(directive)
+    expect(readLocation(content, attribute.nameLocation)).toBe(name)
+    expect(readLocation(content, attribute.expressionLocation)).toBe(expression)
+  })
+
+  it('preserves static classes and dynamic attributes alongside class directives', () => {
+    const element = analyzeElements(
+      '<div class="card" class:active={enabled} {...props} id={identifier} />',
+    )[0]
+
+    expect(element?.attributes).toMatchObject([{ name: 'class', value: 'card' }])
+    expect(element?.dynamicAttributes).toMatchObject([
+      { kind: 'class-toggle', name: 'active', expression: 'enabled' },
+      { kind: 'spread', expression: 'props' },
+      { kind: 'expression', name: 'id', expression: 'identifier' },
+    ])
+  })
+
+  it('does not represent unrelated bindings as ordinary attributes', () => {
+    const element = analyzeElements('<input bind:value={value} />')[0]
 
     expect(element?.attributes).toEqual([])
     expect(element?.dynamicAttributes).toBeUndefined()
@@ -145,5 +186,127 @@ describe('normalizeElements', () => {
       'identifier',
     )
     expect(readLocation(content, element?.component)).toBe(content)
+  })
+})
+
+describe('Class directive truthiness evidence', () => {
+  it.each([
+    ['true', 'truthy'],
+    ['false', 'falsy'],
+    ['null', 'falsy'],
+    ['0', 'falsy'],
+    ['1', 'truthy'],
+    ['enabled', 'unknown'],
+  ])('preserves truthiness for %s', (expression, truthiness) => {
+    const element = analyzeElements(`<div class:active={${expression}} />`)[0]
+
+    expect(element?.dynamicAttributes).toMatchObject([
+      {
+        kind: 'class-toggle',
+        name: 'active',
+        expression,
+        truthiness,
+      },
+    ])
+  })
+})
+
+describe('normalized element identity', () => {
+  it('distinguishes native elements from component references', () => {
+    const elements = analyzeElements('<div /><Card /><svg><circle /></svg>')
+
+    expect(elements).toMatchObject([
+      { tagName: 'div', identity: 'native' },
+      { tagName: 'Card', identity: 'component' },
+      {
+        tagName: 'svg',
+        identity: 'native',
+        children: [{ tagName: 'circle', identity: 'native' }],
+      },
+    ])
+  })
+})
+
+describe('template structural evidence', () => {
+  it.each([
+    ['<div />', 'established', 'single'],
+    ['{#if active}<div />{/if}', 'conditional', 'single'],
+    ['{#each items as item}<div />{/each}', 'conditional', 'repeated'],
+    ['{#await promise}<div />{/await}', 'conditional', 'single'],
+    ['{#key value}<div />{/key}', 'established', 'single'],
+    ['{#snippet content()}<div />{/snippet}', 'unknown', 'unknown'],
+    ['<Card />', 'unknown', 'unknown'],
+  ] as const)('preserves structural evidence for %s', (markup, presence, multiplicity) => {
+    expect(analyzeElements(markup)[0]?.structuralEvidence).toEqual({
+      presence,
+      multiplicity,
+      parent: 'unknown',
+      children: presence === 'unknown' ? 'unknown' : 'established',
+    })
+  })
+
+  it('propagates conditional and repeated contexts to descendants', () => {
+    const [target] = analyzeElements('{#each items as item}<section><div /></section>{/each}')
+
+    expect(target?.children[0]?.structuralEvidence).toMatchObject({
+      presence: 'conditional',
+      multiplicity: 'repeated',
+    })
+  })
+
+  it('does not classify an each fallback as repeated', () => {
+    const elements = analyzeElements('{#each items as item}<div />{:else}<span />{/each}')
+
+    expect(elements.map((element) => element.structuralEvidence)).toMatchObject([
+      { presence: 'conditional', multiplicity: 'repeated' },
+      { presence: 'conditional', multiplicity: 'single' },
+    ])
+  })
+
+  it('preserves uncertainty across component boundaries', () => {
+    const [target] = analyzeElements('<Card><div /></Card>')
+
+    expect(target?.children[0]?.structuralEvidence?.presence).toBe('unknown')
+  })
+})
+
+describe('native structural relationships', () => {
+  function elements(markup: string) {
+    return analyzeElements(markup)
+  }
+
+  it('establishes direct native parent relationships', () => {
+    const [parent] = elements('<div><span /><p /></div>')
+
+    expect(parent?.structuralEvidence?.children).toBe('established')
+    expect(parent?.children).toHaveLength(2)
+    expect(parent?.children[0]?.structuralEvidence?.parent).toBe('established')
+    expect(parent?.children[1]?.structuralEvidence?.parent).toBe('established')
+  })
+
+  it('establishes empty native child sequences', () => {
+    const [parent] = elements('<div />')
+
+    expect(parent?.structuralEvidence?.children).toBe('established')
+    expect(parent?.children).toHaveLength(0)
+  })
+
+  it('does not establish children across component boundaries', () => {
+    const [parent] = elements('<div><MyCard /></div>')
+
+    expect(parent?.structuralEvidence?.children).toBe('unknown')
+    expect(parent?.children[0]?.structuralEvidence?.parent).toBe('unknown')
+  })
+
+  it('preserves uncertainty for dynamically supplied content', () => {
+    const [parent] = elements('<div>{@html content}</div>')
+
+    expect(parent?.structuralEvidence?.children).toBe('unknown')
+  })
+
+  it('preserves conditional child presence', () => {
+    const [parent] = elements('<div>{#if active}<span />{/if}</div>')
+
+    expect(parent?.children[0]?.structuralEvidence?.presence).toBe('conditional')
   })
 })

@@ -5,6 +5,7 @@ import UiEmptyState from '../../molecules/empty-state/UiEmptyState.vue'
 import UiFileTabs from '../../molecules/file-tabs/UiFileTabs.vue'
 import UiPanelHeader from '../../molecules/panel-header/UiPanelHeader.vue'
 import type { UiHeadingLevel } from '../../atoms/heading/types.js'
+import type { UiCodeEditorSelection } from '../../molecules/code-editor/types.js'
 import type { UiSourceEditorProps } from './types.js'
 
 const props = defineProps<UiSourceEditorProps>()
@@ -12,6 +13,7 @@ const props = defineProps<UiSourceEditorProps>()
 const emit = defineEmits<{
   'update:modelValue': [id: number]
   'update:content': [id: number, content: string]
+  'selection-change': [id: number, selection: UiCodeEditorSelection]
   close: [id: number]
 }>()
 
@@ -39,6 +41,12 @@ function registerEditor(id: number, editor: unknown): void {
     editors.set(id, editor as InstanceType<typeof UiCodeEditor>)
   } else {
     editors.delete(id)
+  }
+}
+
+function updateSelection(id: number, selection: UiCodeEditorSelection): void {
+  if (props.modelValue === id) {
+    emit('selection-change', id, selection)
   }
 }
 
@@ -83,6 +91,7 @@ defineExpose({ focusFile, selectRange })
           :wrap="wrap ?? false"
           fill
           @update:model-value="emit('update:content', file.id, $event)"
+          @selection-change="updateSelection(file.id, $event)"
         />
       </template>
 

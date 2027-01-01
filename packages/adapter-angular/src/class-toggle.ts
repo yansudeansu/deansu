@@ -3,6 +3,7 @@ import type { ClassReference, SourceLocation } from '@deansu/contracts'
 import type { AngularAttributeResolution } from './attribute-resolution.js'
 import { extractClassBindingName } from './class-binding-name.js'
 import { identifyClassBindingTarget } from './class-binding-target.js'
+import { classifyClassOperations, type ClassContribution } from './class-contribution.js'
 import { classifyExpressionTruthiness } from './expression-truthiness.js'
 import type { AngularTemplateSource } from './template-source-mapping.js'
 import { createUnresolvedClassReference } from './unresolved-class.js'
@@ -47,4 +48,35 @@ export function extractClassToggle(
       ...(component === undefined ? {} : { component }),
     },
   ]
+}
+
+export function analyzeClassToggleContribution(
+  resolution: AngularAttributeResolution,
+  source: AngularTemplateSource,
+): ClassContribution | undefined {
+  if (resolution.status !== 'dynamic' || resolution.correlation.status !== 'resolved') {
+    return undefined
+  }
+
+  const { attribute, correlation } = resolution
+  const { binding, expression } = correlation
+
+  if (identifyClassBindingTarget(binding) !== 'class-toggle') {
+    return undefined
+  }
+
+  const name = extractClassBindingName(attribute, binding, source)
+
+  if (
+    name === undefined ||
+    expression.ast instanceof EmptyExpr ||
+    attribute.value.trim().length === 0
+  ) {
+    return { operations: new Map(), complete: false }
+  }
+
+  return {
+    operations: new Map([[name.name, classifyClassOperations(expression.ast, 'native')]]),
+    complete: true,
+  }
 }

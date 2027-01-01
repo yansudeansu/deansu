@@ -1,3 +1,4 @@
+import type { AnalysisDiagnostic } from '@deansu/contracts'
 import type { EmbeddedStyleAnalysis } from './embedded-style-analysis.js'
 import type { ExternalStyleAnalysis } from './external-style-analysis.js'
 import type { ImportedStyleAnalysis } from './imported-style-analysis.js'
@@ -58,12 +59,60 @@ export type OrderedStylesheetOccurrence =
 export type StylesheetOrderStatus = 'complete' | 'incomplete' | 'unavailable'
 
 /**
+ * Existing analysis evidence that prevents complete authored stylesheet ordering.
+ *
+ * Unavailable interpretations do not independently establish missing resources.
+ */
+export type StylesheetOrderLimitation =
+  | {
+      readonly reason:
+        'framework-unavailable' | 'framework-incomplete' | 'external-discovery-unavailable'
+      readonly documentUri: string
+    }
+  | {
+      readonly reason: 'occurrence-mismatch'
+      readonly resourceKind: 'embedded' | 'external'
+      readonly authored: readonly (
+        EmbeddedStyleAnalysis['block'] | ExternalStyleAnalysis['reference']
+      )[]
+      readonly available: readonly StylesheetRootOccurrence[]
+    }
+  | {
+      readonly reason: 'root-interpretation-unavailable' | 'root-interpretation-failed'
+      readonly root: StylesheetRootOccurrence
+    }
+  | {
+      readonly reason: 'stylesheet-interpretation-incomplete' | 'import-discovery-unavailable'
+      readonly root: StylesheetRootOccurrence
+      readonly importChain: ImportedStyleAnalysis['importChain']
+    }
+  | {
+      readonly reason: 'import-resolution-restricted' | 'imported-interpretation-unavailable'
+      readonly root: StylesheetRootOccurrence
+      readonly importChain: ImportedStyleAnalysis['importChain']
+      readonly reference: ImportedStyleAnalysis['importChain'][number]['reference']
+    }
+  | {
+      readonly reason: 'import-unsupported'
+      readonly root: StylesheetRootOccurrence
+      readonly importChain: ImportedStyleAnalysis['importChain']
+      readonly reference: ImportedStyleAnalysis['importChain'][number]['reference']
+      readonly diagnostic: AnalysisDiagnostic
+    }
+  | {
+      readonly reason: 'imported-interpretation-failed'
+      readonly root: StylesheetRootOccurrence
+      readonly analysis: ImportedStyleAnalysis
+    }
+
+/**
  * Authored stylesheet occurrences and their supported import expansion
  * within an effective framework document interpretation.
  */
 export interface ProjectStylesheetOrder {
   readonly documentUri: string
   readonly status: StylesheetOrderStatus
+  readonly limitations: readonly StylesheetOrderLimitation[]
   readonly roots: readonly StylesheetRootOccurrence[]
   readonly orderedStyles: readonly OrderedStylesheetOccurrence[]
 }
@@ -99,6 +148,12 @@ export function getProjectStylesheetOrder(
     return Object.freeze({
       documentUri,
       status: 'unavailable',
+      limitations: Object.freeze([
+        Object.freeze({
+          reason: 'framework-unavailable' as const,
+          documentUri,
+        }),
+      ]),
       roots: Object.freeze([]),
       orderedStyles: Object.freeze([]),
     })
@@ -109,8 +164,27 @@ export function getProjectStylesheetOrder(
   const consumedExternalStyles = new Set<ExternalStyleAnalysis>()
   const consumedImportedStyles = new Set<ImportedStyleAnalysis>()
 
-  let complete =
-    framework.result.status === 'complete' && framework.result.externalStyleReferences !== undefined
+  const limitations: StylesheetOrderLimitation[] = []
+
+  if (framework.result.status !== 'complete') {
+    limitations.push(
+      Object.freeze({
+        reason: 'framework-incomplete',
+        documentUri,
+      }),
+    )
+  }
+
+  if (framework.result.externalStyleReferences === undefined) {
+    limitations.push(
+      Object.freeze({
+        reason: 'external-discovery-unavailable',
+        documentUri,
+      }),
+    )
+  }
+
+  let complete = limitations.length === 0
 
   for (const analysis of project.effectiveEmbeddedStyles) {
     if (analysis.block.location.uri === documentUri) {
@@ -204,11 +278,28 @@ export function getProjectStylesheetOrder(
     }
   }
 
-  if (
-    !hasMatchingOccurrences(authoredEmbeddedKeys, availableEmbeddedKeys) ||
-    !hasMatchingOccurrences(authoredExternalKeys, availableExternalKeys)
-  ) {
+  if (!hasMatchingOccurrences(authoredEmbeddedKeys, availableEmbeddedKeys)) {
     complete = false
+    limitations.push(
+      Object.freeze({
+        reason: 'occurrence-mismatch',
+        resourceKind: 'embedded',
+        authored: Object.freeze([...framework.result.styleBlocks]),
+        available: Object.freeze(roots.filter(({ kind }) => kind === 'embedded')),
+      }),
+    )
+  }
+
+  if (!hasMatchingOccurrences(authoredExternalKeys, availableExternalKeys)) {
+    complete = false
+    limitations.push(
+      Object.freeze({
+        reason: 'occurrence-mismatch',
+        resourceKind: 'external',
+        authored: Object.freeze([...(framework.result.externalStyleReferences ?? [])]),
+        available: Object.freeze(roots.filter(({ kind }) => kind === 'external')),
+      }),
+    )
   }
 
   const rootCounts = new Map<string, number>()
@@ -240,6 +331,15 @@ export function getProjectStylesheetOrder(
   for (const root of roots) {
     if (root.analysis === undefined || root.analysis.result.status === 'failed') {
       complete = false
+      limitations.push(
+        Object.freeze({
+          reason:
+            root.analysis === undefined
+              ? 'root-interpretation-unavailable'
+              : 'root-interpretation-failed',
+          root,
+        }),
+      )
       continue
     }
 
@@ -263,6 +363,8 @@ export function getProjectStylesheetOrder(
       orderedStyles,
       consumedImportedStyles,
       origin.resolutionLimitation !== undefined,
+      root,
+      limitations,
     )
 
     if (!expansionComplete) {
@@ -279,6 +381,7 @@ export function getProjectStylesheetOrder(
   return Object.freeze({
     documentUri,
     status: complete ? 'complete' : 'incomplete',
+    limitations: Object.freeze(limitations),
     roots: Object.freeze(roots),
     orderedStyles: Object.freeze(orderedStyles),
   })
@@ -418,7 +521,29 @@ function appendImportedStyles(
   orderedStyles: OrderedStylesheetOccurrence[],
   consumed: Set<ImportedStyleAnalysis>,
   resolutionRestricted: boolean,
+  root: StylesheetRootOccurrence,
+  limitations: StylesheetOrderLimitation[],
 ): boolean {
+  if (result.status !== 'complete') {
+    limitations.push(
+      Object.freeze({
+        reason: 'stylesheet-interpretation-incomplete',
+        root,
+        importChain: Object.freeze([...prefix]),
+      }),
+    )
+  }
+
+  if (result.imports === undefined) {
+    limitations.push(
+      Object.freeze({
+        reason: 'import-discovery-unavailable',
+        root,
+        importChain: Object.freeze([...prefix]),
+      }),
+    )
+  }
+
   if (result.status === 'failed' || result.imports === undefined) {
     return false
   }
@@ -433,8 +558,32 @@ function appendImportedStyles(
   }
 
   for (const reference of result.imports) {
-    if (resolutionRestricted || getStylesheetImportDiagnostic(reference) !== undefined) {
+    if (resolutionRestricted) {
       complete = false
+      limitations.push(
+        Object.freeze({
+          reason: 'import-resolution-restricted',
+          root,
+          importChain: Object.freeze([...prefix]),
+          reference,
+        }),
+      )
+      continue
+    }
+
+    const diagnostic = getStylesheetImportDiagnostic(reference)
+
+    if (diagnostic !== undefined) {
+      complete = false
+      limitations.push(
+        Object.freeze({
+          reason: 'import-unsupported',
+          root,
+          importChain: Object.freeze([...prefix]),
+          reference,
+          diagnostic: Object.freeze(diagnostic),
+        }),
+      )
       continue
     }
 
@@ -459,6 +608,26 @@ function appendImportedStyles(
 
     if (imported === undefined || imported.result.status === 'failed') {
       complete = false
+
+      if (imported === undefined) {
+        limitations.push(
+          Object.freeze({
+            reason: 'imported-interpretation-unavailable',
+            root,
+            importChain: Object.freeze([...prefix]),
+            reference,
+          }),
+        )
+      } else {
+        limitations.push(
+          Object.freeze({
+            reason: 'imported-interpretation-failed',
+            root,
+            analysis: imported,
+          }),
+        )
+      }
+
       continue
     }
 
@@ -472,6 +641,8 @@ function appendImportedStyles(
       orderedStyles,
       consumed,
       false,
+      root,
+      limitations,
     )
 
     if (!nestedComplete) {

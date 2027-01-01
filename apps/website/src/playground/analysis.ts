@@ -1,17 +1,35 @@
 import {
   createProjectAnalyzer,
   type ProjectAnalyzer,
+  type ContextualStylesheetOptions,
   type ProjectAnalysisResult,
   type ProjectAnalysisUpdate,
 } from '@deansu/core'
 import { createPlaygroundAdapters, getPlaygroundAdapterKey } from './adapters.js'
 import { resolvePlaygroundResource } from './resources.js'
-import { getPlaygroundFiles, type PlaygroundFile, type PlaygroundWorkspace } from './workspace.js'
+import {
+  getPlaygroundApplicationEntryUri,
+  getPlaygroundFiles,
+  type PlaygroundFile,
+  type PlaygroundWorkspace,
+} from './workspace.js'
 
-export type PlaygroundAnalysisResult = ProjectAnalysisResult
+export interface PlaygroundAnalysisResult extends ProjectAnalysisResult {
+  readonly applicationEntryUri?: string
+  readonly moduleStylesheetProfile?: NonNullable<
+    ContextualStylesheetOptions['moduleStylesheetProfile']
+  >
+}
+
+export type PlaygroundAnalysisUpdate =
+  | Extract<ProjectAnalysisUpdate, { kind: 'superseded' }>
+  | {
+      readonly kind: 'updated'
+      readonly result: PlaygroundAnalysisResult
+    }
 
 export interface PlaygroundAnalyzer {
-  readonly analyze: (workspace: PlaygroundWorkspace) => Promise<ProjectAnalysisUpdate>
+  readonly analyze: (workspace: PlaygroundWorkspace) => Promise<PlaygroundAnalysisUpdate>
 }
 
 export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
@@ -70,7 +88,26 @@ export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
 
       const update = await analyzer.analyze()
 
-      return currentRevision === revision ? update : { kind: 'superseded' }
+      if (currentRevision !== revision || update.kind !== 'updated') {
+        return { kind: 'superseded' }
+      }
+
+      const applicationEntryUri = getPlaygroundApplicationEntryUri(workspace)
+
+      if (applicationEntryUri === undefined) {
+        return update
+      }
+
+      return {
+        kind: 'updated',
+        result: Object.freeze({
+          ...update.result,
+          applicationEntryUri,
+          ...(workspace.moduleStylesheetProfile === undefined
+            ? {}
+            : { moduleStylesheetProfile: workspace.moduleStylesheetProfile }),
+        }),
+      }
     },
   }
 }

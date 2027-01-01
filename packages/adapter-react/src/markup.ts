@@ -13,6 +13,8 @@ import { findComponentOwner } from './component-owner.js'
 import { extractComponentReference } from './component-reference.js'
 import { findJSXParent } from './element-parent.js'
 import { normalizeElement } from './element.js'
+import { resolveElementNamespace } from './element-namespace.js'
+import { resolveStructuralEvidence } from './structural-evidence.js'
 import { extractInlineStyles } from './inline-style.js'
 import { createJSXStringMapper } from './jsx-string.js'
 import type { ReactSource } from './source.js'
@@ -63,13 +65,21 @@ export function discoverMarkup(
 
       const children = childrenByParent.get(node) ?? []
       const component = findComponentOwner(ancestors, implementations)
-      const element = normalizeElement(node, source, children, component)
+      const normalized = normalizeElement(node, source, children, component)
 
       childrenByParent.delete(node)
 
-      if (!element) {
+      if (!normalized) {
         elements.push(...children)
         return
+      }
+
+      const namespace = resolveElementNamespace(node, ancestors)
+
+      const element: MarkupElement = {
+        ...normalized,
+        ...(namespace !== undefined ? { namespace } : {}),
+        structuralEvidence: resolveStructuralEvidence(node, normalized, ancestors, implementations),
       }
 
       const parent = findJSXParent(ancestors)

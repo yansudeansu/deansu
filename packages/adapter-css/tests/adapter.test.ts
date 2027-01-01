@@ -66,6 +66,7 @@ describe('cssAdapter', () => {
       rules: [],
       classDefinitions: [],
       imports: [],
+      customPropertyRegistrations: { complete: true, registrations: [] },
       customProperties: {
         definitions: [],
         references: [],

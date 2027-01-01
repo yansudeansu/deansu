@@ -144,14 +144,35 @@ for an element represented in source code.
 For supported cascade contexts, declaration ranking considers:
 
 - Declaration importance (`!important`).
+- Inline precedence where contextual inline styles are available.
 - The specificity of matching selectors.
-- Stylesheet and declaration order.
+- Established stylesheet and declaration order.
 
 When multiple selectors in a selector list match an element,
 the highest matching specificity is used.
 
 The leading declaration represents an inferred result,
 not a confirmed computed browser value.
+
+## Partial overrides
+
+Consider an element matching the following rule.
+
+```css
+.notice {
+  margin: 8px;
+  margin-left: 12px;
+}
+```
+
+The later declaration supplies the left margin. The original
+shorthand continues to supply the top, right and bottom margins.
+
+An override for a single longhand is insufficient evidence
+to mark the entire shorthand as ineffective.
+
+When investigating a potential conflict, check the affected
+property and the remaining contributions of each declaration.
 
 ## Conditional declarations
 
@@ -178,8 +199,9 @@ scenarios and does not resolve every inherited CSS property.
 Some declarations cannot be reliably ranked using the
 currently supported static analysis model.
 
-These include unsupported selector patterns, cascade layers,
-nesting, scoped styles and certain shorthand declarations.
+These include unsupported selector patterns, unresolved cascade
+layer order, unsupported nesting and styling boundaries, and
+certain shorthand declarations.
 
 Unsupported candidates are kept separate rather than silently
 treated as lower-priority declarations.
@@ -195,6 +217,9 @@ cascade layers are applicable.
 Browser developer tools can help you confirm which declaration
 actually applies to the rendered element.
 
-Deansu currently identifies potential conflicts and provides
-supporting evidence. Complete cascade resolution and explanations
-of confirmed runtime overrides are planned capabilities.
+Use the [interactive playground](/playground) to inspect
+supported declaration priority, source locations and remaining
+analysis limitations.
+
+Verify runtime-dependent results against the rendered application
+when the available source evidence is insufficient.

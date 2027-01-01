@@ -169,6 +169,24 @@ describe('extractClassReferences', () => {
     ["{ [name]: value, class: 'card' }", [['static', 'card']]],
     ["{ class: 'card', ...attributes, class: 'label' }", [['static', 'label']]],
     ["{ class: 'card', class() {} }", []],
+    ["{ ['class']: 'card' }", [['static', 'card']]],
+    ["{ ['cl' + 'ass']: 'card' }", [['static', 'card']]],
+    ["{ class: 'old', ['class']: 'card' }", [['static', 'card']]],
+    ["{ class: 'card', ['id']: value }", [['static', 'card']]],
+    ["{ ...{ class: 'card' } }", [['static', 'card']]],
+    ["{ ...{ ...{ class: 'card' } } }", [['static', 'card']]],
+    ["{ class: 'old', ...{ class: 'card' } }", [['static', 'card']]],
+    ["{ ...{ class: 'old' }, class: 'card' }", [['static', 'card']]],
+    ["{ ...{ class: 'card', ...attributes } }", [['possible', 'card']]],
+    ["({ class: 'card' } as object)", [['static', 'card']]],
+    ["({ class: 'card' })!", [['static', 'card']]],
+    ["{ class: 'card', other() {} }", [['static', 'card']]],
+    ["{ class: 'card', [key]() {} }", [['possible', 'card']]],
+    ["{ class: 'card', ['class']() {} }", []],
+    ["{ class: 'card', get class() { return value } }", []],
+    ["{ class() {}, class: 'card' }", [['static', 'card']]],
+    ['{ class: false }', []],
+    ['{ class: 0 }', []],
     ["{ id: 'card', title: 'active' }", []],
     ["{ style: { color: 'red' } }", []],
     ['attributes', []],
@@ -200,6 +218,35 @@ describe('extractClassReferences', () => {
         content.slice(location.range.start.offset, location.range.end.offset),
       ),
     ).toEqual(['c&#97;r\\u0064', 'active'])
+  })
+
+  it('preserves source ranges through nested attribute-object spreads', () => {
+    const content = `<template><div v-bind="{ class: 'old', ...{ ['cl' + 'ass']: ['c&#97;r\\u0064', { active: selected }] } }" /></template>`
+    const result = analyzeTemplate(content)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.classReferences).toMatchObject([
+      { kind: 'static', name: 'card' },
+      { kind: 'possible', name: 'active' },
+    ])
+    expect(
+      result.classReferences.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(['c&#97;r\\u0064', 'active'])
+  })
+
+  it('preserves source ranges through transparent TypeScript wrappers', () => {
+    const content = `<template><div v-bind="({ class: 'card' } as object)" /></template>`
+    const result = analyzeTemplate(content)
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.classReferences).toMatchObject([{ kind: 'static', name: 'card' }])
+    expect(
+      result.classReferences.map(({ location }) =>
+        content.slice(location.range.start.offset, location.range.end.offset),
+      ),
+    ).toEqual(['card'])
   })
 
   it('combines authored class attributes and object-wide bindings', () => {

@@ -104,6 +104,7 @@ export function Example({ active }: Props) {
         componentDeclarations: [],
         componentReferences: [],
         inlineStyles: [],
+        moduleImports: [],
         styleBlocks: [],
         externalStyleReferences: [],
       })

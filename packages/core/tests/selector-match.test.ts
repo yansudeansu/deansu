@@ -47,6 +47,16 @@ describe('matchSelectorPattern', () => {
     expect(matchSelectorPattern([settings, descendant], statusMessage)).toBe('no-match')
   })
 
+  it.each(['adjacent-sibling', 'subsequent-sibling'] as const)(
+    'preserves unsupported sibling relationship %s',
+    (combinator) => {
+      const selector = [paragraph, compound(combinator, { kind: 'type', name: 'p' })]
+
+      expect(matchSelectorPattern(selector, preferences)).toBe('unsupported')
+      expect(matchSelectorPattern(selector, statusMessage)).toBe('unsupported')
+    },
+  )
+
   it('keeps ancestor declarations separate from direct matches', () => {
     const selector = [compound(null, { kind: 'type', name: 'body' })]
 
@@ -101,6 +111,149 @@ describe('matchSelectorPattern', () => {
     expect(match('button\u00a0primary')).toBe('no-match')
   })
 
+  it('matches attribute presence without confusing missing and empty values', () => {
+    const selector = [
+      compound(null, {
+        kind: 'attribute',
+        name: 'class',
+        operator: null,
+      }),
+    ]
+
+    expect(matchSelectorPattern(selector, statusMessage)).toBe('match')
+    expect(matchSelectorPattern(selector, preferences)).toBe('no-match')
+    expect(matchSelectorPattern(selector, [html, body, element('div', { class: '' })])).toBe(
+      'match',
+    )
+  })
+
+  it('matches HTML attribute names independently of ASCII case', () => {
+    const selector = [
+      compound(null, {
+        kind: 'attribute',
+        name: 'DISABLED',
+        operator: null,
+      }),
+    ]
+
+    expect(matchSelectorPattern(selector, [html, body, element('input', { disabled: '' })])).toBe(
+      'match',
+    )
+  })
+
+  it('applies HTML default attribute value case sensitivity', () => {
+    const target = element('input', {
+      type: 'TEXT',
+      'data-state': 'ACTIVE',
+      class: 'Button',
+      id: 'Save',
+    })
+
+    const path = [html, body, target]
+
+    const compare = (
+      name: string,
+      value: string,
+      caseSensitivity: 'default' | 'sensitive' | 'ascii-insensitive' = 'default',
+    ) =>
+      matchSelectorPattern(
+        [
+          compound(null, {
+            kind: 'attribute',
+            name,
+            operator: '=',
+            value,
+            caseSensitivity,
+          }),
+        ],
+        path,
+      )
+
+    expect(compare('TYPE', 'text')).toBe('match')
+    expect(compare('type', 'text', 'sensitive')).toBe('no-match')
+    expect(compare('data-state', 'active')).toBe('no-match')
+    expect(compare('data-state', 'active', 'ascii-insensitive')).toBe('match')
+    expect(compare('class', 'button')).toBe('no-match')
+    expect(compare('id', 'save')).toBe('no-match')
+    expect(compare('missing', '')).toBe('no-match')
+  })
+
+  it('combines attribute constraints with ancestor relationships', () => {
+    const selector = [
+      compound(null, {
+        kind: 'attribute',
+        name: 'data-card',
+        operator: null,
+      }),
+      compound('child', {
+        kind: 'attribute',
+        name: 'class',
+        operator: '~=',
+        value: 'primary',
+        caseSensitivity: 'default',
+      }),
+    ]
+
+    const parent = element('article', { 'data-card': '' })
+    const target = element('button', { class: 'button primary' })
+
+    expect(matchSelectorPattern(selector, [html, body, parent, target])).toBe('match')
+    expect(matchSelectorPattern(selector, [html, body, parent, element('div'), target])).toBe(
+      'no-match',
+    )
+  })
+
+  it('does not match namespace-qualified attributes as ordinary attributes', () => {
+    const selector = [
+      compound(null, {
+        kind: 'attribute',
+        name: 'href',
+        operator: null,
+      }),
+    ]
+
+    for (const qualification of [{ namespace: 'urn:example' }, { prefix: 'custom' }]) {
+      const target: MarkupElement = {
+        ...element('a'),
+        attributes: [{ name: 'href', value: '#example', ...qualification }],
+      }
+
+      expect(matchSelectorPattern(selector, [html, body, target])).toBe('no-match')
+    }
+  })
+
+  it('preserves uncertainty for unresolved dynamic attribute writes', () => {
+    const location = {
+      uri: 'file:///index.html',
+      range: {
+        start: { offset: 0, line: 0, column: 0 },
+        end: { offset: 1, line: 0, column: 1 },
+      },
+    }
+
+    const target: MarkupElement = {
+      ...element('input', { disabled: '' }),
+      dynamicAttributes: [
+        {
+          kind: 'spread',
+          expression: 'props',
+          location,
+          expressionLocation: location,
+        },
+      ],
+    }
+
+    const selector = [
+      compound(null, {
+        kind: 'attribute',
+        name: 'disabled',
+        operator: null,
+      }),
+    ]
+
+    expect(matchSelectorPattern(selector, [html, body, target])).toBe('unsupported')
+  })
+
   it('distinguishes :root from the universal selector', () => {
     const root = compound(null, { kind: 'root' })
 
@@ -124,6 +277,36 @@ describe('matchSelectorPattern', () => {
     expect(matchSelectorPattern([paragraph], [html, { ...body, namespace: 'urn:other' }])).toBe(
       'unsupported',
     )
+  })
+})
+
+describe('Selector evaluation limits', () => {
+  it('preserves ordinary matching for longer supported chains', () => {
+    const path = [html, ...Array.from({ length: 64 }, () => element('div'))]
+
+    const pattern = [
+      compound(null, { kind: 'type', name: 'html' }),
+      ...Array.from({ length: 64 }, () => compound('child', { kind: 'type', name: 'div' })),
+    ]
+
+    expect(matchSelectorPattern(pattern, path)).toBe('match')
+  })
+
+  it('rejects excessively long selector chains conservatively', () => {
+    const pattern = [
+      compound(null, { kind: 'universal' }),
+      ...Array.from({ length: 1024 }, () => compound('descendant', { kind: 'universal' })),
+    ]
+
+    expect(matchSelectorPattern(pattern, preferences)).toBe('unsupported')
+  })
+
+  it('preserves uncertainty when the evaluation budget is exhausted', () => {
+    const pattern = [
+      compound(null, ...Array.from({ length: 65536 }, (): SelectorTest => ({ kind: 'universal' }))),
+    ]
+
+    expect(matchSelectorPattern(pattern, preferences)).toBe('unsupported')
   })
 })
 

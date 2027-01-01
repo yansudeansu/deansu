@@ -5,6 +5,7 @@ import type {
   ExternalStyleReference,
   ExternalTemplateReference,
 } from '@deansu/contracts'
+import { resolveClassBindingScope, type ClassBindingScope } from './class-binding-scope.js'
 import { resolveComponentMetadata } from './component-metadata.js'
 import type { AngularComponent } from './component.js'
 import { resolveEncapsulation } from './encapsulation.js'
@@ -19,6 +20,7 @@ import { resolveTemplateSource } from './template-source.js'
 
 export interface AngularComponentAnalysis {
   readonly declaration: ComponentDeclaration
+  readonly classBindingScope: ClassBindingScope
   readonly inlineTemplate?: InlineTemplate
   readonly externalTemplateReferences: readonly ExternalTemplateReference[]
   readonly styleBlocks: readonly EmbeddedStyleBlock[]
@@ -37,6 +39,7 @@ export function analyzeComponent(
   if (!metadata) {
     return {
       declaration,
+      classBindingScope: 'unknown',
       externalTemplateReferences: [],
       styleBlocks: [],
       externalStyleReferences: [],
@@ -62,6 +65,7 @@ export function analyzeComponent(
 
   return {
     declaration,
+    classBindingScope: resolveClassBindingScope(metadata, component.imports),
     ...(inlineTemplate.template !== undefined ? { inlineTemplate: inlineTemplate.template } : {}),
     externalTemplateReferences: externalTemplate.externalTemplateReferences,
     styleBlocks: encapsulation

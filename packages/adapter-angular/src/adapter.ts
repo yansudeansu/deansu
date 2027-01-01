@@ -19,9 +19,11 @@ export function createAngularAdapter(): FrameworkAdapter {
     supportedLanguageIds: ['typescript'],
     externalTemplates: {
       supportedLanguageIds: ['html'],
-      analyze(document, reference): ExternalTemplateAnalysisResult {
+      analyze(document, reference, context): ExternalTemplateAnalysisResult {
         try {
-          return analyzeAngularExternalTemplate(document, reference)
+          return context === undefined
+            ? analyzeAngularExternalTemplate(document, reference)
+            : analyzeAngularExternalTemplate(document, reference, context)
         } catch (error) {
           return {
             documentUri: document.uri,

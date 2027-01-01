@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Discover supported local module and stylesheet imports from component scripts.
+- Extend template attribute, class binding and inline style evidence while preserving original source locations.
+
 - Register Vue styling boundary interpretation through the
   optional framework adapter capability for contextual boundary
   collection in shared project analysis.

@@ -11,6 +11,7 @@ export function normalizeSelectors(
   source: CssSourceReader,
   parentSpecificities: readonly (SelectorSpecificity | undefined)[] | null = null,
   includeSelectorPatterns = false,
+  parentPatterns?: readonly StyleSelector['pattern'][],
 ): readonly StyleSelector[] {
   if (prelude.type !== 'SelectorList') {
     return []
@@ -29,10 +30,10 @@ export function normalizeSelectors(
 
     const pattern =
       includeSelectorPatterns &&
-      parentSpecificities === null &&
+      (parentSpecificities === null || parentPatterns !== undefined) &&
       selector.type === 'Selector' &&
       specificity !== undefined
-        ? extractSelectorPattern(selector)
+        ? extractSelectorPattern(selector, source, parentPatterns)
         : undefined
 
     return {

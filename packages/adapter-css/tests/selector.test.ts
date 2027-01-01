@@ -268,7 +268,7 @@ describe('optional selector pattern normalization', () => {
     })
   })
 
-  it('preserves attribute syntax without inventing matching patterns', () => {
+  it('preserves attribute syntax alongside normalized matching patterns', () => {
     const document = createDocument('.button[data-state="active"] { color: red; }')
     const rule = getFirstRule(document)
     const selectors = normalizeSelectors(rule.prelude, createCssSourceReader(document), null, true)
@@ -285,7 +285,45 @@ describe('optional selector pattern normalization', () => {
       ],
     })
 
-    expect(selectors[0]).not.toHaveProperty('pattern')
+    expect(selectors[0]?.pattern).toEqual([
+      {
+        combinator: null,
+        location: {
+          uri: 'file:///styles.css',
+          range: {
+            start: { line: 0, column: 0, offset: 0 },
+            end: { line: 0, column: 28, offset: 28 },
+          },
+        },
+        tests: [
+          {
+            kind: 'class',
+            name: 'button',
+            location: {
+              uri: 'file:///styles.css',
+              range: {
+                start: { line: 0, column: 0, offset: 0 },
+                end: { line: 0, column: 7, offset: 7 },
+              },
+            },
+          },
+          {
+            kind: 'attribute',
+            location: {
+              uri: 'file:///styles.css',
+              range: {
+                start: { line: 0, column: 7, offset: 7 },
+                end: { line: 0, column: 28, offset: 28 },
+              },
+            },
+            name: 'data-state',
+            operator: '=',
+            value: 'active',
+            caseSensitivity: 'default',
+          },
+        ],
+      },
+    ])
   })
 
   it('does not create standalone patterns for nested selectors', () => {

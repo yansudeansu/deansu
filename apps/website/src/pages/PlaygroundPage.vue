@@ -19,7 +19,7 @@ import {
   type UiDiagnosticSource,
   type UiSegmentedControlOption,
 } from '@deansu/ui'
-import { UiSourceEditor } from '@deansu/ui/editor'
+import { UiSourceEditor, type UiCodeEditorSelection } from '@deansu/ui/editor'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { createPlaygroundAnalyzer, type PlaygroundAnalysisResult } from '../playground/analysis.js'
 import {
@@ -33,8 +33,10 @@ import {
 } from '../playground/diagnostics-presentation.js'
 import { presentPlaygroundExplorer } from '../playground/explorer-presentation.js'
 import {
+  focusPlaygroundCascade,
   presentPlaygroundCascade,
   selectPlaygroundCascadeTarget,
+  selectPlaygroundCascadeTargetAtSource,
 } from '../playground/cascade-presentation.js'
 import PlaygroundDependencyGraph from '../components/PlaygroundDependencyGraph.vue'
 import { usePlaygroundSession } from '../playground/session.js'
@@ -42,6 +44,7 @@ import { presentPlaygroundLanguage } from '../playground/workspace-presentation.
 import { createPlaygroundWorkspace } from '../playground/workspace.js'
 
 type View = 'preview' | 'explorer' | 'cascade' | 'diagnostics' | 'graph'
+type CascadeScope = 'file' | 'application'
 
 type Operation =
   | { kind: 'file' | 'folder'; parentId: string | null }
@@ -90,14 +93,66 @@ const editor = useTemplateRef<InstanceType<typeof UiSourceEditor>>('editor')
 
 const categories = computed(() => (result.value ? presentPlaygroundExplorer(result.value) : []))
 
+const cascadeScope = ref<CascadeScope>('file')
+const cascadeScopeOptions: readonly UiSegmentedControlOption<CascadeScope>[] = [
+  { value: 'file', label: 'Active file' },
+  { value: 'application', label: 'All elements' },
+]
+
 const cascadeTarget = ref<string | null>(null)
 
-const cascadeTargets = computed(() =>
-  result.value && view.value === 'cascade' ? presentPlaygroundCascade(result.value) : [],
+const sourceSelections = shallowRef<ReadonlyMap<number, UiCodeEditorSelection>>(new Map())
+
+function updateSourceSelection(id: number, selection: UiCodeEditorSelection): void {
+  const file = activeFile.value
+
+  if (!file || file.id !== id || file.content !== selection.content) {
+    return
+  }
+
+  sourceSelections.value = new Map(sourceSelections.value).set(id, selection)
+}
+
+const applicationCascadeTargets = computed(() =>
+  result.value ? presentPlaygroundCascade(result.value) : [],
 )
 
-watch(cascadeTargets, (targets) => {
-  if (!targets.length) {
+const cascadeTargets = computed(() => {
+  if (!result.value || view.value !== 'cascade') {
+    return []
+  }
+
+  return cascadeScope.value === 'application'
+    ? applicationCascadeTargets.value
+    : focusPlaygroundCascade(applicationCascadeTargets.value, activeFile.value?.uri)
+})
+
+watch([cascadeTargets, sourceSelections], ([targets, selections]) => {
+  const analysis = result.value
+
+  if (!analysis || view.value !== 'cascade') {
+    return
+  }
+
+  const file = activeFile.value
+  const selection = file ? selections.get(file.id) : undefined
+
+  if (
+    cascadeScope.value === 'file' &&
+    file &&
+    selection &&
+    selection.content === file.content &&
+    analysis.sourceDocuments.some(
+      (document) => document.uri === file.uri && document.content === selection.content,
+    )
+  ) {
+    cascadeTarget.value = selectPlaygroundCascadeTargetAtSource(
+      targets,
+      file.uri,
+      Math.min(selection.anchor, selection.head),
+      cascadeTarget.value,
+    )
+
     return
   }
 
@@ -247,6 +302,8 @@ function cancel(): void {
 }
 
 function resetInspector(): void {
+  sourceSelections.value = new Map()
+  cascadeScope.value = 'file'
   cascadeTarget.value = null
   view.value = 'preview'
   inspectorExpanded.value = false
@@ -341,6 +398,7 @@ async function confirm(): Promise<void> {
         :level="3"
         @update:model-value="selectTab"
         @update:content="updateContent"
+        @selection-change="updateSourceSelection"
         @close="closeFile"
       >
         <template #empty-actions>
@@ -385,12 +443,28 @@ async function confirm(): Promise<void> {
             @navigate="navigateSource"
           />
 
-          <ui-cascade-inspector
-            v-else-if="result && view === 'cascade' && files.length"
-            v-model="cascadeTarget"
-            :targets="cascadeTargets"
-            @navigate="navigateSource"
-          />
+          <div v-else-if="result && view === 'cascade' && files.length" class="playground__cascade">
+            <ui-segmented-control
+              v-model="cascadeScope"
+              :options="cascadeScopeOptions"
+              label="Cascade scope"
+            />
+
+            <ui-empty-state
+              v-if="cascadeScope === 'file' && !cascadeTargets.length"
+              :heading="activeFile ? 'No relevant cascade in this file' : 'Open a source file'"
+              :level="4"
+              description="Choose All elements to inspect the wider application."
+            />
+
+            <ui-cascade-inspector
+              v-else
+              :key="cascadeScope === 'file' ? (activeFile?.uri ?? 'no-file') : 'application'"
+              v-model="cascadeTarget"
+              :targets="cascadeTargets"
+              @navigate="navigateSource"
+            />
+          </div>
 
           <ui-diagnostics-panel
             v-else-if="result && view === 'diagnostics' && files.length"
@@ -513,6 +587,12 @@ async function confirm(): Promise<void> {
 
 .playground__workspace {
   height: clamp(36rem, 72dvh, 60rem);
+}
+
+.playground__cascade {
+  display: grid;
+  min-width: 0;
+  gap: var(--deansu-space-8);
 }
 
 .playground__dialog-content {

@@ -3,8 +3,7 @@ import type { MarkupElement } from '@deansu/contracts'
 import { matchSelectorPattern } from '@deansu/core'
 import { describe, expect, it } from 'vitest'
 import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
-import { cascadeTargets } from '../src/playground/cascade.js'
-import { targetPath } from '../src/playground/targets.js'
+import { collectPlaygroundContextualTargets } from '../src/playground/contextual-cascade.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
 const sources = {
@@ -68,10 +67,18 @@ describe('Playground selector matching', () => {
   it('matches authored selectors against the correct paragraphs', async () => {
     const result = await analyze()
 
-    const targets = cascadeTargets(result)
-    const preferences = targets.find(({ name }) => name === 'p')
-    const statusMessage = targets.find(({ name }) => name === 'p.status-message')
-    const body = targets.find(({ name }) => name === 'body')
+    const targets = collectPlaygroundContextualTargets(result).map(({ target }) => target)
+    const preferences = targets.find(
+      ({ element, path }) => element.tagName === 'p' && path.at(-2)?.tagName === 'article',
+    )
+    const statusMessage = targets.find(
+      ({ element }) =>
+        element.tagName === 'p' &&
+        element.attributes.some(
+          ({ name, value }) => name === 'class' && value === 'status-message',
+        ),
+    )
+    const body = targets.find(({ element }) => element.tagName === 'body')
 
     if (!preferences || !statusMessage || !body) {
       throw new Error('Expected normalized document targets')
@@ -84,25 +91,25 @@ describe('Playground selector matching', () => {
         selectors.map((selector) => [selector.text, matchSelectorPattern(selector.pattern, path)]),
       )
 
-    expect(matches(targetPath(preferences))).toEqual({
+    expect(matches(preferences.path)).toEqual({
       body: 'no-match',
       p: 'match',
       '.status-message': 'no-match',
       '.settings-card p': 'match',
       '.status-message:hover': 'no-match',
-      'p:not(.status-message)': 'unsupported',
+      'p:not(.status-message)': 'match',
     })
 
-    expect(matches(targetPath(statusMessage))).toEqual({
+    expect(matches(statusMessage.path)).toEqual({
       body: 'no-match',
       p: 'match',
       '.status-message': 'match',
       '.settings-card p': 'no-match',
       '.status-message:hover': 'conditional',
-      'p:not(.status-message)': 'unsupported',
+      'p:not(.status-message)': 'no-match',
     })
 
-    expect(matches(targetPath(body)).body).toBe('match')
+    expect(matches(body.path).body).toBe('match')
   })
 
   it('preserves immutable selector patterns in analysis snapshots', async () => {

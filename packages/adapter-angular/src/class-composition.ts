@@ -13,16 +13,15 @@ import {
 } from '@deansu/adapter-utils'
 import type { ClassReference, SourceLocation } from '@deansu/contracts'
 import type { AngularAttributeValueSource } from './attribute-value-mapping.js'
+import type { ClassWhitespaceMode } from './class-token.js'
 
 const maxExpressionDepth = 64
 
-export function extractComposedClasses(
+function collectStringComposition(
   expression: AST,
   source: AngularAttributeValueSource,
-  kind: 'static' | 'possible',
-  component?: SourceLocation,
-  initialDepth = 0,
-): readonly ClassReference[] | undefined {
+  initialDepth: number,
+): readonly StringCompositionFragment[] | undefined {
   function validRange(start: number, end: number): boolean {
     return (
       Number.isInteger(start) &&
@@ -166,13 +165,51 @@ export function extractComposedClasses(
     return undefined
   }
 
-  const fragments = collect(expression, initialDepth)
+  return collect(expression, initialDepth)
+}
+
+export function readCompleteStringComposition(
+  expression: AST,
+  source: AngularAttributeValueSource,
+  initialDepth = 0,
+): string | undefined {
+  const fragments = collectStringComposition(expression, source, initialDepth)
+
+  if (fragments === undefined) {
+    return undefined
+  }
+
+  const values: string[] = []
+
+  for (const fragment of fragments) {
+    if (fragment.kind !== 'known') {
+      return undefined
+    }
+
+    values.push(fragment.mapped.value)
+  }
+
+  return values.join('')
+}
+
+export function extractComposedClasses(
+  expression: AST,
+  source: AngularAttributeValueSource,
+  kind: 'static' | 'possible',
+  component?: SourceLocation,
+  initialDepth = 0,
+  whitespaceMode: ClassWhitespaceMode = 'css',
+): readonly ClassReference[] | undefined {
+  const fragments = collectStringComposition(expression, source, initialDepth)
 
   if (!fragments) {
     return undefined
   }
 
-  const findings = analyzeStringComposition(fragments)
+  const findings = analyzeStringComposition(
+    fragments,
+    whitespaceMode === 'angular' ? 'javascript' : 'css',
+  )
 
   return findings?.map((finding): ClassReference => {
     const location = source.location(finding.startOffset, finding.endOffset)

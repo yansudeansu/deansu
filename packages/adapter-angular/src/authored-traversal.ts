@@ -1,4 +1,5 @@
 import {
+  type Block,
   type Element,
   type Expansion,
   type ExpansionCase,
@@ -6,40 +7,100 @@ import {
   RecursiveVisitor,
   visitAll,
 } from '@angular/compiler'
+import { normalizeElementName } from './name.js'
 
-export interface AuthoredElement {
-  readonly element: Element
+interface AuthoredTraversalContext {
   readonly parent?: Element
+  readonly conditional: boolean
+  readonly repeated: boolean
+  readonly unknown: boolean
+}
+
+export interface AuthoredElement extends AuthoredTraversalContext {
+  readonly element: Element
+}
+
+const initialContext: AuthoredTraversalContext = {
+  conditional: false,
+  repeated: false,
+  unknown: false,
+}
+
+const conditionalBlocks = new Set([
+  'if',
+  'else if',
+  'else',
+  'for',
+  'empty',
+  'switch',
+  'case',
+  'default',
+  'defer',
+  'placeholder',
+  'loading',
+  'error',
+])
+
+function hasStructuralDirective(element: Element): boolean {
+  return element.attrs.some((attribute) => attribute.name.startsWith('*'))
+}
+
+function hasUnresolvedTemplateBoundary(element: Element): boolean {
+  const name = normalizeElementName(element.name)
+
+  return (
+    name.namespace === 'http://www.w3.org/1999/xhtml' &&
+    ['template', 'ng-template', 'ng-content'].includes(name.tagName)
+  )
 }
 
 class AuthoredElementVisitor extends RecursiveVisitor {
   readonly elements: AuthoredElement[] = []
 
-  override visitElement(element: Element, parent: Element | null | undefined): void {
+  override visitElement(element: Element, context: AuthoredTraversalContext): void {
+    const unknown = context.unknown || hasStructuralDirective(element)
+
     this.elements.push({
+      ...context,
       element,
-      ...(parent != null ? { parent } : {}),
+      unknown,
     })
 
-    super.visitElement(element, element)
+    super.visitElement(element, {
+      ...context,
+      parent: element,
+      unknown: unknown || hasUnresolvedTemplateBoundary(element),
+    })
   }
 
-  override visitExpansion(expansion: Expansion, parent: Element | null | undefined): void {
-    visitAll(this, expansion.cases, parent)
+  override visitBlock(block: Block, context: AuthoredTraversalContext): void {
+    visitAll(this, block.children, {
+      ...context,
+      conditional: context.conditional || conditionalBlocks.has(block.name),
+      repeated: context.repeated || block.name === 'for',
+      unknown: context.unknown || !conditionalBlocks.has(block.name),
+    })
+  }
+
+  override visitExpansion(expansion: Expansion, context: AuthoredTraversalContext): void {
+    visitAll(this, expansion.cases, {
+      ...context,
+      conditional: true,
+    })
   }
 
   override visitExpansionCase(
     expansionCase: ExpansionCase,
-    parent: Element | null | undefined,
+    context: AuthoredTraversalContext,
   ): void {
-    visitAll(this, expansionCase.expression, parent)
+    visitAll(this, expansionCase.expression, context)
   }
 }
 
 export function collectAuthoredElements(nodes: readonly Node[]): readonly AuthoredElement[] {
   const visitor = new AuthoredElementVisitor()
 
-  visitAll(visitor, [...nodes], undefined)
+  visitAll(visitor, [...nodes], initialContext)
 
   return visitor.elements
 }

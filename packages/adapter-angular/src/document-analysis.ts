@@ -7,10 +7,11 @@ import type {
   ExternalStyleReference,
   ExternalTemplateReference,
   FrameworkAnalysisResult,
+  InlineStyleFinding,
   MarkupElement,
   SourceDocument,
 } from '@deansu/contracts'
-import { discoverStyleImports } from '@deansu/adapter-utils'
+import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
 import { analyzeComponent } from './component-analysis.js'
 import { discoverComponents } from './component.js'
 import { parseAngularDocument } from './parser.js'
@@ -38,6 +39,7 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
   const componentReferences: ComponentReference[] = []
   const classReferences: ClassReference[] = []
   const elements: MarkupElement[] = []
+  const inlineStyles: InlineStyleFinding[] = []
   const styleBlocks: EmbeddedStyleBlock[] = []
   const externalStyleReferences: ExternalStyleReference[] = [
     ...discoverStyleImports(parsed.ast, source),
@@ -64,7 +66,11 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     inlineTemplateCount += 1
 
     const templateSource = createInlineTemplateSource(document, analysis.inlineTemplate)
-    const template = analyzeTemplate(templateSource, analysis.declaration.location)
+    const template = analyzeTemplate(
+      templateSource,
+      analysis.declaration.location,
+      analysis.classBindingScope,
+    )
 
     diagnostics.push(...template.diagnostics)
 
@@ -76,6 +82,7 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     classReferences.push(...template.classReferences)
     componentReferences.push(...template.componentReferences)
     elements.push(...template.elements)
+    inlineStyles.push(...template.inlineStyles)
   }
 
   return {
@@ -85,9 +92,10 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     componentDeclarations,
     styleBlocks,
     externalStyleReferences,
+    moduleImports: discoverLocalModuleImports(parsed.ast, source),
     externalTemplateReferences,
     ...(inlineTemplateCount === 0 || availableTemplateCount > 0
-      ? { elements, componentReferences }
+      ? { elements, componentReferences, inlineStyles }
       : {}),
     diagnostics,
   }

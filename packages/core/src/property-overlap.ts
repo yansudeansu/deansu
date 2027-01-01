@@ -2,6 +2,8 @@ import type { StyleDeclaration } from '@deansu/contracts'
 
 const sides = ['top', 'right', 'bottom', 'left'] as const
 const borderComponents = ['width', 'style', 'color'] as const
+const logicalAxes = ['block', 'inline'] as const
+const logicalSides = ['block-start', 'block-end', 'inline-start', 'inline-end'] as const
 
 const borderImageProperties = [
   'border-image-source',
@@ -41,6 +43,28 @@ const shorthandProperties = new Map<string, readonly string[]>([
     (component) =>
       [`border-${component}`, sides.map((side) => `border-${side}-${component}`)] as const,
   ),
+  ...logicalSides.map(
+    (side) =>
+      [
+        `border-${side}`,
+        borderComponents.map((component) => `border-${side}-${component}`),
+      ] as const,
+  ),
+  ...logicalAxes.flatMap((axis) => [
+    [
+      `border-${axis}`,
+      ['start', 'end'].flatMap((edge) =>
+        borderComponents.map((component) => `border-${axis}-${edge}-${component}`),
+      ),
+    ] as const,
+    ...borderComponents.map(
+      (component) =>
+        [
+          `border-${axis}-${component}`,
+          ['start', 'end'].map((edge) => `border-${axis}-${edge}-${component}`),
+        ] as const,
+    ),
+  ]),
   ['border-image', borderImageProperties],
   [
     'border-radius',
@@ -53,13 +77,27 @@ const shorthandProperties = new Map<string, readonly string[]>([
   ],
   ['outline', ['outline-width', 'outline-style', 'outline-color']],
   [
+    'font-variant',
+    [
+      'font-variant-ligatures',
+      'font-variant-caps',
+      'font-variant-alternates',
+      'font-variant-numeric',
+      'font-variant-east-asian',
+      'font-variant-position',
+      'font-variant-emoji',
+    ],
+  ],
+  [
     'background',
     [
       'background-color',
       'background-image',
-      'background-position',
+      'background-position-x',
+      'background-position-y',
       'background-size',
-      'background-repeat',
+      'background-repeat-x',
+      'background-repeat-y',
       'background-origin',
       'background-clip',
       'background-attachment',
@@ -73,10 +111,24 @@ const shorthandProperties = new Map<string, readonly string[]>([
       'font-style',
       'font-weight',
       'font-stretch',
-      'font-variant',
+      'font-variant-ligatures',
+      'font-variant-caps',
+      'font-variant-alternates',
+      'font-variant-numeric',
+      'font-variant-east-asian',
+      'font-variant-position',
+      'font-variant-emoji',
+      'font-kerning',
+      'font-size-adjust',
+      'font-feature-settings',
+      'font-language-override',
+      'font-optical-sizing',
+      'font-variation-settings',
       'line-height',
     ],
   ],
+  ['background-position', ['background-position-x', 'background-position-y']],
+  ['background-repeat', ['background-repeat-x', 'background-repeat-y']],
   ['flex', ['flex-grow', 'flex-shrink', 'flex-basis']],
   ['flex-flow', ['flex-direction', 'flex-wrap']],
   ['gap', ['row-gap', 'column-gap']],
@@ -116,6 +168,10 @@ export function getComparablePropertyName(declaration: StyleDeclaration): string
  *
  * Shorthand coverage is intentionally limited to supported mappings.
  */
+export function getAffectedPropertyNames(property: string): readonly string[] {
+  return shorthandProperties.get(property) ?? [property]
+}
+
 export function getAffectedProperties(declaration: StyleDeclaration): readonly string[] {
   const property = getComparablePropertyName(declaration)
 
@@ -123,7 +179,105 @@ export function getAffectedProperties(declaration: StyleDeclaration): readonly s
     return []
   }
 
-  return shorthandProperties.get(property) ?? [property]
+  return getAffectedPropertyNames(property)
+}
+
+const completeAffectedPropertyCoverage = new Set([
+  'margin',
+  'margin-block',
+  'margin-inline',
+  'padding',
+  'padding-block',
+  'padding-inline',
+  'inset',
+  'inset-block',
+  'inset-inline',
+  'flex',
+  'flex-flow',
+  'gap',
+  'overflow',
+  'place-content',
+  'place-items',
+  'place-self',
+  'grid-column',
+  'grid-row',
+  'grid-area',
+  'outline',
+  'border-radius',
+  'border-image',
+])
+
+// Longhands outside the supported shorthand mappings.
+const knownLonghandProperties = new Set([
+  'color',
+  'width',
+  'height',
+  'min-width',
+  'min-height',
+  'max-width',
+  'max-height',
+  'inline-size',
+  'block-size',
+  'min-inline-size',
+  'min-block-size',
+  'max-inline-size',
+  'max-block-size',
+  'box-sizing',
+  'aspect-ratio',
+  'display',
+  'position',
+  'z-index',
+  'float',
+  'clear',
+  'order',
+  'background-color',
+  'background-image',
+  'background-size',
+  'background-attachment',
+  'background-origin',
+  'background-clip',
+  'opacity',
+  'visibility',
+  'box-shadow',
+  'font-family',
+  'font-size',
+  'font-style',
+  'font-weight',
+  'line-height',
+  'letter-spacing',
+  'word-spacing',
+  'text-indent',
+  'text-align-last',
+  'object-fit',
+  'object-position',
+  'transform',
+  'transform-origin',
+  'translate',
+  'rotate',
+  'scale',
+  'cursor',
+  'pointer-events',
+])
+
+for (const shorthand of completeAffectedPropertyCoverage) {
+  for (const property of getAffectedPropertyNames(shorthand)) {
+    if (!shorthandProperties.has(property)) {
+      knownLonghandProperties.add(property)
+    }
+  }
+}
+
+/**
+ * Establishes complete coverage for supported shorthands and known longhands.
+ * An unknown property must not authorize declaration-wide override.
+ */
+export function hasCompleteAffectedPropertyCoverage(declaration: StyleDeclaration): boolean {
+  const property = getComparablePropertyName(declaration)
+
+  return (
+    property !== undefined &&
+    (completeAffectedPropertyCoverage.has(property) || knownLonghandProperties.has(property))
+  )
 }
 
 /**

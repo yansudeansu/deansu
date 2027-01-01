@@ -4,6 +4,11 @@
 
 ### Minor Changes
 
+- Use shared contextual cascade analysis for supported playground workspaces.
+- Support active-file inspection and source-position-aware element selection.
+- Present declaration priority, supported value substitutions and original definition navigation.
+- Extend the HTML, React, Vue, Angular and Svelte playground examples.
+
 - Present authored Angular component references in the playground
   Explorer and Graph through shared project findings.
 - Support navigation to original inline and external template

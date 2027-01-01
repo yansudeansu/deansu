@@ -1,5 +1,5 @@
 import { ASTWithSource, type Attribute, type TmplAstBoundAttribute } from '@angular/compiler'
-import type { AngularBindingIndex } from './binding-index.js'
+import type { AngularAttributeBindingIndex } from './binding-index.js'
 
 export type BindingCorrelationResult =
   | {
@@ -21,7 +21,7 @@ export type BindingCorrelationResult =
 
 export function correlateBinding(
   attribute: Attribute,
-  index: AngularBindingIndex,
+  index: AngularAttributeBindingIndex,
 ): BindingCorrelationResult {
   const candidates = index.get(attribute.sourceSpan)
   const [binding] = candidates

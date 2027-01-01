@@ -121,6 +121,158 @@ function createFixture() {
 }
 
 describe('projectEmbeddedStylingResult', () => {
+  it('projects and freezes normalized selector constraint locations', () => {
+    const { document, fragment, block, result, local, original, offset } = createFixture()
+
+    const rule = result.rules[0]
+    const selector = rule?.selectors[0]
+
+    if (!rule || !selector) {
+      throw new Error('Expected a selector')
+    }
+
+    const location = local(0, 5)
+    const pattern = [
+      {
+        combinator: null,
+        location,
+        tests: [{ kind: 'class', name: 'card', location }],
+      },
+    ] as const
+
+    const projected = projectEmbeddedStylingResult(document, fragment, block, {
+      ...result,
+      rules: [{ ...rule, selectors: [{ ...selector, pattern }] }],
+    })
+
+    const compound = projected.rules[0]?.selectors[0]?.pattern?.[0]
+    const test = compound?.tests[0]
+    const expected = original(offset, offset + 5)
+
+    expect(compound?.location).toEqual(expected)
+    expect(test?.location).toEqual(expected)
+    expect(test?.location).not.toBe(location)
+    expect(Object.isFrozen(test?.location)).toBe(true)
+    expect(Object.isFrozen(test?.location?.range)).toBe(true)
+    expect(Object.isFrozen(test?.location?.range.start)).toBe(true)
+    expect(Object.isFrozen(location)).toBe(false)
+    expect(location.uri).toBe(fragment.uri)
+  })
+
+  it.each(['functional', 'structural'] as const)(
+    'recursively projects %s selector constraint locations',
+    (kind) => {
+      const { document, fragment, block, result, local, original, offset } = createFixture()
+
+      const rule = result.rules[0]
+      const selector = rule?.selectors[0]
+
+      if (!rule || !selector) {
+        throw new Error('Expected a selector')
+      }
+
+      const leaf = {
+        kind: 'class' as const,
+        name: 'card',
+        location: local(1, 5),
+      }
+
+      const leafPattern = [
+        {
+          combinator: null,
+          location: local(1, 5),
+          tests: [leaf],
+        },
+      ]
+
+      const functional = {
+        kind: 'functional' as const,
+        name: 'not' as const,
+        location: local(0, 5),
+        selectors: [leafPattern],
+      }
+
+      const filteredPattern = [
+        {
+          combinator: null,
+          location: local(0, 5),
+          tests: [functional],
+        },
+      ]
+
+      const structural = {
+        kind: 'structural' as const,
+        location: local(0, 5),
+        selection: {
+          kind: 'filtered' as const,
+          selectors: [filteredPattern],
+        },
+        constraint: {
+          kind: 'position' as const,
+          direction: 'forward' as const,
+          a: 2,
+          b: 0,
+        },
+      }
+
+      const test = kind === 'functional' ? functional : structural
+
+      const pattern = [
+        {
+          combinator: null,
+          location: local(0, 5),
+          tests: [test],
+        },
+      ]
+
+      const input = {
+        ...result,
+        rules: [{ ...rule, selectors: [{ ...selector, pattern }] }],
+      }
+
+      const before = JSON.stringify(input)
+
+      const projected = projectEmbeddedStylingResult(document, fragment, block, input)
+
+      const compound = projected.rules[0]?.selectors[0]?.pattern?.[0]
+      const outer = compound?.tests[0]
+
+      expect(compound?.location).toEqual(original(offset, offset + 5))
+      expect(outer?.location).toEqual(original(offset, offset + 5))
+
+      if (!outer) {
+        throw new Error('Expected a projected selector constraint')
+      }
+
+      const nested =
+        outer.kind === 'structural' && outer.selection.kind === 'filtered'
+          ? outer.selection.selectors[0]?.[0]?.tests[0]
+          : outer
+
+      if (nested?.kind !== 'functional') {
+        throw new Error('Expected a nested functional constraint')
+      }
+
+      const nestedCompound = nested.selectors[0]?.[0]
+      const nestedLeaf = nestedCompound?.tests[0]
+
+      expect(nested.location).toEqual(original(offset, offset + 5))
+      expect(nestedCompound?.location).toEqual(original(offset + 1, offset + 5))
+      expect(nestedLeaf?.location).toEqual(original(offset + 1, offset + 5))
+      expect(nestedLeaf?.location).not.toBe(leaf.location)
+
+      expect(Object.isFrozen(nested.selectors)).toBe(true)
+      expect(Object.isFrozen(nestedCompound)).toBe(true)
+      expect(Object.isFrozen(nestedLeaf)).toBe(true)
+      expect(Object.isFrozen(nestedLeaf?.location?.range.start)).toBe(true)
+
+      expect(JSON.stringify(input)).toBe(before)
+      expect(Object.isFrozen(leaf)).toBe(false)
+      expect(Object.isFrozen(leaf.location)).toBe(false)
+      expect(leaf.location.uri).toBe(fragment.uri)
+    },
+  )
+
   it('projects findings into the original document', () => {
     const { document, fragment, block, result, original, offset } = createFixture()
 
@@ -442,6 +594,207 @@ describe('Decoded embedded stylesheet projection', () => {
       original: (start: number, end: number) => resolve(prefix.length + start, prefix.length + end),
     }
   }
+
+  it('projects normalized constraints through decoded source mappings', () => {
+    const { fragment, result, local } = createFixture()
+    const { document, block, original } = createMappedFixture(fragment.content)
+
+    const rule = result.rules[0]
+    const selector = rule?.selectors[0]
+
+    if (!rule || !selector) {
+      throw new Error('Expected a selector')
+    }
+
+    const location = local(0, 5)
+
+    const projected = projectEmbeddedStylingResult(document, fragment, block, {
+      ...result,
+      rules: [
+        {
+          ...rule,
+          selectors: [
+            {
+              ...selector,
+              pattern: [
+                {
+                  combinator: null,
+                  location,
+                  tests: [{ kind: 'class', name: 'card', location }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+
+    const compound = projected.rules[0]?.selectors[0]?.pattern?.[0]
+
+    expect(compound?.location).toEqual(original(0, 10))
+    expect(compound?.tests[0]?.location).toEqual(original(0, 10))
+    expect(
+      document.content.slice(
+        compound?.location?.range.start.offset,
+        compound?.location?.range.end.offset,
+      ),
+    ).toBe(String.raw`.c\u0061rd`)
+  })
+
+  it('recursively projects decoded selector and combinator locations', () => {
+    const { fragment: baseFragment, result } = createFixture()
+
+    const selectorText = '.card:nth-child(2 of .card > :not(.hidden))'
+
+    const fragment = {
+      ...baseFragment,
+      content: `${selectorText} { color: red; }`,
+    }
+
+    const { document, block, original } = createMappedFixture(fragment.content)
+    const local = createSourceLocationResolver(fragment)
+
+    const rule = result.rules[0]
+    const selector = rule?.selectors[0]
+
+    if (!rule || !selector) {
+      throw new Error('Expected a selector')
+    }
+
+    const nestedStart = selectorText.indexOf('.card', 5)
+    const combinatorStart = selectorText.indexOf('>')
+    const functionalStart = selectorText.indexOf(':not')
+    const leafStart = selectorText.indexOf('.hidden')
+
+    const pattern = [
+      {
+        combinator: null,
+        location: local(0, selectorText.length),
+        tests: [
+          {
+            kind: 'class',
+            name: 'card',
+            location: local(0, 5),
+          },
+          {
+            kind: 'structural',
+            location: local(5, selectorText.length),
+            constraint: {
+              kind: 'position',
+              direction: 'forward',
+              a: 0,
+              b: 2,
+            },
+            selection: {
+              kind: 'filtered',
+              selectors: [
+                [
+                  {
+                    combinator: null,
+                    location: local(nestedStart, nestedStart + 5),
+                    tests: [
+                      {
+                        kind: 'class',
+                        name: 'card',
+                        location: local(nestedStart, nestedStart + 5),
+                      },
+                    ],
+                  },
+                  {
+                    combinator: 'child',
+                    combinatorLocation: local(combinatorStart, combinatorStart + 1),
+                    location: local(functionalStart, selectorText.length - 1),
+                    tests: [
+                      {
+                        kind: 'functional',
+                        name: 'not',
+                        location: local(functionalStart, selectorText.length - 1),
+                        selectors: [
+                          [
+                            {
+                              combinator: null,
+                              location: local(leafStart, leafStart + 7),
+                              tests: [
+                                {
+                                  kind: 'class',
+                                  name: 'hidden',
+                                  location: local(leafStart, leafStart + 7),
+                                },
+                              ],
+                            },
+                          ],
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              ],
+            },
+          },
+        ],
+      },
+    ] as const
+
+    const projected = projectEmbeddedStylingResult(document, fragment, block, {
+      documentUri: fragment.uri,
+      status: 'complete',
+      diagnostics: [],
+      classDefinitions: [],
+      rules: [
+        {
+          ...rule,
+          location: local(0, fragment.content.length),
+          declarations: [],
+          selectors: [
+            {
+              ...selector,
+              text: selectorText,
+              location: local(0, selectorText.length),
+              pattern,
+            },
+          ],
+        },
+      ],
+    })
+
+    const compound = projected.rules[0]?.selectors[0]?.pattern?.[0]
+    const structural = compound?.tests[1]
+
+    expect(compound?.location).toEqual(original(0, selectorText.length + 5))
+    expect(compound?.tests[0]?.location).toEqual(original(0, 10))
+
+    if (structural?.kind !== 'structural' || structural.selection.kind !== 'filtered') {
+      throw new Error('Expected a filtered structural selector')
+    }
+
+    const filtered = structural.selection.selectors[0]
+    const child = filtered?.[1]
+    const functional = child?.tests[0]
+
+    expect(structural.location).toEqual(original(10, selectorText.length + 5))
+
+    expect(filtered?.[0]?.location).toEqual(original(nestedStart + 5, nestedStart + 10))
+
+    expect(child?.combinatorLocation).toEqual(original(combinatorStart + 5, combinatorStart + 6))
+
+    expect(child?.location).toEqual(original(functionalStart + 5, selectorText.length + 4))
+
+    if (functional?.kind !== 'functional') {
+      throw new Error('Expected a functional selector')
+    }
+
+    const leaf = functional.selectors[0]?.[0]?.tests[0]
+
+    expect(functional.location).toEqual(child?.location)
+    expect(leaf?.location).toEqual(original(leafStart + 5, leafStart + 12))
+
+    expect(
+      document.content.slice(leaf?.location?.range.start.offset, leaf?.location?.range.end.offset),
+    ).toBe('.hidden')
+
+    expect(Object.isFrozen(child?.combinatorLocation?.range)).toBe(true)
+    expect(Object.isFrozen(leaf?.location?.range.start)).toBe(true)
+  })
 
   it('projects nested styling findings through decoded source mappings', () => {
     const { fragment, result } = createFixture()

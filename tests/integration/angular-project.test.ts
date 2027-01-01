@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { traceContextualColorInheritance } from '../../packages/core/src/contextual-color-inheritance.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
+import { evaluateMarkupParent } from '../../packages/core/src/markup-relationships.js'
 import { angularAdapter } from '../../packages/adapter-angular/src/index.js'
 import { cssAdapter } from '../../packages/adapter-css/src/index.js'
 import { htmlAdapter } from '../../packages/adapter-html/src/index.js'
@@ -2341,4 +2348,132 @@ describe('Angular mixed encapsulation project', () => {
     expect(result.contextualFindings.components).toEqual(result.findings.components)
     expect(result.contextualFindings.classes.references).toEqual(result.findings.classes.references)
   })
+})
+
+describe('Angular contextual inheritance relationships', () => {
+  it.each([
+    {
+      scope: 'established',
+      imports: '[]',
+      children: '',
+      identity: 'native',
+      relationship: 'established',
+    },
+    {
+      scope: 'unresolved',
+      imports: '[Wrapper]',
+      children: '<app-wrapper><span>Projected child</span></app-wrapper>',
+      identity: 'unknown',
+      relationship: 'uncertain',
+    },
+  ] as const)(
+    'preserves inheritance relationships within an $scope compilation scope',
+    async ({ imports, children, identity, relationship }) => {
+      const name = 'angular-contextual-inheritance'
+      const rootUri = `file:///tests/fixtures/projects/${name}/`
+      const documentUri = `${rootUri}App.ts`
+
+      const { analyzer } = createFixtureProjectAnalyzer({
+        name,
+        documents: [
+          {
+            uri: documentUri,
+            languageId: 'typescript',
+            content: `
+            import { Component } from '@angular/core'
+
+            @Component({
+              selector: 'app-wrapper',
+              standalone: true,
+              template: '<section><ng-content></ng-content></section>',
+            })
+            export class Wrapper {}
+
+            @Component({
+              selector: 'app-root',
+              standalone: true,
+              imports: ${imports},
+              template: '<article class="card"><p>Native child</p>${children}</article>',
+              styleUrls: ['./style.css'],
+            })
+            export class App {}
+          `,
+          },
+          {
+            uri: `${rootUri}style.css`,
+            languageId: 'css',
+            content: '.card { color: navy; }',
+          },
+        ],
+      })
+
+      const update = await analyzer.analyze()
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed project analysis')
+      }
+
+      const project = update.result
+      const contexts = collectMarkupContexts(project.effectiveDocuments, project.externalTemplates)
+      const associations = collectContextualStylesheets(project, contexts)
+      const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+      if (!association) {
+        throw new Error('Expected Angular markup context')
+      }
+
+      const targets = collectMarkupTargets(association.context)
+      const native = targets.find(({ element }) => element.tagName === 'p')
+      const projected = targets.find(({ element }) => element.tagName === 'span')
+
+      if (!native) {
+        throw new Error('Expected Angular markup target')
+      }
+
+      const nativeParent = native.path.at(-2)
+
+      if (!nativeParent) {
+        throw new Error('Expected authored parent element')
+      }
+
+      expect(nativeParent.tagName).toBe('article')
+      expect(nativeParent.identity).toBe(identity)
+      expect(native.element.identity).toBe(identity)
+      expect(evaluateMarkupParent(nativeParent, native.element)).toBe(relationship)
+
+      if (children === '') {
+        expect(projected).toBeUndefined()
+      } else {
+        if (!projected) {
+          throw new Error('Expected projected Angular markup target')
+        }
+
+        const componentParent = projected.path.at(-2)
+
+        if (!componentParent) {
+          throw new Error('Expected authored component parent')
+        }
+
+        expect(componentParent.tagName).toBe('app-wrapper')
+        expect(componentParent.identity).toBe('unknown')
+        expect(evaluateMarkupParent(componentParent, projected.element)).toBe('uncertain')
+      }
+
+      for (const target of projected === undefined ? [native] : [native, projected]) {
+        const steps = traceContextualColorInheritance(
+          target,
+          association,
+          project.componentStyleBoundaries,
+          project,
+        )
+
+        expect(steps).toHaveLength(1)
+        expect(steps[0]?.target).toBe(target)
+        expect(steps[0]?.kind).toBe('unresolved')
+        expect(steps[0]?.ranking.orderEstablished).toBe(false)
+        expect(steps[0]?.ranking.status).toBe('uncertain')
+        expect(steps[0]?.ranking.leading).toBeUndefined()
+      }
+    },
+  )
 })

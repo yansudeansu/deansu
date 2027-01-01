@@ -2,6 +2,7 @@ import type {
   AnalysisDiagnostic,
   ExternalTemplateAnalysisResult,
   ExternalTemplateAnalyzer,
+  InlineStyleFinding,
   SourceDocument,
 } from '@deansu/contracts'
 import { normalizeElements } from './element.js'
@@ -48,7 +49,17 @@ export function createVueExternalTemplateAnalyzer(): ExternalTemplateAnalyzer {
 
       try {
         const source = createVueSource(document)
-        const elements = normalizeElements(parsed.root.children, source, reference.component)
+        const inlineStyles: InlineStyleFinding[] = []
+        const elements = normalizeElements(
+          parsed.root.children,
+          source,
+          reference.component,
+          false,
+          false,
+          false,
+          false,
+          inlineStyles,
+        )
         const references = extractClassReferences(elements, source)
         const diagnostics = [...parsed.diagnostics, ...references.diagnostics]
 
@@ -57,6 +68,7 @@ export function createVueExternalTemplateAnalyzer(): ExternalTemplateAnalyzer {
           status: diagnostics.length === 0 ? 'complete' : 'partial',
           diagnostics,
           elements,
+          inlineStyles,
           classReferences: references.classReferences.map((classReference) => ({
             ...classReference,
             component: reference.component,

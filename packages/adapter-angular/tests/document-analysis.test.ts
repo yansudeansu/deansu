@@ -32,6 +32,8 @@ describe('analyzeAngularDocument', () => {
         documentUri: document.uri,
         status: 'complete',
         classReferences: [],
+        inlineStyles: [],
+        moduleImports: [],
         componentDeclarations: [],
         componentReferences: [],
         styleBlocks: [],
@@ -76,7 +78,7 @@ describe('analyzeAngularDocument', () => {
       expect(result.classReferences).toEqual([])
     })
 
-    it('exposes component references without unsupported inline style findings', () => {
+    it('exposes component references alongside authored inline style findings', () => {
       const result = analyze(`
         import { Component } from '@angular/core'
 
@@ -97,7 +99,24 @@ describe('analyzeAngularDocument', () => {
           evidence: { kind: 'source' },
         },
       ])
-      expect(result).not.toHaveProperty('inlineStyles')
+      expect(result.inlineStyles).toHaveLength(1)
+      expect(result.inlineStyles).toMatchObject([
+        {
+          content: {
+            languageId: 'css',
+            mappedContent: {
+              value: 'color: red',
+            },
+          },
+          entries: [
+            {
+              kind: 'unresolved',
+              expression: 'color: red',
+            },
+          ],
+        },
+      ])
+      expect(result.inlineStyles?.[0]?.component).toBeDefined()
     })
   })
 

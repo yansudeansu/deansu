@@ -58,6 +58,18 @@ individual component ownership.
 | `reactAdapter`       | Default React analysis adapter.  |
 | `createReactAdapter` | Create a React analysis adapter. |
 
+### Contextual styling evidence
+
+React analysis preserves supported JSX and TSX class evidence,
+inline style declarations and authored local module imports.
+
+The core analysis engine can associate these findings with
+relevant stylesheet occurrences when the necessary project
+relationships are available.
+
+Dynamic expressions and imported class bindings can limit
+the available evidence.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

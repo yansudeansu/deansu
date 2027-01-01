@@ -562,6 +562,51 @@ as unsupported rather than incorrectly expanded.
 
 The leading candidate is not a confirmed computed value.
 
+### rankContextualPropertyDeclarations
+
+Use `rankContextualPropertyDeclarations` to investigate declarations
+for an individual markup target within a project.
+
+Start with `collectMarkupContexts` and `collectMarkupTargets`
+to identify the element you want to inspect.
+
+`collectContextualStylesheets` associates stylesheet occurrences
+with the relevant markup contexts. These associations retain
+available source order, ownership and applicability evidence.
+
+The returned ranking distinguishes the following states.
+
+| Status        | Meaning                                                        |
+| ------------- | -------------------------------------------------------------- |
+| `established` | Available evidence establishes supported declaration priority. |
+| `conditional` | A condition can change the leading declaration.                |
+| `uncertain`   | Missing evidence can affect the result.                        |
+| `unsupported` | Relevant styling requires unsupported analysis.                |
+| `empty`       | No declaration establishes a supported candidate.              |
+
+Inspect the individual candidates and comparison reasons alongside
+the overall status. A declaration can lose priority for one property
+while continuing to supply other properties.
+
+Use `explainContextualPriority` to retrieve structured explanations
+for the ranking.
+
+### Contextual values
+
+`traceContextualColorInheritance` investigates supported inherited
+color declarations within an authored markup context.
+
+`traceContextualCustomPropertyDefinitions` investigates available
+custom property definitions.
+
+`substituteContextualPropertyValue` evaluates supported variable
+references in a leading declaration while preserving the original
+authored value.
+
+A resolved substitution describes available source evidence.
+Runtime conditions and browser computation can still affect
+the rendered result.
+
 ## Color inheritance
 
 ### traceColorInheritance

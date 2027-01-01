@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Extend cascade inspection with shared notices, declaration states, substituted values and educational references.
+- Expose source selection changes for position-aware editor integrations.
+
 - Introduce reusable developer workspace layouts, file explorers,
   source editors, inspector panels and workspace controls.
 - Introduce findings, cascade and diagnostics presentation components

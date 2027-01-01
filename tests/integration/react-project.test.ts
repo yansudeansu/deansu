@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { reactAdapter } from '../../packages/adapter-react/src/index.js'
 import { createAdapterRegistry } from '../../packages/core/src/index.js'
+import { traceContextualColorInheritance } from '../../packages/core/src/contextual-color-inheritance.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
+import { evaluateMarkupParent } from '../../packages/core/src/markup-relationships.js'
 import { readFixtureLocation } from './helpers/fixture-location.js'
 import { createFixtureProjectAnalyzer, reactFixture } from './helpers/fixture-project.js'
 
@@ -672,6 +679,101 @@ describe('React project inline style findings', () => {
         '--surface-color',
         '--text-color',
       ])
+    }
+  })
+})
+
+describe('React contextual inheritance relationships', () => {
+  it('distinguishes native ancestry from component boundaries', async () => {
+    const name = 'react-contextual-inheritance'
+    const rootUri = `file:///tests/fixtures/projects/${name}/`
+    const documentUri = `${rootUri}App.tsx`
+
+    const { analyzer } = createFixtureProjectAnalyzer({
+      name,
+      documents: [
+        {
+          uri: documentUri,
+          languageId: 'typescriptreact',
+          content: `
+            import './style.css'
+
+            function Wrapper({ children }) {
+              return <section>{children}</section>
+            }
+
+            export function App() {
+              return (
+                <article className="card">
+                  <p>Native child</p>
+                  <Wrapper>
+                    <span>Component child</span>
+                  </Wrapper>
+                </article>
+              )
+            }
+          `,
+        },
+        {
+          uri: `${rootUri}style.css`,
+          languageId: 'css',
+          content: '.card { color: navy; }',
+        },
+      ],
+    })
+
+    const update = await analyzer.analyze()
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed project analysis')
+    }
+
+    const project = update.result
+    const contexts = collectMarkupContexts(project.effectiveDocuments, project.externalTemplates)
+    const associations = collectContextualStylesheets(project, contexts)
+    const association = associations.find(({ context }) => context.documentUri === documentUri)
+
+    if (!association) {
+      throw new Error('Expected React markup context')
+    }
+
+    const targets = collectMarkupTargets(association.context)
+    const native = targets.find(({ element }) => element.tagName === 'p')
+    const nested = targets.find(({ element }) => element.tagName === 'span')
+
+    if (!native || !nested) {
+      throw new Error('Expected React markup targets')
+    }
+
+    const nativeParent = native.path.at(-2)
+    const componentParent = nested.path.at(-2)
+
+    if (!nativeParent || !componentParent) {
+      throw new Error('Expected authored parent elements')
+    }
+
+    expect(nativeParent.tagName).toBe('article')
+    expect(nativeParent.identity).toBe('native')
+    expect(evaluateMarkupParent(nativeParent, native.element)).toBe('established')
+
+    expect(componentParent.tagName).toBe('Wrapper')
+    expect(componentParent.identity).toBe('component')
+    expect(evaluateMarkupParent(componentParent, nested.element)).toBe('uncertain')
+
+    for (const target of [native, nested]) {
+      const steps = traceContextualColorInheritance(
+        target,
+        association,
+        project.componentStyleBoundaries,
+        project,
+      )
+
+      expect(steps).toHaveLength(1)
+      expect(steps[0]?.target).toBe(target)
+      expect(steps[0]?.kind).toBe('unresolved')
+      expect(steps[0]?.ranking.orderEstablished).toBe(false)
+      expect(steps[0]?.ranking.status).toBe('uncertain')
+      expect(steps[0]?.ranking.leading).toBeUndefined()
     }
   })
 })

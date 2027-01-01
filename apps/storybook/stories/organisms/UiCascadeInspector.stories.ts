@@ -1,7 +1,11 @@
 import { UiCascadeInspector } from '@deansu/ui'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
-import { cardCascadeTargets } from '../fixtures/card-cascade.js'
+import {
+  cardCascadeTargets,
+  cardCascadeTargetsWithReferences,
+  cardCascadeTargetsWithSubstitution,
+} from '../fixtures/card-cascade.js'
 import './UiCascadeInspector.stories.css'
 
 const meta = {
@@ -53,4 +57,14 @@ export const Disabled: Story = {
 
 export const ReadOnly: Story = {
   args: { readOnly: true },
+}
+
+export const EducationalReferences: Story = {
+  args: { targets: cardCascadeTargetsWithReferences },
+}
+
+export const SubstitutedValue: Story = {
+  args: {
+    targets: cardCascadeTargetsWithSubstitution,
+  },
 }

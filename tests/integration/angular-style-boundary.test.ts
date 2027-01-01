@@ -6,6 +6,12 @@ import {
   createClassIndex,
   findPotentialBoundaryRelationships,
 } from '../../packages/core/src/index.js'
+import { evaluateContextualRuleApplicability } from '../../packages/core/src/contextual-applicability.js'
+import { collectContextualStylesheets } from '../../packages/core/src/contextual-stylesheets.js'
+import {
+  collectMarkupContexts,
+  collectMarkupTargets,
+} from '../../packages/core/src/markup-context.js'
 import { createFixtureProjectAnalyzer } from './helpers/fixture-project.js'
 
 const rootUri = 'file:///tests/fixtures/projects/angular-boundaries/'
@@ -393,6 +399,152 @@ describe('Angular contextual boundary projection', () => {
 })
 
 describe('Angular boundary evidence safeguards', () => {
+  it.each([':host', ':host ::ng-deep .card'])(
+    'preserves unsupported enclosing boundary applicability for %s',
+    async (selector) => {
+      const { analyzer } = createFixtureProjectAnalyzer({
+        name: 'angular-nested-boundaries',
+        documents: [
+          {
+            uri: componentUri,
+            languageId: 'typescript',
+            content: `
+import { Component } from '@angular/core'
+
+@Component({
+  template: '<div class="card"><span class="label">Status</span></div>',
+  styles: ['${selector} { .label { color: red; } }'],
+})
+class ExampleComponent {}
+`,
+          },
+        ],
+      })
+
+      const update = await analyzer.analyze()
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed project analysis')
+      }
+
+      const result = update.result
+      const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+      const associations = collectContextualStylesheets(result, contexts)
+      const association = associations.find(({ context }) => context.documentUri === componentUri)
+
+      if (!association) {
+        throw new Error('Expected Angular contextual stylesheet association')
+      }
+
+      const target = collectMarkupTargets(association.context).find(
+        ({ element }) => element.tagName === 'span',
+      )
+
+      if (!target) {
+        throw new Error('Expected nested selector target')
+      }
+
+      const occurrence = association.occurrences[0]
+      const rule = result.embeddedStyles[0]?.result.rules.find(
+        ({ nesting }) => nesting?.length === 1,
+      )
+
+      if (!occurrence || !rule) {
+        throw new Error('Expected nested contextual stylesheet rule')
+      }
+
+      expect(rule.selectors[0]?.text).toBe('.label')
+      expect(rule.selectors[0]?.pattern).toBeUndefined()
+      expect(rule.nesting?.[0]?.selectors[0]?.text).toBe(selector)
+
+      const applicability = evaluateContextualRuleApplicability(
+        target,
+        occurrence,
+        rule,
+        result.componentStyleBoundaries,
+      )
+
+      expect(applicability).toHaveLength(1)
+      expect(['uncertain', 'unsupported']).toContain(applicability[0]?.outcome)
+    },
+  )
+
+  it.each([':host', ':host ::ng-deep .card'])(
+    'preserves inherited declaration boundary applicability for %s',
+    async (selector) => {
+      const { analyzer } = createFixtureProjectAnalyzer({
+        name: 'angular-inherited-boundaries',
+        documents: [
+          {
+            uri: componentUri,
+            languageId: 'typescript',
+            content: `
+import { Component } from '@angular/core'
+
+@Component({
+  template: '<div class="card"><span class="label">Status</span></div>',
+  styles: ['${selector} { .label { padding: 1rem; } color: red; }'],
+})
+class ExampleComponent {}
+`,
+          },
+        ],
+      })
+
+      const update = await analyzer.analyze()
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed project analysis')
+      }
+
+      const result = update.result
+      const contexts = collectMarkupContexts(result.effectiveDocuments, result.externalTemplates)
+      const associations = collectContextualStylesheets(result, contexts)
+      const association = associations.find(({ context }) => context.documentUri === componentUri)
+
+      if (!association) {
+        throw new Error('Expected Angular contextual stylesheet association')
+      }
+
+      const target = collectMarkupTargets(association.context).find(
+        ({ element }) => element.tagName === 'div',
+      )
+
+      if (!target) {
+        throw new Error('Expected inherited selector target')
+      }
+
+      const occurrence = association.occurrences[0]
+      const rule = result.embeddedStyles[0]?.result.rules.find(
+        ({ selectorOrigin }) => selectorOrigin === 'inherited',
+      )
+
+      if (!occurrence || !rule) {
+        throw new Error('Expected inherited contextual stylesheet rule')
+      }
+
+      expect(rule.nesting).toHaveLength(1)
+      expect(rule.selectors).toHaveLength(1)
+      expect(rule.selectors[0]?.text).toBe(selector)
+      expect(rule.selectors[0]?.pattern).toBeUndefined()
+      expect(rule.selectors).toEqual(rule.nesting?.[0]?.selectors)
+      expect(rule.declarations).toHaveLength(1)
+      expect(rule.declarations[0]?.property).toBe('color')
+      expect(rule.declarations[0]?.value).toBe('red')
+
+      const applicability = evaluateContextualRuleApplicability(
+        target,
+        occurrence,
+        rule,
+        result.componentStyleBoundaries,
+      )
+
+      expect(applicability).toHaveLength(1)
+      expect(['uncertain', 'unsupported']).toContain(applicability[0]?.outcome)
+      expect(applicability[0]?.scope.boundaries.length).toBeGreaterThan(0)
+    },
+  )
+
   it('does not infer cross-component relationships from host or deep syntax', async () => {
     const result = await analyzeProject()
     const index = createClassIndex()

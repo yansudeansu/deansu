@@ -141,3 +141,90 @@ export const cardCascadeTargets: readonly UiCascadeInspectorTarget[] = [
     ],
   },
 ]
+
+const cascadeReferences = [
+  {
+    id: 'mdn.css-cascade',
+    label: 'MDN — CSS cascade',
+    topic: 'CSS cascade',
+    providerLabel: 'MDN',
+    url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Introduction',
+  },
+  {
+    id: 'w3c.css-cascade',
+    label: 'W3C — CSS cascade',
+    topic: 'CSS cascade',
+    providerLabel: 'W3C',
+    url: 'https://www.w3.org/TR/css-cascade-5/',
+  },
+] as const
+
+const specificityReference = {
+  id: 'mdn.css-specificity',
+  label: 'MDN — CSS specificity',
+  topic: 'CSS specificity',
+  providerLabel: 'MDN',
+  url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity',
+}
+
+const mediaReference = {
+  id: 'mdn.css-media-queries',
+  label: 'MDN — CSS media queries',
+  topic: 'CSS media queries',
+  providerLabel: 'MDN',
+  url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries',
+}
+
+export const cardCascadeTargetsWithReferences: readonly UiCascadeInspectorTarget[] =
+  cardCascadeTargets.map((target) => ({
+    ...target,
+    properties: target.properties.map((property) => ({
+      ...property,
+      references: [
+        ...cascadeReferences,
+        property.name === 'background-color' ? mediaReference : specificityReference,
+      ],
+    })),
+  }))
+
+const spacingFile = exampleFiles.find((file) => /--card-spacing\s*:/.test(file.content))
+
+const spacingDeclaration = spacingFile?.content.match(/--card-spacing\s*:\s*([^;]+);/)
+
+const spacingValue = spacingDeclaration?.[1]?.trim()
+
+if (!spacingFile || !spacingDeclaration || spacingValue === undefined) {
+  throw new Error('Expected existing card spacing token fixture')
+}
+
+export const cardCascadeTargetsWithSubstitution: readonly UiCascadeInspectorTarget[] =
+  cardCascadeTargets.map((target) => ({
+    ...target,
+    properties: target.properties.map((property) =>
+      target.id === 'card' && property.name === 'padding'
+        ? {
+            ...property,
+            explanation: 'The card padding uses the inherited spacing token.',
+            status: 'Established priority',
+            details: [],
+            valueResolution: {
+              value: spacingValue,
+              origins: [
+                {
+                  id: 'card-spacing',
+                  name: '--card-spacing',
+                  label: 'Inherited definition',
+                  value: spacingValue,
+                  source: source(spacingFile.id, spacingDeclaration[0]),
+                },
+              ],
+            },
+            declarations: property.declarations.map((declaration, index) => ({
+              ...declaration,
+              kind: index === 0 ? 'leading' : 'lower',
+              reason: index === 0 ? 'Highest priority' : 'Lower specificity',
+            })),
+          }
+        : property,
+    ),
+  }))

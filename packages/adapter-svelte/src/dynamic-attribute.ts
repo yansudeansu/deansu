@@ -1,3 +1,4 @@
+import { classifyPrimitiveTruthiness } from '@deansu/adapter-utils'
 import type { MarkupDynamicAttribute } from '@deansu/contracts'
 import type { AST } from 'svelte/compiler'
 import { readAstRange, readAttributeNameRange } from './ast-location.js'
@@ -59,6 +60,32 @@ export function normalizeDynamicAttributes(
         expression: source.read(start, end),
         location: source.location(attribute.start, attribute.end),
         expressionLocation: source.location(start, end),
+      })
+
+      continue
+    }
+
+    if (attribute.type === 'ClassDirective') {
+      const range = readAstRange(attribute.expression)
+
+      if (!range) {
+        continue
+      }
+
+      const nameStart = attribute.start + 'class:'.length
+      const nameEnd = nameStart + attribute.name.length
+
+      attributes.push({
+        kind: 'class-toggle',
+        name: attribute.name,
+        truthiness:
+          attribute.expression.type === 'Literal'
+            ? classifyPrimitiveTruthiness(attribute.expression.value)
+            : 'unknown',
+        expression: source.read(range.start, range.end),
+        location: source.location(attribute.start, attribute.end),
+        nameLocation: source.location(nameStart, nameEnd),
+        expressionLocation: source.location(range.start, range.end),
       })
 
       continue

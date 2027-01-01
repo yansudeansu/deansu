@@ -1,5 +1,7 @@
 import type {
   CustomPropertyContext,
+  SelectorCompound,
+  SelectorTest,
   StyleDeclaration,
   StyleRule,
   StyleSelector,
@@ -32,6 +34,68 @@ export function snapshotDeclaration(
   })
 }
 
+function snapshotSelectorTest(
+  test: SelectorTest,
+  mapLocation?: SourceLocationMapper,
+): SelectorTest {
+  const location = test.location
+    ? { location: mapSnapshotLocation(test.location, mapLocation) }
+    : {}
+  if (test.kind === 'functional') {
+    return Object.freeze({
+      ...test,
+      ...location,
+      selectors: Object.freeze(
+        test.selectors.map((pattern) => snapshotSelectorPattern(pattern, mapLocation)),
+      ),
+    })
+  }
+
+  if (test.kind === 'structural') {
+    return Object.freeze({
+      ...test,
+      ...location,
+      selection: Object.freeze(
+        test.selection.kind === 'filtered'
+          ? {
+              ...test.selection,
+              selectors: Object.freeze(
+                test.selection.selectors.map((pattern) =>
+                  snapshotSelectorPattern(pattern, mapLocation),
+                ),
+              ),
+            }
+          : { ...test.selection },
+      ),
+      constraint: Object.freeze({ ...test.constraint }),
+    })
+  }
+
+  return Object.freeze({ ...test, ...location })
+}
+
+function snapshotSelectorPattern(
+  pattern: readonly SelectorCompound[],
+  mapLocation?: SourceLocationMapper,
+): readonly SelectorCompound[] {
+  return Object.freeze(
+    pattern.map((compound) =>
+      Object.freeze({
+        ...compound,
+        ...(compound.location
+          ? { location: mapSnapshotLocation(compound.location, mapLocation) }
+          : {}),
+        ...(compound.combinatorLocation
+          ? {
+              combinatorLocation: mapSnapshotLocation(compound.combinatorLocation, mapLocation),
+            }
+          : {}),
+        tests: Object.freeze(compound.tests.map((test) => snapshotSelectorTest(test, mapLocation))),
+      }),
+    ),
+  )
+}
+
 function snapshotSelector(
   selector: StyleSelector,
   mapLocation?: SourceLocationMapper,
@@ -40,14 +104,7 @@ function snapshotSelector(
     ...selector,
     ...(selector.pattern
       ? {
-          pattern: Object.freeze(
-            selector.pattern.map((compound) =>
-              Object.freeze({
-                ...compound,
-                tests: Object.freeze(compound.tests.map((test) => Object.freeze({ ...test }))),
-              }),
-            ),
-          ),
+          pattern: snapshotSelectorPattern(selector.pattern, mapLocation),
         }
       : {}),
     location: mapSnapshotLocation(selector.location, mapLocation),

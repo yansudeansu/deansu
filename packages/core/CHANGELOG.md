@@ -4,6 +4,18 @@
 
 ### Minor Changes
 
+- Introduce contextual markup targets and stylesheet associations
+  across authored documents, components and external templates.
+- Preserve authored module dependencies, stylesheet occurrences
+  and supported static import ordering.
+- Add contextual stylesheet and inline declaration ranking with
+  property relationships and independent override evidence.
+- Add contextual color inheritance, custom property tracing,
+  registration evidence and supported value substitution.
+- Expose structured cascade explanations and educational references.
+- Preserve original source locations and analysis limitations
+  throughout contextual analysis.
+
 - Expose shared stylesheet occurrence ordering through `getProjectStylesheetOrder`.
 - Respect authored resolution limitations and resolution modes during resource resolution and acquisition.
 

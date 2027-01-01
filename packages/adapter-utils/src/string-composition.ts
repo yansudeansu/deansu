@@ -22,6 +22,7 @@ export type StringCompositionFinding =
 
 export function analyzeStringComposition(
   fragments: readonly StringCompositionFragment[],
+  whitespaceMode: 'css' | 'javascript' = 'css',
 ): readonly StringCompositionFinding[] | undefined {
   const findings: StringCompositionFinding[] = []
   const values: string[] = []
@@ -29,7 +30,8 @@ export function analyzeStringComposition(
   let precededByUnknown = false
 
   function flush(followedByUnknown: boolean): boolean {
-    const value = values.join('')
+    const composed = values.join('')
+    const value = whitespaceMode === 'javascript' ? composed.replace(/\s/gu, ' ') : composed
     const tokens = extractMappedClassTokens({ value, ranges })
 
     if (!tokens) {

@@ -5,7 +5,7 @@ import type {
   SelectorPseudo,
   SourceLocation,
   StyleSelector,
-} from '@deansu/contracts'
+} from '../src/index.js'
 import { expectTypeOf } from 'vitest'
 
 expectTypeOf<SelectorArgument['text']>().toEqualTypeOf<string>()

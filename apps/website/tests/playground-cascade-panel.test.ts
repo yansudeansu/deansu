@@ -59,7 +59,7 @@ describe('Playground cascade presentation', () => {
     ])
   })
 
-  it('excludes unrelated indexed stylesheets from HTML cascade candidates', async () => {
+  it('establishes priority for associated external stylesheets only', async () => {
     let workspace = createPlaygroundWorkspace()
 
     workspace = addPlaygroundFile(
@@ -86,7 +86,7 @@ describe('Playground cascade presentation', () => {
     expect(property?.declarations).toEqual([
       expect.objectContaining({
         value: '20px',
-        kind: 'neutral',
+        kind: 'leading',
         source: expect.objectContaining({
           documentUri: 'playground:///tokens.css',
         }),
@@ -94,7 +94,7 @@ describe('Playground cascade presentation', () => {
     ])
   })
 
-  it('presents competing external declarations as neutral evidence', async () => {
+  it('preserves provisional external priority when a conditional competitor can override', async () => {
     const targets = await present(
       '<button class="button primary">Save</button>',
       `
@@ -109,12 +109,20 @@ describe('Playground cascade presentation', () => {
 
     expect(property?.declarations).toHaveLength(3)
     expect(property?.declarations.every(({ kind }) => kind === 'neutral')).toBe(true)
-    expect(property?.explanation).toContain('could not be established')
+    expect(property?.explanation).toContain('conditional')
 
     expect(property?.declarations).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ value: 'blue' }),
-        expect.objectContaining({ value: 'red' }),
+        expect.objectContaining({
+          value: 'blue',
+          kind: 'neutral',
+          reason: 'Provisional — Lower specificity',
+        }),
+        expect.objectContaining({
+          value: 'red',
+          kind: 'neutral',
+          reason: 'Base declaration',
+        }),
         expect.objectContaining({ value: 'green', reason: 'Conditional' }),
       ]),
     )
@@ -142,7 +150,7 @@ describe('Playground cascade presentation', () => {
     expect(second?.properties.map(({ name }) => name)).toEqual(['height'])
   })
 
-  it('does not claim established external color inheritance', async () => {
+  it('presents established external color inheritance', async () => {
     const targets = await present('<article><p>Saved</p></article>', 'body { color: #141c25; }')
 
     const target =
@@ -150,13 +158,13 @@ describe('Playground cascade presentation', () => {
       targets.find(({ label }) => label === 'p')
     const property = target?.properties.find(({ name }) => name === 'color')
 
-    expect(property?.explanation).toContain('could not be established')
+    expect(property?.explanation).toContain('<body>')
     expect(property?.declarations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           value: '#141c25',
-          kind: 'neutral',
-          reason: 'Potentially applicable declaration',
+          kind: 'leading',
+          reason: 'Inherited from body',
         }),
       ]),
     )
@@ -183,7 +191,7 @@ describe('Playground cascade presentation', () => {
     ])
   })
 
-  it('preserves custom property case and unsupported shorthand evidence', async () => {
+  it('preserves custom property case and ranks padding for the left side', async () => {
     const targets = await present(
       '<div class="notice">Saved</div>',
       '.notice { --Accent: red; --accent: blue; padding: 8px; padding-left: 4px; }',
@@ -192,20 +200,71 @@ describe('Playground cascade presentation', () => {
     const target = targets.find(({ label }) => label.includes('div.notice'))
 
     expect(target?.properties.map(({ name }) => name)).toEqual([
+      'padding-left',
       '--Accent',
       '--accent',
       'padding',
-      'padding-left',
     ])
 
-    expect(target?.properties.find(({ name }) => name === 'padding-left')?.declarations).toEqual(
+    expect(target?.properties.find(({ name }) => name === 'padding-left')?.declarations).toEqual([
+      expect.objectContaining({
+        property: 'padding-left',
+        value: '4px',
+        kind: 'leading',
+        reason: 'Highest priority',
+      }),
+      expect.objectContaining({
+        property: 'padding',
+        value: '8px',
+        kind: 'neutral',
+        reason: 'Lower priority for padding-left',
+      }),
+    ])
+  })
+
+  it('preserves a shorthand that still contributes to other properties', async () => {
+    const targets = await present(
+      '<p class="notice">Saved</p>',
+      '.notice { margin: 8px; margin-left: 12px; }',
+    )
+
+    const target = targets.find(({ label }) => label === 'p.notice')
+    const property = target?.properties.find(({ name }) => name === 'margin-left')
+
+    expect(property?.declarations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          property: 'margin-left',
+          value: '12px',
+          kind: 'leading',
+        }),
+        expect.objectContaining({
+          property: 'margin',
           value: '8px',
-          reason: 'Not evaluated',
           kind: 'neutral',
+          reason: 'Lower priority for margin-left',
         }),
       ]),
+    )
+  })
+
+  it('preserves unsupported shorthand values as unevaluated evidence', async () => {
+    const targets = await present(
+      '<div class="notice">Saved</div>',
+      '.notice { padding: var(--spacing); padding-left: 4px; }',
+    )
+
+    const property = targets
+      .find(({ label }) => label === 'div.notice')
+      ?.properties.find(({ name }) => name === 'padding-left')
+
+    expect(property?.declarations).toContainEqual(
+      expect.objectContaining({
+        property: 'padding',
+        value: 'var(--spacing)',
+        kind: 'neutral',
+        reason: 'Not evaluated',
+      }),
     )
   })
 
@@ -289,7 +348,8 @@ describe('Authored cascade presentation', () => {
     expect(property?.declarations).toEqual([
       expect.objectContaining({ value: '20px', kind: 'neutral' }),
     ])
-    expect(property?.explanation).toContain('could not be established')
+    expect(property?.status).toBe('Provisional')
+    expect(property?.explanation).toContain('a stylesheet interpretation is unavailable')
   })
 
   it('keeps inert embedded stylesheet declarations neutral', async () => {
@@ -313,9 +373,18 @@ describe('Authored cascade presentation', () => {
     const target = presentPlaygroundCascade(update.result).find(({ label }) => label === 'p.notice')
     const declarations = target?.properties.find(({ name }) => name === 'width')?.declarations
 
-    expect(declarations).toHaveLength(2)
-    expect(declarations?.every(({ kind }) => kind === 'neutral')).toBe(true)
-    expect(declarations?.find(({ value }) => value === '99px')?.reason).toMatch(/template/i)
+    expect(declarations).toEqual([
+      expect.objectContaining({
+        value: '20px',
+        kind: 'leading',
+        reason: 'Highest priority',
+      }),
+      expect.objectContaining({
+        value: '99px',
+        kind: 'neutral',
+        reason: 'Inactive stylesheet',
+      }),
+    ])
   })
 
   it('preserves established declaration priority within an authored document', async () => {
@@ -328,7 +397,8 @@ describe('Authored cascade presentation', () => {
     const property = target?.properties.find(({ name }) => name === 'width')
 
     expect(property).toBeDefined()
-    expect(property).not.toHaveProperty('explanation')
+    expect(property?.status).toBe('Established priority')
+    expect(property?.explanation).toContain('width: 20px')
 
     expect(property?.declarations).toEqual([
       expect.objectContaining({
@@ -388,7 +458,8 @@ describe('Authored cascade presentation', () => {
       .find(({ label }) => label === 'p')
       ?.properties.find(({ name }) => name === 'color')
 
-    expect(property?.explanation).toContain('p → article')
+    expect(property?.explanation).toContain('on <p>')
+    expect(property?.explanation).toContain('inherits from its parent <article>')
 
     expect(property?.declarations).toEqual([
       expect.objectContaining({
@@ -400,7 +471,7 @@ describe('Authored cascade presentation', () => {
     ])
   })
 
-  it('preserves the explanation for explicit initial color', async () => {
+  it('stops at explicit initial color and preserves the parent declaration separately', async () => {
     const { targets } = await presentEmbedded(
       '<article><p>Saved</p></article>',
       'article { color: green; } p { color: initial; }',
@@ -410,22 +481,29 @@ describe('Authored cascade presentation', () => {
       .find(({ label }) => label === 'p')
       ?.properties.find(({ name }) => name === 'color')
 
-    expect(property?.explanation).toContain('The author trace ends at the initial color.')
+    expect(property?.summary).toBe('This declaration requests the initial color.')
+    expect(property?.explanation).toContain('instead of inheriting from its parent')
 
-    expect(property?.declarations).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          value: 'initial',
-          reason: 'Initial color',
-          kind: 'leading',
-        }),
-        expect.objectContaining({
-          value: 'green',
-          reason: 'Ancestor only',
-          kind: 'neutral',
-        }),
-      ]),
-    )
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        selector: 'p',
+        value: 'initial',
+        reason: 'Initial color',
+        kind: 'leading',
+      }),
+    ])
+
+    const parentColor = targets
+      .find(({ label }) => label === 'article')
+      ?.properties.find(({ name }) => name === 'color')
+
+    expect(parentColor?.declarations).toEqual([
+      expect.objectContaining({
+        selector: 'article',
+        value: 'green',
+        kind: 'leading',
+      }),
+    ])
   })
 
   it('preserves conditional evidence without assigning established priority', async () => {
@@ -441,8 +519,8 @@ describe('Authored cascade presentation', () => {
     expect(property?.declarations).toEqual([
       expect.objectContaining({
         value: '10px',
-        reason: 'Base rule',
-        kind: 'leading',
+        reason: 'Base declaration',
+        kind: 'neutral',
       }),
       expect.objectContaining({
         value: '20px',
@@ -480,7 +558,8 @@ describe('Authored cascade presentation', () => {
 
     expect(content.slice(declaration.source.start, declaration.source.end)).toContain('width: 20px')
 
-    expect(declaration.id).toBe(`${paragraph.id}:width:0`)
+    expect(declaration.contextualTargetId).toBe(paragraph.id)
+    expect(declaration.id).toMatch(/.+/)
   })
 })
 
@@ -605,44 +684,37 @@ describe('Component cascade presentation', () => {
     }
   })
 
-  it('retains detected deep boundary declarations as uncertain evidence', async () => {
+  it('detects a deep boundary without applying it to an unrelated Vue component', async () => {
     const { project, targets } = await presentScopedComponents(
       ':deep(.card) { width: 10px; }',
       '.card { width: 20px; }',
     )
 
     expect(
-      project.componentStyleBoundaries.some(({ findings }) => findings.boundaries.length > 0),
+      project.componentStyleBoundaries.some(({ findings }) =>
+        findings.boundaries.some(
+          ({ kind, location }) => kind === 'deep' && location.uri === 'playground:///First.vue',
+        ),
+      ),
     ).toBe(true)
 
     const property = targets
       .find(({ label }) => label === 'article.card.second')
       ?.properties.find(({ name }) => name === 'width')
 
-    expect(property?.explanation).toBe(
-      'Declaration applicability, cascade priority or inheritance could not be established.',
-    )
+    expect(property?.status).toBe('Provisional')
+    expect(property?.explanation).toContain('runtime stylesheet order is unavailable')
 
-    expect(property?.declarations).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          value: '10px',
-          kind: 'neutral',
-          source: expect.objectContaining({
-            documentUri: 'playground:///First.vue',
-          }),
+    expect(property?.declarations).toEqual([
+      expect.objectContaining({
+        selector: '.card',
+        value: '20px',
+        kind: 'neutral',
+        source: expect.objectContaining({
+          documentUri: 'playground:///Second.vue',
         }),
-        expect.objectContaining({
-          value: '20px',
-          kind: 'neutral',
-          source: expect.objectContaining({
-            documentUri: 'playground:///Second.vue',
-          }),
-        }),
-      ]),
-    )
-
-    expect(property?.declarations).toHaveLength(2)
+      }),
+    ])
   })
 })
 

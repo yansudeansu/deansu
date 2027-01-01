@@ -5,6 +5,8 @@ import type {
   StylingAnalysisResult,
 } from '@deansu/contracts'
 import { extractCustomProperties } from './custom-property.js'
+import { discoverCustomPropertyRegistrations } from './custom-property-registration.js'
+import { parseCssDeclarationList } from './declaration-list.js'
 import { parseCssDocument } from './parser.js'
 import { createCssParser } from './selector-grammar.js'
 import { createCssSourceReader } from './source.js'
@@ -47,6 +49,11 @@ export function createCssAdapter({
     id: 'css',
     kind: 'styling',
     supportedLanguageIds: ['css'],
+    analyzeDeclarationList(document) {
+      return document.languageId === 'css'
+        ? parseCssDeclarationList(document)
+        : { declarations: [], complete: false }
+    },
 
     analyze(document): StylingAnalysisResult {
       if (document.languageId !== 'css') {
@@ -79,6 +86,12 @@ export function createCssAdapter({
           classDefinitions: normalized.classDefinitions,
           imports: discoverStylesheetImports(parsed.stylesheet, document, source),
           customProperties: extractCustomProperties(normalized.rules, source),
+          customPropertyRegistrations: discoverCustomPropertyRegistrations(
+            parsed.stylesheet,
+            document,
+            source,
+            diagnostics,
+          ),
         }
       } catch (error) {
         return failedResult(document, [

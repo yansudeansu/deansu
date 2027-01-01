@@ -174,7 +174,10 @@ Component reference discovery is limited to supported authored
 hyphenated HTML element names. It does not resolve attribute,
 class or compound component selectors.
 
-Angular analysis does not currently discover inline style properties
+Angular analysis preserves supported inline style inputs and
+their original source locations.
+
+Angular analysis cannot always resolve inline style properties
 from template attributes or style bindings.
 
 Embedded and external stylesheet analysis requires an appropriate

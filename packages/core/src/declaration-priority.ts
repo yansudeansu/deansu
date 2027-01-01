@@ -7,12 +7,17 @@ import type {
 import { getAffectedProperties, getComparablePropertyName } from './property-overlap.js'
 import { matchSelectorPattern } from './selector-match.js'
 import { compareSpecificities } from './specificity.js'
+import {
+  compareDeclarationPriority,
+  getDeclarationPriorityReason,
+  type DeclarationPriorityReason,
+} from './priority-comparison.js'
+
+export type { DeclarationPriorityReason } from './priority-comparison.js'
 
 interface RankedCandidate extends StyleConflictCandidate {
   readonly specificity: SelectorSpecificity
 }
-
-export type DeclarationPriorityReason = 'importance' | 'specificity' | 'source-order'
 
 export interface PropertyRanking {
   readonly leading: StyleConflictCandidate | undefined
@@ -24,23 +29,6 @@ export interface PropertyRanking {
 
   readonly conditional: readonly StyleConflictCandidate[]
   readonly unsupported: readonly StyleConflictCandidate[]
-}
-
-function priority(first: RankedCandidate, second: RankedCandidate): number {
-  return (
-    Number(first.declaration.important) - Number(second.declaration.important) ||
-    compareSpecificities(first.specificity, second.specificity)
-  )
-}
-
-function reason(leading: RankedCandidate, other: RankedCandidate): DeclarationPriorityReason {
-  if (leading.declaration.important !== other.declaration.important) {
-    return 'importance'
-  }
-
-  return compareSpecificities(leading.specificity, other.specificity) === 0
-    ? 'source-order'
-    : 'specificity'
 }
 
 /**
@@ -125,7 +113,9 @@ export function rankPropertyDeclarations(
   }
 
   // Stable sorting preserves later declarations first when priority ties.
-  const [leading, ...rest] = ranked.reverse().sort((first, second) => priority(second, first))
+  const [leading, ...rest] = ranked
+    .reverse()
+    .sort((first, second) => compareDeclarationPriority(second, first))
 
   return {
     leading,
@@ -133,7 +123,7 @@ export function rankPropertyDeclarations(
     lowerPriority: leading
       ? rest.map((candidate) => ({
           candidate,
-          reason: reason(leading, candidate),
+          reason: getDeclarationPriorityReason(leading, candidate),
         }))
       : [],
 

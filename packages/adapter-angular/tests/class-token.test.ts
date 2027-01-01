@@ -17,6 +17,86 @@ function createSource(value: string) {
 }
 
 describe('extractClassTokens', () => {
+  describe('context-sensitive whitespace', () => {
+    it.each([
+      '\u00a0',
+      '\u000b',
+      '\u1680',
+      '\u2003',
+      '\u2028',
+      '\u2029',
+      '\u202f',
+      '\u205f',
+      '\u3000',
+      '\ufeff',
+    ])('distinguishes CSS and Angular whitespace %j', (separator) => {
+      const source = createSource(`card${separator}active`)
+
+      expect(extractClassTokens(source, 'static')).toMatchObject([
+        { kind: 'static', name: `card${separator}active` },
+      ])
+
+      expect(extractClassTokens(source, 'static', undefined, 'angular')).toMatchObject([
+        { kind: 'static', name: 'card' },
+        { kind: 'static', name: 'active' },
+      ])
+    })
+
+    it.each([' ', '\t', '\n', '\r', '\f', '\r\n'])(
+      'preserves shared whitespace semantics for %j',
+      (separator) => {
+        const source = createSource(`card${separator}active`)
+
+        expect(extractClassTokens(source, 'static', undefined, 'angular')).toEqual(
+          extractClassTokens(source, 'static'),
+        )
+      },
+    )
+
+    it.each(['\u200b', '\u0085'])(
+      'does not split unsupported whitespace-like characters %j',
+      (separator) => {
+        const source = createSource(`card${separator}active`)
+
+        expect(extractClassTokens(source, 'static', undefined, 'angular')).toEqual(
+          extractClassTokens(source, 'static'),
+        )
+      },
+    )
+
+    it('ignores Angular whitespace-only values', () => {
+      const source = createSource('\u00a0\u2003\ufeff')
+
+      expect(extractClassTokens(source, 'static', undefined, 'angular')).toEqual([])
+    })
+
+    it('preserves UTF-16 offsets, certainty and repeated occurrences', () => {
+      const source = createSource('\u00a0🎨card\u2003active\u00a0🎨card\ufeff')
+      const component = source.location(0, source.value.length)
+
+      expect(extractClassTokens(source, 'possible', component, 'angular')).toEqual([
+        {
+          kind: 'possible',
+          name: '🎨card',
+          location: source.location(1, 7),
+          component,
+        },
+        {
+          kind: 'possible',
+          name: 'active',
+          location: source.location(8, 14),
+          component,
+        },
+        {
+          kind: 'possible',
+          name: '🎨card',
+          location: source.location(15, 21),
+          component,
+        },
+      ])
+    })
+  })
+
   describe('tokenization', () => {
     it.each(['', ' ', '\t', '\n', '\f', '\r', ' \t\n\f\r '])(
       'ignores empty or whitespace-only values: %j',

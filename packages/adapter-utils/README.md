@@ -47,6 +47,18 @@ and `StringCompositionFinding`.
 Each UTF-16 code unit in a mapped string retains its
 corresponding authored source range.
 
+### Shared framework evidence
+
+Shared utilities support authored module import discovery,
+attribute and class evidence, inline style normalization and
+source mapping.
+
+Framework adapters use these operations to preserve independently
+identifiable findings within partially unresolved expressions.
+
+Import discovery preserves authored references. Project analysis
+is responsible for resource resolution and contextual participation.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

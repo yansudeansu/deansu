@@ -17,7 +17,24 @@ export function normalizeDynamicAttributes(
     const argument = property.arg
     const expression = property.exp
 
-    if (argument && (argument.type !== NodeTypes.SIMPLE_EXPRESSION || !argument.isStatic)) {
+    if (argument && argument.type !== NodeTypes.SIMPLE_EXPRESSION) {
+      continue
+    }
+
+    if (argument && !argument.isStatic) {
+      if (!expression || expression.type !== NodeTypes.SIMPLE_EXPRESSION) {
+        continue
+      }
+
+      attributes.push({
+        kind: 'dynamic-name',
+        nameExpression: argument.content,
+        expression: source.read(expression.loc.start.offset, expression.loc.end.offset),
+        location: source.location(property.loc.start.offset, property.loc.end.offset),
+        nameLocation: source.location(argument.loc.start.offset, argument.loc.end.offset),
+        expressionLocation: source.location(expression.loc.start.offset, expression.loc.end.offset),
+      })
+
       continue
     }
 

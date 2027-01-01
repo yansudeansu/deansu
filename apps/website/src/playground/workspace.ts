@@ -1,5 +1,5 @@
 import type { SourceDocument } from '@deansu/contracts'
-import { getSourceLanguageId } from '@deansu/core'
+import { getSourceLanguageId, type ContextualStylesheetOptions } from '@deansu/core'
 
 export const playgroundRootUri = 'playground:///'
 
@@ -22,6 +22,10 @@ export type PlaygroundItem = PlaygroundFile | PlaygroundFolder
 export interface PlaygroundWorkspace {
   readonly items: readonly PlaygroundItem[]
   readonly nextId: number
+  readonly applicationEntryId?: number
+  readonly moduleStylesheetProfile?: NonNullable<
+    ContextualStylesheetOptions['moduleStylesheetProfile']
+  >
 }
 
 export function createPlaygroundWorkspace(): PlaygroundWorkspace {
@@ -43,6 +47,44 @@ function requireItem(workspace: PlaygroundWorkspace, id: number): PlaygroundItem
   }
 
   return item
+}
+
+/**
+ * Selects an authored application entry independently of editor selection.
+ */
+export function setPlaygroundApplicationEntry(
+  workspace: PlaygroundWorkspace,
+  id: number | undefined,
+  moduleStylesheetProfile: ContextualStylesheetOptions['moduleStylesheetProfile'] = id ===
+  workspace.applicationEntryId
+    ? workspace.moduleStylesheetProfile
+    : undefined,
+): PlaygroundWorkspace {
+  const { applicationEntryId, moduleStylesheetProfile: previousProfile, ...rest } = workspace
+
+  if (applicationEntryId === id && previousProfile === moduleStylesheetProfile) {
+    return workspace
+  }
+
+  if (id === undefined) {
+    return rest
+  }
+
+  if (requireItem(workspace, id).kind !== 'file') {
+    throw new Error('The application entry must be a file.')
+  }
+
+  return {
+    ...rest,
+    applicationEntryId: id,
+    ...(moduleStylesheetProfile === undefined ? {} : { moduleStylesheetProfile }),
+  }
+}
+
+export function getPlaygroundApplicationEntryUri(
+  workspace: PlaygroundWorkspace,
+): string | undefined {
+  return getPlaygroundFiles(workspace).find(({ id }) => id === workspace.applicationEntryId)?.uri
 }
 
 function validateName(
@@ -124,6 +166,7 @@ export function addPlaygroundFile(
   }
 
   return {
+    ...workspace,
     items: [...workspace.items, file],
     nextId: workspace.nextId + 1,
   }
@@ -137,6 +180,7 @@ export function addPlaygroundFolder(
   validateName(workspace, parentId, name)
 
   return {
+    ...workspace,
     items: [
       ...workspace.items,
       {
@@ -212,8 +256,12 @@ export function removePlaygroundItem(
 
   collect(id)
 
-  return {
+  const next = {
     ...workspace,
     items: workspace.items.filter((item) => !removed.has(item.id)),
   }
+
+  return workspace.applicationEntryId !== undefined && removed.has(workspace.applicationEntryId)
+    ? setPlaygroundApplicationEntry(next, undefined)
+    : next
 }

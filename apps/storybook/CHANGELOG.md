@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Extend cascade inspector fixtures and stories with substituted values and source navigation evidence.
+
 - Document reusable developer workspace components through individual
   component stories and composed workspace examples.
 - Extend source editor, cascade inspector and dependency graph

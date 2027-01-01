@@ -32,6 +32,7 @@ describe('normalizeDeclaration', () => {
     expect(normalizeDeclaration(declaration, createCssSourceReader(document))).toEqual({
       property: 'color',
       normalizedProperty: 'color',
+      valueEvidence: 'grammar-matched',
       value: 'red ',
       important: true,
       location: {
@@ -170,5 +171,80 @@ describe('normalizeDeclaration', () => {
     const result = normalizeDeclaration(declaration, createCssSourceReader(document))
 
     expect(result.propertyLocation).toBeUndefined()
+  })
+})
+
+describe('Declaration value grammar evidence', () => {
+  it.each([
+    ['margin: 20px', 'grammar-matched'],
+    ['margin: 10px 20px 30px 40px', 'grammar-matched'],
+    ['margin: auto', 'grammar-matched'],
+    ['margin: invalid', 'grammar-mismatch'],
+    ['margin: 1px 2px 3px 4px 5px', 'grammar-mismatch'],
+    ['margin: var(--spacing)', 'unresolved'],
+    ['margin: calc(10px + 2%)', 'grammar-matched'],
+    ['margin: inherit', 'grammar-matched'],
+    ['padding: -10px', 'grammar-mismatch'],
+    ['border: 1px solid red', 'grammar-matched'],
+    ['background: red', 'grammar-matched'],
+    ['flex: 1', 'grammar-matched'],
+    ['color: not-a-color', 'grammar-mismatch'],
+    ['color: var(--theme)', 'unresolved'],
+    ['color: oklch(60% 0.2 120)', 'grammar-matched'],
+    ['--custom: anything', 'unresolved'],
+    ['unknown-property: 10px', 'unresolved'],
+  ])('preserves grammar evidence for %s', (input, evidence) => {
+    const document = createDocument(`.example { ${input}; }`)
+    const declaration = getFirstDeclaration(document)
+    const result = normalizeDeclaration(declaration, createCssSourceReader(document))
+
+    expect(result.valueEvidence).toBe(evidence)
+  })
+})
+
+describe('CSS-wide keyword evidence', () => {
+  it.each([
+    ['initial', 'initial'],
+    ['inherit', 'inherit'],
+    ['unset', 'unset'],
+    ['revert', 'revert'],
+    ['revert-layer', 'revert-layer'],
+    ['REVERT-LAYER', 'revert-layer'],
+    [String.raw`r\65 vert`, 'revert'],
+    [String.raw`r\65 vert-layer`, 'revert-layer'],
+    ['/* before */ inherit /* after */', 'inherit'],
+  ])('recognizes %s as %s', (value, keyword) => {
+    const document = createDocument(`.example { color: ${value}; }`)
+    const result = normalizeDeclaration(
+      getFirstDeclaration(document),
+      createCssSourceReader(document),
+    )
+
+    expect(result.cssWideKeyword).toBe(keyword)
+  })
+
+  it.each(['red', 'var(--theme)', '"inherit"', 'inherit red', 'revert-layer red'])(
+    'does not interpret %s as a standalone CSS-wide keyword',
+    (value) => {
+      const document = createDocument(`.example { color: ${value}; }`)
+      const result = normalizeDeclaration(
+        getFirstDeclaration(document),
+        createCssSourceReader(document),
+      )
+
+      expect(result.cssWideKeyword).toBeUndefined()
+    },
+  )
+
+  it('preserves the original spelling of an escaped keyword', () => {
+    const value = String.raw`r\65 vert-layer`
+    const document = createDocument(`.example { color: ${value}; }`)
+    const result = normalizeDeclaration(
+      getFirstDeclaration(document),
+      createCssSourceReader(document),
+    )
+
+    expect(result.cssWideKeyword).toBe('revert-layer')
+    expect(result.value).toBe(value)
   })
 })

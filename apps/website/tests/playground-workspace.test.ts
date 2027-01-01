@@ -3,10 +3,12 @@ import {
   addPlaygroundFile,
   addPlaygroundFolder,
   createPlaygroundWorkspace,
+  getPlaygroundApplicationEntryUri,
   getPlaygroundFiles,
   getPlaygroundItemPath,
   removePlaygroundItem,
   renamePlaygroundItem,
+  setPlaygroundApplicationEntry,
   updatePlaygroundFile,
 } from '../src/playground/workspace.js'
 
@@ -198,5 +200,81 @@ describe('Playground workspace', () => {
     workspace = removePlaygroundItem(workspace, 2)
 
     expect(getPlaygroundFiles(workspace)[0]?.content).toBe(content)
+  })
+})
+
+describe('Playground application entry', () => {
+  it('preserves application entry identity through workspace edits', () => {
+    let workspace = createPlaygroundWorkspace()
+    workspace = addPlaygroundFolder(workspace, null, 'src')
+    workspace = addPlaygroundFile(workspace, 1, 'App.vue')
+
+    expect(getPlaygroundApplicationEntryUri(workspace)).toBeUndefined()
+
+    workspace = setPlaygroundApplicationEntry(workspace, 2)
+    expect(getPlaygroundApplicationEntryUri(workspace)).toBe('playground:///src/App.vue')
+
+    workspace = addPlaygroundFolder(workspace, null, 'styles')
+    workspace = addPlaygroundFile(workspace, 3, 'global.css')
+    workspace = updatePlaygroundFile(workspace, 2, '<template><article /></template>')
+    workspace = renamePlaygroundItem(workspace, 2, 'Main.vue')
+    workspace = renamePlaygroundItem(workspace, 1, 'app')
+
+    expect(workspace.applicationEntryId).toBe(2)
+    expect(getPlaygroundApplicationEntryUri(workspace)).toBe('playground:///app/Main.vue')
+    expect(setPlaygroundApplicationEntry(workspace, 2)).toBe(workspace)
+
+    workspace = removePlaygroundItem(workspace, 3)
+
+    expect(workspace.applicationEntryId).toBe(2)
+
+    workspace = removePlaygroundItem(workspace, 1)
+
+    expect(workspace.applicationEntryId).toBeUndefined()
+    expect(getPlaygroundApplicationEntryUri(workspace)).toBeUndefined()
+  })
+
+  it('requires an existing file for explicit entry selection', () => {
+    let workspace = createPlaygroundWorkspace()
+    workspace = addPlaygroundFolder(workspace, null, 'src')
+    workspace = addPlaygroundFile(workspace, 1, 'App.vue')
+
+    expect(() => setPlaygroundApplicationEntry(workspace, 1)).toThrow()
+    expect(() => setPlaygroundApplicationEntry(workspace, 99)).toThrow()
+
+    const selected = setPlaygroundApplicationEntry(workspace, 2)
+    const cleared = setPlaygroundApplicationEntry(selected, undefined)
+
+    expect(cleared).toEqual(workspace)
+    expect(selected.applicationEntryId).toBe(2)
+  })
+})
+
+describe('Playground stylesheet profile', () => {
+  it('preserves the selected stylesheet profile until the application entry changes', () => {
+    let workspace = createPlaygroundWorkspace()
+    workspace = addPlaygroundFolder(workspace, null, 'src')
+    workspace = addPlaygroundFile(workspace, 1, 'App.tsx')
+    workspace = addPlaygroundFile(workspace, 1, 'Other.tsx')
+
+    workspace = setPlaygroundApplicationEntry(workspace, 2, 'retained-static-imports')
+
+    expect(workspace.moduleStylesheetProfile).toBe('retained-static-imports')
+
+    workspace = renamePlaygroundItem(workspace, 1, 'app')
+    workspace = updatePlaygroundFile(workspace, 2, 'export default function App() {}')
+
+    expect(workspace.moduleStylesheetProfile).toBe('retained-static-imports')
+    expect(setPlaygroundApplicationEntry(workspace, 2)).toBe(workspace)
+
+    const changed = setPlaygroundApplicationEntry(workspace, 3)
+
+    expect(changed.applicationEntryId).toBe(3)
+    expect(changed.moduleStylesheetProfile).toBeUndefined()
+
+    const removed = removePlaygroundItem(workspace, 2)
+
+    expect(removed.applicationEntryId).toBeUndefined()
+    expect(removed.moduleStylesheetProfile).toBeUndefined()
   })
 })

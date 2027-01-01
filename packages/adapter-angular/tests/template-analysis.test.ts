@@ -46,6 +46,7 @@ describe('analyzeTemplate', () => {
           elements: [],
           classReferences: [],
           componentReferences: [],
+          inlineStyles: [],
           diagnostics: [],
         })
       },
@@ -117,7 +118,7 @@ describe('analyzeTemplate', () => {
       expect(result.classReferences).toMatchObject([
         { kind: 'static', name: 'card' },
         { kind: 'possible', name: 'active' },
-        { kind: 'static', name: 'surface' },
+        { kind: 'possible', name: 'surface' },
       ])
     })
 

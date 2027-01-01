@@ -8,18 +8,23 @@ export interface ComponentImports {
   readonly named: ReadonlyMap<string, ImportSpecifier>
   readonly encapsulation: ReadonlyMap<string, ImportSpecifier>
   readonly namespaces: ReadonlyMap<string, ImportNamespaceSpecifier>
+  readonly ngClass: ReadonlyMap<string, ImportSpecifier>
+  readonly commonNamespaces: ReadonlyMap<string, ImportNamespaceSpecifier>
 }
 
 export function discoverComponentImports(ast: File): ComponentImports {
   const named = new Map<string, ImportSpecifier>()
   const encapsulation = new Map<string, ImportSpecifier>()
   const namespaces = new Map<string, ImportNamespaceSpecifier>()
+  const ngClass = new Map<string, ImportSpecifier>()
+  const commonNamespaces = new Map<string, ImportNamespaceSpecifier>()
   const conflicts = findConflictingModuleBindings(ast)
 
   for (const statement of ast.program.body) {
     if (
       statement.type !== 'ImportDeclaration' ||
-      statement.source.value !== '@angular/core' ||
+      (statement.source.value !== '@angular/core' &&
+        statement.source.value !== '@angular/common') ||
       statement.importKind === 'type' ||
       statement.importKind === 'typeof' ||
       statement.phase
@@ -33,7 +38,9 @@ export function discoverComponentImports(ast: File): ComponentImports {
       }
 
       if (specifier.type === 'ImportNamespaceSpecifier') {
-        namespaces.set(specifier.local.name, specifier)
+        const target = statement.source.value === '@angular/core' ? namespaces : commonNamespaces
+
+        target.set(specifier.local.name, specifier)
         continue
       }
 
@@ -50,6 +57,14 @@ export function discoverComponentImports(ast: File): ComponentImports {
           ? specifier.imported.name
           : specifier.imported.value
 
+      if (statement.source.value === '@angular/common') {
+        if (imported === 'NgClass') {
+          ngClass.set(specifier.local.name, specifier)
+        }
+
+        continue
+      }
+
       if (imported === 'Component') {
         named.set(specifier.local.name, specifier)
       } else if (imported === 'ViewEncapsulation') {
@@ -58,7 +73,7 @@ export function discoverComponentImports(ast: File): ComponentImports {
     }
   }
 
-  return { named, encapsulation, namespaces }
+  return { named, encapsulation, namespaces, ngClass, commonNamespaces }
 }
 
 export function resolveComponentImport(

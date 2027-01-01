@@ -1,8 +1,9 @@
-import { discoverStyleImports } from '@deansu/adapter-utils'
+import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
 import type {
   AnalysisDiagnostic,
   FrameworkAdapter,
   FrameworkAnalysisResult,
+  InlineStyleFinding,
   SourceDocument,
 } from '@deansu/contracts'
 import { discoverComponentReferences } from './component-reference.js'
@@ -60,7 +61,19 @@ export function createSvelteAdapter(): FrameworkAdapter {
 
         const source = createSvelteSource(document)
         const { root } = parsed
-        const elements = normalizeElements(root.fragment, source)
+        const inlineStyles: InlineStyleFinding[] = []
+
+        const elements = normalizeElements(
+          root.fragment,
+          source,
+          root.options?.namespace ?? 'html',
+          Boolean(root.css),
+          false,
+          false,
+          false,
+          false,
+          inlineStyles,
+        )
         const references = extractClassReferences(root.fragment, source)
         const styleBlocks = discoverStyles(root, source)
         const externalStyleReferences = [root.module, root.instance]
@@ -78,6 +91,7 @@ export function createSvelteAdapter(): FrameworkAdapter {
           status: diagnostics.length === 0 ? 'complete' : 'partial',
           diagnostics,
           elements,
+          inlineStyles,
           classReferences: references.classReferences,
           componentDeclarations: [
             {
@@ -92,6 +106,13 @@ export function createSvelteAdapter(): FrameworkAdapter {
           componentReferences: discoverComponentReferences(root.fragment, source),
           styleBlocks,
           externalStyleReferences,
+          moduleImports: [root.module, root.instance]
+            .flatMap((script) =>
+              script ? discoverLocalModuleImports({ program: script.content }, source) : [],
+            )
+            .sort(
+              (left, right) => left.location.range.start.offset - right.location.range.start.offset,
+            ),
         }
       } catch (error) {
         return failedResult(document, [

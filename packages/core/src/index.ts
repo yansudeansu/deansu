@@ -31,7 +31,63 @@ export {
   type ComponentStylingFindings,
 } from './component-relationships.js'
 export type { ComponentStyleBoundaryAnalysis } from './component-style-boundaries.js'
+export {
+  traceContextualColorInheritance,
+  type ContextualColorTraceStep,
+} from './contextual-color-inheritance.js'
+export {
+  rankContextualPropertyDeclarations,
+  type ContextualDeclarationCandidate,
+  type ContextualPropertyRanking,
+  type ContextualPriorityStatus,
+} from './contextual-declaration-priority.js'
+export type {
+  ContextualEducationalConcept,
+  ContextualEducationalReference,
+} from './contextual-educational-references.js'
+export {
+  getContextualExplanationConcepts,
+  getContextualExplanationEducationalReferences,
+} from './contextual-explanation-concepts.js'
+export { formatContextualExplanationEnglish } from './contextual-explanation-english.js'
+export {
+  isContextualExplanationFamily,
+  type ContextualExplanation,
+} from './contextual-explanation.js'
+export { explainContextualInheritance } from './contextual-inheritance-explanation.js'
+export { collectContextualInlineStyles } from './contextual-inline-styles.js'
+export { explainContextualPriority } from './contextual-priority-explanation.js'
+export {
+  collectContextualStylesheets,
+  type ContextualStylesheetAssociation,
+  type ContextualStylesheetOccurrence,
+  type ContextualStylesheetOptions,
+} from './contextual-stylesheets.js'
+export {
+  collectMarkupContexts,
+  collectMarkupTargets,
+  type MarkupContext,
+  type MarkupTarget,
+} from './markup-context.js'
+export { getMarkupContextKey, getMarkupTargetKey } from './markup-context-identity.js'
 export type { CustomPropertyDocumentFindings } from './custom-property-findings.js'
+export {
+  traceContextualCustomPropertyDefinitions,
+  type ContextualCustomPropertyTraceReason,
+  type ContextualCustomPropertyTraceStep,
+  type ContextualCustomPropertyTraceOptions,
+} from './contextual-custom-property-trace.js'
+export {
+  resolveContextualCustomPropertyReference,
+  type ContextualCustomPropertyReferenceResolution,
+  type ContextualCustomPropertyValueLimitation,
+  type ContextualCustomPropertyValueOptions,
+} from './contextual-custom-property-value.js'
+export {
+  substituteContextualPropertyValue,
+  type ContextualPropertyValueLimitation,
+  type ContextualPropertyValueResult,
+} from './contextual-property-value.js'
 export { createCustomPropertyIndex, type CustomPropertyIndex } from './custom-property-index.js'
 export {
   analyzeCustomPropertyDependencies,
@@ -120,6 +176,7 @@ export {
   type OrderedStylesheetOccurrence,
   type ProjectStylesheetOrder,
   type ProjectStylesheetOrderSource,
+  type StylesheetOrderLimitation,
   type StylesheetOrderStatus,
   type StylesheetRootOccurrence,
 } from './stylesheet-order.js'
@@ -136,3 +193,26 @@ export {
   getSourceLanguageIdFromExtension,
   type SourceLanguageId,
 } from './source-language.js'
+
+export type { ProjectModuleRelationship } from './project-module-relationships.js'
+export {
+  getProjectModuleStylesheetOrder,
+  type ProjectModuleStylesheetOrder,
+  type ProjectModuleStylesheetOccurrence,
+  type ProjectModuleStylesheetOrderLimitation,
+} from './project-module-stylesheet-order.js'
+
+export {
+  getContextualCustomPropertyRegistrationEvidence,
+  type ContextualCustomPropertyRegistrationCandidate,
+  type ContextualCustomPropertyRegistrationEvidence,
+  type ContextualCustomPropertyRegistrationOptions,
+} from './contextual-custom-property-registration.js'
+
+export {
+  interpretCustomPropertyRegistrationDescriptors,
+  type CustomPropertyRegistrationDescriptorInterpretation,
+  type CustomPropertyRegistrationDescriptorLimitation,
+  type CustomPropertyRegistrationInitialValue,
+  type SupportedCustomPropertyRegistrationSyntax,
+} from './custom-property-registration-descriptors.js'

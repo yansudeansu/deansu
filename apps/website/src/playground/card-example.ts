@@ -3,14 +3,15 @@ import {
   addPlaygroundFile,
   addPlaygroundFolder,
   createPlaygroundWorkspace,
+  setPlaygroundApplicationEntry,
   type PlaygroundWorkspace,
 } from './workspace.js'
 
-const title = 'Hello world'
+const title = 'Release status'
 
 const tokens = `:root {
   --card-spacing: 1rem;
-  --card-color: #222;
+  --card-color: #2457a6;
 }`
 
 const globalStyles = `@import './tokens.css';
@@ -35,13 +36,22 @@ article {
   }
 }`
 
-const cardStyles = `.card {
+const cardStyles = `article.card {
+  color: #2457a6;
+}
+
+.card-status {
   color: var(--card-color);
+  font-weight: 600;
 }`
 
 function cardMarkup(titleExpression: string, classAttribute = 'class'): string {
   return `<article ${classAttribute}="card">
   <h2 ${classAttribute}="card-title">${titleExpression}</h2>
+  <p ${classAttribute}="card-description">
+    Ready for review. The next release is progressing as planned.
+  </p>
+  <span ${classAttribute}="card-status">On track</span>
 </article>`
 }
 
@@ -54,8 +64,21 @@ export function createCardExample(framework: PlaygroundExampleFramework): Playgr
   const stylesId = workspace.nextId
   workspace = addPlaygroundFolder(workspace, null, 'styles')
 
+  const componentsId = workspace.nextId
+  workspace = addPlaygroundFolder(workspace, sourceId, 'components')
+
   function addSource(name: string, content: string): void {
+    const entryId = workspace.nextId
     workspace = addPlaygroundFile(workspace, sourceId, name, content)
+    workspace = setPlaygroundApplicationEntry(
+      workspace,
+      entryId,
+      framework === 'react' ? 'retained-static-imports' : undefined,
+    )
+  }
+
+  function addComponent(name: string, content: string): void {
+    workspace = addPlaygroundFile(workspace, componentsId, name, content)
   }
 
   switch (framework) {
@@ -68,21 +91,21 @@ export function createCardExample(framework: PlaygroundExampleFramework): Playgr
   <meta charset="utf-8">
   <title>${title}</title>
   <link rel="stylesheet" href="../styles/global.css">
-  <link rel="stylesheet" href="./card.css">
+  <link rel="stylesheet" href="./components/card.css">
 </head>
 <body>
 ${cardMarkup(title)}
 </body>
 </html>`,
       )
-      addSource('card.css', cardStyles)
+      addComponent('card.css', cardStyles)
       break
 
     case 'vue':
       addSource(
         'App.vue',
         `<script setup lang="ts">
-import Card from './Card.vue'
+import Card from './components/Card.vue'
 import '../styles/global.css'
 </script>
 
@@ -90,7 +113,7 @@ import '../styles/global.css'
   <Card title="${title}" />
 </template>`,
       )
-      addSource(
+      addComponent(
         'Card.vue',
         `<script setup lang="ts">
 defineProps<{ title: string }>()
@@ -109,14 +132,14 @@ ${cardStyles}
     case 'react':
       addSource(
         'App.tsx',
-        `import Card from './Card'
+        `import Card from './components/Card'
 import '../styles/global.css'
 
 export default function App() {
   return <Card title="${title}" />
 }`,
       )
-      addSource(
+      addComponent(
         'Card.tsx',
         `import './card.css'
 
@@ -126,14 +149,14 @@ export default function Card({ title }: { title: string }) {
   )
 }`,
       )
-      addSource('card.css', cardStyles)
+      addComponent('card.css', cardStyles)
       break
 
     case 'angular':
       addSource(
         'app.component.ts',
         `import { Component } from '@angular/core'
-import { CardComponent } from './card.component'
+import { CardComponent } from './components/card.component'
 import '../styles/global.css'
 
 @Component({
@@ -144,7 +167,7 @@ import '../styles/global.css'
 })
 export class AppComponent {}`,
       )
-      addSource(
+      addComponent(
         'card.component.ts',
         `import { Component, Input } from '@angular/core'
 
@@ -158,21 +181,21 @@ export class CardComponent {
   @Input() title = ''
 }`,
       )
-      addSource('card.component.html', cardMarkup('{{ title }}'))
-      addSource('card.css', cardStyles)
+      addComponent('card.component.html', cardMarkup('{{ title }}'))
+      addComponent('card.css', cardStyles)
       break
 
     case 'svelte':
       addSource(
         'App.svelte',
         `<script lang="ts">
-  import Card from './Card.svelte'
+  import Card from './components/Card.svelte'
   import '../styles/global.css'
 </script>
 
 <Card title="${title}" />`,
       )
-      addSource(
+      addComponent(
         'Card.svelte',
         `<script lang="ts">
   let { title }: { title: string } = $props()

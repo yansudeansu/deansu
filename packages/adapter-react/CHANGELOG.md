@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Preserve authored local module dependencies and supported JSX and TSX class evidence.
+- Extend inline style normalization for contextual declaration analysis.
+
 - Discover class references from supported string concatenation and
   template literal substitutions.
 - Preserve independently identifiable class tokens within partially

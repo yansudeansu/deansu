@@ -1,7 +1,7 @@
 import { BindingType, type Attribute } from '@angular/compiler'
 import { classifyAttributeSyntax, type AngularAttributeKind } from './attribute-kind.js'
 import { correlateBinding, type BindingCorrelationResult } from './binding-correlation.js'
-import type { AngularBindingIndex } from './binding-index.js'
+import type { AngularAttributeBindingIndex } from './binding-index.js'
 
 type ExcludedAttributeKind = Extract<
   AngularAttributeKind,
@@ -27,7 +27,7 @@ export type AngularAttributeResolution =
 
 export function resolveAttribute(
   attribute: Attribute,
-  index: AngularBindingIndex,
+  index: AngularAttributeBindingIndex,
   nonBindable: boolean,
 ): AngularAttributeResolution {
   if (nonBindable) {

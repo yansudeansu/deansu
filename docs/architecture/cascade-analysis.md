@@ -29,6 +29,91 @@ Framework-independent analysis belongs to the core package.
 Consuming applications are responsible for presenting findings
 and communicating their limitations.
 
+## Contextual analysis
+
+Contextual cascade analysis evaluates declarations against an
+individual markup target within a project analysis result.
+
+The analysis connects authored markup, component ownership,
+stylesheet occurrences, selector applicability and declaration
+priority through shared Core operations.
+
+### Markup contexts
+
+`collectMarkupContexts` identifies markup contexts from effective
+documents and contextual external templates.
+
+`collectMarkupTargets` exposes elements within each context.
+Context and target identities distinguish occurrences that share
+an authored source location.
+
+An authored component reference alone does not establish a rendered
+parent relationship.
+
+### Stylesheet associations
+
+`collectContextualStylesheets` associates relevant stylesheet
+occurrences with each markup context.
+
+Associations preserve embedded, external and imported stylesheet
+evidence. Repeated occurrences retain their individual identities.
+
+Module relationships can provide additional stylesheet associations
+when analysis spans multiple source documents.
+
+An application entry point limits analysis to the relevant application
+context. The `retained-static-imports` profile permits supported
+static imports to participate according to the supplied project
+assumptions.
+
+Stylesheet inclusion and insertion order are separate conclusions.
+A stylesheet may participate even when its position relative to
+another stylesheet remains uncertain.
+
+### Contextual declaration priority
+
+`rankContextualPropertyDeclarations` evaluates property-specific
+stylesheet and inline declaration candidates.
+
+The ranking preserves leading, lower-priority, conditional,
+uncertain, unsupported and excluded candidates where applicable.
+
+Supported comparisons consider importance, inline precedence,
+selector specificity and established source order.
+
+An individual comparison can establish that a declaration loses
+priority even when the final ranking remains unresolved.
+
+A comparison for one longhand does not establish that an entire
+shorthand declaration is ineffective. For example, a later
+`margin-left` declaration can replace the left contribution of
+`margin` while its other three contributions remain effective.
+
+### Contextual inheritance and values
+
+`traceContextualColorInheritance` investigates supported color
+inheritance through available authored ancestor relationships.
+
+Custom property analysis can trace definitions, inspect authored
+registrations and evaluate supported variable substitutions.
+
+`substituteContextualPropertyValue` preserves the authored declaration
+and provides separate substitution evidence when resolution succeeds.
+
+Unsupported values, incomplete ancestry and unresolved registration
+semantics can limit substitution independently of declaration priority.
+
+### Structured explanations
+
+Core exposes structured priority and inheritance explanations with
+supporting evidence and educational concepts.
+
+Consumers can use `formatContextualExplanationEnglish` for English
+descriptions or interpret supported explanation families directly.
+
+Presentation components remain responsible for selecting relevant
+details and providing navigation to original source locations.
+
 ## Selector patterns
 
 The CSS adapter extracts structured selector patterns from

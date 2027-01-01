@@ -11,3 +11,10 @@ export interface UiCodeEditorProps {
   /** Fill a container with a defined height and scroll internally. */
   readonly fill?: boolean
 }
+
+/** Selection offsets in the original UTF-16 source document. */
+export interface UiCodeEditorSelection {
+  readonly anchor: number
+  readonly head: number
+  readonly content: string
+}
