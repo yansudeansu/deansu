@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><span class="filter-pill ok" aria-disabled="true">54 components ok</span><a class="filter-pill info" data-k="infos" href="#filter-infos">54/54 infos</a><a class="filter-pill" data-k="no-api" href="#filter-no-api">4/54 without API description</a><span class="filter-pill ok" aria-disabled="true">286 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">151/286 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><span class="filter-pill ok" aria-disabled="true">54 components ok</span><a class="filter-pill info" data-k="infos" href="#filter-infos">54/54 infos</a><a class="filter-pill" data-k="no-api" href="#filter-no-api">4/54 without API description</a><span class="filter-pill ok" aria-disabled="true">288 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">153/288 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -1789,7 +1789,7 @@ import { UiText } from &#39;@deansu/ui&#39;;
       <div class="badges">
         <label for="c-8-organisms-cascade-inspector-props" class="badge ok as-toggle">API description</label>
         <label for="c-8-organisms-cascade-inspector-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-8-organisms-cascade-inspector-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-8-organisms-cascade-inspector-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
         
         
       </div>
@@ -1912,6 +1912,26 @@ export type UiCascadeInspectorEvents = {
             <div class="note ok">
               <div class="row">
                 <span class="ex-name">Read Only</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the story template could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Educational References</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the story template could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Substituted Value</span>
                 <span class="badge info">incomplete example</span>
               </div>
               
@@ -2201,6 +2221,7 @@ export type UiCodeEditorProps = {
 ```
 export type UiCodeEditorEvents = {
   &quot;update:modelValue&quot;: [value: string];
+  &quot;selection-change&quot;: [selection: UiCodeEditorSelection];
 }
 ```
 
@@ -8491,6 +8512,7 @@ export type UiSourceEditorProps = {
 ```
 export type UiSourceEditorEvents = {
   &quot;update:modelValue&quot;: [id: number];
+  &quot;selection-change&quot;: [id: number, selection: UiCodeEditorSelection];
   close: [id: number];
   &quot;update:content&quot;: [id: number, content: string];
 }

@@ -45,16 +45,6 @@
             "declarations": []
           },
           {
-            "name": "label",
-            "global": false,
-            "description": "",
-            "tags": [],
-            "required": true,
-            "type": "string",
-            "schema": "string",
-            "declarations": []
-          },
-          {
             "name": "modelValue",
             "global": false,
             "description": "",
@@ -69,6 +59,16 @@
                 "string"
               ]
             },
+            "declarations": []
+          },
+          {
+            "name": "label",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "string",
+            "schema": "string",
             "declarations": []
           },
           {
@@ -476,20 +476,6 @@
             "category": "props"
           }
         },
-        "label": {
-          "name": "label",
-          "description": "",
-          "type": {
-            "name": "string",
-            "required": true
-          },
-          "table": {
-            "type": {
-              "summary": "string"
-            },
-            "category": "props"
-          }
-        },
         "modelValue": {
           "name": "modelValue",
           "description": "",
@@ -511,6 +497,20 @@
           "table": {
             "type": {
               "summary": "string | null"
+            },
+            "category": "props"
+          }
+        },
+        "label": {
+          "name": "label",
+          "description": "",
+          "type": {
+            "name": "string",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "string"
             },
             "category": "props"
           }
