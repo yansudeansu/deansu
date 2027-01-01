@@ -258,6 +258,13 @@ potential transitive module reachability through the existing
 module graph. Classic script references establish only a
 potential relationship to their direct target.
 
+Hosted bootstrap establishment requires a supported relationship
+path. Core reuses the existing module graph implementation with
+compilation-dependent type-specifier relationships excluded from
+this determination. These relationships remain in the project
+snapshot and continue to contribute potential reachability.
+An independent supported path can establish the hosted association.
+
 The project result exposes these relationships through
 `htmlScriptRelationships` and distinct application identities
 through `applications`.
@@ -276,6 +283,13 @@ Each application retains its authored entry evidence, optional
 host evidence, relevant script relationships, and potentially
 reachable document URIs.
 
+For a hosted bootstrap, script relationship provenance contains
+the individual authored references that support that bootstrap
+association, including supported transitive module paths.
+Repeated supporting references retain their original locations.
+The complete HTML relationship inventory and host-wide potential
+reachability remain available independently of this provenance.
+
 The existing `applicationEntryUris` collection remains a
 compatibility projection of authored entry document URIs rather
 than a complete representation of application identity.
@@ -284,10 +298,21 @@ Application discovery is recomputed against the current project
 snapshot. Changing the selected application does not invalidate
 unchanged document analysis results.
 
+Application identities include the exact authored source excerpts
+alongside their source coordinates and framework provenance.
+Matching coordinates alone cannot establish continuity when the
+authored evidence has changed.
+
 Consumers can use `remapApplicationEntryId` with established
 document URI rename mappings. Remapping preserves authored
-identity boundaries but does not establish that the application
-still exists in the updated snapshot.
+identity boundaries and source excerpts but does not establish
+that the application still exists in the updated snapshot.
+
+Identity validation does not attempt persistent operation matching
+across arbitrary source edits. Unchanged evidence at unchanged
+coordinates retains its identity. Changed coordinates can invalidate
+an identity, and textually identical evidence at identical
+coordinates cannot be distinguished.
 
 Discovery does not acquire remote scripts, execute applications,
 evaluate bundler configuration, establish runtime rendering,

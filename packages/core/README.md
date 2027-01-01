@@ -71,6 +71,17 @@ relationships can contribute potential transitive module
 reachability. Classic script relationships do not establish
 transitive module reachability.
 
+Potential reachability is distinct from sufficient evidence for
+establishing a hosted application identity. Compilation-dependent
+type-specifier relationships remain available for potential
+reachability but cannot independently establish a hosted bootstrap.
+
+A hosted application retains the authored script references that
+support its bootstrap association. Repeated supporting references
+remain distinct. The complete HTML relationship inventory remains
+available through `htmlScriptRelationships`, and host-wide potential
+reachability is preserved independently.
+
 Discovery does not acquire remote scripts, execute applications,
 or infer application entries from module graph roots.
 
@@ -88,10 +99,20 @@ The existing `applicationEntryUri` option remains available for
 explicit document-root selection.
 
 Application identities describe authored evidence within a project
-snapshot. Consumers with established document rename mappings can
-use `remapApplicationEntryId` to preserve selection continuity.
+snapshot, including source coordinates, framework provenance, and
+the exact authored source excerpt. Different authored operations
+occupying the same source range do not inherit an obsolete identity.
+
+Consumers with established document rename mappings can use
+`remapApplicationEntryId` to preserve selection continuity.
 Remapped identities must still be validated against current
 discovery results.
+
+Identity validation is conservative rather than persistent across
+arbitrary edits. Unchanged evidence at unchanged coordinates retains
+its identity. Operations moved to different coordinates are not
+automatically relocated, and textually identical evidence at identical
+coordinates cannot be distinguished by this mechanism.
 
 Application discovery and potential reachability do not establish
 runtime rendering, stylesheet inclusion, or stylesheet insertion

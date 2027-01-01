@@ -20,6 +20,8 @@
 - Disambiguate application identities through deliberate source inspection without selecting ambiguous applications automatically.
 - Preserve application identity selection across valid document and folder renames, and release selections that lose current authored evidence.
 - Reuse unchanged document analyses when switching application identities while updating contextual stylesheet associations independently.
+- Disambiguate hosted applications through supporting authored HTML script references while preserving genuine ambiguity.
+- Reject obsolete application selections when different authored operations occupy previously selected source coordinates.
 
 - Use shared contextual cascade analysis for supported playground workspaces.
 - Support active-file inspection and source-position-aware element selection.

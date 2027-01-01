@@ -1553,6 +1553,172 @@ describe('Application identity source selection', () => {
     expect(session.workspace.value.applicationContextId).toBe(second.id)
     expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
   })
+
+  describe('S4-02 authored script relationship selection', () => {
+    async function prepareHosts(hostCount: number, references = ['./a.tsx', './b.tsx']) {
+      let workspace = createPlaygroundWorkspace()
+
+      for (const name of ['a', 'b']) {
+        workspace = addPlaygroundFile(
+          workspace,
+          null,
+          `${name}.tsx`,
+          [
+            "import { createRoot } from 'react-dom/client'",
+            `createRoot(container).render(<main>${name}</main>)`,
+          ].join('\n'),
+        )
+      }
+
+      const html = [
+        '<!doctype html>',
+        '<html><head><title>Application</title>',
+        ...references.map((src) => `<script type="module" src="${src}"></script>`),
+        '</head><body><main>Host</main></body></html>',
+      ].join('\n')
+
+      for (let index = 0; index < hostCount; index += 1) {
+        workspace = addPlaygroundFile(workspace, null, `Host${index + 1}.html`, html)
+      }
+
+      session.replaceWorkspace(workspace)
+
+      const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed application analysis')
+      }
+
+      const applications = update.result.applications ?? []
+
+      expect(applications).toHaveLength(hostCount * 2)
+
+      const { get } = mountWorkspacePage()
+      await settleApplicationEntryAnalysis(get)
+
+      return { get, html, applications }
+    }
+
+    it.each([1, 2])(
+      'selects the intended bootstrap through a script reference with %i HTML hosts',
+      async (hostCount) => {
+        const { get, html, applications } = await prepareHosts(hostCount)
+
+        const expected = applications.find(
+          ({ entry, host }) =>
+            entry.location.uri === 'playground:///b.tsx' &&
+            host?.location.uri === `playground:///Host${hostCount}.html`,
+        )
+
+        expect(expected).toBeDefined()
+
+        session.selectTab(hostCount + 2)
+        await nextTick()
+
+        expect(session.workspace.value.applicationContextId).toBeUndefined()
+
+        const start = html.indexOf('./b.tsx')
+
+        expect(start).toBeGreaterThan(0)
+
+        inspectRange(get<HTMLTextAreaElement>('textarea'), start, start + './b.tsx'.length)
+
+        await settleApplicationEntryAnalysis(get)
+
+        expect(session.workspace.value.applicationEntryId).toBe(hostCount + 2)
+        expect(session.workspace.value.applicationContextId).toBe(expected?.id)
+      },
+    )
+
+    it('does not disambiguate multiple bootstraps through unrelated host markup', async () => {
+      const { get } = await prepareHosts(1)
+
+      session.selectTab(3)
+      await nextTick()
+
+      deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationContextId).toBeUndefined()
+    })
+
+    it('preserves ambiguity when one script reference supports multiple operations', async () => {
+      let workspace = createPlaygroundWorkspace()
+
+      workspace = addPlaygroundFile(
+        workspace,
+        null,
+        'Shared.tsx',
+        [
+          "import { createRoot } from 'react-dom/client'",
+          'createRoot(first).render(<main>First</main>)',
+          'createRoot(second).render(<main>Second</main>)',
+        ].join('\n'),
+      )
+
+      const html = [
+        '<!doctype html>',
+        '<html><head><title>Application</title>',
+        '<script type="module" src="./Shared.tsx"></script>',
+        '</head><body></body></html>',
+      ].join('\n')
+
+      workspace = addPlaygroundFile(workspace, null, 'Host.html', html)
+
+      session.replaceWorkspace(workspace)
+
+      const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed application analysis')
+      }
+
+      expect(update.result.applications).toHaveLength(2)
+
+      for (const application of update.result.applications ?? []) {
+        expect(application.scriptRelationships).toHaveLength(1)
+        expect(application.scriptRelationships[0]?.reference.specifier).toBe('./Shared.tsx')
+      }
+
+      const { get } = mountWorkspacePage()
+      await settleApplicationEntryAnalysis(get)
+
+      session.selectTab(2)
+      await nextTick()
+
+      const start = html.indexOf('./Shared.tsx')
+
+      expect(start).toBeGreaterThan(0)
+
+      inspectRange(get<HTMLTextAreaElement>('textarea'), start, start + './Shared.tsx'.length)
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationContextId).toBeUndefined()
+    })
+
+    it('selects the same application through repeated authored references', async () => {
+      const { get, html, applications } = await prepareHosts(1, ['./a.tsx', './b.tsx', './b.tsx'])
+
+      const expected = applications.find(
+        ({ entry }) => entry.location.uri === 'playground:///b.tsx',
+      )
+
+      expect(expected).toBeDefined()
+
+      session.selectTab(3)
+      await nextTick()
+
+      for (const start of [html.indexOf('./b.tsx'), html.lastIndexOf('./b.tsx')]) {
+        inspectRange(get<HTMLTextAreaElement>('textarea'), start, start + './b.tsx'.length)
+
+        await settleApplicationEntryAnalysis(get)
+
+        expect(session.workspace.value.applicationContextId).toBe(expected?.id)
+      }
+    })
+  })
 })
 
 describe('Application entry lifecycle', () => {

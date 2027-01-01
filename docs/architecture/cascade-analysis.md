@@ -88,6 +88,12 @@ independently of editor tab navigation. When a file corresponds
 to multiple applications, the selected source range must identify
 exactly one application through its authored evidence.
 
+An authored HTML script reference can disambiguate a hosted
+application through its original attribute value location and
+relationship-specific bootstrap provenance. Repeated references
+can identify the same application. A reference supporting multiple
+applications remains ambiguous.
+
 Programmatic source selection and document updates do not explicitly
 select a different application identity.
 
@@ -99,6 +105,9 @@ evidence. Superseded analysis cannot consume a newer selection.
 The playground distinguishes discovered selections from explicitly
 configured entries. Discovered selections are revalidated against
 current application identities and their authored evidence.
+Source coordinates alone are insufficient to preserve an identity
+when the authored source excerpt changes. Unchanged evidence at
+unchanged coordinates preserves selection continuity.
 
 Document and folder renames can preserve a selected identity
 through established URI mappings. The remapped identity must

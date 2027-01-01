@@ -13,6 +13,9 @@
 - Expose distinct application identities for standalone entries, individual bootstrap operations, and HTML-hosted applications.
 - Support application identity selection in contextual stylesheet analysis while preserving uncertain host associations and independent stylesheet ordering assumptions.
 - Support application identity URI remapping for consumer-managed document renames without establishing continued application validity.
+- Validate application identities against authored source excerpts to prevent obsolete selections from transferring solely through reused source coordinates.
+- Preserve relationship-specific HTML script provenance independently of host-wide potential reachability.
+- Require supported relationship paths for hosted bootstrap establishment without treating compilation-dependent type-specifier relationships as sufficient evidence.
 
 - Introduce contextual markup targets and stylesheet associations
   across authored documents, components and external templates.

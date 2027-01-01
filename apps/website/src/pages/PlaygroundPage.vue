@@ -141,18 +141,29 @@ function establishApplicationFromSource(
   const start = Math.min(selection.anchor, selection.head)
   const end = Math.max(selection.anchor, selection.head)
 
+  const containsSelection = (location: {
+    readonly uri: string
+    readonly range: {
+      readonly start: { readonly offset: number }
+      readonly end: { readonly offset: number }
+    }
+  }) =>
+    location.uri === file.uri &&
+    start >= location.range.start.offset &&
+    start < location.range.end.offset &&
+    end <= location.range.end.offset
+
   const matchingApplications =
     candidates.length === 1
       ? candidates
-      : candidates.filter(({ entry, host }) =>
-          [entry, host].some(
-            (evidence) =>
-              evidence !== undefined &&
-              evidence.location.uri === file.uri &&
-              start >= evidence.location.range.start.offset &&
-              start < evidence.location.range.end.offset &&
-              end <= evidence.location.range.end.offset,
-          ),
+      : candidates.filter(
+          ({ entry, host, scriptRelationships }) =>
+            [entry, host].some(
+              (evidence) => evidence !== undefined && containsSelection(evidence.location),
+            ) ||
+            scriptRelationships.some(({ reference }) =>
+              containsSelection(reference.specifierLocation),
+            ),
         )
 
   if (matchingApplications.length !== 1) {

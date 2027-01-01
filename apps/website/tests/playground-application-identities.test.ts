@@ -7,6 +7,7 @@ import {
   renamePlaygroundItem,
   createPlaygroundWorkspace,
   setPlaygroundApplicationEntry,
+  updatePlaygroundFile,
   type PlaygroundWorkspace,
 } from '../src/playground/workspace.js'
 
@@ -497,5 +498,300 @@ describe('Application identity continuity', () => {
     expect(result.applicationEntryUri).toBeUndefined()
     expect(result.moduleStylesheetProfile).toBeUndefined()
     expect(initial.htmlScriptRelationships?.[0]?.status).toBe('resolved')
+  })
+})
+
+describe('S4-01 authored operation continuity', () => {
+  const header = "import { createRoot } from 'react-dom/client'"
+
+  const operations = ['aaa', 'bbb', 'ccc'].map(
+    (name) => `createRoot(${name}).render(<section className="${name}"/>)`,
+  )
+
+  function source(lines: readonly string[]) {
+    return [header, ...lines].join('\n')
+  }
+
+  async function prepare() {
+    const analyzer = createPlaygroundAnalyzer()
+    const workspace = workspaceWith([
+      ['Startup.tsx', source(operations)],
+      ['unrelated.css', '.example { color: red; }'],
+    ])
+
+    const initial = await analyze(workspace, analyzer)
+
+    const applications = [...(initial.applications ?? [])].sort(
+      (left, right) =>
+        left.entry.location.range.start.offset - right.entry.location.range.start.offset,
+    )
+
+    expect(applications).toHaveLength(3)
+
+    const first = applications[0]
+
+    if (!first) {
+      throw new Error('Expected the first authored operation')
+    }
+
+    const selected = setPlaygroundApplicationEntry(workspace, 1, null, 'discovered', first.id)
+
+    const confirmed = await analyze(selected, analyzer)
+
+    expect(confirmed.applicationContextId).toBe(first.id)
+
+    return { analyzer, selected, first }
+  }
+
+  it.each([
+    ['deletion', operations.slice(1)],
+    [
+      'same-length replacement',
+      ['createRoot(ddd).render(<section className="ddd"/>)', ...operations.slice(1)],
+    ],
+    ['reordering', [...operations].reverse()],
+  ] as const)('does not transfer a selected identity after %s', async (_description, lines) => {
+    const { analyzer, selected, first } = await prepare()
+
+    const edited = updatePlaygroundFile(selected, 1, source(lines))
+
+    const result = await analyze(edited, analyzer)
+
+    expect(result.applications).toHaveLength(lines.length)
+    expect(result.applicationContextId).toBeUndefined()
+    expect(selected.applicationContextId).toBe(first.id)
+  })
+
+  it('preserves an unchanged operation after a later operation is edited', async () => {
+    const { analyzer, selected, first } = await prepare()
+
+    const edited = updatePlaygroundFile(
+      selected,
+      1,
+      source([...operations.slice(0, 2), 'createRoot(ddd).render(<section className="ddd"/>)']),
+    )
+
+    const result = await analyze(edited, analyzer)
+
+    expect(result.applicationContextId).toBe(first.id)
+  })
+
+  it('preserves selection after an unrelated document edit', async () => {
+    const { analyzer, selected, first } = await prepare()
+
+    const edited = updatePlaygroundFile(selected, 2, '.example { color: blue; }')
+
+    const result = await analyze(edited, analyzer)
+
+    expect(result.applicationContextId).toBe(first.id)
+  })
+
+  it('preserves an unchanged authored operation across a file rename', async () => {
+    const { analyzer, selected } = await prepare()
+
+    const renamed = renamePlaygroundItem(selected, 1, 'Renamed.tsx')
+
+    const result = await analyze(renamed, analyzer)
+
+    expect(result.applicationContextId).toBeDefined()
+    expect(result.applicationContextId).toBe(renamed.applicationContextId)
+    expect(result.applicationEntryUri).toBe(root + 'Renamed.tsx')
+  })
+})
+
+describe('S4-03 compilation-dependent host relationships', () => {
+  const startupUri = root + 'startup.tsx'
+
+  async function discoverBridge(bridge: string) {
+    const workspace = workspaceWith([
+      ['First.html', host('red', './bridge.ts')],
+      ['bridge.ts', bridge],
+      [
+        'startup.tsx',
+        [
+          "import { createRoot } from 'react-dom/client'",
+          'export interface Model { name: string }',
+          'createRoot(container).render(<main>Startup</main>)',
+        ].join('\n'),
+      ],
+    ])
+
+    return analyze(workspace)
+  }
+
+  it.each([
+    ['declaration-level type-only import', "import type { Model } from './startup.tsx'"],
+    ['declaration-level type-only re-export', "export type { Model } from './startup.tsx'"],
+    ['inline type-only import', "import { type Model } from './startup.tsx'"],
+    ['inline type-only re-export', "export { type Model } from './startup.tsx'"],
+  ])('does not establish a hosted bootstrap through %s', async (description, bridge) => {
+    const result = await discoverBridge(bridge)
+
+    const relationships = (result.moduleRelationships ?? []).filter(
+      ({ importerUri, targetUri }) =>
+        importerUri === root + 'bridge.ts' && targetUri === startupUri,
+    )
+
+    const inline = description.startsWith('inline')
+
+    if (inline) {
+      expect(relationships).toHaveLength(1)
+      expect(relationships[0]?.reference.dependencyKind).toBe('type-specifier-dependent')
+    } else {
+      expect(relationships).toEqual([])
+    }
+
+    expect(result.applications).toHaveLength(2)
+    expect(result.applicationContextId).toBeUndefined()
+
+    const html = result.applications?.find(({ entry }) => entry.kind === 'document')
+
+    const startup = result.applications?.find(({ entry }) => entry.location.uri === startupUri)
+
+    expect(html).toBeDefined()
+    expect(startup).toBeDefined()
+    expect(startup?.host).toBeUndefined()
+
+    if (inline) {
+      expect(html?.reachableDocumentUris).toContain(startupUri)
+    } else {
+      expect(html?.reachableDocumentUris).not.toContain(startupUri)
+    }
+  })
+
+  it.each([
+    ['ordinary side-effect import', "import './startup.tsx'"],
+    [
+      'independent supported path',
+      ["import { type Model } from './startup.tsx'", "import './startup.tsx'"].join('\n'),
+    ],
+  ])('establishes a hosted bootstrap through an %s', async (_description, bridge) => {
+    const result = await discoverBridge(bridge)
+
+    expect(result.applications).toHaveLength(1)
+    expect(result.applicationContextId).toBeDefined()
+    expect(result.applications?.[0]).toMatchObject({
+      entry: { location: { uri: startupUri } },
+      host: { location: { uri: firstUri } },
+    })
+
+    expect(result.applications?.[0]?.reachableDocumentUris).toContain(startupUri)
+
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+  })
+})
+
+describe('Corrective application relationship provenance', () => {
+  const aUri = root + 'a.tsx'
+  const bUri = root + 'b.tsx'
+
+  function operation(name: string) {
+    return [
+      "import { createRoot } from 'react-dom/client'",
+      `createRoot(container).render(<main>${name}</main>)`,
+    ].join('\n')
+  }
+
+  function html(references: readonly string[]) {
+    return [
+      '<!doctype html>',
+      '<html><head><title>Application</title>',
+      ...references.map((src) => `<script type="module" src="${src}"></script>`),
+      '</head><body></body></html>',
+    ].join('\n')
+  }
+
+  it('retains supporting references separately from host-wide potential reachability', async () => {
+    const workspace = workspaceWith([
+      ['First.html', html(['./a.tsx', './b.tsx', './b.tsx'])],
+      ['a.tsx', operation('A')],
+      ['b.tsx', operation('B')],
+    ])
+
+    const result = await analyze(workspace)
+
+    expect(result.applications).toHaveLength(2)
+    expect(result.htmlScriptRelationships).toHaveLength(3)
+
+    const a = result.applications?.find(({ entry }) => entry.location.uri === aUri)
+
+    const b = result.applications?.find(({ entry }) => entry.location.uri === bUri)
+
+    expect(a?.scriptRelationships.map(({ targetUri }) => targetUri)).toEqual([aUri])
+
+    expect(b?.scriptRelationships.map(({ targetUri }) => targetUri)).toEqual([bUri, bUri])
+
+    expect(
+      new Set(
+        b?.scriptRelationships.map(
+          ({ reference }) => reference.specifierLocation.range.start.offset,
+        ),
+      ).size,
+    ).toBe(2)
+
+    for (const application of [a, b]) {
+      expect(application?.reachableDocumentUris).toEqual(
+        expect.arrayContaining([firstUri, aUri, bUri]),
+      )
+
+      expect(Object.isFrozen(application?.scriptRelationships)).toBe(true)
+
+      for (const relationship of application?.scriptRelationships ?? []) {
+        expect(result.htmlScriptRelationships).toContain(relationship)
+      }
+    }
+
+    expect(result.applicationContextId).toBeUndefined()
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it('retains only independently supported references to a hosted bootstrap', async () => {
+    const workspace = workspaceWith([
+      ['First.html', html(['./bridge.ts', './a.tsx'])],
+      ['bridge.ts', "import { type Model } from './a.tsx'"],
+      ['a.tsx', ['export interface Model { name: string }', operation('A')].join('\n')],
+    ])
+
+    const result = await analyze(workspace)
+
+    expect(result.applications).toHaveLength(1)
+    expect(result.htmlScriptRelationships).toHaveLength(2)
+
+    const application = result.applications?.[0]
+
+    expect(application?.entry.location.uri).toBe(aUri)
+    expect(application?.host?.location.uri).toBe(firstUri)
+
+    expect(application?.scriptRelationships.map(({ reference }) => reference.specifier)).toEqual([
+      './a.tsx',
+    ])
+
+    expect(application?.reachableDocumentUris).toEqual(
+      expect.arrayContaining([firstUri, root + 'bridge.ts', aUri]),
+    )
+
+    expect(result.applicationContextId).toBe(application?.id)
+    expect(result.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it('retains a supported transitive script reference as application provenance', async () => {
+    const workspace = workspaceWith([
+      ['First.html', html(['./bridge.ts', './b.tsx'])],
+      ['bridge.ts', "import './a.tsx'"],
+      ['a.tsx', operation('A')],
+      ['b.tsx', operation('B')],
+    ])
+
+    const result = await analyze(workspace)
+
+    expect(result.applications).toHaveLength(2)
+
+    const a = result.applications?.find(({ entry }) => entry.location.uri === aUri)
+
+    expect(a?.scriptRelationships.map(({ reference }) => reference.specifier)).toEqual([
+      './bridge.ts',
+    ])
+
+    expect(a?.reachableDocumentUris).toEqual(expect.arrayContaining([firstUri, aUri, bUri]))
   })
 })
