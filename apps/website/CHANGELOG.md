@@ -4,6 +4,11 @@
 
 ### Tests
 
+- Verify incremental stylesheet priority after import reordering,
+  stylesheet renaming, reference repair, deletion and restoration.
+  Preserve previous analysis snapshots and unresolved equal-priority
+  ties when only stylesheet inclusion is established (#159).
+
 - Verify independent application contexts with a shared re-exported
   component, nested stylesheet imports, private stylesheet isolation
   and explicit missing and dynamic dependency limitations (#158).

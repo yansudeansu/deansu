@@ -6,7 +6,7 @@ import {
 } from '../src/playground/contextual-cascade.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
-async function analyzeNotifications(missingDependency = false) {
+async function analyzeNotifications(missingDependency = false, competingWidth = false) {
   let workspace = createPlaygroundWorkspace()
 
   const files = [
@@ -36,7 +36,12 @@ ${missingDependency ? "import './Missing.vue'" : ''}
       `@import './dimensions.css';
 .notification { width: 240px; }`,
     ],
-    ['dimensions.css', '.notification { height: 80px; }'],
+    [
+      'dimensions.css',
+      competingWidth
+        ? '.notification { height: 80px; width: 120px; }'
+        : '.notification { height: 80px; }',
+    ],
     [
       'Independent.vue',
       `<script setup>
@@ -110,6 +115,48 @@ describe('Static stylesheet inclusion independently of insertion order', () => {
     expect(leading.applicability.association).toBe('match')
     expect(ranking.orderEstablished).toBe(false)
     expect(entry.association.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  it('does not break equal-priority ties using established inclusion alone', async () => {
+    const project = await analyzeNotifications(false, true)
+
+    const entry = collectPlaygroundContextualTargets(project, {
+      applicationEntryUri: 'playground:///Dashboard.vue',
+      moduleStylesheetProfile: 'retained-static-imports',
+    }).find(({ target }) => target.element.tagName === 'aside')
+
+    if (!entry) {
+      throw new Error('Expected authored notification element')
+    }
+
+    const globals = entry.association.occurrences.filter(
+      ({ relatedModuleUri }) => relatedModuleUri !== undefined,
+    )
+
+    expect(globals).toHaveLength(2)
+
+    for (const occurrence of globals) {
+      expect(occurrence.association).toBe('established')
+      expect(occurrence.moduleInclusionEstablished).toBe(true)
+      expect(occurrence.moduleSequenceIndex).toBeUndefined()
+    }
+
+    const { ranking } = inspectPlaygroundContextualProperty(project, entry, 'width')
+
+    expect(entry.association.moduleStylesheetProfile).toBeUndefined()
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.orderEstablished).toBe(false)
+    expect(ranking.establishedOverrides).toEqual([])
+
+    const candidates = [
+      ranking.leading,
+      ...ranking.lowerPriority.map(({ candidate }) => candidate),
+      ...ranking.uncertain,
+    ]
+
+    expect(
+      [...new Set(candidates.map((candidate) => candidate?.declaration.value.trim()))].sort(),
+    ).toEqual(['120px', '240px'])
   })
 
   it('does not assume static stylesheet retention without a selected profile', async () => {
