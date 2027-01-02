@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Tests
+
+- Verify independent application contexts with a shared re-exported
+  component, nested stylesheet imports, private stylesheet isolation
+  and explicit missing and dynamic dependency limitations (#158).
+
 ### Added
 
 - Discover authored Angular and Svelte application entries in ordinary script documents without relying on filenames.
