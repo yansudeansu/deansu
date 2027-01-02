@@ -11,6 +11,7 @@ import {
   createPlaygroundWorkspace,
   getPlaygroundFiles,
   removePlaygroundItem,
+  renamePlaygroundItem,
   updatePlaygroundFile,
   type PlaygroundWorkspace,
 } from '../src/playground/workspace.js'
@@ -131,26 +132,89 @@ describe('Independent programmatic module stylesheet profiles', () => {
     expect(ranking.orderEstablished).toBe(false)
   })
 
-  it('recomputes priority when authored import order changes', async () => {
+  it('refreshes stylesheet priority throughout incremental workspace changes', async () => {
     const analyze = createAnalysisSession()
     const workspace = createWorkspace()
+    const launchId = fileId(workspace, 'launch.tsx')
+    const baseId = fileId(workspace, 'base.css')
 
-    expect(inspectWidth(await analyze(workspace)).ranking.leading?.declaration.value.trim()).toBe(
-      '300px',
+    function expectEstablished(project: Analysis, value: string) {
+      const { entry, ranking } = inspectWidth(project)
+
+      expect(entry.association.moduleStylesheetProfile).toBe(profile)
+      expect(ranking.status).toBe('established')
+      expect(ranking.orderEstablished).toBe(true)
+      expect(ranking.leading?.declaration.value.trim()).toBe(value)
+      expect(ranking.lowerPriority[0]?.reason).toBe('source-order')
+    }
+
+    function expectIncomplete(project: Analysis) {
+      const { entry, ranking } = inspectWidth(project)
+
+      expect(project.moduleStylesheetProfile).toBe(profile)
+      expect(entry.association.moduleStylesheetProfile).toBeUndefined()
+      expect(ranking.status).toBe('uncertain')
+      expect(ranking.orderEstablished).toBe(false)
+      expect(
+        entry.association.occurrences.every(
+          ({ moduleSequenceIndex }) => moduleSequenceIndex === undefined,
+        ),
+      ).toBe(true)
+    }
+
+    function stylesheetSources(project: Analysis) {
+      return inspectWidth(project).entry.association.occurrences.flatMap(({ occurrence }) =>
+        occurrence.analysis.result.rules.map(({ location }) => location.uri),
+      )
+    }
+
+    const initial = await analyze(workspace)
+    expectEstablished(initial, '300px')
+
+    const reversed = updatePlaygroundFile(workspace, launchId, startup('overrides.css', 'base.css'))
+    const reordered = await analyze(reversed)
+    expectEstablished(reordered, '200px')
+
+    const renamed = renamePlaygroundItem(reversed, baseId, 'foundation.css')
+    const unresolved = await analyze(renamed)
+    expectIncomplete(unresolved)
+    expect(stylesheetSources(unresolved)).toEqual(['playground:///overrides.css'])
+
+    const repaired = updatePlaygroundFile(
+      renamed,
+      launchId,
+      startup('overrides.css', 'foundation.css'),
     )
+    const resolved = await analyze(repaired)
+    expectEstablished(resolved, '200px')
+    expect(stylesheetSources(resolved).sort()).toEqual([
+      'playground:///foundation.css',
+      'playground:///overrides.css',
+    ])
 
-    const reversed = updatePlaygroundFile(
-      workspace,
-      fileId(workspace, 'launch.tsx'),
-      startup('overrides.css', 'base.css'),
-    )
+    const removed = removePlaygroundItem(repaired, baseId)
+    const incomplete = await analyze(removed)
+    expectIncomplete(incomplete)
+    expect(stylesheetSources(incomplete)).toEqual(['playground:///overrides.css'])
 
-    const { ranking } = inspectWidth(await analyze(reversed))
+    const restored = addPlaygroundFile(removed, null, 'foundation.css', '.card { width: 200px; }')
+    const recovered = await analyze(restored)
+    expectEstablished(recovered, '200px')
+    expect(stylesheetSources(recovered).sort()).toEqual([
+      'playground:///foundation.css',
+      'playground:///overrides.css',
+    ])
 
-    expect(ranking.status).toBe('established')
-    expect(ranking.orderEstablished).toBe(true)
-    expect(ranking.leading?.declaration.value.trim()).toBe('200px')
-    expect(ranking.lowerPriority[0]?.reason).toBe('source-order')
+    // Later workspace mutations must not alter earlier cascade snapshots.
+    expectEstablished(initial, '300px')
+    expectEstablished(reordered, '200px')
+    expectIncomplete(unresolved)
+    expectEstablished(resolved, '200px')
+    expectIncomplete(incomplete)
+    expect(stylesheetSources(initial).sort()).toEqual([
+      'playground:///base.css',
+      'playground:///overrides.css',
+    ])
   })
 
   it('withdraws and restores the assumption independently of workspace state', async () => {

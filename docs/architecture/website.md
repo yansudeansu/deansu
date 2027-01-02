@@ -970,3 +970,17 @@ other context. Missing static module references and stylesheet-dependent
 dynamic module requests retain explicit, application-local limitations.
 Selecting an application alone does not establish stylesheet insertion
 order.
+
+Independent incremental regression coverage verifies stylesheet ordering
+across successive workspace snapshots using the same analyzer. Under the
+retained static import assumption, reversing equal-priority stylesheet
+imports changes the established declaration priority. Renaming or
+removing a referenced stylesheet withdraws unsupported ordering
+conclusions and excludes stale stylesheet evidence. Repairing the
+reference or restoring the resource re-establishes supported priority
+without modifying previously returned analysis snapshots.
+
+Established stylesheet inclusion alone does not resolve equal-priority
+declarations when their relative insertion order remains uncertain.
+These findings describe static analysis assumptions rather than
+runtime-confirmed stylesheet insertion order.
