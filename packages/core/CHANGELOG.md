@@ -4,6 +4,10 @@
 
 ### Minor Changes
 
+- Preserve dynamic dependency limitations and unresolved import evidence without establishing unsupported stylesheet inclusion or ordering.
+- Keep independently supported stylesheet inclusion and decisive priority comparisons while preventing established overall winners for incomplete dynamic dependency closures.
+- Exclude dynamic-only relationships from established HTML-hosted bootstrap associations.
+
 - Preserve framework provenance through immutable analysis snapshots, external template interpretation, stylesheet ordering, and contextual explanations.
 - Dispatch framework-specific capabilities and contextual stylesheet adapter selection using originating framework evidence.
 

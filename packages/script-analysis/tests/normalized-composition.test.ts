@@ -154,6 +154,7 @@ describe('normalized script composition', () => {
     expect(normalized.elements).toBeUndefined()
     expect(normalized.applicationEntries).toBeUndefined()
     expect(normalized.componentDeclarations).toBeUndefined()
+    expect(normalized.unresolvedDynamicImports).toBeUndefined()
     expect(normalized.moduleImports).toEqual([])
   })
 
@@ -172,6 +173,33 @@ describe('normalized script composition', () => {
 
     expect(normalized.elements).toEqual([])
     expect(normalized.applicationEntries).toEqual([])
+  })
+
+  it('preserves unresolved dynamic requests without framework attribution', () => {
+    const reference = {
+      location,
+      argumentLocation: location,
+    }
+
+    const normalized = normalizeScriptComposition(
+      document,
+      composition({
+        importEvidence: {
+          moduleImports: [],
+          externalStyleReferences: [],
+          unresolvedDynamicImports: [reference],
+        },
+        interpretations: [
+          { frameworkId: 'react', result: result() },
+          { frameworkId: 'angular', result: result() },
+        ],
+      }),
+    )
+
+    expect(normalized.unresolvedDynamicImports).toEqual([reference])
+    expect(normalized.moduleImports).toEqual([])
+    expect(normalized.externalStyleReferences).toEqual([])
+    expect(normalized.status).toBe('complete')
   })
 
   it('retains shared imports without framework attribution', () => {

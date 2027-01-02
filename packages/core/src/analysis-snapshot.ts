@@ -490,6 +490,19 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
           ),
         }
       : {}),
+    ...(result.unresolvedDynamicImports
+      ? {
+          unresolvedDynamicImports: Object.freeze(
+            result.unresolvedDynamicImports.map((reference) =>
+              Object.freeze({
+                ...reference,
+                location: snapshotLocation(reference.location),
+                argumentLocation: snapshotLocation(reference.argumentLocation),
+              }),
+            ),
+          ),
+        }
+      : {}),
     ...(result.moduleImports
       ? {
           moduleImports: Object.freeze(

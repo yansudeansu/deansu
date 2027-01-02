@@ -825,3 +825,25 @@ project analyzer with virtual source documents.
 - [Incremental document indexing](./incremental-document-indexing.md)
 - [Stylesheet resolution](./stylesheet-resolution.md)
 - [Shared analysis findings](./analysis-findings.md)
+
+## Potential dynamic module dependencies
+
+Supported literal dynamic imports preserve authored module or
+stylesheet references with a dynamic dependency classification.
+Computed requests preserve the original import expression and
+argument locations without inventing a module specifier or
+relationship.
+
+Shared script analysis supplies this evidence to composed and
+standalone React and Angular analysis. Native Vue and Svelte
+component script analysis preserves equivalent evidence.
+
+Core retains unresolved dynamic requests in immutable analysis
+snapshots. Potential reachability remains distinct from independently
+supported static reachability. Neither dynamic nor compilation-dependent
+relationships alone establish an HTML-hosted bootstrap identity.
+
+Application discovery remains independent of stylesheet ordering
+profiles. Dependency limitations are evaluated against the relevant
+application rather than applied indiscriminately to every application
+in a project.

@@ -1,4 +1,4 @@
-import type { ModuleImportReference } from '@deansu/contracts'
+import type { ModuleImportReference, UnresolvedDynamicImport } from '@deansu/contracts'
 import type { ProjectAnalysisResult } from './project-analysis.js'
 import type { ProjectModuleRelationship } from './project-module-relationships.js'
 import { getSourceLocationKey } from './style-identity.js'
@@ -29,9 +29,18 @@ export type ProjectModuleStylesheetOrderLimitation =
     }
   | {
       readonly reason:
-        'unresolved-module-reference' | 'ambiguous-module-reference' | 'type-specifier-dependent'
+        | 'unresolved-module-reference'
+        | 'ambiguous-module-reference'
+        | 'type-specifier-dependent'
+        | 'dynamic-dependency'
+        | 'incomplete-dynamic-dependency'
       readonly ownerUri: string
       readonly reference: ModuleImportReference
+    }
+  | {
+      readonly reason: 'unresolved-dynamic-import'
+      readonly ownerUri: string
+      readonly reference: UnresolvedDynamicImport
     }
   | {
       readonly reason: 'stylesheet-order-incomplete'
@@ -147,6 +156,11 @@ export function getProjectModuleStylesheetOrder(
     }
   }
 
+  const dynamicRequests: {
+    readonly ownerUri: string
+    readonly reference: ModuleImportReference
+  }[] = []
+
   const active = new Set<string>()
   const visited = new Set<string>()
   const requestedStylesheets = new Set<string>()
@@ -176,15 +190,59 @@ export function getProjectModuleStylesheetOrder(
     const order = getOrder(ownerUri)
     const requests: ModuleRequest[] = []
 
+    if (analysis?.kind === 'framework') {
+      for (const reference of analysis.result.unresolvedDynamicImports ?? []) {
+        addLimitation({
+          reason: 'unresolved-dynamic-import',
+          ownerUri,
+          reference,
+        })
+      }
+    }
+
     if (references === undefined) {
       addLimitation({ reason: 'module-discovery-unavailable', ownerUri })
     }
 
-    if (order.status !== 'complete') {
+    const incompleteDynamicStylesheets = new Set<ModuleImportReference>()
+
+    for (const limitation of order.limitations) {
+      if ('root' in limitation && limitation.root.kind === 'external') {
+        const { reference } = limitation.root.relationship.resource
+
+        if (reference.resolutionMode === 'module' && reference.dependencyKind === 'dynamic') {
+          incompleteDynamicStylesheets.add(reference)
+        }
+      }
+    }
+
+    for (const reference of incompleteDynamicStylesheets) {
+      addLimitation({
+        reason: 'incomplete-dynamic-dependency',
+        ownerUri,
+        reference,
+      })
+    }
+
+    if (
+      order.status !== 'complete' &&
+      (order.limitations.length === 0 ||
+        order.limitations.some(
+          (limitation) =>
+            !('root' in limitation) ||
+            limitation.root.kind !== 'external' ||
+            !incompleteDynamicStylesheets.has(limitation.root.relationship.resource.reference),
+        ))
+    ) {
       addLimitation({ reason: 'stylesheet-order-incomplete', ownerUri, order })
     }
 
     for (const reference of references ?? []) {
+      if (reference.dependencyKind === 'dynamic') {
+        dynamicRequests.push({ ownerUri, reference })
+        continue
+      }
+
       requests.push({
         kind: 'module',
         offset: reference.location.range.start.offset,
@@ -198,6 +256,25 @@ export function getProjectModuleStylesheetOrder(
       if (root.kind !== 'external' || root.analysis.reference.resolutionMode !== 'module') {
         unplaced.push(...group.occurrences)
         addLimitation({ reason: 'unplaced-stylesheet-root', ownerUri, root })
+        continue
+      }
+
+      if (root.analysis.reference.dependencyKind === 'dynamic') {
+        const reference = root.analysis.reference
+
+        if (
+          ![...incompleteDynamicStylesheets].some(
+            (incomplete) => requestKey(ownerUri, incomplete) === requestKey(ownerUri, reference),
+          )
+        ) {
+          addLimitation({
+            reason: 'dynamic-dependency',
+            ownerUri,
+            reference,
+          })
+        }
+
+        unplaced.push(...group.occurrences)
         continue
       }
 
@@ -244,6 +321,14 @@ export function getProjectModuleStylesheetOrder(
       const root = group.root
 
       if (root.kind === 'external') {
+        const { reference } = root.analysis
+
+        if (reference.dependencyKind === 'type-specifier-dependent') {
+          addLimitation({ reason: 'type-specifier-dependent', ownerUri, reference })
+          unplaced.push(...group.occurrences)
+          continue
+        }
+
         const targetUri = root.analysis.targetUri
 
         if (requestedStylesheets.has(targetUri)) {
@@ -260,6 +345,110 @@ export function getProjectModuleStylesheetOrder(
   }
 
   visit(entryUri)
+
+  // Inspect potential dynamic dependencies only after the static
+  // traversal has established its independently reachable modules.
+  // Never append dynamic-only occurrences to the static sequence.
+  // Traversal may include compilation-dependent paths. Only independently
+  // retained static paths can make a dynamic request redundant.
+  const independentlyRetainedModules = new Set<string>()
+
+  function collectIndependentlyRetainedModules(ownerUri: string): void {
+    if (independentlyRetainedModules.has(ownerUri)) {
+      return
+    }
+
+    independentlyRetainedModules.add(ownerUri)
+
+    const analysis = available.get(ownerUri)
+    const references = analysis?.kind === 'framework' ? analysis.result.moduleImports : undefined
+
+    for (const reference of references ?? []) {
+      if (
+        reference.dependencyKind === 'dynamic' ||
+        reference.dependencyKind === 'type-specifier-dependent'
+      ) {
+        continue
+      }
+
+      const matches = relationships.get(requestKey(ownerUri, reference)) ?? []
+      const relationship = matches[0]
+
+      if (matches.length === 1 && relationship !== undefined) {
+        collectIndependentlyRetainedModules(relationship.targetUri)
+      }
+    }
+  }
+
+  collectIndependentlyRetainedModules(entryUri)
+
+  type DynamicDependencyEvidence = 'stylesheet-free' | 'stylesheet-dependent' | 'incomplete'
+
+  function inspectDynamicDependency(
+    ownerUri: string,
+    inspected: Set<string>,
+  ): DynamicDependencyEvidence {
+    if (independentlyRetainedModules.has(ownerUri) || inspected.has(ownerUri)) {
+      return 'stylesheet-free'
+    }
+
+    inspected.add(ownerUri)
+
+    const analysis = available.get(ownerUri)
+    const references = analysis?.kind === 'framework' ? analysis.result.moduleImports : undefined
+    const order = getOrder(ownerUri)
+
+    if (
+      references === undefined ||
+      order.status !== 'complete' ||
+      (analysis?.kind === 'framework' &&
+        (analysis.result.unresolvedDynamicImports?.length ?? 0) > 0)
+    ) {
+      return 'incomplete'
+    }
+
+    let evidence: DynamicDependencyEvidence =
+      order.orderedStyles.length > 0 ? 'stylesheet-dependent' : 'stylesheet-free'
+
+    for (const reference of references) {
+      const matches = relationships.get(requestKey(ownerUri, reference)) ?? []
+      const relationship = matches[0]
+
+      if (matches.length !== 1 || relationship === undefined) {
+        return 'incomplete'
+      }
+
+      const dependency = inspectDynamicDependency(relationship.targetUri, inspected)
+
+      if (dependency === 'incomplete') {
+        return 'incomplete'
+      }
+
+      if (dependency === 'stylesheet-dependent') {
+        evidence = dependency
+      }
+    }
+
+    return evidence
+  }
+
+  for (const { ownerUri, reference } of dynamicRequests) {
+    const matches = relationships.get(requestKey(ownerUri, reference)) ?? []
+    const relationship = matches[0]
+
+    const evidence =
+      matches.length !== 1 || relationship === undefined
+        ? 'incomplete'
+        : inspectDynamicDependency(relationship.targetUri, new Set())
+
+    if (evidence !== 'stylesheet-free') {
+      addLimitation({
+        reason: evidence === 'incomplete' ? 'incomplete-dynamic-dependency' : 'dynamic-dependency',
+        ownerUri,
+        reference,
+      })
+    }
+  }
 
   return Object.freeze({
     entryUri,

@@ -135,7 +135,9 @@ export function discoverProjectApplications(
 
   const supportedHostGraph = createProjectModuleGraph(
     moduleRelationships.filter(
-      ({ reference }) => reference.dependencyKind !== 'type-specifier-dependent',
+      ({ reference }) =>
+        reference.dependencyKind !== 'type-specifier-dependent' &&
+        reference.dependencyKind !== 'dynamic',
     ),
   )
 

@@ -8,6 +8,8 @@
 
 ### Minor Changes
 
+- Preserve shared compilation-dependent and dynamic dependency evidence in standalone and composed Angular analysis.
+
 - Reuse shared script-analysis module-binding validation while preserving existing Angular binding behavior.
 - Expose an Angular script interpreter supporting TypeScript and TSX composition while preserving standalone adapter behavior.
 - Reuse document-specific class binding scope evidence during composed external template interpretation without reparsing the importing script.

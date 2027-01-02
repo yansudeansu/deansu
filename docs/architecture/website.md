@@ -945,3 +945,19 @@ route-specific dependencies.
 
 Production builds and browser network inspection are used to verify these
 loading boundaries.
+
+## Dependency uncertainty in contextual cascade inspection
+
+The Playground consumes shared Core dependency limitations rather
+than deriving stylesheet retention or ordering from framework
+identity.
+
+Compilation-dependent stylesheet requests and relevant dynamic
+dependencies can prevent established overall declaration priority.
+Independently supported stylesheet inclusion and priority
+comparisons remain available where justified by the evidence.
+
+Editing, removing or restoring uncertain dependencies updates the
+contextual analysis and inspector presentation. Switching between
+independent applications does not transfer dependency limitations
+between their styling contexts, including when they share components.

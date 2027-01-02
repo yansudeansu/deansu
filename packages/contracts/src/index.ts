@@ -32,6 +32,7 @@ export type {
   ApplicationEntryEvidence,
   FrameworkAnalysisResult,
   ModuleImportReference,
+  UnresolvedDynamicImport,
   HtmlScriptReference,
 } from './framework-adapter.js'
 export type {

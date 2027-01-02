@@ -193,8 +193,16 @@ export function collectContextualStylesheets(
   const retainedModuleOccurrences =
     moduleStylesheetProfile === 'retained-static-imports' &&
     moduleStylesheetOrder !== undefined &&
-    moduleStylesheetOrder.unplaced.length > 0 &&
-    moduleStylesheetOrder.limitations.every(({ reason }) => reason === 'unplaced-stylesheet-root')
+    moduleStylesheetOrder.limitations.length > 0 &&
+    moduleStylesheetOrder.limitations.every(
+      (limitation) =>
+        limitation.reason === 'unplaced-stylesheet-root' ||
+        limitation.reason === 'dynamic-dependency' ||
+        limitation.reason === 'incomplete-dynamic-dependency' ||
+        limitation.reason === 'unresolved-dynamic-import' ||
+        (limitation.reason === 'type-specifier-dependent' &&
+          'resolutionMode' in limitation.reference),
+    )
       ? new Set(
           moduleStylesheetOrder.occurrences
             .filter(({ occurrence }) => {

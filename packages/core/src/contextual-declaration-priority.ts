@@ -738,12 +738,34 @@ export function rankContextualPropertyDeclarations(
 
   const relevantConditional = conditionalComparisons.some(({ couldOverride }) => couldOverride)
 
-  // Until all priority dimensions are represented, the supported
+  // Dependency uncertainty does not invalidate a winner when retained
+  // inclusion and independent priority comparisons establish that every
+  // competing declaration is ineffective.
+  const dependencyLimitedRankingEstablished =
+    first?.kind === 'stylesheet' &&
+    first.occurrence.moduleInclusionEstablished === true &&
+    association.moduleStylesheetOrder?.limitations.some(
+      ({ reason }) => reason === 'dynamic-dependency' || reason === 'type-specifier-dependent',
+    ) === true &&
+    association.moduleStylesheetOrder.limitations.every(
+      ({ reason }) =>
+        reason !== 'unresolved-dynamic-import' && reason !== 'incomplete-dynamic-dependency',
+    ) &&
+    association.order.status === 'complete' &&
+    unsupported.length === 0 &&
+    unresolvedInlineStyles.length === 0 &&
+    inlineStyles.length <= 1 &&
+    consolidateCandidates([...rest, ...uncertain]).every((candidate) =>
+      establishedOverrides.some((override) => override.candidate.key === candidate.key),
+    )
+
+  // Until all relevant priority dimensions are represented, the supported
   // stylesheet ranking must not be presented as a confirmed winner.
   const status: ContextualPriorityStatus =
     unsupported.length > 0
       ? 'unsupported'
-      : uncertain.length > 0 || unresolvedInlineStyles.length > 0 || !orderEstablished
+      : unresolvedInlineStyles.length > 0 ||
+          ((uncertain.length > 0 || !orderEstablished) && !dependencyLimitedRankingEstablished)
         ? 'uncertain'
         : relevantConditional
           ? 'conditional'

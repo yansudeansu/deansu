@@ -67,6 +67,36 @@ describe('discoverStyleImports', () => {
     ])
   })
 
+  it('preserves compilation-dependent stylesheet requests', () => {
+    const statement = {
+      ...createImport('./other.css'),
+      specifiers: [{ importKind: 'type' }],
+    }
+
+    expect(discoverStyleImports({ program: { body: [statement] } }, { location })).toEqual([
+      {
+        dependencyKind: 'type-specifier-dependent',
+        resolutionMode: 'module',
+        specifier: './other.css',
+        languageId: 'css',
+        location: location(0, statement.end),
+        specifierLocation: location(8, statement.end - 1),
+        scopes: [{ kind: 'global' }],
+      },
+    ])
+  })
+
+  it('preserves ordinary stylesheet evidence for mixed runtime imports', () => {
+    const statement = {
+      ...createImport('./other.css'),
+      specifiers: [{ importKind: 'type' }, { importKind: 'value' }],
+    }
+
+    expect(discoverStyleImports({ program: { body: [statement] } }, { location })).toEqual(
+      discoverStyleImports({ program: { body: [createImport('./other.css')] } }, { location }),
+    )
+  })
+
   it('ignores unsupported statements and specifiers', () => {
     const body = [
       { type: 'ExpressionStatement' },

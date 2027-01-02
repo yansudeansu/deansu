@@ -120,6 +120,9 @@ export function interpretAngularDocument(
     styleBlocks,
     externalStyleReferences,
     ...(imports ? { moduleImports: imports.moduleImports } : {}),
+    ...(imports?.unresolvedDynamicImports !== undefined
+      ? { unresolvedDynamicImports: imports.unresolvedDynamicImports }
+      : {}),
     externalTemplateReferences,
     ...(inlineTemplateCount === 0 || availableTemplateCount > 0
       ? { elements, componentReferences, inlineStyles }

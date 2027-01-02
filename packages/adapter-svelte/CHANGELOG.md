@@ -8,6 +8,8 @@
 
 ### Minor Changes
 
+- Preserve compilation-dependent stylesheet imports and potential dynamic dependencies in module and instance scripts.
+
 - Extend template attribute, class directive and inline style evidence for contextual analysis.
 - Preserve supported authored local module dependencies.
 

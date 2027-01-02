@@ -361,3 +361,37 @@ as confirmed lower-priority declarations.
 - Distinguish source order from document discovery order.
 - Represent uncertainty explicitly.
 - Avoid claiming runtime behavior from static evidence.
+
+## Compilation-dependent and dynamic stylesheet dependencies
+
+The retained static import profile does not establish retention of
+imports containing only inline type specifiers. Their authored
+stylesheet references remain available, but their inclusion and
+ordering depend on compilation behavior. Declaration-level type-only
+imports remain excluded.
+
+Literal dynamic stylesheet and local module imports describe
+potential dependencies rather than retained static requests.
+Dynamic-only stylesheet occurrences do not participate in the
+established static module sequence.
+
+Dynamic dependency inspection follows available authored module
+relationships. A resolved stylesheet-free dependency does not
+invalidate static ordering. An independently retained static path
+can also make a dynamic module request redundant. Merely visiting
+a module through a compilation-dependent path is insufficient.
+
+Computed dynamic requests and incomplete dynamic dependency
+closures preserve uncertainty. Unknown targets must not be treated
+as evidence that no additional declarations can participate.
+
+Independently supported static stylesheet inclusion can remain
+established when dependency uncertainty prevents complete ordering.
+Independent priority comparisons can establish a winner among known
+declarations when the relevant dependency evidence is sufficiently
+complete. Incomplete dynamic dependency evidence prevents that
+conclusion from being promoted to an established overall winner.
+
+These limitations are evaluated within the selected application
+context. They do not establish runtime execution or stylesheet
+insertion order.

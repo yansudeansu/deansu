@@ -659,11 +659,42 @@ describe('S4-03 compilation-dependent host relationships', () => {
     }
   })
 
+  it.each(["await import('./startup.tsx')", "const load = () => import('./startup.tsx')"])(
+    'does not establish a hosted bootstrap through %s',
+    async (bridge) => {
+      const result = await discoverBridge(bridge)
+
+      const relationships = (result.moduleRelationships ?? []).filter(
+        ({ importerUri, targetUri }) =>
+          importerUri === root + 'bridge.ts' && targetUri === startupUri,
+      )
+
+      expect(relationships).toHaveLength(1)
+      expect(relationships[0]?.reference.dependencyKind).toBe('dynamic')
+
+      expect(result.applications).toHaveLength(2)
+      expect(result.applicationContextId).toBeUndefined()
+
+      const html = result.applications?.find(({ entry }) => entry.kind === 'document')
+
+      const startup = result.applications?.find(({ entry }) => entry.location.uri === startupUri)
+
+      expect(html).toBeDefined()
+      expect(html?.reachableDocumentUris).toContain(startupUri)
+      expect(startup).toBeDefined()
+      expect(startup?.host).toBeUndefined()
+    },
+  )
+
   it.each([
     ['ordinary side-effect import', "import './startup.tsx'"],
     [
       'independent supported path',
       ["import { type Model } from './startup.tsx'", "import './startup.tsx'"].join('\n'),
+    ],
+    [
+      'independent static path alongside a dynamic request',
+      ["await import('./startup.tsx')", "import './startup.tsx'"].join('\n'),
     ],
   ])('establishes a hosted bootstrap through an %s', async (_description, bridge) => {
     const result = await discoverBridge(bridge)

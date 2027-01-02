@@ -1,10 +1,34 @@
-import type { ExternalStyleReference } from '@deansu/contracts'
+import type { ExternalStyleReference, ModuleImportReference } from '@deansu/contracts'
 import {
   discoverStaticImports,
   getStylesheetLanguage,
   type ModuleAst,
   type ModuleImportSource,
 } from './module-import.js'
+
+export function classifyStylesheetImport(
+  reference: ModuleImportReference,
+): ExternalStyleReference | undefined {
+  const languageId = getStylesheetLanguage(reference.specifier)
+
+  if (languageId === undefined) {
+    return undefined
+  }
+
+  const pathname = reference.specifier.split(/[?#]/, 1)[0] ?? ''
+  const isModule = /\.module\.[^./]+$/i.test(pathname)
+  const { dependencyKind, ...authoredReference } = reference
+
+  return {
+    ...authoredReference,
+    ...(dependencyKind === 'type-specifier-dependent' || dependencyKind === 'dynamic'
+      ? { dependencyKind }
+      : {}),
+    resolutionMode: 'module',
+    languageId,
+    scopes: [{ kind: isModule ? 'unknown' : 'global' }],
+  }
+}
 
 export function discoverStyleImports(
   ast: ModuleAst,
@@ -17,21 +41,11 @@ export function discoverStyleImports(
     source,
     (specifier) => getStylesheetLanguage(specifier) !== undefined,
   )) {
-    const languageId = getStylesheetLanguage(reference.specifier)
+    const stylesheet = classifyStylesheetImport(reference)
 
-    if (languageId === undefined) {
-      continue
+    if (stylesheet !== undefined) {
+      references.push(stylesheet)
     }
-
-    const pathname = reference.specifier.split(/[?#]/, 1)[0] ?? ''
-    const isModule = /\.module\.[^./]+$/i.test(pathname)
-
-    references.push({
-      ...reference,
-      resolutionMode: 'module',
-      languageId,
-      scopes: [{ kind: isModule ? 'unknown' : 'global' }],
-    })
   }
 
   return references

@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Expose compilation-dependent and dynamic stylesheet dependency evidence, including source-located unresolved dynamic import requests.
+
 - Introduce optional framework provenance on authored findings and framework-specific capability lookup for composed adapters.
 - Expose shared source position and location resolvers independently of the project analysis engine.
 

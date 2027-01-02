@@ -25,6 +25,7 @@ import type {
   StyleDeclaration,
   StylingAdapter,
   StylingAnalysisResult,
+  UnresolvedDynamicImport,
 } from '../src/index.js'
 
 // Adapters can omit evidence they cannot supply.
@@ -39,8 +40,17 @@ expectTypeOf<Pick<ExternalTemplateAnalysisResult, 'inlineStyles'>>().toEqualType
 }>()
 
 expectTypeOf<ModuleImportReference['dependencyKind']>().toEqualTypeOf<
-  'side-effect' | 'binding' | 're-export' | 'type-specifier-dependent' | undefined
+  'side-effect' | 'binding' | 're-export' | 'type-specifier-dependent' | 'dynamic' | undefined
 >()
+
+expectTypeOf<Pick<FrameworkAnalysisResult, 'unresolvedDynamicImports'>>().toEqualTypeOf<{
+  readonly unresolvedDynamicImports?: readonly UnresolvedDynamicImport[]
+}>()
+
+expectTypeOf<UnresolvedDynamicImport>().toEqualTypeOf<{
+  readonly location: SourceLocation
+  readonly argumentLocation: SourceLocation
+}>()
 
 // Markup identity and structural evidence.
 

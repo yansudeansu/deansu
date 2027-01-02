@@ -1291,6 +1291,62 @@ it('analyzes an independently authored application after resetting the workspace
   expect(root.textContent).toContain('Assumed static import order')
   expect(root.textContent).toContain('Actual runtime order may differ.')
 
+  async function expectUncertainDependency() {
+    const project = await latestAnalysis()
+
+    expect(project.applications).toHaveLength(1)
+    expect(project.applicationEntryUri).toBe('playground:///launch.tsx')
+
+    const entry = collectPlaygroundContextualTargets(project).find(
+      ({ target }) => target.element.tagName === 'article',
+    )
+
+    if (!entry) {
+      throw new Error('Expected independently authored article')
+    }
+
+    expect(entry.association.moduleStylesheetOrder?.limitations.length).toBeGreaterThan(0)
+
+    const { ranking } = inspectPlaygroundContextualProperty(project, entry, 'width')
+
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.orderEstablished).toBe(false)
+
+    await selectCascadeElement(root, 'article.product')
+
+    expect(root.textContent).toContain('Runtime stylesheet order is unavailable')
+    expect(root.textContent).not.toContain('Assumed static import order')
+
+    const rows = get('.ui-cascade-inspector__rows').textContent
+
+    expect(rows).toContain('200px')
+    expect(root.textContent).toContain('Provisional')
+    expect(rows).not.toContain('Highest priority')
+  }
+
+  const uncertainDependencies = [
+    "import { type Flags } from './overrides.css'",
+    "await import('./overrides.css')",
+    'await import(themePath)',
+    "await import('./missing.ts')",
+  ]
+
+  for (const dependency of uncertainDependencies) {
+    await edit(startup('base.css', 'overrides.css').replace("import './overrides.css'", dependency))
+
+    await ready()
+    await expectUncertainDependency()
+
+    await edit(startup('base.css', 'overrides.css'))
+    await ready()
+    await expectWinner('300px')
+
+    await selectCascadeElement(root, 'article.product')
+
+    expect(root.textContent).toContain('Assumed static import order')
+    expect(root.textContent).not.toContain('Runtime stylesheet order is unavailable')
+  }
+
   await edit(startup('overrides.css', 'base.css'))
   await ready()
   await expectWinner('200px')

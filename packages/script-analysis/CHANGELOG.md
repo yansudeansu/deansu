@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Preserve compilation-dependent stylesheet imports, supported literal dynamic dependencies, and unresolved dynamic requests through shared extraction and composition.
+
 - Preserve source-located unresolved completion evidence, including unsupported wrappers, alongside confirmed application entries for completion-based bootstrap APIs.
 
 - Correct bootstrap binding classification for exported runtime declarations, local value exports, external re-exports and type-only exports.

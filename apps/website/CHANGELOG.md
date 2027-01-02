@@ -8,6 +8,8 @@
 
 ### Minor Changes
 
+- Preserve contextual cascade uncertainty for compilation-dependent and dynamic stylesheet dependencies, including independent application contexts and recovery after source edits.
+
 - Discover authored React and Vue application entries in ordinary Playground workspaces independently of example metadata and stylesheet ordering profiles.
 - Use shared script analysis for framework interpretation across
   JavaScript, TypeScript, JSX and TSX playground documents.

@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Preserve shared compilation-dependent and dynamic dependency evidence in standalone and composed React analysis.
+
 - Discover authored React root rendering and hydration in composed JavaScript and TypeScript analysis, including JSX and TSX.
 - Expose a React script interpreter for shared script analysis while preserving standalone adapter behavior.
 - Reuse shared script parsing and authored import discovery during composed analysis.

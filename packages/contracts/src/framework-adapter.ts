@@ -53,6 +53,15 @@ export interface EmbeddedStyleBlock extends FrameworkProvenance {
  * The target remains unresolved and may refer to a local or external resource.
  */
 export interface ExternalStyleReference extends FrameworkProvenance {
+  /**
+   * Authored module dependency evidence when stylesheet inclusion
+   * depends on compilation behavior or dynamic evaluation.
+   */
+  readonly dependencyKind?: Extract<
+    ModuleImportReference['dependencyKind'],
+    'type-specifier-dependent' | 'dynamic'
+  >
+
   /** Authored stylesheet applicability evidence, when available. */
   readonly applicability?: StylesheetApplicability
 
@@ -153,6 +162,12 @@ export interface FrameworkAnalysisResult extends AdapterAnalysisResult {
    */
   readonly moduleImports?: readonly ModuleImportReference[]
 
+  /**
+   * Authored dynamic import requests whose targets cannot be determined
+   * from literal source evidence. Does not establish module relationships.
+   */
+  readonly unresolvedDynamicImports?: readonly UnresolvedDynamicImport[]
+
   /** Authored HTML script references, independent of module imports. */
   readonly htmlScriptReferences?: readonly HtmlScriptReference[]
 
@@ -252,9 +267,22 @@ export interface ModuleImportReference {
    * Authored dependency form, not a guarantee of build-time
    * retention or runtime evaluation.
    */
-  readonly dependencyKind?: 'side-effect' | 'binding' | 're-export' | 'type-specifier-dependent'
+  readonly dependencyKind?:
+    'side-effect' | 'binding' | 're-export' | 'type-specifier-dependent' | 'dynamic'
 
   readonly specifier: string
   readonly location: SourceLocation
   readonly specifierLocation: SourceLocation
+}
+
+/**
+ * A dynamic import whose argument cannot establish a literal module target.
+ * The expression is retained as source evidence without evaluation.
+ */
+export interface UnresolvedDynamicImport {
+  /** Location of the complete dynamic import expression. */
+  readonly location: SourceLocation
+
+  /** Location of the authored argument expression. */
+  readonly argumentLocation: SourceLocation
 }

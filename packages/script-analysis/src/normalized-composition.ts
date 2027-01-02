@@ -74,6 +74,9 @@ export function normalizeScriptComposition(
     classReferences: collect((result) => result.classReferences) ?? [],
     styleBlocks: collect((result) => result.styleBlocks) ?? [],
     moduleImports: importEvidence.moduleImports,
+    ...(importEvidence.unresolvedDynamicImports !== undefined
+      ? { unresolvedDynamicImports: importEvidence.unresolvedDynamicImports }
+      : {}),
     externalStyleReferences: [
       ...importEvidence.externalStyleReferences,
       ...(collect((result) => result.externalStyleReferences) ?? []),

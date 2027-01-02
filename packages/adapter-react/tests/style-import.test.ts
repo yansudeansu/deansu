@@ -341,13 +341,50 @@ const App = ({ active }: Props) => <main className={active ? 'active' : ''} />
     })
   })
 
-  it('does not interpret dynamic imports or require calls', async () => {
-    const result = await analyze(`
+  it('preserves dynamic stylesheet imports without interpreting require calls', async () => {
+    const content = `
 const theme = import('./theme.css')
 const styles = require('./styles.css')
-`)
+`
+    const result = await analyze(content)
+    const [reference] = result.externalStyleReferences ?? []
+
+    expect(result.externalStyleReferences).toHaveLength(1)
+    expect(reference).toMatchObject({
+      specifier: './theme.css',
+      dependencyKind: 'dynamic',
+      resolutionMode: 'module',
+      languageId: 'css',
+      scopes: [{ kind: 'global' }],
+    })
+
+    expect(readText(content, reference?.location)).toBe("import('./theme.css')")
+    expect(readText(content, reference?.specifierLocation)).toBe('./theme.css')
+    expect(result.unresolvedDynamicImports).toBeUndefined()
+  })
+
+  it('preserves computed dynamic requests without inventing module targets', async () => {
+    const content = `
+const theme = import(themePath)
+const feature = import('./feature.ts')
+const ordinary = loader.import('./ignored.css')
+`
+    const result = await analyze(content)
 
     expect(result.externalStyleReferences).toEqual([])
+    expect(result.moduleImports).toMatchObject([
+      { specifier: './feature.ts', dependencyKind: 'dynamic' },
+    ])
+
+    expect(result.unresolvedDynamicImports).toHaveLength(1)
+
+    const [reference] = result.unresolvedDynamicImports ?? []
+
+    expect(reference?.location.uri).toBe(result.documentUri)
+    expect(reference?.argumentLocation.uri).toBe(result.documentUri)
+    expect(readText(content, reference?.location)).toBe('import(themePath)')
+    expect(readText(content, reference?.argumentLocation)).toBe('themePath')
+    expect(reference).not.toHaveProperty('specifier')
   })
 
   it('does not interpret stylesheet re-exports as imports', async () => {

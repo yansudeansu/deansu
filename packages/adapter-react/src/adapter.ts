@@ -61,6 +61,9 @@ export function interpretReactDocument(
       styleBlocks: [],
       externalStyleReferences: imports?.externalStyleReferences ?? [],
       ...(imports ? { moduleImports: imports.moduleImports } : {}),
+      ...(imports?.unresolvedDynamicImports !== undefined
+        ? { unresolvedDynamicImports: imports.unresolvedDynamicImports }
+        : {}),
     }
   } catch (error) {
     return failedResult(document, [
