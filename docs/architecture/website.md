@@ -961,3 +961,12 @@ Editing, removing or restoring uncertain dependencies updates the
 contextual analysis and inspector presentation. Switching between
 independent applications does not transfer dependency limitations
 between their styling contexts, including when they share components.
+
+Independent regression coverage verifies two authored React application
+roots that import a shared component through a local re-export. Nested
+stylesheet imports remain available within both selected contexts, while
+each application's private stylesheet rules remain excluded from the
+other context. Missing static module references and stylesheet-dependent
+dynamic module requests retain explicit, application-local limitations.
+Selecting an application alone does not establish stylesheet insertion
+order.
