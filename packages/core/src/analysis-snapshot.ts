@@ -72,8 +72,9 @@ function snapshotDynamicAttribute(attribute: MarkupDynamicAttribute): MarkupDyna
   })
 }
 
-function snapshotElement(element: MarkupElement): MarkupElement {
+function snapshotElement(element: MarkupElement, frameworkId?: string): MarkupElement {
   const structure = {
+    ...(frameworkId !== undefined ? { frameworkId } : {}),
     attributes: Object.freeze(element.attributes.map(snapshotAttribute)),
     ...(element.attributeEvidence
       ? {
@@ -112,9 +113,13 @@ function snapshotElement(element: MarkupElement): MarkupElement {
         }
       : {}),
     ...(element.component ? { component: snapshotLocation(element.component) } : {}),
-    children: Object.freeze(element.children.map(snapshotElement)),
+    children: Object.freeze(element.children.map((child) => snapshotElement(child, frameworkId))),
     ...(element.templateContent
-      ? { templateContent: Object.freeze(element.templateContent.map(snapshotElement)) }
+      ? {
+          templateContent: Object.freeze(
+            element.templateContent.map((child) => snapshotElement(child, frameworkId)),
+          ),
+        }
       : {}),
   }
 
@@ -297,31 +302,54 @@ export function snapshotStylingResult(
   })
 }
 
-function snapshotTemplateFindings(result: ExternalTemplateAnalysisResult) {
+function snapshotTemplateFindings(result: ExternalTemplateAnalysisResult, frameworkId?: string) {
+  function attribute<T extends object>(finding: T): T {
+    return frameworkId === undefined ? finding : { ...finding, frameworkId }
+  }
+
   return {
     diagnostics: Object.freeze(
       result.diagnostics.map((diagnostic) => snapshotDiagnostic(diagnostic)),
     ),
-    classReferences: Object.freeze(result.classReferences.map(snapshotClassReference)),
+    classReferences: Object.freeze(
+      result.classReferences.map((reference) => snapshotClassReference(attribute(reference))),
+    ),
     ...(result.componentReferences
       ? {
           componentReferences: Object.freeze(
-            result.componentReferences.map(snapshotComponentReference),
+            result.componentReferences.map((reference) =>
+              snapshotComponentReference(attribute(reference)),
+            ),
           ),
         }
       : {}),
-    ...(result.elements ? { elements: Object.freeze(result.elements.map(snapshotElement)) } : {}),
+    ...(result.elements
+      ? {
+          elements: Object.freeze(
+            result.elements.map((element) => snapshotElement(element, frameworkId)),
+          ),
+        }
+      : {}),
   }
 }
 
 export function snapshotExternalTemplateResult(
   result: ExternalTemplateAnalysisResult,
+  frameworkId?: string,
 ): ExternalTemplateAnalysisResult {
   return Object.freeze({
     ...result,
-    ...snapshotTemplateFindings(result),
+    ...snapshotTemplateFindings(result, frameworkId),
     ...(result.inlineStyles
-      ? { inlineStyles: Object.freeze(result.inlineStyles.map(snapshotInlineStyle)) }
+      ? {
+          inlineStyles: Object.freeze(
+            result.inlineStyles.map((finding) =>
+              snapshotInlineStyle(
+                frameworkId === undefined ? finding : { ...finding, frameworkId },
+              ),
+            ),
+          ),
+        }
       : {}),
   })
 }
@@ -436,6 +464,40 @@ export function snapshotFrameworkResult(result: FrameworkAnalysisResult): Framew
                 ...entry,
                 location: snapshotLocation(entry.location),
                 evidence: snapshotEvidence(entry.evidence),
+              }),
+            ),
+          ),
+        }
+      : {}),
+    ...(result.htmlScriptReferences
+      ? {
+          htmlScriptReferences: Object.freeze(
+            result.htmlScriptReferences.map((reference) =>
+              Object.freeze({
+                ...reference,
+                location: snapshotLocation(reference.location),
+                specifierLocation: snapshotLocation(reference.specifierLocation),
+                ...(reference.resolutionLimitation
+                  ? {
+                      resolutionLimitation: Object.freeze({
+                        ...reference.resolutionLimitation,
+                        location: snapshotLocation(reference.resolutionLimitation.location),
+                      }),
+                    }
+                  : {}),
+              }),
+            ),
+          ),
+        }
+      : {}),
+    ...(result.unresolvedDynamicImports
+      ? {
+          unresolvedDynamicImports: Object.freeze(
+            result.unresolvedDynamicImports.map((reference) =>
+              Object.freeze({
+                ...reference,
+                location: snapshotLocation(reference.location),
+                argumentLocation: snapshotLocation(reference.argumentLocation),
               }),
             ),
           ),

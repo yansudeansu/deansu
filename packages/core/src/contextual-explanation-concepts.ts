@@ -258,7 +258,7 @@ export function getContextualExplanationConcepts(
       addConditionConcepts(concepts, parameters.conditions)
 
       if (parameters.presence === 'conditional') {
-        const concept = getConditionalRenderingConcept(markup?.adapterId)
+        const concept = getConditionalRenderingConcept(markup?.frameworkId ?? markup?.adapterId)
 
         if (concept !== undefined) {
           concepts.add(concept)

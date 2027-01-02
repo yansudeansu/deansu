@@ -39,6 +39,24 @@ Source locations distinguish authored elements from implicit
 document structure. Stylesheet references retain their original
 locations and applicability evidence.
 
+### Authored application relationships
+
+Document analysis discovers external classic and module script
+references from authored HTML elements, preserving their original
+source locations and decoded resource specifiers.
+
+Unsupported resource URLs retain resolution limitation evidence.
+Inline scripts, non-executable script types, and scripts inside
+inert template content do not establish external script relationships.
+
+The adapter reports authored references without resolving or
+executing scripts. Project-level relationship resolution is
+coordinated by the core engine.
+
+Authored HTML document entry evidence remains independent of
+script references. Fragment analysis does not establish standalone
+application entries.
+
 ## Requirements
 
 - Node.js 24 or later for package development.

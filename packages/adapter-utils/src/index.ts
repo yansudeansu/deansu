@@ -10,7 +10,7 @@ export { analyzeStringCompositionEvidence } from './string-composition-evidence.
 export type { StringValueFragment } from './string-composition-evidence.js'
 export { analyzeStringComposition } from './string-composition.js'
 export type { StringCompositionFinding, StringCompositionFragment } from './string-composition.js'
-export { discoverStyleImports } from './style-import.js'
+export { classifyStylesheetImport, discoverStyleImports } from './style-import.js'
 export { createClassEvidence, mergeAlternativeClassEvidence } from './class-evidence.js'
 export { orderObjectProperties } from './object-property-order.js'
 export { createStaticAttributeEvidence } from './attribute-evidence.js'
@@ -26,4 +26,9 @@ export {
   createJavaScriptInlineStyleContent,
 } from './inline-style-content.js'
 
-export { discoverLocalModuleImports } from './module-import.js'
+export {
+  createDynamicImportReference,
+  createUnresolvedDynamicImport,
+  discoverLocalModuleImports,
+  isLocalModuleSpecifier,
+} from './module-import.js'

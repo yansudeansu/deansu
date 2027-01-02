@@ -16,6 +16,8 @@ describe('getSourceLanguageId', () => {
     ['src/components/button.css', 'css'],
     ['src\\components\\button.css', 'css'],
     ['src.with.dot/component.vue', 'vue'],
+    ['component.js', 'javascript'],
+    ['component.JS', 'javascript'],
     ['component.jsx', 'javascriptreact'],
     ['component.JSX', 'javascriptreact'],
     ['component.tsx', 'typescriptreact'],
@@ -31,7 +33,7 @@ describe('getSourceLanguageId', () => {
     expect(getSourceLanguageId(filePath)).toBe(expected)
   })
 
-  it.each(['index.js', 'styles.css.map', 'README', '.css', 'folder.css/README'])(
+  it.each(['index.js.map', 'styles.css.map', 'README', '.css', 'folder.css/README'])(
     'does not recognize unsupported file %s',
     (filePath) => {
       expect(getSourceLanguageId(filePath)).toBeUndefined()
@@ -46,6 +48,7 @@ describe('getSourceLanguageIdFromExtension', () => {
     ['.sass', 'sass'],
     ['.less', 'less'],
     ['.html', 'html'],
+    ['.js', 'javascript'],
     ['.jsx', 'javascriptreact'],
     ['.tsx', 'typescriptreact'],
     ['.ts', 'typescript'],
@@ -56,7 +59,7 @@ describe('getSourceLanguageIdFromExtension', () => {
     expect(getSourceLanguageIdFromExtension(extension.toUpperCase())).toBe(expected)
   })
 
-  it.each(['', '.', '.js', 'css', 'styles.css', '.css.map'])(
+  it.each(['', '.', '.js.map', 'css', 'styles.css', '.css.map'])(
     'rejects unsupported extension %s',
     (extension) => {
       expect(getSourceLanguageIdFromExtension(extension)).toBeUndefined()

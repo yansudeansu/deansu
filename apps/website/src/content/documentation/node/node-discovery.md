@@ -49,6 +49,10 @@ Document identities are represented as file URIs.
 Discovery automatically loads `deansu.config.json` from
 the requested project root.
 
+The filesystem integration supports discovery and resource
+acquisition settings. Unsupported sections produce configuration
+error diagnostics and prevent discovery from continuing.
+
 See [project configuration](/docs/configuration) for the
 configuration file format, available settings and examples.
 

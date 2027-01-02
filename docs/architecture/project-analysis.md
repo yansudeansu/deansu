@@ -235,6 +235,89 @@ Resolved relationships are inspected for dependency cycles.
 Resource resolution does not fetch remote resources, load missing
 files, execute application code, or evaluate project configuration.
 
+## Authored application discovery
+
+Project analysis collects authored application entry evidence
+from effective document analyses. Contextually interpreted
+component templates do not independently establish standalone
+HTML application entries.
+
+The shared contracts expose authored application entries and
+HTML script references independently of concrete parsers.
+Analysis snapshots preserve this evidence and its original
+source locations.
+
+Core resolves supported HTML script references using relative
+URL semantics against available script documents in the
+captured project snapshot. Unresolved references retain their
+authored evidence and resolution limitations.
+
+HTML script relationships remain separate from static module
+import relationships. Module script references can contribute
+potential transitive module reachability through the existing
+module graph. Classic script references establish only a
+potential relationship to their direct target.
+
+Hosted bootstrap establishment requires a supported relationship
+path. Core reuses the existing module graph implementation with
+compilation-dependent type-specifier relationships excluded from
+this determination. These relationships remain in the project
+snapshot and continue to contribute potential reachability.
+An independent supported path can establish the hosted association.
+
+The project result exposes these relationships through
+`htmlScriptRelationships` and distinct application identities
+through `applications`.
+
+Application identities distinguish:
+
+- Standalone authored HTML document entries.
+- Individual authored bootstrap operations.
+- Bootstrap operations associated with individual HTML hosts.
+
+Multiple operations within one script remain distinct.
+Multiple HTML hosts referencing the same bootstrap also remain
+distinct. Module graph roots alone do not establish applications.
+
+Each application retains its authored entry evidence, optional
+host evidence, relevant script relationships, and potentially
+reachable document URIs.
+
+For a hosted bootstrap, script relationship provenance contains
+the individual authored references that support that bootstrap
+association, including supported transitive module paths.
+Repeated supporting references retain their original locations.
+The complete HTML relationship inventory and host-wide potential
+reachability remain available independently of this provenance.
+
+The existing `applicationEntryUris` collection remains a
+compatibility projection of authored entry document URIs rather
+than a complete representation of application identity.
+
+Application discovery is recomputed against the current project
+snapshot. Changing the selected application does not invalidate
+unchanged document analysis results.
+
+Application identities include the exact authored source excerpts
+alongside their source coordinates and framework provenance.
+Matching coordinates alone cannot establish continuity when the
+authored evidence has changed.
+
+Consumers can use `remapApplicationEntryId` with established
+document URI rename mappings. Remapping preserves authored
+identity boundaries and source excerpts but does not establish
+that the application still exists in the updated snapshot.
+
+Identity validation does not attempt persistent operation matching
+across arbitrary source edits. Unchanged evidence at unchanged
+coordinates retains its identity. Changed coordinates can invalidate
+an identity, and textually identical evidence at identical
+coordinates cannot be distinguished.
+
+Discovery does not acquire remote scripts, execute applications,
+evaluate bundler configuration, establish runtime rendering,
+or prove stylesheet inclusion or insertion order.
+
 ## Contextual resource analysis
 
 A source document can participate in multiple analysis contexts.
@@ -629,6 +712,18 @@ if (update.kind === 'updated') {
 
 The consumer determines which source languages are acquired.
 
+Core exposes shared source language detection and declarative
+configuration parsing independently of filesystem access.
+
+Recognizing JavaScript and TypeScript source documents enables
+framework interpretation and authored module relationships without
+establishing standalone styling intelligence for either language.
+
+The project analyzer does not automatically load configuration files
+or derive contextual stylesheet assumptions from discovery settings.
+Consumers supply contextual analysis options independently of
+filesystem configuration.
+
 Filesystem discovery supports exclusions and configurable file size
 limits. Symbolic links and nonregular directory entries are skipped
 during traversal.
@@ -700,7 +795,7 @@ requiring component ownership information.
 
 Project analysis does not currently provide:
 
-- Automatic adapter discovery or project configuration evaluation.
+- Automatic adapter discovery or project configuration loading and application.
 - Filesystem watching or automatic snapshot refresh.
 - Remote resource acquisition.
 - Bundler aliases or package import resolution.
@@ -730,3 +825,25 @@ project analyzer with virtual source documents.
 - [Incremental document indexing](./incremental-document-indexing.md)
 - [Stylesheet resolution](./stylesheet-resolution.md)
 - [Shared analysis findings](./analysis-findings.md)
+
+## Potential dynamic module dependencies
+
+Supported literal dynamic imports preserve authored module or
+stylesheet references with a dynamic dependency classification.
+Computed requests preserve the original import expression and
+argument locations without inventing a module specifier or
+relationship.
+
+Shared script analysis supplies this evidence to composed and
+standalone React and Angular analysis. Native Vue and Svelte
+component script analysis preserves equivalent evidence.
+
+Core retains unresolved dynamic requests in immutable analysis
+snapshots. Potential reachability remains distinct from independently
+supported static reachability. Neither dynamic nor compilation-dependent
+relationships alone establish an HTML-hosted bootstrap identity.
+
+Application discovery remains independent of stylesheet ordering
+profiles. Dependency limitations are evaluated against the relevant
+application rather than applied indiscriminately to every application
+in a project.

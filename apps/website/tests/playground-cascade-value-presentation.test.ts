@@ -11,8 +11,11 @@ import {
   type PlaygroundWorkspace,
 } from '../src/playground/workspace.js'
 
-async function present(workspace: PlaygroundWorkspace) {
-  const update = await createPlaygroundAnalyzer().analyze(workspace)
+async function present(
+  workspace: PlaygroundWorkspace,
+  options: Parameters<typeof createPlaygroundAnalyzer>[0] = {},
+) {
+  const update = await createPlaygroundAnalyzer(options).analyze(workspace)
 
   if (update.kind !== 'updated') {
     throw new Error('Expected completed analysis')
@@ -117,7 +120,9 @@ describe('Playground substituted value presentation', () => {
   })
 
   it('does not present a guessed value for unresolved React root inheritance', async () => {
-    const targets = await present(await loadPlaygroundExample('react'))
+    const targets = await present(await loadPlaygroundExample('react'), {
+      moduleStylesheetProfile: 'retained-static-imports',
+    })
 
     const padding = targets
       .find(({ label }) => label === 'article.card')

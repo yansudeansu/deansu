@@ -7,6 +7,7 @@ import type {
 import type { AdapterRegistry } from './adapter-registry.js'
 import { snapshotExternalTemplateResult } from './analysis-snapshot.js'
 import type { DocumentAnalysis } from './document-analysis.js'
+import { resolveFrameworkCapabilities } from './framework-capabilities.js'
 import type { ProjectResourceRelationship } from './project-resources.js'
 
 import { analyzeInlineStyles, type InlineStyleAnalysis } from './inline-style-analysis.js'
@@ -105,7 +106,12 @@ export async function analyzeExternalTemplates(
 
         const adapter = registry.get(frameworkAdapterId)
 
-        if (!adapter || adapter.kind !== 'framework' || !adapter.externalTemplates) {
+        const analyzer =
+          adapter?.kind === 'framework'
+            ? resolveFrameworkCapabilities(adapter, reference.frameworkId)?.externalTemplates
+            : undefined
+
+        if (!adapter || !analyzer) {
           return fail(
             'core-external-template-unsupported',
             `Adapter ${frameworkAdapterId} does not support external template analysis`,
@@ -113,8 +119,6 @@ export async function analyzeExternalTemplates(
         }
 
         adapterId = adapter.id
-
-        const analyzer = adapter.externalTemplates
 
         if (
           !analyzer.supportedLanguageIds.includes(document.languageId) ||
@@ -134,13 +138,16 @@ export async function analyzeExternalTemplates(
           )
         }
 
-        const snapshot = snapshotExternalTemplateResult({
-          ...result,
-          diagnostics: result.diagnostics.map((diagnostic) => ({
-            ...diagnostic,
-            location: diagnostic.location ?? reference.location,
-          })),
-        })
+        const snapshot = snapshotExternalTemplateResult(
+          {
+            ...result,
+            diagnostics: result.diagnostics.map((diagnostic) => ({
+              ...diagnostic,
+              location: diagnostic.location ?? reference.location,
+            })),
+          },
+          reference.frameworkId,
+        )
 
         const inlineStyles =
           snapshot.status !== 'failed' && snapshot.inlineStyles

@@ -27,6 +27,7 @@ export interface ExplanationMarkupEvidence extends Pick<
 > {
   readonly ownerUri: string
   readonly adapterId: string | null
+  readonly frameworkId?: string
   readonly contextKind: MarkupTarget['context']['kind']
 }
 
@@ -159,6 +160,12 @@ export type ContextualExplanationEvidence =
  * Preserves contextual target identity and available authored location.
  */
 export function createExplanationTargetEvidence(target: MarkupTarget): ExplanationTargetEvidence {
+  const frameworkId =
+    target.element.frameworkId ??
+    (target.context.kind === 'external-template'
+      ? target.context.analysis.reference.frameworkId
+      : undefined)
+
   return Object.freeze({
     kind: 'target',
     contextKey: getMarkupContextKey(target.context),
@@ -166,6 +173,7 @@ export function createExplanationTargetEvidence(target: MarkupTarget): Explanati
     markup: Object.freeze({
       ownerUri: target.context.ownerUri,
       adapterId: target.context.analysis.adapterId,
+      ...(frameworkId === undefined ? {} : { frameworkId }),
       contextKind: target.context.kind,
       attributes: target.element.attributes,
       ...(target.element.dynamicAttributes === undefined

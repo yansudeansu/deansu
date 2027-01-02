@@ -11,16 +11,28 @@ import type {
   MarkupElement,
   SourceDocument,
 } from '@deansu/contracts'
-import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
+import { discoverScriptImportEvidence } from '@deansu/script-analysis'
 import { analyzeComponent } from './component-analysis.js'
 import { discoverComponents } from './component.js'
+import type { ScriptImportEvidence, ScriptParseResult } from '@deansu/script-analysis'
+import type { ExternalTemplateScopeEvidence } from './external-template-scope-evidence.js'
 import { parseAngularDocument } from './parser.js'
 import { createAngularSource } from './source.js'
 import { analyzeTemplate } from './template-analysis.js'
 import { createInlineTemplateSource } from './template-source-mapping.js'
 
 export function analyzeAngularDocument(document: SourceDocument): FrameworkAnalysisResult {
-  const parsed = parseAngularDocument(document)
+  return interpretAngularDocument(document, parseAngularDocument(document))
+}
+
+export function interpretAngularDocument(
+  document: SourceDocument,
+  parsed: ScriptParseResult,
+  importEvidence?: ScriptImportEvidence,
+  includeSharedImports = true,
+  retainExternalTemplateScopes?: (evidence: readonly ExternalTemplateScopeEvidence[]) => void,
+): FrameworkAnalysisResult {
+  retainExternalTemplateScopes?.([])
 
   if (parsed.ast === undefined) {
     return {
@@ -41,10 +53,14 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
   const elements: MarkupElement[] = []
   const inlineStyles: InlineStyleFinding[] = []
   const styleBlocks: EmbeddedStyleBlock[] = []
+  const imports = includeSharedImports
+    ? (importEvidence ?? discoverScriptImportEvidence(parsed.ast, source))
+    : undefined
   const externalStyleReferences: ExternalStyleReference[] = [
-    ...discoverStyleImports(parsed.ast, source),
+    ...(imports?.externalStyleReferences ?? []),
   ]
   const externalTemplateReferences: ExternalTemplateReference[] = []
+  const externalTemplateScopes: ExternalTemplateScopeEvidence[] = []
   const diagnostics: AnalysisDiagnostic[] = [...parsed.diagnostics]
 
   let inlineTemplateCount = 0
@@ -57,6 +73,15 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     styleBlocks.push(...analysis.styleBlocks)
     externalStyleReferences.push(...analysis.externalStyleReferences)
     externalTemplateReferences.push(...analysis.externalTemplateReferences)
+
+    if (parsed.diagnostics.length === 0) {
+      externalTemplateScopes.push(
+        ...analysis.externalTemplateReferences.map((reference) => ({
+          reference,
+          scope: analysis.classBindingScope,
+        })),
+      )
+    }
     diagnostics.push(...analysis.diagnostics)
 
     if (analysis.inlineTemplate === undefined) {
@@ -85,6 +110,8 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     inlineStyles.push(...template.inlineStyles)
   }
 
+  retainExternalTemplateScopes?.(externalTemplateScopes)
+
   return {
     documentUri: document.uri,
     status: diagnostics.length === 0 ? 'complete' : 'partial',
@@ -92,7 +119,10 @@ export function analyzeAngularDocument(document: SourceDocument): FrameworkAnaly
     componentDeclarations,
     styleBlocks,
     externalStyleReferences,
-    moduleImports: discoverLocalModuleImports(parsed.ast, source),
+    ...(imports ? { moduleImports: imports.moduleImports } : {}),
+    ...(imports?.unresolvedDynamicImports !== undefined
+      ? { unresolvedDynamicImports: imports.unresolvedDynamicImports }
+      : {}),
     externalTemplateReferences,
     ...(inlineTemplateCount === 0 || availableTemplateCount > 0
       ? { elements, componentReferences, inlineStyles }

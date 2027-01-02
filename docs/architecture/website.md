@@ -459,11 +459,39 @@ findings into these contracts.
 
 ### Analysis orchestration
 
+The playground is an interactive demonstration of Deansu's analysis
+capabilities for website visitors, presentations and development
+verification. It is not a standalone consumer development environment
+or a public integration API.
+
 The playground uses the shared project analyzer with browser-compatible
 language adapters loaded on demand.
 
 Source language detection is shared with the CLI through
-`@deansu/core`.
+`@deansu/core`. Ordinary JavaScript and TypeScript documents participate
+in framework interpretation and authored module relationship analysis.
+This does not establish standalone JavaScript or TypeScript styling
+intelligence.
+
+The playground page explicitly supplies the `retained-static-imports`
+profile when constructing its analyzer. The analyzer otherwise defaults
+to conservative analysis without this assumption.
+
+The independently supplied profile requires a resolved authored
+application identity. Existing explicit workspace assumptions retain
+their compatibility behavior.
+
+Application discovery does not depend on the profile, selected example
+framework or privileged example metadata. Core determines whether
+the available relationships support the assumption.
+
+The cascade inspector identifies assumed static import order and
+explains that actual runtime order may differ.
+
+Filesystem project configuration is not exposed as a playground
+configuration mechanism. Public consumer documentation describes
+the CLI and programmatic integration APIs rather than playground
+operation.
 
 Local resource resolution operates within the virtual workspace.
 Renaming or removing a file does not rewrite authored resource
@@ -917,3 +945,19 @@ route-specific dependencies.
 
 Production builds and browser network inspection are used to verify these
 loading boundaries.
+
+## Dependency uncertainty in contextual cascade inspection
+
+The Playground consumes shared Core dependency limitations rather
+than deriving stylesheet retention or ordering from framework
+identity.
+
+Compilation-dependent stylesheet requests and relevant dynamic
+dependencies can prevent established overall declaration priority.
+Independently supported stylesheet inclusion and priority
+comparisons remain available where justified by the evidence.
+
+Editing, removing or restoring uncertain dependencies updates the
+contextual analysis and inspector presentation. Switching between
+independent applications does not transfer dependency limitations
+between their styling contexts, including when they share components.

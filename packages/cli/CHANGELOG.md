@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- Include Angular and Svelte bootstrap discovery in composed script analysis.
+
 ### Minor Changes
 
-- Reuse shared source language detection from `@deansu/core`
-  while preserving existing discovery behavior.
+- Register Vue script interpretation alongside React and Angular in composed script analysis.
+- Use composed script analysis for framework interpretation across
+  JavaScript, TypeScript, JSX and TSX source documents.
+
+- Reuse shared source language detection from `@deansu/core`,
+  including ordinary JavaScript source discovery and acquisition
+  for framework analysis.
 
 - Automatically acquire supported referenced workspace and dependency
   resources without recursively scanning installed packages.

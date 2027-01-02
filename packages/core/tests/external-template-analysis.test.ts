@@ -97,6 +97,135 @@ function createFixture() {
 }
 
 describe('External template analysis', () => {
+  describe('composed framework dispatch', () => {
+    function createComposedFixture() {
+      const fixture = createFixture()
+
+      const externalTemplates: ExternalTemplateAnalyzer = {
+        supportedLanguageIds: ['html'],
+        analyze: fixture.analyze,
+      }
+
+      const lookup = vi.fn((frameworkId: string) =>
+        frameworkId === 'angular' ? { externalTemplates } : undefined,
+      )
+
+      const adapter: FrameworkAdapter = {
+        id: 'script',
+        kind: 'framework',
+        supportedLanguageIds: ['typescript'],
+        analyze: fixture.adapter.analyze,
+        getFrameworkCapabilities: lookup,
+      }
+
+      const importer: SourceDocument = {
+        ...component,
+        languageId: 'typescript',
+      }
+
+      const analysis: DocumentAnalysis = {
+        ...componentAnalysis,
+        adapterId: adapter.id,
+        document: importer,
+      }
+
+      return {
+        ...fixture,
+        lookup,
+        importer,
+        analysis,
+        options: {
+          ...fixture.options,
+          registry: createAdapterRegistry([adapter]),
+        },
+      }
+    }
+
+    it('dispatches attributed references to their originating framework', async () => {
+      const fixture = createComposedFixture()
+      const attributedReference = {
+        ...reference,
+        frameworkId: 'angular',
+      }
+
+      const results = await analyzeExternalTemplates(
+        [fixture.analysis],
+        [
+          {
+            ...relationship,
+            resource: {
+              kind: 'external-template',
+              reference: attributedReference,
+            },
+          },
+        ],
+        fixture.options,
+      )
+
+      expect(fixture.lookup).toHaveBeenCalledExactlyOnceWith('angular')
+      expect(fixture.analyze).toHaveBeenCalledExactlyOnceWith(template, attributedReference, {
+        importer: fixture.importer,
+      })
+
+      expect(results[0]).toMatchObject({
+        adapterId: 'script',
+        reference: { frameworkId: 'angular' },
+        result: {
+          status: 'complete',
+          classReferences: [
+            {
+              name: 'card',
+              frameworkId: 'angular',
+            },
+          ],
+        },
+      })
+    })
+
+    it('does not substitute capabilities for unknown framework identities', async () => {
+      const fixture = createComposedFixture()
+
+      const results = await analyzeExternalTemplates(
+        [fixture.analysis],
+        [
+          {
+            ...relationship,
+            resource: {
+              kind: 'external-template',
+              reference: { ...reference, frameworkId: 'unknown' },
+            },
+          },
+        ],
+        fixture.options,
+      )
+
+      expect(fixture.lookup).toHaveBeenCalledExactlyOnceWith('unknown')
+      expect(fixture.analyze).not.toHaveBeenCalled()
+      expect(results[0]).toMatchObject({
+        adapterId: null,
+        result: {
+          status: 'failed',
+          diagnostics: [{ code: 'core-external-template-unsupported' }],
+        },
+      })
+    })
+
+    it('does not assign framework semantics to unattributed references', async () => {
+      const fixture = createComposedFixture()
+
+      const results = await analyzeExternalTemplates(
+        [fixture.analysis],
+        [relationship],
+        fixture.options,
+      )
+
+      expect(fixture.lookup).not.toHaveBeenCalled()
+      expect(fixture.analyze).not.toHaveBeenCalled()
+      expect(results[0]?.result.status).toBe('failed')
+      expect(results[0]?.result.diagnostics[0]?.code).toBe('core-external-template-unsupported')
+    })
+  })
+
   it('returns no results when no relationships exist', async () => {
     const fixture = createFixture()
 

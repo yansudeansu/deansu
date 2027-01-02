@@ -7,6 +7,7 @@ import type {
 import type { AdapterRegistry } from './adapter-registry.js'
 import type { DocumentAnalysis } from './document-analysis.js'
 import type { EmbeddedStyleAnalysis } from './embedded-style-analysis.js'
+import { resolveFrameworkCapabilities } from './framework-capabilities.js'
 import type { ExternalStyleAnalysis } from './external-style-analysis.js'
 import type { ImportedStyleAnalysis } from './imported-style-analysis.js'
 import { snapshotLocation, snapshotScope } from './snapshot.js'
@@ -14,6 +15,7 @@ import { snapshotStyleBoundaryFindings } from './style-boundary-snapshot.js'
 import { getSourceLocationKey, getStyleScopesKey, getStylingFindingsKey } from './style-identity.js'
 
 export interface ComponentStyleBoundaryAnalysis {
+  readonly frameworkId?: string
   readonly component: SourceLocation
   readonly scopes: readonly StyleScope[]
   readonly result: StylingAnalysisResult
@@ -45,6 +47,7 @@ export function collectComponentStyleBoundaries(
     component: SourceLocation | undefined,
     scopes: readonly StyleScope[],
     result: StylingAnalysisResult,
+    frameworkId?: string,
   ): void {
     if (component === undefined || result.status === 'failed') {
       return
@@ -58,11 +61,16 @@ export function collectComponentStyleBoundaries(
 
     const adapter = registry.get(adapterId)
 
-    if (adapter?.kind !== 'framework' || !adapter.analyzeStyleBoundaries) {
+    const capabilities =
+      adapter?.kind === 'framework' ? resolveFrameworkCapabilities(adapter, frameworkId) : undefined
+
+    if (!capabilities?.analyzeStyleBoundaries) {
       return
     }
 
     const key = JSON.stringify([
+      adapterId,
+      frameworkId,
       getSourceLocationKey(component),
       getStylingFindingsKey(result),
       getStyleScopesKey(scopes),
@@ -75,28 +83,29 @@ export function collectComponentStyleBoundaries(
     interpretations.set(
       key,
       Object.freeze({
+        ...(frameworkId !== undefined ? { frameworkId } : {}),
         component: snapshotLocation(component),
         scopes: Object.freeze(scopes.map((scope) => snapshotScope(scope))),
         result,
         findings: snapshotStyleBoundaryFindings(
-          adapter.analyzeStyleBoundaries(result.rules, scopes),
+          capabilities.analyzeStyleBoundaries(result.rules, scopes),
         ),
       }),
     )
   }
 
   for (const { block, result } of embeddedStyles) {
-    collect(block.location.uri, block.component, block.scopes, result)
+    collect(block.location.uri, block.component, block.scopes, result, block.frameworkId)
   }
 
   for (const { importerUri, reference, result } of externalStyles) {
-    collect(importerUri, reference.component, reference.scopes, result)
+    collect(importerUri, reference.component, reference.scopes, result, reference.frameworkId)
   }
 
   for (const { origin, result } of importedStyles) {
     const resource = origin.kind === 'embedded' ? origin.block : origin.reference
 
-    collect(origin.importerUri, resource.component, resource.scopes, result)
+    collect(origin.importerUri, resource.component, resource.scopes, result, resource.frameworkId)
   }
 
   return [...interpretations.values()]

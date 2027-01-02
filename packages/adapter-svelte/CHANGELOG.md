@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Provide a composed script interpreter for authored mounting and hydration operations with static mounting-target validation.
+
 ### Minor Changes
+
+- Preserve compilation-dependent stylesheet imports and potential dynamic dependencies in module and instance scripts.
 
 - Extend template attribute, class directive and inline style evidence for contextual analysis.
 - Preserve supported authored local module dependencies.
@@ -36,3 +42,7 @@
 - Integrate embedded stylesheets and supported stylesheet imports
   with shared project analysis.
 - Report parser diagnostics and unsupported analysis conditions.
+
+### Fixed
+
+- Reject statically invalid mounting and hydration options and targets through transparent TypeScript expressions while preserving opaque options.

@@ -93,7 +93,11 @@ const busy = ref(false)
 const framework = ref<PlaygroundExampleFramework>('vue')
 const result = shallowRef<PlaygroundAnalysisResult | null>(null)
 const status = ref<'pending' | 'ready' | 'error'>('pending')
-const analyzer = createPlaygroundAnalyzer()
+// Demonstrate retained authored stylesheet imports where Core supports
+// the assumption, without inferring runtime behavior from the framework.
+const analyzer = createPlaygroundAnalyzer({
+  moduleStylesheetProfile: 'retained-static-imports',
+})
 const editor = useTemplateRef<InstanceType<typeof UiSourceEditor>>('editor')
 
 const categories = computed(() => (result.value ? presentPlaygroundExplorer(result.value) : []))
@@ -127,8 +131,6 @@ function establishApplicationFromSource(
   if (
     !file ||
     file.content !== selection.content ||
-    analysis.applicationEntryUri === file.uri ||
-    !analysis.applicationEntryUris?.includes(file.uri) ||
     !analysis.sourceDocuments.some(
       (document) => document.uri === file.uri && document.content === selection.content,
     )
@@ -136,7 +138,49 @@ function establishApplicationFromSource(
     return false
   }
 
-  setApplicationEntry(id, undefined, 'discovered')
+  const candidates = (analysis.applications ?? []).filter(
+    ({ entry, host }) => entry.location.uri === file.uri || host?.location.uri === file.uri,
+  )
+
+  const start = Math.min(selection.anchor, selection.head)
+  const end = Math.max(selection.anchor, selection.head)
+
+  const containsSelection = (location: {
+    readonly uri: string
+    readonly range: {
+      readonly start: { readonly offset: number }
+      readonly end: { readonly offset: number }
+    }
+  }) =>
+    location.uri === file.uri &&
+    start >= location.range.start.offset &&
+    start < location.range.end.offset &&
+    end <= location.range.end.offset
+
+  const matchingApplications =
+    candidates.length === 1
+      ? candidates
+      : candidates.filter(
+          ({ entry, host, scriptRelationships }) =>
+            [entry, host].some(
+              (evidence) => evidence !== undefined && containsSelection(evidence.location),
+            ) ||
+            scriptRelationships.some(({ reference }) =>
+              containsSelection(reference.specifierLocation),
+            ),
+        )
+
+  if (matchingApplications.length !== 1) {
+    return false
+  }
+
+  const application = matchingApplications[0]
+
+  if (!application || analysis.applicationContextId === application.id) {
+    return false
+  }
+
+  setApplicationEntry(id, null, 'discovered', application.id)
   return true
 }
 
@@ -315,7 +359,18 @@ watch(
 
             if (
               current.applicationEntryOrigin === 'discovered' &&
-              !update.result.applicationEntryUris?.includes(selectedEntryUri ?? '')
+              (current.applicationContextId !== undefined
+                ? !update.result.applications?.some(
+                    ({ id, entry, host }) =>
+                      id === current.applicationContextId &&
+                      (entry.location.uri === selectedEntryUri ||
+                        host?.location.uri === selectedEntryUri),
+                  )
+                : update.result.applications?.filter(
+                    ({ entry, host }) =>
+                      entry.location.uri === selectedEntryUri ||
+                      host?.location.uri === selectedEntryUri,
+                  ).length !== 1)
             ) {
               setApplicationEntry(undefined)
               return

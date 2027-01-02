@@ -156,3 +156,6 @@ directory passed to the analyze command.
 Use [project configuration](/docs/configuration) to customize
 source inclusion, exclusions, Gitignore filtering, language
 selection, individual file size limits and package resource acquisition.
+
+Configuration is optional. Invalid or unsupported configuration
+produces an error and a failed analysis result.

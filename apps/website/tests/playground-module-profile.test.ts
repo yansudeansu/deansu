@@ -110,7 +110,9 @@ export default function App() { return <Card /> }`,
   )
 
   it('establishes the ordinary React Card example color ranking', async () => {
-    const update = await createPlaygroundAnalyzer().analyze(await loadPlaygroundExample('react'))
+    const update = await createPlaygroundAnalyzer({
+      moduleStylesheetProfile: 'retained-static-imports',
+    }).analyze(await loadPlaygroundExample('react'))
 
     if (update.kind !== 'updated') {
       throw new Error('Expected completed analysis')

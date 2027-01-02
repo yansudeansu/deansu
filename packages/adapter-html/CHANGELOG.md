@@ -5,6 +5,7 @@
 ### Minor Changes
 
 - Discover standalone HTML application entry evidence from authored document elements without treating fragments as application entries.
+- Discover authored external classic and module script references in HTML documents while preserving source locations and unsupported resource URL limitations.
 
 - Provide authored inline style content and element evidence for contextual cascade analysis.
 

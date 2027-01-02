@@ -1,5 +1,9 @@
 import type { SourceDocument } from '@deansu/contracts'
-import { getSourceLanguageId, type ContextualStylesheetOptions } from '@deansu/core'
+import {
+  getSourceLanguageId,
+  remapApplicationEntryId,
+  type ContextualStylesheetOptions,
+} from '@deansu/core'
 
 export const playgroundRootUri = 'playground:///'
 
@@ -23,6 +27,7 @@ export interface PlaygroundWorkspace {
   readonly items: readonly PlaygroundItem[]
   readonly nextId: number
   readonly applicationEntryId?: number
+  readonly applicationContextId?: NonNullable<ContextualStylesheetOptions['applicationContextId']>
   /** Discovered selections require current authored entry evidence. */
   readonly applicationEntryOrigin?: 'discovered'
   readonly moduleStylesheetProfile?: NonNullable<
@@ -66,9 +71,14 @@ export function setPlaygroundApplicationEntry(
   origin: PlaygroundWorkspace['applicationEntryOrigin'] = id === workspace.applicationEntryId
     ? workspace.applicationEntryOrigin
     : undefined,
+  contextId: ContextualStylesheetOptions['applicationContextId'] = id ===
+  workspace.applicationEntryId
+    ? workspace.applicationContextId
+    : undefined,
 ): PlaygroundWorkspace {
   const {
     applicationEntryId,
+    applicationContextId,
     applicationEntryOrigin,
     moduleStylesheetProfile: previousProfile,
     ...rest
@@ -78,6 +88,7 @@ export function setPlaygroundApplicationEntry(
 
   if (
     applicationEntryId === id &&
+    applicationContextId === contextId &&
     previousProfile === profile &&
     applicationEntryOrigin === origin
   ) {
@@ -95,6 +106,7 @@ export function setPlaygroundApplicationEntry(
   return {
     ...rest,
     applicationEntryId: id,
+    ...(contextId === undefined ? {} : { applicationContextId: contextId }),
     ...(origin === undefined ? {} : { applicationEntryOrigin: origin }),
     ...(profile === undefined ? {} : { moduleStylesheetProfile: profile }),
   }
@@ -141,9 +153,7 @@ export function getPlaygroundItemPath(workspace: PlaygroundWorkspace, id: number
 }
 
 function getLanguageId(name: string): string {
-  return (
-    getSourceLanguageId(name) ?? (name.toLowerCase().endsWith('.js') ? 'javascript' : 'plaintext')
-  )
+  return getSourceLanguageId(name) ?? 'plaintext'
 }
 
 function refreshFileUris(workspace: PlaygroundWorkspace): PlaygroundWorkspace {
@@ -247,12 +257,32 @@ export function renamePlaygroundItem(
     return workspace
   }
 
-  return refreshFileUris({
+  const renamed = refreshFileUris({
     ...workspace,
     items: workspace.items.map((candidate) =>
       candidate.id === id ? { ...candidate, name } : candidate,
     ),
   })
+
+  if (workspace.applicationContextId === undefined) {
+    return renamed
+  }
+
+  const previousFiles = new Map(getPlaygroundFiles(workspace).map((file) => [file.id, file]))
+  const renamedUris = new Map<string, string>()
+
+  for (const file of getPlaygroundFiles(renamed)) {
+    const previous = previousFiles.get(file.id)
+
+    if (previous !== undefined && previous.uri !== file.uri) {
+      renamedUris.set(previous.uri, file.uri)
+    }
+  }
+
+  return {
+    ...renamed,
+    applicationContextId: remapApplicationEntryId(workspace.applicationContextId, renamedUris),
+  }
 }
 
 export function removePlaygroundItem(

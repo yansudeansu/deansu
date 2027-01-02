@@ -36,6 +36,102 @@ function createReference() {
 }
 
 describe('Framework module import snapshots', () => {
+  it('preserves unavailable unresolved dynamic import discovery', () => {
+    const snapshot = snapshotFrameworkResult(base)
+
+    expect(snapshot).not.toHaveProperty('unresolvedDynamicImports')
+  })
+
+  it('preserves immutable empty unresolved dynamic import discovery', () => {
+    const unresolvedDynamicImports: NonNullable<
+      FrameworkAnalysisResult['unresolvedDynamicImports']
+    > = []
+    const snapshot = snapshotFrameworkResult({
+      ...base,
+      unresolvedDynamicImports,
+    })
+
+    expect(snapshot.unresolvedDynamicImports).toEqual([])
+    expect(snapshot.unresolvedDynamicImports).not.toBe(unresolvedDynamicImports)
+    expect(Object.isFrozen(snapshot.unresolvedDynamicImports)).toBe(true)
+  })
+
+  it('preserves unresolved dynamic requests without inventing specifiers', () => {
+    const statement = 'import(path)'
+    const reference = {
+      location: location(0, statement.length),
+      argumentLocation: location(7, 11),
+    }
+
+    const unresolvedDynamicImports = [reference]
+    const snapshot = snapshotFrameworkResult({
+      ...base,
+      moduleImports: [],
+      unresolvedDynamicImports,
+    })
+
+    const captured = snapshot.unresolvedDynamicImports?.[0]
+
+    expect(captured).toEqual(reference)
+    expect(captured).not.toBe(reference)
+    expect(captured).not.toHaveProperty('specifier')
+    expect(snapshot.moduleImports).toEqual([])
+
+    expect(Object.isFrozen(snapshot.unresolvedDynamicImports)).toBe(true)
+    expect(Object.isFrozen(captured)).toBe(true)
+
+    for (const key of ['location', 'argumentLocation'] as const) {
+      expect(captured?.[key]).not.toBe(reference[key])
+      expect(Object.isFrozen(captured?.[key])).toBe(true)
+      expect(Object.isFrozen(captured?.[key].range)).toBe(true)
+      expect(Object.isFrozen(captured?.[key].range.start)).toBe(true)
+      expect(Object.isFrozen(captured?.[key].range.end)).toBe(true)
+    }
+
+    reference.location.range.start.offset = 99
+    reference.argumentLocation.range.end.offset = 100
+    unresolvedDynamicImports.push(reference)
+
+    expect(snapshot.unresolvedDynamicImports).toHaveLength(1)
+    expect(captured?.location).toEqual(location(0, statement.length))
+    expect(captured?.argumentLocation).toEqual(location(7, 11))
+  })
+
+  it('preserves immutable compilation-dependent stylesheet evidence', () => {
+    const statement = "import { type Flags } from './other.css'"
+    const specifier = './other.css'
+    const start = statement.indexOf(specifier)
+
+    const reference = {
+      dependencyKind: 'type-specifier-dependent' as const,
+      resolutionMode: 'module' as const,
+      languageId: 'css' as const,
+      specifier,
+      location: location(0, statement.length),
+      specifierLocation: location(start, start + specifier.length),
+      scopes: [{ kind: 'global' as const }],
+    }
+
+    const snapshot = snapshotFrameworkResult({
+      ...base,
+      externalStyleReferences: [reference],
+    })
+
+    const captured = snapshot.externalStyleReferences?.[0]
+
+    expect(captured).toEqual(reference)
+    expect(captured).not.toBe(reference)
+    expect(Object.isFrozen(snapshot.externalStyleReferences)).toBe(true)
+    expect(Object.isFrozen(captured)).toBe(true)
+
+    reference.location.range.start.offset = 99
+    reference.specifierLocation.range.end.offset = 100
+
+    expect(captured?.location).toEqual(location(0, statement.length))
+    expect(captured?.specifierLocation).toEqual(location(start, start + specifier.length))
+    expect(captured?.dependencyKind).toBe('type-specifier-dependent')
+  })
+
   it('preserves unavailable module discovery', () => {
     const snapshot = snapshotFrameworkResult(base)
 

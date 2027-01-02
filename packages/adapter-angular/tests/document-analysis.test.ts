@@ -121,6 +121,58 @@ describe('analyzeAngularDocument', () => {
   })
 
   describe('module-level stylesheet imports', () => {
+    it('preserves literal and computed dynamic dependency evidence', () => {
+      const content = `
+const theme = import('./theme.css')
+const feature = import('./feature.ts')
+const computed = import(themePath)
+const ordinary = loader.import('./ignored.css')
+const required = require('./ignored.css')
+`
+      const result = analyze(content)
+
+      expect(result.status).toBe('complete')
+      expect(result.diagnostics).toEqual([])
+
+      expect(result.externalStyleReferences).toMatchObject([
+        {
+          specifier: './theme.css',
+          dependencyKind: 'dynamic',
+          resolutionMode: 'module',
+          languageId: 'css',
+          scopes: [{ kind: 'global' }],
+        },
+      ])
+
+      expect(result.moduleImports).toMatchObject([
+        { specifier: './feature.ts', dependencyKind: 'dynamic' },
+      ])
+
+      expect(result.unresolvedDynamicImports).toHaveLength(1)
+
+      const [reference] = result.unresolvedDynamicImports ?? []
+
+      if (!reference) {
+        throw new Error('Expected unresolved dynamic import evidence')
+      }
+
+      expect(reference.location.uri).toBe(result.documentUri)
+      expect(reference.argumentLocation.uri).toBe(result.documentUri)
+
+      expect(
+        content.slice(reference.location.range.start.offset, reference.location.range.end.offset),
+      ).toBe('import(themePath)')
+
+      expect(
+        content.slice(
+          reference.argumentLocation.range.start.offset,
+          reference.argumentLocation.range.end.offset,
+        ),
+      ).toBe('themePath')
+
+      expect(reference).not.toHaveProperty('specifier')
+    })
+
     it('discovers package stylesheet imports without Angular components', () => {
       const content = "import '@deansu/ui/styles.css'"
       const result = analyze(content)

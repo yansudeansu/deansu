@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Preserve compilation-dependent stylesheet imports and share literal and unresolved dynamic import evidence construction.
+
 - Share authored local module import and re-export discovery across framework adapters.
 - Add reusable attribute, class composition and inline style evidence utilities.
 

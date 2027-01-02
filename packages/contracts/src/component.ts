@@ -1,3 +1,4 @@
+import type { FrameworkProvenance } from './framework-provenance.js'
 import type { AnalysisEvidence } from './evidence.js'
 import type { SourceLocation } from './source.js'
 
@@ -6,7 +7,7 @@ import type { SourceLocation } from './source.js'
  *
  * Does not establish that the component is instantiated or rendered.
  */
-export interface ComponentDeclaration {
+export interface ComponentDeclaration extends FrameworkProvenance {
   readonly name?: string
   readonly location: SourceLocation
   readonly nameLocation?: SourceLocation
@@ -19,7 +20,7 @@ export interface ComponentDeclaration {
  * The referenced declaration and runtime component hierarchy
  * are not established by this finding.
  */
-export interface ComponentReference {
+export interface ComponentReference extends FrameworkProvenance {
   readonly name: string
   readonly location: SourceLocation
   readonly nameLocation: SourceLocation

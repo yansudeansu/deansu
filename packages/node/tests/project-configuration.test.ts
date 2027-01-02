@@ -264,6 +264,105 @@ describe('project configuration', () => {
     ])
   })
 
+  it.each([{}, { moduleStylesheetProfile: 'retained-static-imports' }])(
+    'rejects unsupported filesystem analysis configuration: %j',
+    async (analysis) => {
+      const directory = await createProject({
+        'deansu.config.json': JSON.stringify({ analysis }),
+        'styles.css': '.example {}',
+      })
+
+      const result = await discover(directory)
+
+      expect(result.documents).toEqual([])
+      expect(result.diagnostics).toMatchObject([
+        {
+          uri: pathToFileURL(join(directory, 'deansu.config.json')).href,
+          code: 'node-invalid-configuration',
+          severity: 'error',
+          source: 'node',
+          message: 'Unknown configuration property: analysis',
+        },
+      ])
+    },
+  )
+
+  it('rejects unsupported analysis configuration alongside supported settings', async () => {
+    const directory = await createProject({
+      'deansu.config.json': JSON.stringify({
+        discovery: { languages: ['css'] },
+        resources: { dependencies: false },
+        analysis: { moduleStylesheetProfile: 'retained-static-imports' },
+      }),
+      'styles.css': '.example {}',
+    })
+
+    const result = await discover(directory)
+
+    expect(result.documents).toEqual([])
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'node-invalid-configuration',
+        severity: 'error',
+        message: 'Unknown configuration property: analysis',
+      },
+    ])
+  })
+
+  it('rejects unsupported analysis configuration regardless of profile value', async () => {
+    const directory = await createProject({
+      'deansu.config.json': JSON.stringify({
+        analysis: { moduleStylesheetProfile: 'unknown' },
+      }),
+      'styles.css': '.example {}',
+    })
+
+    const result = await discover(directory)
+
+    expect(result.documents).toEqual([])
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: 'node-invalid-configuration',
+        severity: 'error',
+        message: 'Unknown configuration property: analysis',
+      },
+    ])
+  })
+
+  it('resumes ordinary discovery after unsupported analysis configuration is removed', async () => {
+    const directory = await createProject({
+      'deansu.config.json': JSON.stringify({
+        analysis: { moduleStylesheetProfile: 'retained-static-imports' },
+      }),
+      'styles.css': '.example {}',
+    })
+
+    const unsupported = await discover(directory)
+
+    expect(unsupported.documents).toEqual([])
+    expect(unsupported.diagnostics).toMatchObject([
+      { code: 'node-invalid-configuration', severity: 'error' },
+    ])
+
+    await writeFile(
+      join(directory, 'deansu.config.json'),
+      JSON.stringify({
+        discovery: { languages: ['css'] },
+        resources: { dependencies: false },
+      }),
+      'utf8',
+    )
+
+    const restored = await discover(directory)
+
+    expect(restored.documents).toHaveLength(1)
+    expect(restored.resources).toEqual({
+      workspace: true,
+      dependencies: false,
+    })
+    expect(restored.diagnostics).toEqual([])
+  })
+
   it('rejects oversized configuration files', async () => {
     const directory = await createProject({
       'deansu.config.json': ' '.repeat(1024 * 1024 + 1),

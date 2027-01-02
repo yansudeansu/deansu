@@ -1,4 +1,8 @@
-import type { ModuleImportReference, SourceLocation } from '@deansu/contracts'
+import type {
+  ModuleImportReference,
+  SourceLocation,
+  UnresolvedDynamicImport,
+} from '@deansu/contracts'
 
 interface ModuleStatement {
   readonly type: string
@@ -31,6 +35,61 @@ export interface ModuleImportSource {
   readonly location: (start: number, end: number) => SourceLocation
 }
 
+/**
+ * Constructs potential dependency evidence from a parsed dynamic request.
+ * Does not evaluate expressions or resolve module targets.
+ */
+export function createDynamicImportReference(
+  node: {
+    readonly start?: number | null
+    readonly end?: number | null
+    readonly source: {
+      readonly start?: number | null
+      readonly end?: number | null
+    }
+  },
+  specifier: string | null | undefined,
+  source: ModuleImportSource,
+): ModuleImportReference | undefined {
+  const argument = node.source
+
+  if (
+    specifier == null ||
+    node.start == null ||
+    node.end == null ||
+    argument.start == null ||
+    argument.end == null
+  ) {
+    return undefined
+  }
+
+  return {
+    dependencyKind: 'dynamic',
+    specifier,
+    location: source.location(node.start, node.end),
+    specifierLocation: source.location(argument.start + 1, argument.end - 1),
+  }
+}
+
+/**
+ * Preserves an authored dynamic request without inventing a target.
+ */
+export function createUnresolvedDynamicImport(
+  node: Parameters<typeof createDynamicImportReference>[0],
+  source: ModuleImportSource,
+): UnresolvedDynamicImport | undefined {
+  const argument = node.source
+
+  if (node.start == null || node.end == null || argument.start == null || argument.end == null) {
+    return undefined
+  }
+
+  return {
+    location: source.location(node.start, node.end),
+    argumentLocation: source.location(argument.start, argument.end),
+  }
+}
+
 const stylesheetLanguages: Readonly<Record<string, string>> = {
   css: 'css',
   scss: 'scss',
@@ -47,6 +106,14 @@ export function getStylesheetLanguage(specifier: string): string | undefined {
   return extension && pathname.includes('.') && Object.hasOwn(stylesheetLanguages, extension)
     ? stylesheetLanguages[extension]
     : undefined
+}
+
+export function isLocalModuleSpecifier(specifier: string): boolean {
+  return (
+    (specifier.startsWith('./') || specifier.startsWith('../')) &&
+    !/[?#]/.test(specifier) &&
+    getStylesheetLanguage(specifier) === undefined
+  )
 }
 
 function isTypeOnly(kind: string | null | undefined): boolean {
@@ -120,7 +187,11 @@ function discoverModuleRequests(
       continue
     }
 
-    const dependencyKind = includeReExports ? getDependencyKind(statement) : undefined
+    const authoredDependencyKind = getDependencyKind(statement)
+    const dependencyKind =
+      includeReExports || authoredDependencyKind === 'type-specifier-dependent'
+        ? authoredDependencyKind
+        : undefined
 
     references.push({
       ...(dependencyKind === undefined ? {} : { dependencyKind }),
@@ -153,13 +224,5 @@ export function discoverLocalModuleImports(
   ast: ModuleAst,
   source: ModuleImportSource,
 ): readonly ModuleImportReference[] {
-  return discoverModuleRequests(
-    ast,
-    source,
-    (specifier) =>
-      (specifier.startsWith('./') || specifier.startsWith('../')) &&
-      !/[?#]/.test(specifier) &&
-      getStylesheetLanguage(specifier) === undefined,
-    true,
-  )
+  return discoverModuleRequests(ast, source, isLocalModuleSpecifier, true)
 }

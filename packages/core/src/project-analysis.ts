@@ -35,6 +35,11 @@ import {
 } from './imported-style-analysis.js'
 import { collectProjectFindings } from './project-findings.js'
 import {
+  discoverProjectApplications,
+  type ProjectApplication,
+  type ProjectHtmlScriptRelationship,
+} from './project-applications.js'
+import {
   collectProjectModuleRelationships,
   type ProjectModuleRelationship,
 } from './project-module-relationships.js'
@@ -111,6 +116,12 @@ export interface ProjectAnalysisResult {
    * Does not establish runtime execution or stylesheet insertion order.
    */
   readonly applicationEntryUris?: readonly string[]
+
+  /** Distinct authored application identities within this snapshot. */
+  readonly applications?: readonly ProjectApplication[]
+
+  /** Authored HTML script relationships, including unresolved references. */
+  readonly htmlScriptRelationships?: readonly ProjectHtmlScriptRelationship[]
 
   /** Potential authored module relationships within the project snapshot. */
   readonly moduleRelationships?: readonly ProjectModuleRelationship[]
@@ -427,6 +438,12 @@ export function createProjectAnalyzer({
           return { kind: 'superseded' }
         }
 
+        const applicationDiscovery = discoverProjectApplications(
+          interpretation.documents,
+          moduleRelationships,
+          resolveSpecifier,
+        )
+
         const resourceDiagnostics = collectProjectResourceDiagnostics(resourceRelationships)
 
         const externalStyles = await analyzeExternalStyles(
@@ -567,6 +584,8 @@ export function createProjectAnalyzer({
           resourceRelationships,
           moduleRelationships,
           applicationEntryUris,
+          applications: applicationDiscovery.applications,
+          htmlScriptRelationships: applicationDiscovery.htmlScriptRelationships,
         })
 
         return {

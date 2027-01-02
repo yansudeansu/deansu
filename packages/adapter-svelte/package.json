@@ -18,6 +18,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./script": {
+      "types": "./dist/script-interpreter.d.ts",
+      "import": "./dist/script-interpreter.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -40,6 +44,7 @@
     "@deansu/adapter-utils": "workspace:^",
     "@deansu/contracts": "workspace:^",
     "@deansu/core": "workspace:^",
+    "@deansu/script-analysis": "workspace:^",
     "svelte": "5.63.0"
   },
   "publishConfig": {

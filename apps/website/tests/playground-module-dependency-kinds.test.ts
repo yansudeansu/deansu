@@ -4,7 +4,7 @@ import { loadPlaygroundExample } from '../src/playground/examples.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
 
 describe('Authored module dependency classification', () => {
-  it('distinguishes static module requests and excludes declaration-level type-only imports', async () => {
+  it('distinguishes static and dynamic module requests and excludes declaration-level type-only imports', async () => {
     let workspace = createPlaygroundWorkspace()
 
     workspace = addPlaygroundFile(
@@ -65,6 +65,7 @@ export const value = 'value'`,
       { specifier: './Mixed', dependencyKind: 'binding' },
       { specifier: './ReExport', dependencyKind: 're-export' },
       { specifier: './Star', dependencyKind: 're-export' },
+      { specifier: './Lazy', dependencyKind: 'dynamic' },
     ])
   })
 

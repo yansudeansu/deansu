@@ -5,6 +5,9 @@ import type {
   SourceLocation,
 } from '@deansu/contracts'
 import { describe, expect, it } from 'vitest'
+import { collectContextualInlineStyles } from '../src/contextual-inline-styles.js'
+import type { InlineStyleAnalysis } from '../src/inline-style-analysis.js'
+import { createExplanationTargetEvidence } from '../src/contextual-explanation-evidence.js'
 import type { DocumentAnalysis } from '../src/document-analysis.js'
 import type { ExternalTemplateAnalysis } from '../src/external-template-analysis.js'
 import { collectMarkupContexts, collectMarkupTargets } from '../src/markup-context.js'
@@ -317,6 +320,54 @@ describe('Markup target traversal', () => {
 })
 
 describe('Contextual markup identity', () => {
+  it('distinguishes framework interpretations of the same external template reference', () => {
+    const template = createTemplate(card)
+
+    function attributed(frameworkId: string): ExternalTemplateAnalysis {
+      return {
+        ...template,
+        adapterId: 'script',
+        reference: { ...template.reference, frameworkId },
+      }
+    }
+
+    const contexts = collectMarkupContexts(
+      [],
+      [attributed('angular'), attributed('other'), attributed('angular')],
+    )
+
+    const contextKeys = contexts.map(getMarkupContextKey)
+    const targetKeys = contexts.flatMap(collectMarkupTargets).map(getMarkupTargetKey)
+
+    expect(contextKeys).toHaveLength(3)
+    expect(targetKeys).toHaveLength(3)
+    expect(new Set(contextKeys).size).toBe(2)
+    expect(new Set(targetKeys).size).toBe(2)
+    expect(contextKeys[0]).toBe(contextKeys[2])
+    expect(targetKeys[0]).toBe(targetKeys[2])
+  })
+
+  it('preserves independent framework targets sharing an authored location', () => {
+    const elements = [
+      { ...element, frameworkId: 'angular' },
+      { ...element, frameworkId: 'react' },
+    ]
+
+    const analysis = {
+      ...createDocument({
+        ...createFrameworkResult(document),
+        elements,
+      }),
+      adapterId: 'script',
+    }
+
+    const targets = collectMarkupContexts([analysis], []).flatMap(collectMarkupTargets)
+
+    expect(targets.map(({ element }) => element.frameworkId)).toEqual(['angular', 'react'])
+    expect(new Set(targets.map(getMarkupTargetKey)).size).toBe(2)
+    expect(targets.every(({ context }) => context.analysis.adapterId === 'script')).toBe(true)
+  })
+
   it('preserves document identities across equivalent analyses', () => {
     const contexts = collectMarkupContexts([createDocument(), createDocument()], [])
 
@@ -456,5 +507,199 @@ describe('Contextual markup identity', () => {
     }
 
     expect(keys([first, second])).toEqual(keys([second, first]))
+  })
+})
+
+describe('Contextual explanation framework provenance', () => {
+  it.each(['angular', 'react'])(
+    'preserves %s semantics independently of adapter registration',
+    (frameworkId) => {
+      const analysis = {
+        ...createDocument({
+          ...createFrameworkResult(document),
+          elements: [{ ...element, frameworkId }],
+        }),
+        adapterId: 'script',
+      }
+
+      const [target] = collectMarkupContexts([analysis], []).flatMap(collectMarkupTargets)
+
+      if (!target) {
+        throw new Error('Expected markup target')
+      }
+
+      const evidence = createExplanationTargetEvidence(target)
+
+      expect(evidence.markup).toMatchObject({
+        adapterId: 'script',
+        frameworkId,
+      })
+      expect(Object.isFrozen(evidence.markup)).toBe(true)
+    },
+  )
+
+  it('retains external template provenance when element attribution is absent', () => {
+    const template = createTemplate(card)
+    const analysis: ExternalTemplateAnalysis = {
+      ...template,
+      adapterId: 'script',
+      reference: { ...template.reference, frameworkId: 'angular' },
+    }
+
+    const [target] = collectMarkupContexts([], [analysis]).flatMap(collectMarkupTargets)
+
+    if (!target) {
+      throw new Error('Expected markup target')
+    }
+
+    expect(createExplanationTargetEvidence(target).markup).toMatchObject({
+      adapterId: 'script',
+      frameworkId: 'angular',
+    })
+  })
+
+  it('preserves standalone evidence without inventing provenance', () => {
+    const analysis = createDocument({
+      ...createFrameworkResult(document),
+      elements: [element],
+    })
+
+    const [target] = collectMarkupContexts([analysis], []).flatMap(collectMarkupTargets)
+
+    if (!target) {
+      throw new Error('Expected markup target')
+    }
+
+    const evidence = createExplanationTargetEvidence(target)
+
+    expect(evidence.markup).toMatchObject({ adapterId: 'test-framework' })
+    expect(evidence.markup).not.toHaveProperty('frameworkId')
+  })
+})
+
+describe('Contextual inline style framework provenance', () => {
+  function createInlineStyle(frameworkId?: string): InlineStyleAnalysis {
+    if (element.origin !== 'authored' || element.location === undefined) {
+      throw new Error('Expected authored markup element location')
+    }
+
+    const location = {
+      ...element.location,
+      uri: document.uri,
+    }
+
+    return {
+      finding: {
+        location,
+        element: location,
+        entries: [],
+        ...(frameworkId === undefined ? {} : { frameworkId }),
+      },
+      adapterId: 'test-css',
+      status: 'complete',
+      declarations: [],
+    }
+  }
+
+  function createInlineTargets(
+    styles: readonly InlineStyleAnalysis[],
+    frameworkIds: readonly (string | undefined)[],
+  ) {
+    if (element.origin !== 'authored' || element.location === undefined) {
+      throw new Error('Expected authored markup element location')
+    }
+
+    const authoredElement = {
+      ...element,
+      location: {
+        ...element.location,
+        uri: document.uri,
+      },
+    }
+
+    const analysis = {
+      ...createDocument({
+        ...createFrameworkResult(document),
+        elements: frameworkIds.map((frameworkId) => ({
+          ...authoredElement,
+          ...(frameworkId === undefined ? {} : { frameworkId }),
+        })),
+        inlineStyles: styles.map(({ finding }) => finding),
+      }),
+      adapterId: 'script',
+    }
+
+    return collectMarkupContexts([analysis], []).flatMap(collectMarkupTargets)
+  }
+
+  it('associates identical authored locations independently by framework', () => {
+    const angular = createInlineStyle('angular')
+    const react = createInlineStyle('react')
+    const neutral = createInlineStyle()
+    const styles = [angular, react, neutral]
+
+    const targets = createInlineTargets(styles, ['angular', 'react', undefined])
+
+    expect(targets).toHaveLength(3)
+
+    for (const [index, target] of targets.entries()) {
+      const associations = collectContextualInlineStyles({ inlineStyles: styles }, target)
+
+      expect(associations).toHaveLength(1)
+      expect(associations[0]?.analysis).toBe(styles[index])
+      expect(Object.isFrozen(associations)).toBe(true)
+      expect(Object.isFrozen(associations[0])).toBe(true)
+    }
+  })
+
+  it('does not substitute another framework interpretation when one is missing', () => {
+    const angular = createInlineStyle('angular')
+    const react = createInlineStyle('react')
+
+    const [target] = createInlineTargets([angular], ['angular'])
+
+    if (!target) {
+      throw new Error('Expected markup target')
+    }
+
+    const associations = collectContextualInlineStyles({ inlineStyles: [react] }, target)
+
+    expect(associations).toHaveLength(1)
+    expect(associations[0]?.analysis).toMatchObject({
+      finding: angular.finding,
+      adapterId: null,
+      status: 'unsupported',
+      declarations: [],
+    })
+  })
+
+  it('does not associate another framework authored finding with the target', () => {
+    const react = createInlineStyle('react')
+    const [target] = createInlineTargets([react], ['angular'])
+
+    if (!target) {
+      throw new Error('Expected markup target')
+    }
+
+    expect(collectContextualInlineStyles({ inlineStyles: [react] }, target)).toEqual([])
+  })
+
+  it('preserves uncertainty for duplicate interpretations within one framework', () => {
+    const angular = createInlineStyle('angular')
+    const duplicate = createInlineStyle('angular')
+    const [target] = createInlineTargets([angular], ['angular'])
+
+    if (!target) {
+      throw new Error('Expected markup target')
+    }
+
+    const associations = collectContextualInlineStyles(
+      { inlineStyles: [angular, duplicate] },
+      target,
+    )
+
+    expect(associations).toHaveLength(1)
+    expect(associations[0]?.analysis.status).toBe('unsupported')
+    expect(associations[0]?.analysis.adapterId).toBeNull()
   })
 })

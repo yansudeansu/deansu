@@ -18,6 +18,8 @@
 
 - Support declarative project configuration through `deansu.config.json`,
   with explicit programmatic options taking precedence.
+- Reuse Core's shared configuration contracts and validation while
+  preserving bounded loading and filesystem diagnostics.
 - Respect applicable Gitignore rules by default, including nested
   rules, negation and applicable ancestor rules.
 - Support configurable inclusion patterns, exclusions, language

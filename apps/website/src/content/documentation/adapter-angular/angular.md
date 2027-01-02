@@ -17,9 +17,8 @@ keywords:
 Deansu provides a framework adapter for analyzing Angular components
 and templates without running the application.
 
-The Angular adapter is available through the programmatic API,
-the CLI in the source workspace, and the [interactive playground](/playground).
-The playground analyzes source files locally without running the application.
+The Angular adapter is available through the programmatic API
+and is integrated into CLI project analysis.
 
 ## Getting started
 
@@ -188,15 +187,3 @@ runtime stylesheet participation or selector applicability.
 
 See [Angular style analysis](/docs/frameworks/angular/styles)
 for supported encapsulation modes and selector boundary syntax.
-
-The playground exposes authored component references through
-the Explorer and Graph, including references in external templates.
-
-Source navigation opens the original TypeScript or HTML document
-at the corresponding authored source range.
-
-The Graph represents authored references rather than resolved
-component relationships.
-
-Live rendering and more complete contextual cascade analysis
-remain future work.

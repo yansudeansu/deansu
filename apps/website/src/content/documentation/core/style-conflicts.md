@@ -217,9 +217,5 @@ cascade layers are applicable.
 Browser developer tools can help you confirm which declaration
 actually applies to the rendered element.
 
-Use the [interactive playground](/playground) to inspect
-supported declaration priority, source locations and remaining
-analysis limitations.
-
 Verify runtime-dependent results against the rendered application
 when the available source evidence is insufficient.

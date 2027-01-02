@@ -4,8 +4,22 @@
 
 ### Minor Changes
 
+- Preserve dynamic dependency limitations and unresolved import evidence without establishing unsupported stylesheet inclusion or ordering.
+- Keep independently supported stylesheet inclusion and decisive priority comparisons while preventing established overall winners for incomplete dynamic dependency closures.
+- Exclude dynamic-only relationships from established HTML-hosted bootstrap associations.
+
+- Preserve framework provenance through immutable analysis snapshots, external template interpretation, stylesheet ordering, and contextual explanations.
+- Dispatch framework-specific capabilities and contextual stylesheet adapter selection using originating framework evidence.
+
 - Preserve authored application entry evidence in immutable analysis snapshots.
 - Expose source-backed application entry candidates from effective standalone document analyses.
+- Preserve authored HTML script references in immutable analysis snapshots and resolve supported relationships against available project documents.
+- Expose distinct application identities for standalone entries, individual bootstrap operations, and HTML-hosted applications.
+- Support application identity selection in contextual stylesheet analysis while preserving uncertain host associations and independent stylesheet ordering assumptions.
+- Support application identity URI remapping for consumer-managed document renames without establishing continued application validity.
+- Validate application identities against authored source excerpts to prevent obsolete selections from transferring solely through reused source coordinates.
+- Preserve relationship-specific HTML script provenance independently of host-wide potential reachability.
+- Require supported relationship paths for hosted bootstrap establishment without treating compilation-dependent type-specifier relationships as sufficient evidence.
 
 - Introduce contextual markup targets and stylesheet associations
   across authored documents, components and external templates.
@@ -31,7 +45,10 @@
   authored component consumption queries.
 
 - Expose shared source language detection for CLI and browser
-  workspace consumers.
+  workspace consumers, including ordinary JavaScript sources
+  used in framework analysis.
+- Expose environment-independent declarative discovery and resource
+  configuration contracts and validation.
 
 - Introduce optional asynchronous resource acquisition during
   shared project analysis.

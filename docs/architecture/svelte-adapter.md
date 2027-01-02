@@ -173,7 +173,7 @@ imports retain unknown scope without resolving imported class bindings.
 References declare module resolution semantics and are resolved through
 shared project analysis.
 
-Type-only imports are excluded. Dynamic imports, stylesheet links in
+Declaration-level type-only imports are excluded. Stylesheet links in
 Svelte markup and runtime stylesheet insertion are not established by
 this discovery capability.
 
@@ -367,3 +367,16 @@ remain available in these cases.
 
 See [CSS adapter](css-adapter.md) for shared CSS parsing
 limitations.
+
+## Potential script dependencies
+
+Module and instance scripts preserve compilation-dependent
+stylesheet references containing only inline type specifiers.
+
+Supported literal dynamic imports preserve potential stylesheet
+and local module dependencies. Computed dynamic requests preserve
+their original expression and argument locations without
+establishing a target.
+
+This evidence does not establish compiler retention, runtime
+evaluation or stylesheet insertion order.

@@ -104,6 +104,90 @@ describe('analyze command', () => {
     })
   })
 
+  it.each([
+    ['js', 'jsx', 'javascript', 'javascriptreact'],
+    ['ts', 'tsx', 'typescript', 'typescriptreact'],
+  ])(
+    'analyzes authored %s bootstrap and %s component sources',
+    async (scriptExtension, componentExtension, scriptLanguage, componentLanguage) => {
+      const { cli, writeOutput, writeError } = createTestCli()
+      const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-script-'))
+
+      try {
+        await Promise.all([
+          writeFile(
+            join(directory, `launch.${scriptExtension}`),
+            [
+              "import { createRoot } from 'react-dom/client'",
+              `import { Card } from './Card.${componentExtension}'`,
+              "import './theme.css'",
+              "createRoot(document.getElementById('root')).render(Card())",
+            ].join('\n'),
+            'utf8',
+          ),
+          writeFile(
+            join(directory, `Card.${componentExtension}`),
+            'export function Card() { return <article className="card">Example</article> }',
+            'utf8',
+          ),
+          writeFile(join(directory, 'theme.css'), '.card { color: red; }', 'utf8'),
+        ])
+
+        expect(await cli.run(['analyze', directory, '--json'])).toBe(0)
+        expect(writeOutput).toHaveBeenCalledTimes(1)
+        expect(writeError).not.toHaveBeenCalled()
+
+        const output = JSON.parse(writeOutput.mock.calls[0]?.[0] ?? '')
+
+        expect(output).toMatchObject({
+          schemaVersion: 3,
+          status: 'complete',
+          diagnostics: [],
+          summary: {
+            documents: {
+              total: 3,
+              complete: 3,
+              partial: 0,
+              failed: 0,
+            },
+            styleRules: 1,
+            classes: {
+              definitions: 1,
+              references: 1,
+            },
+          },
+        })
+
+        expect(output.documents).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              uri: expect.stringMatching(`/launch\\.${scriptExtension}$`),
+              languageId: scriptLanguage,
+              status: 'complete',
+              standalone: expect.objectContaining({
+                adapterId: 'script',
+                effective: true,
+              }),
+            }),
+            expect.objectContaining({
+              uri: expect.stringMatching(`/Card\\.${componentExtension}$`),
+              languageId: componentLanguage,
+              status: 'complete',
+              standalone: expect.objectContaining({
+                adapterId: 'script',
+                effective: true,
+              }),
+            }),
+          ]),
+        )
+
+        expect(output.findings.classes.relationships).toHaveLength(1)
+      } finally {
+        await rm(directory, { recursive: true, force: true })
+      }
+    },
+  )
+
   it('returns exit code 2 while preserving partial analysis results', async () => {
     const { cli, writeOutput, writeError } = createTestCli()
     const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-partial-'))
@@ -237,6 +321,42 @@ describe('analyze command', () => {
       await rm(directory, { recursive: true, force: true })
     }
   })
+
+  it.each([{}, { moduleStylesheetProfile: 'retained-static-imports' }])(
+    'reports unsupported analysis configuration: %j',
+    async (analysis) => {
+      const { cli, writeOutput, writeError } = createTestCli()
+      const directory = await mkdtemp(join(tmpdir(), 'deansu-cli-analysis-config-'))
+
+      try {
+        await Promise.all([
+          writeFile(join(directory, 'styles.css'), '.available {}', 'utf8'),
+          writeFile(join(directory, 'deansu.config.json'), JSON.stringify({ analysis }), 'utf8'),
+        ])
+
+        expect(await cli.run(['analyze', directory, '--json'])).toBe(1)
+        expect(writeOutput).toHaveBeenCalledTimes(1)
+        expect(writeError).not.toHaveBeenCalled()
+
+        const output = writeOutput.mock.calls[0]?.[0] ?? ''
+
+        expect(JSON.parse(output)).toMatchObject({
+          status: 'failed',
+          documents: [],
+          diagnostics: [
+            {
+              code: 'cli-invalid-configuration',
+              severity: 'error',
+              source: 'cli',
+              message: 'Unknown configuration property: analysis',
+            },
+          ],
+        })
+      } finally {
+        await rm(directory, { recursive: true, force: true })
+      }
+    },
+  )
 
   it('preserves available analysis when an ignore file cannot be loaded', async () => {
     const { cli, writeOutput, writeError } = createTestCli()

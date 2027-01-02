@@ -1,4 +1,11 @@
-import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
+import {
+  classifyStylesheetImport,
+  createDynamicImportReference,
+  createUnresolvedDynamicImport,
+  discoverLocalModuleImports,
+  discoverStyleImports,
+  isLocalModuleSpecifier,
+} from '@deansu/adapter-utils'
 import type {
   AnalysisDiagnostic,
   FrameworkAdapter,
@@ -76,10 +83,86 @@ export function createSvelteAdapter(): FrameworkAdapter {
         )
         const references = extractClassReferences(root.fragment, source)
         const styleBlocks = discoverStyles(root, source)
-        const externalStyleReferences = [root.module, root.instance]
-          .flatMap((script) =>
-            script ? discoverStyleImports({ program: script.content }, source) : [],
-          )
+        const scriptImports = [root.module, root.instance].flatMap((script) => {
+          if (!script) return []
+
+          const ast = { program: script.content }
+          const moduleImports = [...discoverLocalModuleImports(ast, source)]
+          const externalStyleReferences = [...discoverStyleImports(ast, source)]
+          const unresolvedDynamicImports: NonNullable<
+            ReturnType<typeof createUnresolvedDynamicImport>
+          >[] = []
+
+          function visit(value: unknown): void {
+            if (value === null || typeof value !== 'object') return
+
+            if (Array.isArray(value)) {
+              value.forEach(visit)
+              return
+            }
+
+            const node = value as Record<string, unknown>
+
+            if (node.type === 'ImportExpression') {
+              const argument = node.source as Record<string, unknown> | undefined
+
+              if (argument !== undefined && argument !== null) {
+                let specifier: string | undefined
+
+                if (argument.type === 'Literal' && typeof argument.value === 'string') {
+                  specifier = argument.value
+                } else if (
+                  argument.type === 'TemplateLiteral' &&
+                  Array.isArray(argument.expressions) &&
+                  argument.expressions.length === 0 &&
+                  Array.isArray(argument.quasis)
+                ) {
+                  const cooked: unknown = argument.quasis[0]?.value?.cooked
+
+                  if (typeof cooked === 'string') specifier = cooked
+                }
+
+                const request = {
+                  ...(typeof node.start === 'number' ? { start: node.start } : {}),
+                  ...(typeof node.end === 'number' ? { end: node.end } : {}),
+                  source: {
+                    ...(typeof argument.start === 'number' ? { start: argument.start } : {}),
+                    ...(typeof argument.end === 'number' ? { end: argument.end } : {}),
+                  },
+                }
+
+                const reference = createDynamicImportReference(request, specifier, source)
+
+                if (specifier === undefined) {
+                  const unresolved = createUnresolvedDynamicImport(request, source)
+
+                  if (unresolved !== undefined) unresolvedDynamicImports.push(unresolved)
+                }
+
+                if (reference !== undefined) {
+                  const stylesheet = classifyStylesheetImport(reference)
+
+                  if (stylesheet !== undefined) {
+                    externalStyleReferences.push(stylesheet)
+                  } else if (isLocalModuleSpecifier(reference.specifier)) {
+                    moduleImports.push(reference)
+                  }
+                }
+              }
+            }
+
+            for (const [key, child] of Object.entries(node)) {
+              if (key !== 'loc' && key !== 'parent') visit(child)
+            }
+          }
+
+          visit(script.content)
+
+          return [{ moduleImports, externalStyleReferences, unresolvedDynamicImports }]
+        })
+
+        const externalStyleReferences = scriptImports
+          .flatMap(({ externalStyleReferences }) => externalStyleReferences)
           .sort(
             (left, right) => left.location.range.start.offset - right.location.range.start.offset,
           )
@@ -106,10 +189,18 @@ export function createSvelteAdapter(): FrameworkAdapter {
           componentReferences: discoverComponentReferences(root.fragment, source),
           styleBlocks,
           externalStyleReferences,
-          moduleImports: [root.module, root.instance]
-            .flatMap((script) =>
-              script ? discoverLocalModuleImports({ program: script.content }, source) : [],
-            )
+          ...(() => {
+            const unresolvedDynamicImports = scriptImports
+              .flatMap(({ unresolvedDynamicImports }) => unresolvedDynamicImports)
+              .sort(
+                (left, right) =>
+                  left.location.range.start.offset - right.location.range.start.offset,
+              )
+
+            return unresolvedDynamicImports.length > 0 ? { unresolvedDynamicImports } : {}
+          })(),
+          moduleImports: scriptImports
+            .flatMap(({ moduleImports }) => moduleImports)
             .sort(
               (left, right) => left.location.range.start.offset - right.location.range.start.offset,
             ),

@@ -95,6 +95,70 @@ async function createFixture() {
 }
 
 describe('External stylesheet analysis', () => {
+  it('interprets a shared stylesheet independently for attributed frameworks', async () => {
+    const { registry, styling, analyses } = await createFixture()
+
+    const angular = { ...createStylingAdapter(), id: 'angular-css' }
+    const other = { ...createStylingAdapter(), id: 'other-css' }
+
+    const composed = analyses.map((analysis) =>
+      analysis.kind === 'framework' ? { ...analysis, adapterId: 'script' } : analysis,
+    )
+
+    const relationships: ProjectResourceRelationship[] = [
+      {
+        importerUri: card.uri,
+        resource: {
+          kind: 'external-style',
+          reference: { ...createReference(card), frameworkId: 'angular' },
+        },
+        target: { kind: 'resolved', uri: stylesheet.uri },
+      },
+      {
+        importerUri: card.uri,
+        resource: {
+          kind: 'external-style',
+          reference: { ...createReference(card), frameworkId: 'other' },
+        },
+        target: { kind: 'resolved', uri: stylesheet.uri },
+      },
+      createRelationship(card),
+    ]
+
+    const selectStylingAdapter = vi.fn(
+      (
+        _importer: SourceDocument,
+        _reference: ExternalStyleReference,
+        _target: SourceDocument,
+        frameworkId: string,
+      ) => {
+        if (frameworkId === 'angular') return angular
+        if (frameworkId === 'other') return other
+        return undefined
+      },
+    )
+
+    const results = await analyzeExternalStyles(composed, relationships, {
+      registry,
+      selectStylingAdapter,
+    })
+
+    expect(selectStylingAdapter.mock.calls.map((call) => call[3])).toEqual([
+      'angular',
+      'other',
+      'script',
+    ])
+    expect(results.map(({ adapterId }) => adapterId)).toEqual([angular.id, other.id, styling.id])
+    expect(results.map(({ reference }) => reference.frameworkId)).toEqual([
+      'angular',
+      'other',
+      undefined,
+    ])
+    expect(angular.analyze).toHaveBeenCalledTimes(1)
+    expect(other.analyze).toHaveBeenCalledTimes(1)
+    expect(styling.analyze).toHaveBeenCalledTimes(1)
+  })
+
   it('reuses standalone analysis with the default styling adapter', async () => {
     const { registry, styling, analyses, relationships } = await createFixture()
 

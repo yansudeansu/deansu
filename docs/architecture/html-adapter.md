@@ -76,6 +76,7 @@ Both configurations implement the same framework adapter contract.
 | `reference.ts`                | Class reference extraction.                                   |
 | `style-block.ts`              | Embedded stylesheet extraction.                               |
 | `external-style.ts`           | External stylesheet reference discovery.                      |
+| `script-reference.ts`         | Authored external script reference discovery.                 |
 | `stylesheet-applicability.ts` | Authored stylesheet conditions and applicability limitations. |
 | `stylesheet-resolution.ts`    | Authored resource resolution limitations.                     |
 | `index.ts`                    | Public package exports.                                       |
@@ -182,6 +183,32 @@ Unsupported URL forms, unsupported stylesheet types and document-level base
 href declarations retain explicit resolution limitations. Discovery does not
 authorize resource acquisition or network access.
 
+## Authored application evidence
+
+Document analysis establishes standalone HTML application entry
+evidence from an authored document element. Implicit document
+structure and fragment analysis do not establish standalone
+application entries.
+
+External classic and module script references are discovered
+from authored HTML script elements. References preserve decoded
+resource specifiers, original element and attribute value
+locations, and supported script classifications.
+
+Inline scripts, non-executable script types, foreign namespace
+elements, and scripts inside inert template content do not
+establish external script relationships.
+
+Unsupported URL forms and document-level base URL limitations
+remain explicit in the reference evidence.
+
+The adapter exposes references through the shared
+`HtmlScriptReference` contract and the optional
+`htmlScriptReferences` result collection.
+
+Reference discovery does not resolve, acquire, or execute scripts.
+Project-level resolution belongs to the shared project analyzer.
+
 ## Stylesheet applicability
 
 Embedded and external stylesheets retain authored media conditions and
@@ -225,6 +252,8 @@ The adapter includes runtime tests for:
 - Class references.
 - Embedded stylesheets.
 - External stylesheet references and authored occurrence order.
+- Authored classic and module script references, source mapping, and resolution limitations.
+- Document and fragment application evidence boundaries.
 - Stylesheet applicability and resolution limitations.
 - Missing and inconsistent source metadata.
 - Parser and analysis failure handling.

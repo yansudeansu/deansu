@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { createApp, nextTick } from 'vue'
 import PlaygroundPage from '../src/pages/PlaygroundPage.vue'
 import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import {
+  collectPlaygroundContextualTargets,
+  inspectPlaygroundContextualProperty,
+} from '../src/playground/contextual-cascade.js'
 import { loadPlaygroundExample, playgroundExampleFrameworks } from '../src/playground/examples.js'
 import { usePlaygroundSession } from '../src/playground/session.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
@@ -140,6 +144,8 @@ function mountWorkspacePage() {
   async function ready() {
     await nextTick()
     await vi.advanceTimersByTimeAsync(200)
+    await vi.dynamicImportSettled()
+    await nextTick()
 
     await vi.waitFor(() => {
       expect(get('.ui-inspector-panel__status').textContent?.trim()).toBe('Analysis complete')
@@ -1156,6 +1162,215 @@ it('updates cascade declaration evidence when selecting another target', async (
   expect(session.workspace.value).toBe(original)
 })
 
+it('analyzes an independently authored application after resetting the workspace', async () => {
+  session.replaceWorkspace(await loadPlaygroundExample('html'))
+  vi.mocked(loadPlaygroundExample).mockClear()
+
+  const actual = createPlaygroundAnalyzer({
+    moduleStylesheetProfile: 'retained-static-imports',
+  })
+  const analyze = vi.fn(actual.analyze)
+
+  vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  await ready()
+
+  await clickWorkspaceButton(root, 'New workspace')
+  await clickWorkspaceButton(get('dialog'), 'New workspace')
+
+  expect(session.workspace.value.items).toHaveLength(0)
+  expect(session.editorFiles.value).toHaveLength(0)
+
+  async function edit(content: string) {
+    const editor = get<HTMLTextAreaElement>('textarea')
+    editor.value = content
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+  }
+
+  async function createFile(filename: string, content: string) {
+    if (session.files.value.length === 0) {
+      await clickWorkspaceButton(get('.test-source-editor'), 'New file')
+    } else {
+      get<HTMLButtonElement>('.ui-file-explorer button[aria-label="New file"]').click()
+      await nextTick()
+    }
+
+    const dialog = get<HTMLDialogElement>('dialog')
+    expect(dialog.open).toBe(true)
+
+    await enterWorkspaceItemName(dialog, filename)
+    await clickWorkspaceButton(dialog, 'Save')
+
+    expect(dialog.open).toBe(false)
+    expect(session.activeFile.value?.uri).toBe('playground:///' + filename)
+
+    await edit(content)
+  }
+
+  function startup(first: string, last: string) {
+    return [
+      "import { createRoot } from 'react-dom/client'",
+      "import './" + first + "'",
+      "import Product from './Product'",
+      "import './" + last + "'",
+      "createRoot(document.getElementById('root')!).render(<Product />)",
+    ].join('\n')
+  }
+
+  async function latestAnalysis() {
+    const pending = analyze.mock.results.at(-1)?.value
+
+    if (!pending) {
+      throw new Error('Expected page analysis')
+    }
+
+    const update = await pending
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed page analysis')
+    }
+
+    return update.result
+  }
+
+  async function expectWinner(value: string) {
+    const project = await latestAnalysis()
+
+    expect(project.applications).toHaveLength(1)
+    expect(project.applicationEntryUri).toBe('playground:///launch.tsx')
+    expect(project.moduleStylesheetProfile).toBe('retained-static-imports')
+
+    const entry = collectPlaygroundContextualTargets(project).find(
+      ({ target }) => target.element.tagName === 'article',
+    )
+
+    if (!entry) {
+      throw new Error('Expected independently authored article')
+    }
+
+    const { ranking } = inspectPlaygroundContextualProperty(project, entry, 'width')
+
+    expect(ranking.status).toBe('established')
+    expect(ranking.orderEstablished).toBe(true)
+    expect(ranking.leading?.declaration.value.trim()).toBe(value)
+    expect(ranking.lowerPriority[0]?.reason).toBe('source-order')
+  }
+
+  await createFile(
+    'Product.tsx',
+    'export default function Product() { return <article className="product">Product</article> }',
+  )
+  await createFile('base.css', '.product { width: 200px; }')
+  await createFile('overrides.css', '.product { width: 300px; }')
+  await createFile('launch.tsx', startup('base.css', 'overrides.css'))
+
+  expect(session.files.value).toHaveLength(4)
+  expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  expect(loadPlaygroundExample).not.toHaveBeenCalled()
+
+  expect(createPlaygroundAnalyzer).toHaveBeenLastCalledWith({
+    moduleStylesheetProfile: 'retained-static-imports',
+  })
+
+  await ready()
+  await expectWinner('300px')
+
+  await view('cascade')
+
+  const scope = get<HTMLInputElement>('.playground__cascade input[value="application"]')
+
+  scope.click()
+  await nextTick()
+  expect(scope.checked).toBe(true)
+
+  await selectCascadeElement(root, 'article.product')
+
+  expect(root.textContent).toContain('Assumed static import order')
+  expect(root.textContent).toContain('Actual runtime order may differ.')
+
+  async function expectUncertainDependency() {
+    const project = await latestAnalysis()
+
+    expect(project.applications).toHaveLength(1)
+    expect(project.applicationEntryUri).toBe('playground:///launch.tsx')
+
+    const entry = collectPlaygroundContextualTargets(project).find(
+      ({ target }) => target.element.tagName === 'article',
+    )
+
+    if (!entry) {
+      throw new Error('Expected independently authored article')
+    }
+
+    expect(entry.association.moduleStylesheetOrder?.limitations.length).toBeGreaterThan(0)
+
+    const { ranking } = inspectPlaygroundContextualProperty(project, entry, 'width')
+
+    expect(ranking.status).toBe('uncertain')
+    expect(ranking.orderEstablished).toBe(false)
+
+    await selectCascadeElement(root, 'article.product')
+
+    expect(root.textContent).toContain('Runtime stylesheet order is unavailable')
+    expect(root.textContent).not.toContain('Assumed static import order')
+
+    const rows = get('.ui-cascade-inspector__rows').textContent
+
+    expect(rows).toContain('200px')
+    expect(root.textContent).toContain('Provisional')
+    expect(rows).not.toContain('Highest priority')
+  }
+
+  const uncertainDependencies = [
+    "import { type Flags } from './overrides.css'",
+    "await import('./overrides.css')",
+    'await import(themePath)',
+    "await import('./missing.ts')",
+  ]
+
+  for (const dependency of uncertainDependencies) {
+    await edit(startup('base.css', 'overrides.css').replace("import './overrides.css'", dependency))
+
+    await ready()
+    await expectUncertainDependency()
+
+    await edit(startup('base.css', 'overrides.css'))
+    await ready()
+    await expectWinner('300px')
+
+    await selectCascadeElement(root, 'article.product')
+
+    expect(root.textContent).toContain('Assumed static import order')
+    expect(root.textContent).not.toContain('Runtime stylesheet order is unavailable')
+  }
+
+  await edit(startup('overrides.css', 'base.css'))
+  await ready()
+  await expectWinner('200px')
+
+  await edit("import Product from './Product'")
+  await ready()
+
+  const withdrawn = await latestAnalysis()
+
+  expect(withdrawn.applications).toHaveLength(0)
+  expect(withdrawn.applicationContextId).toBeUndefined()
+  expect(withdrawn.applicationEntryUri).toBeUndefined()
+  expect(withdrawn.moduleStylesheetProfile).toBeUndefined()
+  expect(root.textContent).not.toContain('Assumed static import order')
+
+  await edit(startup('base.css', 'overrides.css'))
+  await ready()
+  await expectWinner('300px')
+
+  expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  expect(loadPlaygroundExample).not.toHaveBeenCalled()
+})
+
 it('establishes application context through source inspection rather than editor navigation', async () => {
   let workspace = createPlaygroundWorkspace()
 
@@ -1338,6 +1553,386 @@ async function settleApplicationEntryAnalysis(
     )
   })
 }
+
+describe('Application identity source selection', () => {
+  const script = [
+    "import { createRoot } from 'react-dom/client'",
+    '',
+    'createRoot(firstContainer).render(<main>First</main>)',
+    '',
+    'createRoot(secondContainer).render(<main>Second</main>)',
+  ].join('\n')
+
+  function inspectRange(
+    editor: HTMLTextAreaElement,
+    start: number,
+    end = start,
+    userInitiated = true,
+  ): void {
+    editor.setSelectionRange(start, end)
+    editor.dispatchEvent(
+      new CustomEvent('select', {
+        bubbles: true,
+        detail: { userInitiated },
+      }),
+    )
+  }
+
+  async function prepareOperations() {
+    session.replaceWorkspace(
+      addPlaygroundFile(createPlaygroundWorkspace(), null, 'Launch.tsx', script),
+    )
+
+    const update = await createPlaygroundAnalyzer().analyze(session.workspace.value)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed application analysis')
+    }
+
+    const applications = [...(update.result.applications ?? [])].sort(
+      (left, right) =>
+        left.entry.location.range.start.offset - right.entry.location.range.start.offset,
+    )
+
+    expect(applications).toHaveLength(2)
+
+    const [first, second] = applications
+
+    if (!first || !second) {
+      throw new Error('Expected two authored bootstrap operations')
+    }
+
+    const { get } = mountWorkspacePage()
+    await settleApplicationEntryAnalysis(get)
+
+    return { get, first, second }
+  }
+
+  it('selects distinct authored operations within the same source file', async () => {
+    const { get, first, second } = await prepareOperations()
+
+    expect(session.workspace.value.applicationEntryId).toBeUndefined()
+    expect(session.workspace.value.applicationContextId).toBeUndefined()
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), first.entry.location.range.start.offset)
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBe(1)
+    expect(session.workspace.value.applicationContextId).toBe(first.id)
+    expect(session.workspace.value.applicationEntryOrigin).toBe('discovered')
+
+    const previous = session.workspace.value
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), second.entry.location.range.start.offset)
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBe(1)
+    expect(session.workspace.value.applicationContextId).toBe(second.id)
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+    expect(previous.applicationContextId).toBe(first.id)
+  })
+
+  it('does not select an application from source outside ambiguous operations', async () => {
+    const { get } = await prepareOperations()
+    const previous = session.workspace.value
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), 1)
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value).toBe(previous)
+    expect(session.workspace.value.applicationContextId).toBeUndefined()
+  })
+
+  it('preserves selection when a source range spans multiple operations', async () => {
+    const { get, first, second } = await prepareOperations()
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), first.entry.location.range.start.offset)
+
+    await settleApplicationEntryAnalysis(get)
+
+    const previous = session.workspace.value
+
+    expect(previous.applicationContextId).toBe(first.id)
+
+    inspectRange(
+      get<HTMLTextAreaElement>('textarea'),
+      first.entry.location.range.start.offset,
+      second.entry.location.range.end.offset,
+    )
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value).toBe(previous)
+  })
+
+  it('does not switch applications through programmatic source selection', async () => {
+    const { get, first, second } = await prepareOperations()
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), first.entry.location.range.start.offset)
+
+    await settleApplicationEntryAnalysis(get)
+
+    const previous = session.workspace.value
+
+    expect(previous.applicationContextId).toBe(first.id)
+
+    const offset = second.entry.location.range.start.offset
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), offset, offset, false)
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value).toBe(previous)
+  })
+
+  it('disambiguates shared bootstrap applications through their HTML hosts', async () => {
+    let workspace = createPlaygroundWorkspace()
+
+    workspace = addPlaygroundFile(
+      workspace,
+      null,
+      'Launch.tsx',
+      [
+        "import { createRoot } from 'react-dom/client'",
+        'createRoot(container).render(<main>Shared</main>)',
+      ].join('\n'),
+    )
+
+    const html = [
+      '<!doctype html>',
+      '<html><head><title>Application</title></head>',
+      '<body><main>Host</main>',
+      '<script type="module" src="./Launch.tsx"></script>',
+      '</body></html>',
+    ].join('\n')
+
+    workspace = addPlaygroundFile(workspace, null, 'First.html', html)
+    workspace = addPlaygroundFile(workspace, null, 'Second.html', html)
+
+    session.replaceWorkspace(workspace)
+
+    const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed application analysis')
+    }
+
+    const applications = update.result.applications ?? []
+
+    expect(applications).toHaveLength(2)
+
+    const first = applications.find(({ host }) => host?.location.uri === 'playground:///First.html')
+    const second = applications.find(
+      ({ host }) => host?.location.uri === 'playground:///Second.html',
+    )
+
+    if (!first || !second) {
+      throw new Error('Expected two independently hosted applications')
+    }
+
+    const { get } = mountWorkspacePage()
+
+    await settleApplicationEntryAnalysis(get)
+
+    inspectRange(get<HTMLTextAreaElement>('textarea'), first.entry.location.range.start.offset)
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationContextId).toBeUndefined()
+
+    session.selectTab(2)
+    await nextTick()
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBe(2)
+    expect(session.workspace.value.applicationContextId).toBe(first.id)
+
+    session.selectTab(3)
+    await nextTick()
+
+    expect(session.workspace.value.applicationContextId).toBe(first.id)
+
+    deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+    await settleApplicationEntryAnalysis(get)
+
+    expect(session.workspace.value.applicationEntryId).toBe(3)
+    expect(session.workspace.value.applicationContextId).toBe(second.id)
+    expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  })
+
+  describe('S4-02 authored script relationship selection', () => {
+    async function prepareHosts(hostCount: number, references = ['./a.tsx', './b.tsx']) {
+      let workspace = createPlaygroundWorkspace()
+
+      for (const name of ['a', 'b']) {
+        workspace = addPlaygroundFile(
+          workspace,
+          null,
+          `${name}.tsx`,
+          [
+            "import { createRoot } from 'react-dom/client'",
+            `createRoot(container).render(<main>${name}</main>)`,
+          ].join('\n'),
+        )
+      }
+
+      const html = [
+        '<!doctype html>',
+        '<html><head><title>Application</title>',
+        ...references.map((src) => `<script type="module" src="${src}"></script>`),
+        '</head><body><main>Host</main></body></html>',
+      ].join('\n')
+
+      for (let index = 0; index < hostCount; index += 1) {
+        workspace = addPlaygroundFile(workspace, null, `Host${index + 1}.html`, html)
+      }
+
+      session.replaceWorkspace(workspace)
+
+      const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed application analysis')
+      }
+
+      const applications = update.result.applications ?? []
+
+      expect(applications).toHaveLength(hostCount * 2)
+
+      const { get } = mountWorkspacePage()
+      await settleApplicationEntryAnalysis(get)
+
+      return { get, html, applications }
+    }
+
+    it.each([1, 2])(
+      'selects the intended bootstrap through a script reference with %i HTML hosts',
+      async (hostCount) => {
+        const { get, html, applications } = await prepareHosts(hostCount)
+
+        const expected = applications.find(
+          ({ entry, host }) =>
+            entry.location.uri === 'playground:///b.tsx' &&
+            host?.location.uri === `playground:///Host${hostCount}.html`,
+        )
+
+        expect(expected).toBeDefined()
+
+        session.selectTab(hostCount + 2)
+        await nextTick()
+
+        expect(session.workspace.value.applicationContextId).toBeUndefined()
+
+        const start = html.indexOf('./b.tsx')
+
+        expect(start).toBeGreaterThan(0)
+
+        inspectRange(get<HTMLTextAreaElement>('textarea'), start, start + './b.tsx'.length)
+
+        await settleApplicationEntryAnalysis(get)
+
+        expect(session.workspace.value.applicationEntryId).toBe(hostCount + 2)
+        expect(session.workspace.value.applicationContextId).toBe(expected?.id)
+      },
+    )
+
+    it('does not disambiguate multiple bootstraps through unrelated host markup', async () => {
+      const { get } = await prepareHosts(1)
+
+      session.selectTab(3)
+      await nextTick()
+
+      deliberatelyInspectApplicationSource(get<HTMLTextAreaElement>('textarea'))
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationContextId).toBeUndefined()
+    })
+
+    it('preserves ambiguity when one script reference supports multiple operations', async () => {
+      let workspace = createPlaygroundWorkspace()
+
+      workspace = addPlaygroundFile(
+        workspace,
+        null,
+        'Shared.tsx',
+        [
+          "import { createRoot } from 'react-dom/client'",
+          'createRoot(first).render(<main>First</main>)',
+          'createRoot(second).render(<main>Second</main>)',
+        ].join('\n'),
+      )
+
+      const html = [
+        '<!doctype html>',
+        '<html><head><title>Application</title>',
+        '<script type="module" src="./Shared.tsx"></script>',
+        '</head><body></body></html>',
+      ].join('\n')
+
+      workspace = addPlaygroundFile(workspace, null, 'Host.html', html)
+
+      session.replaceWorkspace(workspace)
+
+      const update = await createPlaygroundAnalyzer().analyze(workspace)
+
+      if (update.kind !== 'updated') {
+        throw new Error('Expected completed application analysis')
+      }
+
+      expect(update.result.applications).toHaveLength(2)
+
+      for (const application of update.result.applications ?? []) {
+        expect(application.scriptRelationships).toHaveLength(1)
+        expect(application.scriptRelationships[0]?.reference.specifier).toBe('./Shared.tsx')
+      }
+
+      const { get } = mountWorkspacePage()
+      await settleApplicationEntryAnalysis(get)
+
+      session.selectTab(2)
+      await nextTick()
+
+      const start = html.indexOf('./Shared.tsx')
+
+      expect(start).toBeGreaterThan(0)
+
+      inspectRange(get<HTMLTextAreaElement>('textarea'), start, start + './Shared.tsx'.length)
+
+      await settleApplicationEntryAnalysis(get)
+
+      expect(session.workspace.value.applicationContextId).toBeUndefined()
+    })
+
+    it('selects the same application through repeated authored references', async () => {
+      const { get, html, applications } = await prepareHosts(1, ['./a.tsx', './b.tsx', './b.tsx'])
+
+      const expected = applications.find(
+        ({ entry }) => entry.location.uri === 'playground:///b.tsx',
+      )
+
+      expect(expected).toBeDefined()
+
+      session.selectTab(3)
+      await nextTick()
+
+      for (const start of [html.indexOf('./b.tsx'), html.lastIndexOf('./b.tsx')]) {
+        inspectRange(get<HTMLTextAreaElement>('textarea'), start, start + './b.tsx'.length)
+
+        await settleApplicationEntryAnalysis(get)
+
+        expect(session.workspace.value.applicationContextId).toBe(expected?.id)
+      }
+    })
+  })
+})
 
 describe('Application entry lifecycle', () => {
   it('does not let superseded analysis consume a newer source selection', async () => {

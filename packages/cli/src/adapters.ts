@@ -1,18 +1,33 @@
-import { angularAdapter } from '@deansu/adapter-angular'
+import { createAngularScriptInterpreter } from '@deansu/adapter-angular'
 import { createCssAdapter, cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
-import { reactAdapter } from '@deansu/adapter-react'
-import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
-import { vueAdapter, vueSelectorArgumentPseudos } from '@deansu/adapter-vue'
+import { createReactScriptInterpreter } from '@deansu/adapter-react'
+import {
+  createSvelteScriptInterpreter,
+  svelteAdapter,
+  svelteSelectorArgumentPseudos,
+} from '@deansu/adapter-svelte'
+import {
+  createVueScriptInterpreter,
+  vueAdapter,
+  vueSelectorArgumentPseudos,
+} from '@deansu/adapter-vue'
 import type { LanguageId } from '@deansu/contracts'
 import { createAdapterRegistry, type DocumentAnalysisAdapter } from '@deansu/core'
+import { createScriptAdapter } from '@deansu/script-analysis'
+
+const scriptAdapter = createScriptAdapter([
+  createReactScriptInterpreter(),
+  createAngularScriptInterpreter(),
+  createVueScriptInterpreter(),
+  createSvelteScriptInterpreter(),
+])
 
 const adapters: readonly DocumentAnalysisAdapter[] = [
   cssAdapter,
   htmlAdapter,
-  reactAdapter,
+  scriptAdapter,
   vueAdapter,
-  angularAdapter,
   svelteAdapter,
 ]
 

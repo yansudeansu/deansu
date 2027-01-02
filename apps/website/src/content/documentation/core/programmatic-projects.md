@@ -255,14 +255,25 @@ documents from a local directory.
 import { extname } from 'node:path'
 import { createCssAdapter, cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
-import { reactAdapter } from '@deansu/adapter-react'
-import { vueAdapter } from '@deansu/adapter-vue'
-import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
-import { angularAdapter } from '@deansu/adapter-angular'
+import { createReactScriptInterpreter } from '@deansu/adapter-react'
+import {
+  createVueScriptInterpreter,
+  vueAdapter,
+  vueSelectorArgumentPseudos,
+} from '@deansu/adapter-vue'
+import type { LanguageId } from '@deansu/contracts'
+import {
+  createSvelteScriptInterpreter,
+  svelteAdapter,
+  svelteSelectorArgumentPseudos,
+} from '@deansu/adapter-svelte'
+import { createAngularScriptInterpreter } from '@deansu/adapter-angular'
+import { createScriptAdapter } from '@deansu/script-analysis'
 import {
   createAdapterRegistry,
   createProjectAnalyzer,
   createSourceDocumentIndex,
+  getSourceLanguageIdFromExtension,
 } from '@deansu/core'
 import {
   discoverProject,
@@ -271,24 +282,7 @@ import {
 } from '@deansu/node'
 
 function selectLanguageId(relativePath: string) {
-  switch (extname(relativePath).toLowerCase()) {
-    case '.css':
-      return 'css'
-    case '.html':
-      return 'html'
-    case '.jsx':
-      return 'javascriptreact'
-    case '.tsx':
-      return 'typescriptreact'
-    case '.vue':
-      return 'vue'
-    case '.svelte':
-      return 'svelte'
-    case '.ts':
-      return 'typescript'
-    default:
-      return undefined
-  }
+  return getSourceLanguageIdFromExtension(extname(relativePath))
 }
 
 const discovery = await discoverProject('./project', {
@@ -306,18 +300,43 @@ for (const document of discovery.documents) {
   provider.register(document)
 }
 
+const vueCssAdapter = createCssAdapter({
+  selectorArgumentPseudos: vueSelectorArgumentPseudos,
+})
+
 const svelteCssAdapter = createCssAdapter({
   selectorArgumentPseudos: svelteSelectorArgumentPseudos,
 })
+
+function selectContextualStylingAdapter(languageId: LanguageId, frameworkAdapterId: string) {
+  if (languageId !== 'css') {
+    return undefined
+  }
+
+  switch (frameworkAdapterId) {
+    case 'vue':
+      return vueCssAdapter
+    case 'svelte':
+      return svelteCssAdapter
+    default:
+      return undefined
+  }
+}
+
+const scriptAdapter = createScriptAdapter([
+  createReactScriptInterpreter(),
+  createAngularScriptInterpreter(),
+  createVueScriptInterpreter(),
+  createSvelteScriptInterpreter(),
+])
 
 const analyzer = createProjectAnalyzer({
   registry: createAdapterRegistry([
     cssAdapter,
     htmlAdapter,
-    reactAdapter,
+    scriptAdapter,
     vueAdapter,
     svelteAdapter,
-    angularAdapter,
   ]),
   provider: {
     get: provider.get,
@@ -327,16 +346,13 @@ const analyzer = createProjectAnalyzer({
   resolveSpecifier: createFilesystemResourceResolver(discovery.rootUri),
   acquireResource: acquisition.acquireResource,
   selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
-    if (frameworkAdapterId === 'svelte' && block.languageId === 'css') {
-      return svelteCssAdapter
-    }
-    return undefined
+    return selectContextualStylingAdapter(block.languageId, frameworkAdapterId)
+  },
+  selectExternalStylingAdapter(_importer, _reference, target, frameworkAdapterId) {
+    return selectContextualStylingAdapter(target.languageId, frameworkAdapterId)
   },
   selectImportedStylingAdapter(_origin, _importChain, target, frameworkAdapterId) {
-    if (frameworkAdapterId === 'svelte' && target.languageId === 'css') {
-      return svelteCssAdapter
-    }
-    return undefined
+    return selectContextualStylingAdapter(target.languageId, frameworkAdapterId)
   },
 })
 
@@ -355,7 +371,13 @@ if (update.kind === 'updated') {
 ```
 
 The language selector determines which files can be acquired
-and how their source language is identified.
+and how their source language is identified. This example uses
+the shared Core extension mapping with native filesystem path
+handling.
+
+The contextual styling adapter callbacks preserve framework-specific
+selector interpretation for embedded, external and imported CSS
+resources.
 
 Initial discovery supplies the available project documents.
 Selective resource acquisition supplies additional referenced
@@ -579,55 +601,58 @@ API and powers CLI project analysis. The programmatic API also
 provides configurable adapters, document providers, resource
 resolution and resource acquisition.
 
-The [interactive playground](/playground) uses the shared project
-analyzer with an in-memory workspace and local resource resolution.
-It supports framework source analysis without executing applications
-or acquiring remote resources.
+## Application contexts
 
-The Cascade inspector uses project-wide analysis while allowing
-you to focus on the active source file or inspect all available
-elements.
+Project analysis discovers supported authored application entry
+evidence in standalone HTML documents and React, Vue, Angular
+and Svelte bootstrap operations.
 
-Select a supported element or stylesheet location to investigate
-relevant declarations. When available, source links connect
-findings to the original markup, stylesheets and custom property
-definitions.
+The project result exposes distinct authored application identities
+through its `applications` collection. These include supported
+HTML-hosted applications and multiple bootstrap operations within
+a source document.
 
-Project analysis exposes authored application entry candidates through
-`applicationEntryUris`. Standalone HTML documents with an explicitly
-authored document element provide entry evidence. Component-owned
-external templates are not independent application entries.
+Each `ProjectApplication` has an `ApplicationEntryId` and authored
+entry evidence. These identities describe the current project
+snapshot, not runtime application instances.
 
-The playground automatically establishes an application context when
-exactly one entry candidate is available and no explicit entry is selected.
-When multiple candidates exist, deliberate source inspection within an
-entry document can establish its context. Opening editor tabs, following
-source links and inspecting associated stylesheets preserve the
-established context.
+The `htmlScriptRelationships` and `moduleRelationships` collections
+provide additional authored relationship evidence, including
+unresolved relationships.
 
-Deliberate source inspection during pending analysis is reconciled
-when current analysis results become available. Subsequent workspace
-changes invalidate pending selection intentions.
+The `applicationEntryUris` collection provides a document-level
+projection of available entry candidates. Component-owned external
+templates are not independent application entries.
 
-A selected discovered entry remains established while its authored
-entry evidence remains valid. Renaming an eligible entry preserves
-its context, but removing its entry evidence or converting it into
-a stylesheet releases that selection. Explicitly configured framework
-entries do not require automatic discovery evidence.
+Consumers can select a discovered application using
+`applicationContextId` in `ContextualStylesheetOptions`.
+The `applicationEntryUri` option remains available for compatibility
+when explicitly selecting a document root.
 
-The Cascade inspector's Active file and All elements scopes filter
-inspection within the available application context independently
-of entry selection.
+A document URI alone cannot distinguish multiple application
+identities associated with the same document.
 
-Application entry points limit the relevant application context.
-Supported stylesheet profiles can provide additional ordering
-evidence when their assumptions are explicitly supplied. Discovering
-an entry does not establish a stylesheet profile or runtime insertion
-order.
+Selecting an application limits the relevant contextual analysis.
+Discovering or selecting an application does not establish a
+stylesheet profile or runtime insertion order.
 
-Automatic framework bootstrap discovery is not yet available.
-Missing project relationships, dynamic imports and runtime-dependent
-styling can limit the result.
+Application discovery, module reachability, stylesheet inclusion
+and stylesheet ordering are separate analysis concerns.
+
+### Stylesheet analysis assumptions
+
+Programmatic contextual analysis can explicitly supply supported
+stylesheet assumptions through `ContextualStylesheetOptions`.
+The `retained-static-imports` profile models supported static
+module requests retained and evaluated in authored sequence.
+
+The profile is supplied programmatically rather than inferred
+from a framework or application entry. Without sufficient evidence,
+stylesheet inclusion and declaration ordering remain uncertain.
+
+This assumption does not establish actual bundler behavior or
+runtime stylesheet insertion order. Missing project relationships,
+dynamic imports and runtime-dependent styling can limit the result.
 
 See [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),

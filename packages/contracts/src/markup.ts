@@ -1,3 +1,4 @@
+import type { FrameworkProvenance } from './framework-provenance.js'
 import type { SourceLocation } from './source.js'
 
 /**
@@ -201,16 +202,18 @@ interface MarkupElementBase {
  * Implicit elements are introduced by parsing rather than
  * directly represented by authored source markup.
  */
-export type MarkupElement =
-  | (MarkupElementBase & {
-      readonly origin: 'authored'
-      readonly location: SourceLocation
-      readonly startTagLocation?: SourceLocation
-      readonly endTagLocation?: SourceLocation
-    })
-  | (MarkupElementBase & {
-      readonly origin: 'implicit'
-      readonly location?: never
-      readonly startTagLocation?: never
-      readonly endTagLocation?: never
-    })
+export type MarkupElement = FrameworkProvenance &
+  (
+    | (MarkupElementBase & {
+        readonly origin: 'authored'
+        readonly location: SourceLocation
+        readonly startTagLocation?: SourceLocation
+        readonly endTagLocation?: SourceLocation
+      })
+    | (MarkupElementBase & {
+        readonly origin: 'implicit'
+        readonly location?: never
+        readonly startTagLocation?: never
+        readonly endTagLocation?: never
+      })
+  )

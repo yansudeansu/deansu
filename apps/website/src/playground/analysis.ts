@@ -15,6 +15,7 @@ import {
 } from './workspace.js'
 
 export interface PlaygroundAnalysisResult extends ProjectAnalysisResult {
+  readonly applicationContextId?: NonNullable<ContextualStylesheetOptions['applicationContextId']>
   readonly applicationEntryUri?: string
   readonly moduleStylesheetProfile?: NonNullable<
     ContextualStylesheetOptions['moduleStylesheetProfile']
@@ -32,7 +33,9 @@ export interface PlaygroundAnalyzer {
   readonly analyze: (workspace: PlaygroundWorkspace) => Promise<PlaygroundAnalysisUpdate>
 }
 
-export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
+export function createPlaygroundAnalyzer({
+  moduleStylesheetProfile,
+}: Pick<ContextualStylesheetOptions, 'moduleStylesheetProfile'> = {}): PlaygroundAnalyzer {
   let revision = 0
   let adapterKey: string | undefined
   let analyzer: ProjectAnalyzer | undefined
@@ -93,27 +96,62 @@ export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
       }
 
       const selectedEntryUri = getPlaygroundApplicationEntryUri(workspace)
-      const candidates = update.result.applicationEntryUris ?? []
-      const explicitEntryUri =
+      const applications = update.result.applications ?? []
+
+      const matchingApplications =
+        selectedEntryUri === undefined
+          ? []
+          : applications.filter(
+              ({ entry, host }) =>
+                entry.location.uri === selectedEntryUri || host?.location.uri === selectedEntryUri,
+            )
+
+      const explicitApplication =
+        workspace.applicationContextId !== undefined
+          ? matchingApplications.find(({ id }) => id === workspace.applicationContextId)
+          : matchingApplications.length === 1
+            ? matchingApplications[0]
+            : undefined
+
+      const legacyEntryUri =
+        workspace.applicationContextId === undefined &&
+        workspace.applicationEntryOrigin !== 'discovered' &&
+        matchingApplications.length === 0
+          ? selectedEntryUri
+          : undefined
+
+      const obsoleteLegacySelection =
+        workspace.applicationContextId === undefined &&
         workspace.applicationEntryOrigin === 'discovered' &&
-        !candidates.includes(selectedEntryUri ?? '')
-          ? undefined
-          : selectedEntryUri
-      const applicationEntryUri =
-        explicitEntryUri ?? (candidates.length === 1 ? candidates[0] : undefined)
+        matchingApplications.length === 0
+
+      const application =
+        explicitApplication ??
+        ((selectedEntryUri === undefined || obsoleteLegacySelection) && applications.length === 1
+          ? applications[0]
+          : undefined)
+
+      const applicationEntryUri = application?.entry.location.uri ?? legacyEntryUri
 
       if (applicationEntryUri === undefined) {
         return update
       }
+
+      // An independently supplied assumption requires a resolved
+      // application identity. Legacy explicit workspace assumptions
+      // retain their existing compatibility behavior.
+      const profile =
+        (explicitApplication !== undefined || legacyEntryUri !== undefined
+          ? workspace.moduleStylesheetProfile
+          : undefined) ?? (application === undefined ? undefined : moduleStylesheetProfile)
 
       return {
         kind: 'updated',
         result: Object.freeze({
           ...update.result,
           applicationEntryUri,
-          ...(explicitEntryUri === undefined || workspace.moduleStylesheetProfile === undefined
-            ? {}
-            : { moduleStylesheetProfile: workspace.moduleStylesheetProfile }),
+          ...(application === undefined ? {} : { applicationContextId: application.id }),
+          ...(profile === undefined ? {} : { moduleStylesheetProfile: profile }),
         }),
       }
     },

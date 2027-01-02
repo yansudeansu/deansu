@@ -10,7 +10,15 @@ import { normalizeElements } from './element.js'
 import { createVueExternalTemplateAnalyzer } from './external-template.js'
 import { parseVueDocument } from './parser.js'
 import { extractClassReferences } from './reference.js'
-import { discoverLocalModuleImports, discoverStyleImports } from '@deansu/adapter-utils'
+import {
+  classifyStylesheetImport,
+  createDynamicImportReference,
+  createUnresolvedDynamicImport,
+  discoverLocalModuleImports,
+  discoverStyleImports,
+  isLocalModuleSpecifier,
+} from '@deansu/adapter-utils'
+import { traverse } from '@babel/types'
 import { parseVueScripts } from './script.js'
 import { createVueSource } from './source.js'
 import { discoverStyles } from './style-block.js'
@@ -77,9 +85,53 @@ export function createVueAdapter(): FrameworkAdapter {
         const template = descriptor.template
         const styles = discoverStyles(descriptor, root, source)
         const scripts = parseVueScripts(descriptor, source)
+        const scriptImports = scripts.scripts.map(({ ast, source }) => {
+          const moduleImports = [...discoverLocalModuleImports(ast, source)]
+          const externalStyleReferences = [...discoverStyleImports(ast, source)]
+          const unresolvedDynamicImports: NonNullable<
+            ReturnType<typeof createUnresolvedDynamicImport>
+          >[] = []
+
+          traverse(ast, {
+            enter(node) {
+              if (node.type !== 'ImportExpression') return
+
+              const argument = node.source
+              const specifier =
+                argument.type === 'StringLiteral'
+                  ? argument.value
+                  : argument.type === 'TemplateLiteral' && argument.expressions.length === 0
+                    ? argument.quasis[0]?.value.cooked
+                    : undefined
+
+              if (specifier == null) {
+                const unresolved = createUnresolvedDynamicImport(node, source)
+
+                if (unresolved !== undefined) unresolvedDynamicImports.push(unresolved)
+
+                return
+              }
+
+              const reference = createDynamicImportReference(node, specifier, source)
+
+              if (reference === undefined) return
+
+              const stylesheet = classifyStylesheetImport(reference)
+
+              if (stylesheet !== undefined) {
+                externalStyleReferences.push(stylesheet)
+              } else if (isLocalModuleSpecifier(reference.specifier)) {
+                moduleImports.push(reference)
+              }
+            },
+          })
+
+          return { moduleImports, externalStyleReferences, unresolvedDynamicImports }
+        })
+
         const externalStyleReferences = [
           ...styles.externalStyleReferences,
-          ...scripts.scripts.flatMap(({ ast, source }) => discoverStyleImports(ast, source)),
+          ...scriptImports.flatMap(({ externalStyleReferences }) => externalStyleReferences),
         ].sort(
           (left, right) => left.location.range.start.offset - right.location.range.start.offset,
         )
@@ -158,8 +210,18 @@ export function createVueAdapter(): FrameworkAdapter {
               : [],
           styleBlocks: styles.styleBlocks,
           externalStyleReferences,
-          moduleImports: scripts.scripts
-            .flatMap(({ ast, source }) => discoverLocalModuleImports(ast, source))
+          ...(() => {
+            const unresolvedDynamicImports = scriptImports
+              .flatMap(({ unresolvedDynamicImports }) => unresolvedDynamicImports)
+              .sort(
+                (left, right) =>
+                  left.location.range.start.offset - right.location.range.start.offset,
+              )
+
+            return unresolvedDynamicImports.length > 0 ? { unresolvedDynamicImports } : {}
+          })(),
+          moduleImports: scriptImports
+            .flatMap(({ moduleImports }) => moduleImports)
             .sort(
               (left, right) => left.location.range.start.offset - right.location.range.start.offset,
             ),

@@ -10,6 +10,139 @@ async function analyze(content: string) {
 }
 
 describe('Svelte authored stylesheet imports', () => {
+  it.each(['', ' module'])(
+    'preserves unresolved dynamic requests in script%s',
+    async (attributes) => {
+      const expressions = ['path', '`./themes/${name}.css`', "'./themes/' + name + '.css'"]
+
+      const requests = expressions.map((expression) => `import(${expression})`)
+
+      const content = [
+        '\uFEFF',
+        `<script${attributes} lang="ts">`,
+        "import './base.css'",
+        "const literal = () => import('./feature.ts')",
+        ...requests.map((request, index) => `const load${index} = () => ${request}`),
+        'const ordinary = () => loader.import(path)',
+        '</script>',
+        '<article class="card">Card</article>',
+      ].join('\n')
+
+      const result = await analyze(content)
+
+      expect(result.status).toBe('complete')
+
+      expect(result.externalStyleReferences).toHaveLength(1)
+      expect(result.externalStyleReferences?.[0]?.specifier).toBe('./base.css')
+
+      expect(result.moduleImports).toHaveLength(1)
+      expect(result.moduleImports?.[0]).toMatchObject({
+        specifier: './feature.ts',
+        dependencyKind: 'dynamic',
+      })
+
+      expect(result.unresolvedDynamicImports).toHaveLength(3)
+
+      for (const [index, reference] of (result.unresolvedDynamicImports ?? []).entries()) {
+        expect(reference).not.toHaveProperty('specifier')
+        expect(reference.location.uri).toBe('file:///project/Card.svelte')
+        expect(reference.argumentLocation.uri).toBe('file:///project/Card.svelte')
+
+        expect(
+          content.slice(reference.location.range.start.offset, reference.location.range.end.offset),
+        ).toBe(requests[index])
+
+        expect(
+          content.slice(
+            reference.argumentLocation.range.start.offset,
+            reference.argumentLocation.range.end.offset,
+          ),
+        ).toBe(expressions[index])
+      }
+    },
+  )
+
+  it.each(['', ' module'])(
+    'preserves dynamic dependency evidence in script%s',
+    async (attributes) => {
+      const content = `\uFEFF
+<script${attributes} lang="ts">
+import './base.css'
+const loadTheme = () => import('./theme.css')
+const loadFeature = () => import('./feature.ts')
+const loadModule = () => import(\`./Card.module.css?inline\`)
+const ordinary = () => loader.import('./ignored.css')
+</script>
+<article class="card">Card</article>`
+
+      const result = await analyze(content)
+
+      expect(result.status).toBe('complete')
+
+      expect(result.externalStyleReferences).toHaveLength(3)
+
+      expect(result.externalStyleReferences).toMatchObject([
+        {
+          specifier: './base.css',
+          scopes: [{ kind: 'global' }],
+        },
+        {
+          specifier: './theme.css',
+          dependencyKind: 'dynamic',
+          resolutionMode: 'module',
+          languageId: 'css',
+          scopes: [{ kind: 'global' }],
+        },
+        {
+          specifier: './Card.module.css?inline',
+          dependencyKind: 'dynamic',
+          resolutionMode: 'module',
+          languageId: 'css',
+          scopes: [{ kind: 'unknown' }],
+        },
+      ])
+
+      expect(result.externalStyleReferences?.[0]?.dependencyKind).toBeUndefined()
+
+      expect(result.moduleImports).toHaveLength(1)
+
+      expect(result.moduleImports?.[0]).toMatchObject({
+        specifier: './feature.ts',
+        dependencyKind: 'dynamic',
+      })
+
+      const references = [
+        ...(result.externalStyleReferences ?? []).filter(
+          ({ dependencyKind }) => dependencyKind === 'dynamic',
+        ),
+        ...(result.moduleImports ?? []),
+      ]
+
+      expect(references).toHaveLength(3)
+
+      for (const reference of references) {
+        expect(reference.location.uri).toBe('file:///project/Card.svelte')
+        expect(reference.specifierLocation.uri).toBe('file:///project/Card.svelte')
+
+        expect(
+          content.slice(
+            reference.specifierLocation.range.start.offset,
+            reference.specifierLocation.range.end.offset,
+          ),
+        ).toBe(reference.specifier)
+
+        const authored = content.slice(
+          reference.location.range.start.offset,
+          reference.location.range.end.offset,
+        )
+
+        expect(authored.startsWith('import(')).toBe(true)
+        expect(authored.endsWith(')')).toBe(true)
+        expect(authored).toContain(reference.specifier)
+      }
+    },
+  )
+
   it('discovers ordinary stylesheet imports', async () => {
     const result = await analyze(`
 <script>

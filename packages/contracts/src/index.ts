@@ -32,6 +32,8 @@ export type {
   ApplicationEntryEvidence,
   FrameworkAnalysisResult,
   ModuleImportReference,
+  UnresolvedDynamicImport,
+  HtmlScriptReference,
 } from './framework-adapter.js'
 export type {
   InlineStyleContent,
@@ -100,3 +102,12 @@ export type {
   StylingAnalysisResult,
 } from './styling-adapter.js'
 export type { StylesheetImport } from './stylesheet-import.js'
+export type { FrameworkProvenance } from './framework-provenance.js'
+
+export {
+  offsetToPosition,
+  createSourcePositionResolver,
+  createSourceLocationResolver,
+} from './source-location.js'
+
+export type { FrameworkCapabilities } from './framework-adapter.js'

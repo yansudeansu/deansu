@@ -42,8 +42,11 @@ ${css}
   )
 }
 
-async function resolve(workspace: PlaygroundWorkspace) {
-  const update = await createPlaygroundAnalyzer().analyze(workspace)
+async function resolve(
+  workspace: PlaygroundWorkspace,
+  options: Parameters<typeof createPlaygroundAnalyzer>[0] = {},
+) {
+  const update = await createPlaygroundAnalyzer(options).analyze(workspace)
 
   if (update.kind !== 'updated') {
     throw new Error('Expected completed analysis')
@@ -268,7 +271,11 @@ ${registration(false)}
 article.card { padding: var(--spacing); }`,
     )
 
-    expect(await resolve(workspace)).toMatchObject({
+    expect(
+      await resolve(workspace, {
+        moduleStylesheetProfile: 'retained-static-imports',
+      }),
+    ).toMatchObject({
       status: 'substituted',
       value: '16px',
       references: [{ source: 'registration-initial' }],

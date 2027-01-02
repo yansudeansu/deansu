@@ -9,6 +9,7 @@ import type {
 import { normalizeElements } from './element.js'
 import { extractInlineStyles } from './inline-style.js'
 import { extractExternalStyleReferences } from './external-style.js'
+import { extractHtmlScriptReferences } from './script-reference.js'
 import { parseHtmlDocument, type HtmlParseMode } from './parser.js'
 import { extractClassReferences } from './reference.js'
 import { createHtmlSourceReader } from './source.js'
@@ -98,8 +99,14 @@ export function createHtmlAdapter({
           source,
           documentResolutionLimitation,
         )
+        const scripts =
+          mode === 'document'
+            ? extractHtmlScriptReferences(elements, source, documentResolutionLimitation)
+            : { htmlScriptReferences: [], diagnostics: [] }
+
         const diagnostics = [
           ...parsed.diagnostics,
+          ...scripts.diagnostics,
           ...references.diagnostics,
           ...inline.diagnostics,
           ...externalStyles.diagnostics,
@@ -111,6 +118,7 @@ export function createHtmlAdapter({
           diagnostics,
           elements,
           applicationEntries,
+          htmlScriptReferences: scripts.htmlScriptReferences,
           classReferences: references.classReferences,
           inlineStyles: inline.inlineStyles,
           styleBlocks,

@@ -71,7 +71,7 @@ async function analyzeBlock(
     createSourceLocationResolver(document)(start.offset, end.offset)
 
     const adapter =
-      options.selectStylingAdapter?.(document, block, analysis.adapterId) ??
+      options.selectStylingAdapter?.(document, block, block.frameworkId ?? analysis.adapterId) ??
       options.registry.select(block.languageId, 'styling')
 
     if (!adapter) {

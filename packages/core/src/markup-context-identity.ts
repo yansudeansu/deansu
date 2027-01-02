@@ -18,6 +18,7 @@ export function getMarkupContextKey(context: MarkupContext): string {
     context.ownerUri,
     getSourceLocationKey(reference.component),
     getSourceLocationKey(reference.location),
+    ...(reference.frameworkId === undefined ? [] : [reference.frameworkId]),
   ])
 }
 

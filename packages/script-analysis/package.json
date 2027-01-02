@@ -1,0 +1,54 @@
+{
+  "name": "@deansu/script-analysis",
+  "version": "0.2.0",
+  "description": "Shared JavaScript and TypeScript syntax analysis for Deansu adapters.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yansudeansu",
+  "homepage": "https://deansu.jp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yansudeansu/deansu.git",
+    "directory": "packages/script-analysis"
+  },
+  "bugs": {
+    "url": "https://github.com/yansudeansu/deansu/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "keywords": [
+    "deansu",
+    "javascript",
+    "typescript",
+    "jsx",
+    "static-analysis"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@babel/parser": "8.1.9",
+    "@babel/types": "8.1.8",
+    "@deansu/adapter-utils": "workspace:^",
+    "@deansu/contracts": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --root ../.. packages/script-analysis/tests",
+    "test:watch": "vitest --root ../.. packages/script-analysis/tests"
+  }
+}
