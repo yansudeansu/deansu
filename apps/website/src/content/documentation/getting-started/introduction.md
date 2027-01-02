@@ -25,17 +25,16 @@ how styles are connected across your projects.
 
 Language adapters understand different source formats, while
 the shared analysis engine connects information across files.
-The CLI, playground and programmatic API build on this shared
+The CLI and programmatic API build on this shared
 foundation.
 
 ```mermaid
 flowchart TD
     accTitle: How Deansu works
-    accDescr: Language adapters analyze source files. The shared analysis engine connects their findings for the CLI, playground and programmatic API.
+    accDescr: Language adapters analyze source files. The shared analysis engine connects their findings for the CLI and programmatic API.
     A[Source files] --> B[Language adapters]
     B --> C[Shared analysis engine]
     C --> D[CLI]
-    C --> E[Playground]
     C --> F[Programmatic API]
 ```
 
@@ -56,26 +55,19 @@ The CLI provides a human-readable report and can also produce structured
 JSON output for use in other tools.
 
 Deansu respects applicable Gitignore rules by default.
-You can customize source discovery through optional
-[project configuration](/docs/configuration).
 
-## Supported languages
+## Supported languages and frameworks
 
-The CLI and programmatic API support HTML and CSS source files,
+The CLI and programmatic API support HTML and CSS analysis,
 along with [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),
 [Svelte components](/docs/frameworks/svelte) and
 [Angular components and templates](/docs/frameworks/angular).
 
-The [interactive playground](/playground) supports HTML, CSS, React,
-Vue, Svelte and Angular source analysis in local browser workspaces.
-Explore findings, investigate potential cascade relationships and
-navigate between related source files without uploading your code.
-
-Live application rendering is not yet available.
-
-Support for additional frameworks, styling technologies and editor
-integrations will be introduced as Deansu develops.
+JavaScript and TypeScript source discovery supports framework-specific
+analysis, including authored application entry points and module
+relationships. Standalone JavaScript and TypeScript styling
+intelligence is not currently supported.
 
 ## Reading analysis results
 
@@ -96,7 +88,8 @@ dependencies and potential style conflicts, the analysis engine
 supports:
 
 - Matching supported CSS selector patterns against source elements.
-- Ranking declarations by importance, specificity and source order.
+- Ranking supported declarations by importance, specificity and
+  source order when the available cascade evidence is sufficient.
 - Investigating supported color inheritance scenarios.
 - Resolving supported local stylesheet imports.
 - Collecting analysis findings across multiple source documents.
@@ -111,7 +104,8 @@ in source documents, relationships inferred through static
 analysis and information confirmed through runtime observation.
 
 An inferred declaration priority does not establish a computed
-browser value.
+browser value. Authored application discovery does not establish
+runtime stylesheet inclusion or insertion order.
 
 Unsupported selectors, conditions and cascade contexts can
 limit the conclusions that static analysis can provide.

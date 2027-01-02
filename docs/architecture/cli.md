@@ -174,12 +174,24 @@ resources. These languages do not have registered styling adapters.
 
 Extension matching is case-insensitive.
 
+The CLI uses Core's shared extension detection with native filesystem
+path semantics. JavaScript and TypeScript sources participate in
+composed framework interpretation, authored application discovery
+and supported module relationship analysis.
+
+Source recognition does not establish standalone JavaScript or
+TypeScript styling intelligence.
+
 The CLI automatically loads `deansu.config.json` from the requested
 project root and respects applicable `.gitignore` files by default.
 
 Project configuration controls Gitignore handling, source inclusion
-and exclusion patterns, language selection and individual file size
-limits.
+and exclusion patterns, language selection, individual file size
+limits and selective workspace and dependency resource acquisition.
+
+The Node.js integration loads the configuration using Core's shared
+declarative parser. Filesystem configuration does not establish
+application identities or contextual stylesheet assumptions.
 
 These settings are configured through the project configuration file
 rather than additional command-line options.

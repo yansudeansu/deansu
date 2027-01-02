@@ -19,8 +19,11 @@ const profile = {
   registrationProfile: 'authored-stylesheets-only',
 } as const
 
-async function analyzeArticle(workspace: PlaygroundWorkspace) {
-  const update = await createPlaygroundAnalyzer().analyze(workspace)
+async function analyzeArticle(
+  workspace: PlaygroundWorkspace,
+  options: Parameters<typeof createPlaygroundAnalyzer>[0] = {},
+) {
+  const update = await createPlaygroundAnalyzer(options).analyze(workspace)
 
   if (update.kind !== 'updated') {
     throw new Error('Expected completed analysis')
@@ -82,7 +85,9 @@ describe('Authored custom property registration profile', () => {
   })
 
   it('establishes registration absence under the retained React profile', async () => {
-    const { entry } = await analyzeArticle(await loadPlaygroundExample('react'))
+    const { entry } = await analyzeArticle(await loadPlaygroundExample('react'), {
+      moduleStylesheetProfile: 'retained-static-imports',
+    })
 
     expect(
       getContextualCustomPropertyRegistrationEvidence(entry.association, '--card-spacing', profile),

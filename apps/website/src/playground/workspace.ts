@@ -153,9 +153,7 @@ export function getPlaygroundItemPath(workspace: PlaygroundWorkspace, id: number
 }
 
 function getLanguageId(name: string): string {
-  return (
-    getSourceLanguageId(name) ?? (name.toLowerCase().endsWith('.js') ? 'javascript' : 'plaintext')
-  )
+  return getSourceLanguageId(name) ?? 'plaintext'
 }
 
 function refreshFileUris(workspace: PlaygroundWorkspace): PlaygroundWorkspace {

@@ -70,11 +70,7 @@ export function createCardExample(framework: PlaygroundExampleFramework): Playgr
   function addSource(name: string, content: string): void {
     const entryId = workspace.nextId
     workspace = addPlaygroundFile(workspace, sourceId, name, content)
-    workspace = setPlaygroundApplicationEntry(
-      workspace,
-      entryId,
-      framework === 'react' ? 'retained-static-imports' : undefined,
-    )
+    workspace = setPlaygroundApplicationEntry(workspace, entryId)
   }
 
   function addComponent(name: string, content: string): void {
@@ -132,12 +128,15 @@ ${cardStyles}
     case 'react':
       addSource(
         'App.tsx',
-        `import Card from './components/Card'
+        `import { createRoot } from 'react-dom/client'
+import Card from './components/Card'
 import '../styles/global.css'
 
 export default function App() {
   return <Card title="${title}" />
-}`,
+}
+
+createRoot(document.getElementById('root')!).render(<App />)`,
       )
       addComponent(
         'Card.tsx',

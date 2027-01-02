@@ -9,7 +9,12 @@
 ### Minor Changes
 
 - Discover authored React and Vue application entries in ordinary Playground workspaces independently of example metadata and stylesheet ordering profiles.
-- Use shared script analysis for JavaScript, TypeScript, JSX, and TSX playground documents.
+- Use shared script analysis for framework interpretation across
+  JavaScript, TypeScript, JSX and TSX playground documents.
+- Supply retained static import assumptions independently of
+  authored application discovery and example metadata.
+- Explain assumed stylesheet ordering and distinguish it from
+  actual runtime cascade behavior.
 - Preserve framework-specific contextual findings and analysis-aware Angular language presentation.
 
 - Discover authored standalone HTML application entries in user-created workspaces.
@@ -46,7 +51,12 @@
 - Reuse the playground analysis and cascade presentation on the homepage.
 - Support lazy, theme-aware Mermaid diagrams in Markdown content.
 - Extend changelog headings with accessible, release-specific permalinks.
-- Update framework documentation to reflect playground availability.
+- Focus public documentation on CLI and programmatic integration
+  capabilities.
+- Document authored application discovery, composed framework
+  interpretation and independent contextual stylesheet assumptions.
+- Distinguish framework script source recognition from standalone
+  JavaScript and TypeScript styling intelligence.
 - Support reviewed supplemental license notices in production builds.
 
 - Introduce dependency-aware preview build selection to avoid

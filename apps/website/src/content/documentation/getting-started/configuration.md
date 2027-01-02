@@ -1,6 +1,6 @@
 ---
 title: Project configuration
-description: Configure which source files Deansu discovers and analyzes in your project.
+description: Configure source discovery and resource acquisition for your project.
 keywords:
   - project configuration
   - deansu.config.json
@@ -21,7 +21,16 @@ excluded automatically, and applicable Gitignore rules
 are respected by default.
 
 Use project configuration when you need more control over
-which source files are analyzed.
+source discovery and the acquisition of referenced resources.
+
+The supported filesystem configuration is used by the CLI and
+Node.js integration. It provides two optional sections:
+
+- `discovery`: Control initial source document discovery.
+- `resources`: Control selective workspace and dependency resource acquisition.
+
+These settings do not establish application entry points,
+stylesheet applicability or runtime cascade ordering.
 
 ## Configure your project
 
@@ -119,18 +128,24 @@ source languages.
 
 The CLI recognizes the following language identifiers:
 
-| Language   | Identifier        |
-| ---------- | ----------------- |
-| CSS        | `css`             |
-| HTML       | `html`            |
-| React JSX  | `javascriptreact` |
-| React TSX  | `typescriptreact` |
-| Vue        | `vue`             |
-| Svelte     | `svelte`          |
-| TypeScript | `typescript`      |
-| SCSS       | `scss`            |
-| Sass       | `sass`            |
-| Less       | `less`            |
+| Language                       | Identifier        |
+| ------------------------------ | ----------------- |
+| CSS                            | `css`             |
+| HTML                           | `html`            |
+| JavaScript (framework sources) | `javascript`      |
+| React JSX                      | `javascriptreact` |
+| React TSX                      | `typescriptreact` |
+| Vue                            | `vue`             |
+| Svelte                         | `svelte`          |
+| TypeScript (framework sources) | `typescript`      |
+| SCSS                           | `scss`            |
+| Sass                           | `sass`            |
+| Less                           | `less`            |
+
+Language identifiers control source discovery, not the availability
+of independent styling analysis capabilities. JavaScript and TypeScript
+sources are discovered to support framework interpretation and authored
+module relationships.
 
 Selecting a language does not enable additional analysis
 capabilities. SCSS, Sass and Less are currently discovered
@@ -207,6 +222,9 @@ for supported package references and resolution limitations.
 
 Configuration must contain valid JSON with recognized
 properties and valid values.
+
+Unsupported configuration properties are rejected. Only the documented discovery
+and resource acquisition settings are accepted.
 
 Configuration files are limited to 1 MiB and are never
 executed.

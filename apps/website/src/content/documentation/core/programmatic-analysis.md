@@ -15,8 +15,8 @@ keywords:
   - integration
 ---
 
-Deansu can be used as a library independently of its command-line
-interface and interactive playground.
+Deansu can be integrated into your own tools and applications
+through its programmatic API.
 
 The analysis packages provide reusable functionality for discovering
 classes, tracing custom properties, investigating styling relationships,
@@ -47,10 +47,20 @@ The analysis engine does not require your application to run.
 | `@deansu/adapter-vue`     | Vue single-file component analysis.                                        |
 | `@deansu/adapter-svelte`  | Svelte component analysis.                                                 |
 | `@deansu/adapter-angular` | Angular component and template analysis.                                   |
+| `@deansu/script-analysis` | Shared script analysis and composition of framework interpreters.          |
 | `@deansu/adapter-utils`   | Shared normalization and source mapping utilities for adapter development. |
 
 Most integrations use the core engine and the adapters appropriate
 for their source languages.
+
+For project-wide framework analysis, the composed script adapter
+combines shared JavaScript and TypeScript parsing with explicitly
+configured framework interpreters. This supports authored application
+discovery and module relationships without providing standalone
+JavaScript or TypeScript styling intelligence.
+
+Standalone framework adapters remain available for individual
+framework analysis.
 
 The Node.js package is only needed when using its filesystem
 integration. Do not include it in browser-only applications.
@@ -144,7 +154,7 @@ Support for dynamic expressions, styling languages, and framework
 capabilities depends on the selected adapters.
 
 The programmatic API may provide capabilities that are not yet
-available through the CLI or interactive playground.
+available through the CLI.
 
 See [React JSX and TSX](/docs/frameworks/react),
 [Vue single-file components](/docs/frameworks/vue),

@@ -24,8 +24,11 @@ const registration = `@property --spacing {
   initial-value: 16px;
 }`
 
-async function analyzeArticle(workspace: PlaygroundWorkspace) {
-  const update = await createPlaygroundAnalyzer().analyze(workspace)
+async function analyzeArticle(
+  workspace: PlaygroundWorkspace,
+  options: Parameters<typeof createPlaygroundAnalyzer>[0] = {},
+) {
+  const update = await createPlaygroundAnalyzer(options).analyze(workspace)
 
   if (update.kind !== 'updated') {
     throw new Error('Expected completed analysis')
@@ -166,7 +169,9 @@ describe('Contextual registration activation', () => {
 
     workspace = updatePlaygroundFile(workspace, file.id, `${registration}\n${file.content}`)
 
-    const { evidence } = await analyzeArticle(workspace)
+    const { evidence } = await analyzeArticle(workspace, {
+      moduleStylesheetProfile: 'retained-static-imports',
+    })
 
     expect(evidence).toMatchObject({
       status: 'registered',

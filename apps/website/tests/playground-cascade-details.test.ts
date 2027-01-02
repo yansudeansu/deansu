@@ -8,7 +8,9 @@ describe('Playground cascade presentation details', () => {
     'presents shared limitations and educational details in %s',
     async (framework) => {
       const workspace = await loadPlaygroundExample(framework)
-      const update = await createPlaygroundAnalyzer().analyze(workspace)
+      const update = await createPlaygroundAnalyzer({
+        moduleStylesheetProfile: 'retained-static-imports',
+      }).analyze(workspace)
 
       if (update.kind !== 'updated') {
         throw new Error('Expected completed analysis')

@@ -225,3 +225,12 @@ export {
   type CustomPropertyRegistrationInitialValue,
   type SupportedCustomPropertyRegistrationSyntax,
 } from './custom-property-registration-descriptors.js'
+
+export {
+  configurationFileName,
+  maxConfigurationBytes,
+  parseProjectConfiguration,
+  type DiscoveryConfiguration,
+  type ResourceConfiguration,
+  type ProjectConfiguration,
+} from './project-configuration.js'

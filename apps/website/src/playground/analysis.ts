@@ -33,7 +33,9 @@ export interface PlaygroundAnalyzer {
   readonly analyze: (workspace: PlaygroundWorkspace) => Promise<PlaygroundAnalysisUpdate>
 }
 
-export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
+export function createPlaygroundAnalyzer({
+  moduleStylesheetProfile,
+}: Pick<ContextualStylesheetOptions, 'moduleStylesheetProfile'> = {}): PlaygroundAnalyzer {
   let revision = 0
   let adapterKey: string | undefined
   let analyzer: ProjectAnalyzer | undefined
@@ -135,16 +137,21 @@ export function createPlaygroundAnalyzer(): PlaygroundAnalyzer {
         return update
       }
 
+      // An independently supplied assumption requires a resolved
+      // application identity. Legacy explicit workspace assumptions
+      // retain their existing compatibility behavior.
+      const profile =
+        (explicitApplication !== undefined || legacyEntryUri !== undefined
+          ? workspace.moduleStylesheetProfile
+          : undefined) ?? (application === undefined ? undefined : moduleStylesheetProfile)
+
       return {
         kind: 'updated',
         result: Object.freeze({
           ...update.result,
           applicationEntryUri,
           ...(application === undefined ? {} : { applicationContextId: application.id }),
-          ...((explicitApplication === undefined && legacyEntryUri === undefined) ||
-          workspace.moduleStylesheetProfile === undefined
-            ? {}
-            : { moduleStylesheetProfile: workspace.moduleStylesheetProfile }),
+          ...(profile === undefined ? {} : { moduleStylesheetProfile: profile }),
         }),
       }
     },

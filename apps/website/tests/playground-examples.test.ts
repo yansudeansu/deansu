@@ -59,7 +59,9 @@ describe('Playground Card examples', () => {
     'discovers Card styling findings in $label',
     async ({ value }) => {
       const workspace = await loadPlaygroundExample(value)
-      const update = await createPlaygroundAnalyzer().analyze(workspace)
+      const update = await createPlaygroundAnalyzer({
+        moduleStylesheetProfile: 'retained-static-imports',
+      }).analyze(workspace)
 
       if (update.kind !== 'updated') {
         throw new Error('Expected updated example analysis')

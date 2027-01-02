@@ -23,22 +23,33 @@ It is not intended for browser-only applications.
 
 ## Getting started
 
-The following example discovers HTML, CSS, React JSX and TSX,
-Vue, Svelte and TypeScript source documents and analyzes them using
-the shared project analyzer.
+The following example discovers source documents for HTML, CSS,
+React, Angular, Vue and Svelte analysis using the shared project
+analyzer and composed framework interpreters.
 
 ```typescript
 import { extname } from 'node:path'
 import { createCssAdapter, cssAdapter } from '@deansu/adapter-css'
 import { htmlAdapter } from '@deansu/adapter-html'
-import { reactAdapter } from '@deansu/adapter-react'
-import { vueAdapter } from '@deansu/adapter-vue'
-import { svelteAdapter, svelteSelectorArgumentPseudos } from '@deansu/adapter-svelte'
-import { angularAdapter } from '@deansu/adapter-angular'
+import { createReactScriptInterpreter } from '@deansu/adapter-react'
+import {
+  createVueScriptInterpreter,
+  vueAdapter,
+  vueSelectorArgumentPseudos,
+} from '@deansu/adapter-vue'
+import type { LanguageId } from '@deansu/contracts'
+import {
+  createSvelteScriptInterpreter,
+  svelteAdapter,
+  svelteSelectorArgumentPseudos,
+} from '@deansu/adapter-svelte'
+import { createAngularScriptInterpreter } from '@deansu/adapter-angular'
+import { createScriptAdapter } from '@deansu/script-analysis'
 import {
   createAdapterRegistry,
   createProjectAnalyzer,
   createSourceDocumentIndex,
+  getSourceLanguageIdFromExtension,
 } from '@deansu/core'
 import {
   discoverProject,
@@ -47,24 +58,7 @@ import {
 } from '@deansu/node'
 
 function selectLanguageId(relativePath: string) {
-  switch (extname(relativePath).toLowerCase()) {
-    case '.css':
-      return 'css'
-    case '.html':
-      return 'html'
-    case '.jsx':
-      return 'javascriptreact'
-    case '.tsx':
-      return 'typescriptreact'
-    case '.vue':
-      return 'vue'
-    case '.svelte':
-      return 'svelte'
-    case '.ts':
-      return 'typescript'
-    default:
-      return undefined
-  }
+  return getSourceLanguageIdFromExtension(extname(relativePath))
 }
 
 const discovery = await discoverProject('./project', {
@@ -77,27 +71,50 @@ const acquisition = await createFilesystemResourceAcquisition({
   selectLanguageId,
 })
 
-const registry = createAdapterRegistry([
-  cssAdapter,
-  htmlAdapter,
-  reactAdapter,
-  vueAdapter,
-  svelteAdapter,
-  angularAdapter,
-])
-
-const svelteCssAdapter = createCssAdapter({
-  selectorArgumentPseudos: svelteSelectorArgumentPseudos,
-})
-
 const provider = createSourceDocumentIndex()
 
 for (const document of discovery.documents) {
   provider.register(document)
 }
 
+const vueCssAdapter = createCssAdapter({
+  selectorArgumentPseudos: vueSelectorArgumentPseudos,
+})
+
+const svelteCssAdapter = createCssAdapter({
+  selectorArgumentPseudos: svelteSelectorArgumentPseudos,
+})
+
+function selectContextualStylingAdapter(languageId: LanguageId, frameworkAdapterId: string) {
+  if (languageId !== 'css') {
+    return undefined
+  }
+
+  switch (frameworkAdapterId) {
+    case 'vue':
+      return vueCssAdapter
+    case 'svelte':
+      return svelteCssAdapter
+    default:
+      return undefined
+  }
+}
+
+const scriptAdapter = createScriptAdapter([
+  createReactScriptInterpreter(),
+  createAngularScriptInterpreter(),
+  createVueScriptInterpreter(),
+  createSvelteScriptInterpreter(),
+])
+
 const analyzer = createProjectAnalyzer({
-  registry,
+  registry: createAdapterRegistry([
+    cssAdapter,
+    htmlAdapter,
+    scriptAdapter,
+    vueAdapter,
+    svelteAdapter,
+  ]),
   provider: {
     get: provider.get,
     list: provider.list,
@@ -106,16 +123,13 @@ const analyzer = createProjectAnalyzer({
   resolveSpecifier: createFilesystemResourceResolver(discovery.rootUri),
   acquireResource: acquisition.acquireResource,
   selectEmbeddedStylingAdapter(_document, block, frameworkAdapterId) {
-    if (frameworkAdapterId === 'svelte' && block.languageId === 'css') {
-      return svelteCssAdapter
-    }
-    return undefined
+    return selectContextualStylingAdapter(block.languageId, frameworkAdapterId)
+  },
+  selectExternalStylingAdapter(_importer, _reference, target, frameworkAdapterId) {
+    return selectContextualStylingAdapter(target.languageId, frameworkAdapterId)
   },
   selectImportedStylingAdapter(_origin, _importChain, target, frameworkAdapterId) {
-    if (frameworkAdapterId === 'svelte' && target.languageId === 'css') {
-      return svelteCssAdapter
-    }
-    return undefined
+    return selectContextualStylingAdapter(target.languageId, frameworkAdapterId)
   },
 })
 
@@ -140,8 +154,19 @@ The core engine coordinates analysis, while the registered
 adapters interpret individual source languages.
 
 The language selector determines which source files are acquired.
+This example uses Core's shared extension mapping with native
+filesystem path handling.
+
+JavaScript and TypeScript source recognition supports framework
+interpretation and authored module relationships. It does not
+establish standalone JavaScript or TypeScript styling intelligence.
+
 Registering an adapter does not automatically configure
 filesystem language selection.
+
+The contextual styling adapter callbacks preserve framework-specific
+selector interpretation for embedded, external and imported CSS
+resources.
 
 Discovery automatically loads
 [project configuration](/docs/configuration) and respects

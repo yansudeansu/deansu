@@ -4,6 +4,7 @@ export type SourceLanguageId =
   | 'sass'
   | 'less'
   | 'html'
+  | 'javascript'
   | 'javascriptreact'
   | 'typescriptreact'
   | 'typescript'
@@ -46,6 +47,9 @@ export function getSourceLanguageIdFromExtension(extension: string): SourceLangu
 
     case '.html':
       return 'html'
+
+    case '.js':
+      return 'javascript'
 
     case '.jsx':
       return 'javascriptreact'

@@ -82,6 +82,19 @@ depth-first filename order.
 Discovery optionally loads a `deansu.config.json` file from the
 requested project root.
 
+Core owns the shared declarative configuration contracts and
+`parseProjectConfiguration` validation. Parsing is independent of
+filesystem access and does not execute configuration content.
+
+The Node.js integration owns bounded file loading, configuration
+location, diagnostic attribution and application of discovery and
+resource acquisition settings.
+
+Only the `discovery` and `resources` configuration sections are
+supported. Unknown properties are rejected. Application identities
+and contextual stylesheet assumptions are not filesystem configuration
+settings.
+
 ```json
 {
   "discovery": {

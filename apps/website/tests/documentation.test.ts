@@ -43,7 +43,8 @@ describe('website documentation', () => {
       expect(container.querySelector('main article h1')?.textContent).toBe('Documentation')
       expect(installationLink).not.toBeNull()
       expect(configurationLink).not.toBeNull()
-      expect(container.querySelector('main article a[href="/docs/configuration"]')).not.toBeNull()
+      expect(container.querySelector('main article a[href="/docs/configuration"]')).toBeNull()
+      expect(container.querySelector('main article')?.textContent).not.toMatch(/playground/i)
       expect(reactLink).not.toBeNull()
       expect(
         container.querySelector('main article a[href="/docs/frameworks/react"]'),
@@ -71,6 +72,7 @@ describe('website documentation', () => {
 
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(container.querySelector('main article pre code')?.textContent).toContain('git clone')
+      expect(container.querySelector('main article a[href="/docs/configuration"]')).not.toBeNull()
 
       configurationLink?.click()
 
@@ -102,13 +104,10 @@ describe('website documentation', () => {
         ),
       ).toBe(true)
 
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The React adapter is available through the programmatic API,\s+the CLI in the source workspace, and the interactive playground/,
-      )
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The playground analyzes source files locally without running the application/,
-      )
-      expect(container.querySelector('main article a[href="/playground"]')).not.toBeNull()
+      expect(container.querySelector('main article')?.textContent).toContain('programmatic API')
+      expect(container.querySelector('main article')?.textContent).toMatch(/\bCLI\b/)
+      expect(container.querySelector('main article')?.textContent).not.toMatch(/playground/i)
+      expect(container.querySelector('main article a[href="/playground"]')).toBeNull()
 
       for (const section of ['elements', 'components', 'styles', 'resources']) {
         const href = `/docs/frameworks/react/${section}`
@@ -130,13 +129,10 @@ describe('website documentation', () => {
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(installationLink?.hasAttribute('aria-current')).toBe(false)
       expect(reactLink?.hasAttribute('aria-current')).toBe(false)
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The Vue adapter is available through the programmatic API,\s+the CLI in the source workspace, and the interactive playground/,
-      )
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The playground analyzes source files locally without running the application/,
-      )
-      expect(container.querySelector('main article a[href="/playground"]')).not.toBeNull()
+      expect(container.querySelector('main article')?.textContent).toContain('programmatic API')
+      expect(container.querySelector('main article')?.textContent).toMatch(/\bCLI\b/)
+      expect(container.querySelector('main article')?.textContent).not.toMatch(/playground/i)
+      expect(container.querySelector('main article a[href="/playground"]')).toBeNull()
 
       const codeExamples = Array.from(container.querySelectorAll('main article pre code'))
 
@@ -154,13 +150,10 @@ describe('website documentation', () => {
 
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(vueLink?.hasAttribute('aria-current')).toBe(false)
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The Svelte adapter is available through the programmatic API,\s+the CLI in the source workspace, and the interactive playground/,
-      )
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The playground analyzes source files locally without running the application/,
-      )
-      expect(container.querySelector('main article a[href="/playground"]')).not.toBeNull()
+      expect(container.querySelector('main article')?.textContent).toContain('programmatic API')
+      expect(container.querySelector('main article')?.textContent).toMatch(/\bCLI\b/)
+      expect(container.querySelector('main article')?.textContent).not.toMatch(/playground/i)
+      expect(container.querySelector('main article a[href="/playground"]')).toBeNull()
 
       expect(
         Array.from(container.querySelectorAll('main article pre code')).some((example) =>
@@ -184,13 +177,10 @@ describe('website documentation', () => {
 
       expect(container.querySelector('nav[aria-label="Documentation navigation"]')).toBe(navigation)
       expect(vueLink?.hasAttribute('aria-current')).toBe(false)
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The Angular adapter is available through the programmatic API,\s+the CLI in the source workspace, and the interactive playground/,
-      )
-      expect(container.querySelector('main article')?.textContent).toMatch(
-        /The playground analyzes source files locally without running the application/,
-      )
-      expect(container.querySelector('main article a[href="/playground"]')).not.toBeNull()
+      expect(container.querySelector('main article')?.textContent).toContain('programmatic API')
+      expect(container.querySelector('main article')?.textContent).toMatch(/\bCLI\b/)
+      expect(container.querySelector('main article')?.textContent).not.toMatch(/playground/i)
+      expect(container.querySelector('main article a[href="/playground"]')).toBeNull()
 
       expect(
         Array.from(container.querySelectorAll('main article pre code')).some((example) =>

@@ -93,7 +93,11 @@ const busy = ref(false)
 const framework = ref<PlaygroundExampleFramework>('vue')
 const result = shallowRef<PlaygroundAnalysisResult | null>(null)
 const status = ref<'pending' | 'ready' | 'error'>('pending')
-const analyzer = createPlaygroundAnalyzer()
+// Demonstrate retained authored stylesheet imports where Core supports
+// the assumption, without inferring runtime behavior from the framework.
+const analyzer = createPlaygroundAnalyzer({
+  moduleStylesheetProfile: 'retained-static-imports',
+})
 const editor = useTemplateRef<InstanceType<typeof UiSourceEditor>>('editor')
 
 const categories = computed(() => (result.value ? presentPlaygroundExplorer(result.value) : []))

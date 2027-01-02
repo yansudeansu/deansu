@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { createApp, nextTick } from 'vue'
 import PlaygroundPage from '../src/pages/PlaygroundPage.vue'
 import { createPlaygroundAnalyzer } from '../src/playground/analysis.js'
+import {
+  collectPlaygroundContextualTargets,
+  inspectPlaygroundContextualProperty,
+} from '../src/playground/contextual-cascade.js'
 import { loadPlaygroundExample, playgroundExampleFrameworks } from '../src/playground/examples.js'
 import { usePlaygroundSession } from '../src/playground/session.js'
 import { addPlaygroundFile, createPlaygroundWorkspace } from '../src/playground/workspace.js'
@@ -1156,6 +1160,159 @@ it('updates cascade declaration evidence when selecting another target', async (
   expect(get('.ui-cascade-inspector__rows').textContent).toContain('20px')
   expect(get('.ui-cascade-inspector__rows').textContent).not.toContain('10px')
   expect(session.workspace.value).toBe(original)
+})
+
+it('analyzes an independently authored application after resetting the workspace', async () => {
+  session.replaceWorkspace(await loadPlaygroundExample('html'))
+  vi.mocked(loadPlaygroundExample).mockClear()
+
+  const actual = createPlaygroundAnalyzer({
+    moduleStylesheetProfile: 'retained-static-imports',
+  })
+  const analyze = vi.fn(actual.analyze)
+
+  vi.mocked(createPlaygroundAnalyzer).mockReturnValueOnce({ analyze })
+
+  const { root, get, view, ready } = mountWorkspacePage()
+  await ready()
+
+  await clickWorkspaceButton(root, 'New workspace')
+  await clickWorkspaceButton(get('dialog'), 'New workspace')
+
+  expect(session.workspace.value.items).toHaveLength(0)
+  expect(session.editorFiles.value).toHaveLength(0)
+
+  async function edit(content: string) {
+    const editor = get<HTMLTextAreaElement>('textarea')
+    editor.value = content
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+  }
+
+  async function createFile(filename: string, content: string) {
+    if (session.files.value.length === 0) {
+      await clickWorkspaceButton(get('.test-source-editor'), 'New file')
+    } else {
+      get<HTMLButtonElement>('.ui-file-explorer button[aria-label="New file"]').click()
+      await nextTick()
+    }
+
+    const dialog = get<HTMLDialogElement>('dialog')
+    expect(dialog.open).toBe(true)
+
+    await enterWorkspaceItemName(dialog, filename)
+    await clickWorkspaceButton(dialog, 'Save')
+
+    expect(dialog.open).toBe(false)
+    expect(session.activeFile.value?.uri).toBe('playground:///' + filename)
+
+    await edit(content)
+  }
+
+  function startup(first: string, last: string) {
+    return [
+      "import { createRoot } from 'react-dom/client'",
+      "import './" + first + "'",
+      "import Product from './Product'",
+      "import './" + last + "'",
+      "createRoot(document.getElementById('root')!).render(<Product />)",
+    ].join('\n')
+  }
+
+  async function latestAnalysis() {
+    const pending = analyze.mock.results.at(-1)?.value
+
+    if (!pending) {
+      throw new Error('Expected page analysis')
+    }
+
+    const update = await pending
+
+    if (update.kind !== 'updated') {
+      throw new Error('Expected completed page analysis')
+    }
+
+    return update.result
+  }
+
+  async function expectWinner(value: string) {
+    const project = await latestAnalysis()
+
+    expect(project.applications).toHaveLength(1)
+    expect(project.applicationEntryUri).toBe('playground:///launch.tsx')
+    expect(project.moduleStylesheetProfile).toBe('retained-static-imports')
+
+    const entry = collectPlaygroundContextualTargets(project).find(
+      ({ target }) => target.element.tagName === 'article',
+    )
+
+    if (!entry) {
+      throw new Error('Expected independently authored article')
+    }
+
+    const { ranking } = inspectPlaygroundContextualProperty(project, entry, 'width')
+
+    expect(ranking.status).toBe('established')
+    expect(ranking.orderEstablished).toBe(true)
+    expect(ranking.leading?.declaration.value.trim()).toBe(value)
+    expect(ranking.lowerPriority[0]?.reason).toBe('source-order')
+  }
+
+  await createFile(
+    'Product.tsx',
+    'export default function Product() { return <article className="product">Product</article> }',
+  )
+  await createFile('base.css', '.product { width: 200px; }')
+  await createFile('overrides.css', '.product { width: 300px; }')
+  await createFile('launch.tsx', startup('base.css', 'overrides.css'))
+
+  expect(session.files.value).toHaveLength(4)
+  expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  expect(loadPlaygroundExample).not.toHaveBeenCalled()
+
+  expect(createPlaygroundAnalyzer).toHaveBeenLastCalledWith({
+    moduleStylesheetProfile: 'retained-static-imports',
+  })
+
+  await ready()
+  await expectWinner('300px')
+
+  await view('cascade')
+
+  const scope = get<HTMLInputElement>('.playground__cascade input[value="application"]')
+
+  scope.click()
+  await nextTick()
+  expect(scope.checked).toBe(true)
+
+  await selectCascadeElement(root, 'article.product')
+
+  expect(root.textContent).toContain('Assumed static import order')
+  expect(root.textContent).toContain('Actual runtime order may differ.')
+
+  await edit(startup('overrides.css', 'base.css'))
+  await ready()
+  await expectWinner('200px')
+
+  await edit("import Product from './Product'")
+  await ready()
+
+  const withdrawn = await latestAnalysis()
+
+  expect(withdrawn.applications).toHaveLength(0)
+  expect(withdrawn.applicationContextId).toBeUndefined()
+  expect(withdrawn.applicationEntryUri).toBeUndefined()
+  expect(withdrawn.moduleStylesheetProfile).toBeUndefined()
+  expect(root.textContent).not.toContain('Assumed static import order')
+
+  await edit(startup('base.css', 'overrides.css'))
+  await ready()
+  await expectWinner('300px')
+
+  expect(session.workspace.value.applicationEntryId).toBeUndefined()
+  expect(session.workspace.value.moduleStylesheetProfile).toBeUndefined()
+  expect(loadPlaygroundExample).not.toHaveBeenCalled()
 })
 
 it('establishes application context through source inspection rather than editor navigation', async () => {

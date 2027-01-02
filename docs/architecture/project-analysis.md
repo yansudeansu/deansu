@@ -712,6 +712,18 @@ if (update.kind === 'updated') {
 
 The consumer determines which source languages are acquired.
 
+Core exposes shared source language detection and declarative
+configuration parsing independently of filesystem access.
+
+Recognizing JavaScript and TypeScript source documents enables
+framework interpretation and authored module relationships without
+establishing standalone styling intelligence for either language.
+
+The project analyzer does not automatically load configuration files
+or derive contextual stylesheet assumptions from discovery settings.
+Consumers supply contextual analysis options independently of
+filesystem configuration.
+
 Filesystem discovery supports exclusions and configurable file size
 limits. Symbolic links and nonregular directory entries are skipped
 during traversal.
@@ -783,7 +795,7 @@ requiring component ownership information.
 
 Project analysis does not currently provide:
 
-- Automatic adapter discovery or project configuration evaluation.
+- Automatic adapter discovery or project configuration loading and application.
 - Filesystem watching or automatic snapshot refresh.
 - Remote resource acquisition.
 - Bundler aliases or package import resolution.

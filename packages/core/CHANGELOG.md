@@ -41,7 +41,10 @@
   authored component consumption queries.
 
 - Expose shared source language detection for CLI and browser
-  workspace consumers.
+  workspace consumers, including ordinary JavaScript sources
+  used in framework analysis.
+- Expose environment-independent declarative discovery and resource
+  configuration contracts and validation.
 
 - Introduce optional asynchronous resource acquisition during
   shared project analysis.

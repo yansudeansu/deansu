@@ -126,9 +126,25 @@ rules apply. Any associated stylesheet profile is cleared rather
 than transferred to another application entry.
 
 The `retained-static-imports` profile permits supported static imports
-to participate according to the supplied project assumptions.
-Entry discovery does not imply this profile or establish runtime
-stylesheet insertion order.
+to participate according to independently supplied programmatic
+analysis assumptions.
+
+The profile is optional. Without an explicit assumption, contextual
+analysis preserves uncertainty about module stylesheet inclusion
+and ordering.
+
+Application discovery, potential reachability, stylesheet inclusion
+and stylesheet ordering are separate determinations. Entry discovery
+does not imply this profile or establish runtime stylesheet insertion
+order.
+
+Core evaluates whether the available authored relationships support
+the assumption. Established inclusion alone does not establish a
+complete stylesheet order. Unsupported or incomplete relationships
+retain their analysis limitations.
+
+Consumers must distinguish assumed static import order from
+runtime-confirmed cascade behavior.
 
 HTML-hosted application discovery does not establish a module
 stylesheet ordering profile. Styles authored in the selected HTML

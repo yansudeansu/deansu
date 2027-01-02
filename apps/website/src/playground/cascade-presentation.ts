@@ -496,8 +496,9 @@ export function presentPlaygroundCascade(
         ? [
             {
               id: 'retained-static-imports',
-              title: 'Static import order',
-              description: 'Priority follows the retained authored stylesheet imports.',
+              title: 'Assumed static import order',
+              description:
+                'Priority assumes authored stylesheet imports are retained in their original order. Actual runtime order may differ.',
             },
           ]
         : []

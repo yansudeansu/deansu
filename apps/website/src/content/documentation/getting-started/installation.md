@@ -62,8 +62,12 @@ node packages/cli/dist/bin.js analyze /path/to/your/project
 ```
 
 No project configuration is required to run an analysis.
-See [project configuration](/docs/configuration) to customize
-which source files are discovered.
+
+To customize discovery or resource acquisition, create an optional
+`deansu.config.json` file in the directory being analyzed.
+
+See [project configuration](/docs/configuration) for supported
+settings and examples.
 
 ## Using the `deansu` command
 

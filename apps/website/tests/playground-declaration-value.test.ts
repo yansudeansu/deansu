@@ -15,8 +15,9 @@ import {
 async function substitute(
   workspace: PlaygroundWorkspace,
   unregisteredCustomProperties: readonly string[] = [],
+  options: Parameters<typeof createPlaygroundAnalyzer>[0] = {},
 ) {
-  const update = await createPlaygroundAnalyzer().analyze(workspace)
+  const update = await createPlaygroundAnalyzer(options).analyze(workspace)
 
   if (update.kind !== 'updated') {
     throw new Error('Expected completed analysis')
@@ -136,7 +137,9 @@ describe('Contextual declaration value substitution', () => {
   })
 
   it('preserves unresolved React document-root inheritance', async () => {
-    const result = await substitute(await loadPlaygroundExample('react'), ['--card-spacing'])
+    const result = await substitute(await loadPlaygroundExample('react'), ['--card-spacing'], {
+      moduleStylesheetProfile: 'retained-static-imports',
+    })
 
     expect(result).toMatchObject({
       status: 'unresolved',
